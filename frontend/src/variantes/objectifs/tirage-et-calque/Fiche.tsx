@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect } from 'react'
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 
 import type { ObjectifLu } from '../../../api/types'
@@ -71,27 +71,8 @@ export function Fiche({
     surDeveloppe()
   }, [surDeveloppe])
 
-  // ↑ et ↓ feuillettent les planches, sauf sur un champ de saisie ou sur le calque, qui les gardent.
-  function toucher(evenement: KeyboardEvent<HTMLElement>) {
-    if (evenement.key !== 'ArrowUp' && evenement.key !== 'ArrowDown') return
-    if (evenement.defaultPrevented) return
-    if (
-      evenement.target instanceof Element &&
-      evenement.target.closest('input, select, textarea, [role="slider"]')
-    ) {
-      return
-    }
-    evenement.preventDefault()
-    feuilleter(evenement.key === 'ArrowUp' ? -1 : 1)
-  }
-
   return (
-    <section
-      className={styles.fiche}
-      aria-label={`Fiche, ${objectif.titre}`}
-      tabIndex={-1}
-      onKeyDown={toucher}
-    >
+    <section className={styles.fiche} aria-label={`Fiche, ${objectif.titre}`} tabIndex={-1}>
       <div className={styles.corps}>
         <div className={styles.identite}>
           <p className={styles.numero}>
@@ -100,7 +81,7 @@ export function Fiche({
           </p>
           <h2 className={styles.titre}>{objectif.titre}</h2>
           <p className={styles.hero}>
-            <Compteur valeur={Math.round(a.pourcentage)} depart={depart ?? 0} /> %
+            <Compteur key={objectif.id} valeur={Math.round(a.pourcentage)} depart={depart ?? 0} /> %
           </p>
           <p className={styles.cote}>
             {progression ? `+${decimal(progression.e1rm_lest_kg)}` : '—'} /{' '}

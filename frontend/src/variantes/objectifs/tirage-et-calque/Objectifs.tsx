@@ -54,6 +54,9 @@ export function ObjectifsTirage() {
   const identifiant = useId()
   const onglets = useRef<Partial<Record<Onglet, HTMLButtonElement | null>>>({})
   const feuille = useRef<HTMLDivElement>(null)
+  const panneau = useRef<HTMLDivElement>(null)
+  // Vrai quand un geste (ouvrir une fiche, feuilleter) change de planche : le focus doit alors rester dans le panneau.
+  const rendreLeFocus = useRef(false)
 
   /* La liasse : le principal d'abord, puis les autres planches en cours, les atteintes, les abandonnées. */
   const ordre = useMemo(() => {
@@ -69,14 +72,49 @@ export function ObjectifsTirage() {
   const rangCourant = courante ? ordre.indexOf(courante) : -1
 
   function ouvrirFiche(id: number) {
+    rendreLeFocus.current = true
     setChoisi(id)
     setOnglet('fiche')
   }
 
   function feuilleter(sens: -1 | 1) {
     const suivante = ordre[rangCourant + sens]
-    if (suivante) setChoisi(suivante.objectif.id)
+    if (!suivante) return
+    rendreLeFocus.current = true
+    setChoisi(suivante.objectif.id)
   }
+
+  // ↑ et ↓ feuillettent les planches, sauf sur un champ de saisie ou sur le calque, qui les gardent.
+  // L'écoute est posée sur le panneau, qui ne disparaît pas quand la planche change.
+  function toucherPanneau(evenement: KeyboardEvent<HTMLDivElement>) {
+    if (onglet !== 'fiche' || !courante) return
+    if (evenement.key !== 'ArrowUp' && evenement.key !== 'ArrowDown') return
+    if (evenement.defaultPrevented) return
+    if (
+      evenement.target instanceof Element &&
+      evenement.target.closest('input, select, textarea, [role="slider"]')
+    ) {
+      return
+    }
+    evenement.preventDefault()
+    feuilleter(evenement.key === 'ArrowUp' ? -1 : 1)
+  }
+
+  // Après un geste qui change de planche, le bouton cliqué peut avoir disparu (ouverture depuis
+  // l'ensemble) ou s'être éteint (dernière planche) : le focus revient au panneau, qui reste là.
+  useEffect(() => {
+    if (!rendreLeFocus.current) return
+    rendreLeFocus.current = false
+    const lieu = panneau.current
+    const actif = document.activeElement
+    const perdu =
+      !lieu ||
+      !actif ||
+      actif === document.body ||
+      !lieu.contains(actif) ||
+      (actif instanceof HTMLButtonElement && actif.disabled)
+    if (perdu) lieu?.focus({ preventScroll: true })
+  }, [onglet, courante?.objectif.id])
 
   /* --- Le clavier : 1 à 3 changent d'intercalaire, Ctrl+K ouvre une nouvelle planche --- */
   useEffect(() => {
@@ -217,6 +255,8 @@ export function ObjectifsTirage() {
             id={idPanneau}
             aria-labelledby={idOnglet(onglet)}
             tabIndex={-1}
+            ref={panneau}
+            onKeyDown={toucherPanneau}
           >
             {erreur && (
               <div className={styles.erreur} role="alert">
@@ -259,7 +299,6 @@ export function ObjectifsTirage() {
 
             {!chargement && session && onglet === 'fiche' && courante && (
               <Fiche
-                key={courante.objectif.id}
                 planche={courante}
                 rang={rangCourant}
                 total={ordre.length}

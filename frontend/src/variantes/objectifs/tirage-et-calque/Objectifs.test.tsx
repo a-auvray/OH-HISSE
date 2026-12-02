@@ -250,6 +250,32 @@ describe('Objectifs, variante Tirage et Calque', () => {
       expect(await screen.findByRole('heading', { level: 2, name: 'Dips +70 kg' })).toBeInTheDocument()
     })
 
+    it('garde le focus dans la fiche : on feuillette plusieurs fois de suite, au clic comme aux flèches', async () => {
+      await ouvrirFiche()
+      const panneau = screen.getByRole('tabpanel')
+      // L'ouverture depuis l'ensemble a démonté le bouton cliqué : le focus revient au panneau.
+      expect(document.activeElement).toBe(panneau)
+
+      const suivant = screen.getByRole('button', { name: 'Planche suivante' })
+      suivant.focus()
+      expect(document.activeElement).toBe(suivant)
+      fireEvent.click(suivant)
+      expect(await screen.findByRole('heading', { level: 2, name: 'Dips +70 kg' })).toBeInTheDocument()
+      // Le bouton est toujours là, toujours focalisé : la fiche n'a pas été démontée.
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Planche suivante' }))
+
+      // ↓ au clavier, sur l'élément qui a vraiment le focus, deux fois de suite.
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+      expect(await screen.findByRole('heading', { level: 2, name: 'Muscle-up +10 kg' })).toBeInTheDocument()
+      // Dernière planche : le bouton « suivante » s'éteint, le focus revient au panneau.
+      expect(document.activeElement).toBe(panneau)
+
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+      expect(await screen.findByRole('heading', { level: 2, name: 'Dips +70 kg' })).toBeInTheDocument()
+      fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+      expect(await screen.findByRole('heading', { level: 2, name: 'Traction +50 kg' })).toBeInTheDocument()
+    })
+
     it('dit pourquoi il n’y a pas de calque quand l’historique manque', async () => {
       simuler({ evolution: 'erreur' })
       rendre(<ObjectifsTirage />)

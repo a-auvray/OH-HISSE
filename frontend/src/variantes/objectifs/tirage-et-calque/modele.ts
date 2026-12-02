@@ -228,8 +228,9 @@ export function planLineaire(
   }
 }
 
+/** Où le plan passe un jour donné : borné au départ et à l'arrivée, il ne se prolonge pas au-delà de la cible. */
 export function valeurDuPlan(plan: PlanLineaire, jour: number): number {
-  return plan.valeur0 + plan.pente * (Math.max(jour, plan.jour0) - plan.jour0)
+  return plan.valeur0 + plan.pente * (Math.min(plan.jourFin, Math.max(jour, plan.jour0)) - plan.jour0)
 }
 
 export interface Ecart {

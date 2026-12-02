@@ -157,6 +157,14 @@ describe('le plan, l’écart et le rythme', () => {
     expect(avance.jours).toBe(-10)
   })
 
+  it('ne prolonge pas le plan au-delà de la cible : échéance dépassée, l’écart est celui à la cible', () => {
+    const apres = jourDe(iso(300))
+    expect(valeurDuPlan(plan!, apres)).toBeCloseTo(30, 9)
+    const ecart = ecartAuPlan(plan!, apres, 19.5)
+    expect(ecart.kg).toBeCloseTo(-10.5, 9)
+    expect(ecart.jours).toBe(105)
+  })
+
   it('calcule le rythme réel sur les six dernières semaines, et celui qu’il faudrait tenir', () => {
     const recents = pointsE1rm([point(0, 10), point(70, 16), point(100, 17)])
     expect(rythme(recents, jourDe(iso(100)))).toBeCloseTo(1 / 30, 9)

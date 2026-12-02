@@ -8,6 +8,7 @@ import {
   records,
   tremble,
   type TypeBloc,
+  valeurDuPlan,
 } from './modele'
 
 /*
@@ -145,20 +146,31 @@ export interface PlanDessine {
   repos: number
 }
 
+/**
+ * Le calque reste calé, sans glisser : dans les temps (7 jours d'écart ou moins), ou une fois la
+ * planche close (cible atteinte, atteinte, abandonnée), où l'écart ne dit plus rien. Une seule
+ * règle pour l'élévation de la fiche et la colonne de l'ensemble.
+ */
+export function calqueCale(a: Analyse): boolean {
+  return (
+    a.statut === 'dans-les-temps' ||
+    a.statut === 'atteint' ||
+    a.statut === 'cible-atteinte' ||
+    a.statut === 'abandonne'
+  )
+}
+
 export function planDessine(a: Analyse, e: Echelles): PlanDessine | null {
   const plan = a.plan
   if (!plan) return null
-  const mire =
-    a.jourLe !== null
-      ? { x: e.x(a.jourLe), y: e.y(plan.valeur0 + plan.pente * (a.jourLe - plan.jour0)) }
-      : null
+  const mire = a.jourLe !== null ? { x: e.x(a.jourLe), y: e.y(valeurDuPlan(plan, a.jourLe)) } : null
   return {
     x0: e.x(plan.jour0),
     y0: e.y(plan.valeur0),
     x1: e.x(plan.jourFin),
     y1: e.y(plan.valeurFin),
     mire,
-    repos: a.ecart ? -a.ecart.kg * e.parKg : 0,
+    repos: a.ecart && !calqueCale(a) ? -a.ecart.kg * e.parKg : 0,
   }
 }
 
@@ -219,7 +231,7 @@ export function bandesDeColonne(a: Analyse): BandeColonne[] {
 
 /** L'écart des deux mires d'une paire, en unités : aligné dans les temps, sinon de 3 à 12 selon l'écart. */
 export function decalageDeMires(a: Analyse): number {
-  if (!a.ecart || a.statut === 'dans-les-temps') return 0
+  if (!a.ecart || calqueCale(a)) return 0
   const brut = Math.min(12, 3 + Math.abs(a.ecart.jours) / 4)
   return a.ecart.kg < 0 ? brut : -brut
 }

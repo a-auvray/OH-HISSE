@@ -6,6 +6,7 @@ import {
   bandesFranchies,
   blocsAVenir,
   BOITE,
+  calqueCale,
   cheminDe,
   COLONNE,
   decalageDeMires,
@@ -156,6 +157,54 @@ describe('le calque', () => {
       progression: { e1rm_lest_kg: 20, le: iso(100), pourcentage: 67, cible_atteinte: false },
     })
     expect(Math.abs(planDessine(bon, echelles(bon))!.repos)).toBeLessThan(1e-6)
+  })
+
+  it('reste calé à 7 jours d’écart ou moins : 0,5 kg sous le plan ne fait pas glisser le calque', () => {
+    const presque = planche({
+      progression: { e1rm_lest_kg: 19.5, le: iso(100), pourcentage: 65, cible_atteinte: false },
+    })
+    expect(presque.statut).toBe('dans-les-temps')
+    expect(presque.ecart!.kg).toBeCloseTo(-0.5, 9)
+    expect(calqueCale(presque)).toBe(true)
+    expect(planDessine(presque, echelles(presque))!.repos).toBe(0)
+    expect(decalageDeMires(presque)).toBe(0)
+  })
+
+  it('se contrecolle sur une planche atteinte, abandonnée ou à la cible : aucun glissement', () => {
+    const atteinte = planche({
+      statut: 'atteint',
+      progression: { e1rm_lest_kg: 31, le: iso(100), pourcentage: 100, cible_atteinte: true },
+    })
+    expect(atteinte.statut).toBe('atteint')
+    expect(atteinte.ecart!.kg).toBeGreaterThan(5)
+    expect(planDessine(atteinte, echelles(atteinte))!.repos).toBe(0)
+    expect(decalageDeMires(atteinte)).toBe(0)
+
+    const abandonnee = planche({ statut: 'abandonne' })
+    expect(planDessine(abandonnee, echelles(abandonnee))!.repos).toBe(0)
+    expect(decalageDeMires(abandonnee)).toBe(0)
+
+    const cible = planche({
+      progression: { e1rm_lest_kg: 31, le: iso(100), pourcentage: 100, cible_atteinte: true },
+    })
+    expect(cible.statut).toBe('cible-atteinte')
+    expect(planDessine(cible, echelles(cible))!.repos).toBe(0)
+    expect(decalageDeMires(cible)).toBe(0)
+  })
+
+  it('garde la mire dans la zone quand l’échéance est dépassée : le plan s’arrête à la cible', () => {
+    const depassee = planche({
+      date_cible: iso(50),
+      jours_restants: -50,
+      progression: { e1rm_lest_kg: 19.5, le: iso(100), pourcentage: 65, cible_atteinte: false },
+    })
+    const e = echelles(depassee)
+    const dessin = planDessine(depassee, e)!
+    expect(depassee.ecart!.kg).toBeCloseTo(-10.5, 9)
+    expect(dessin.mire!.y).toBeCloseTo(e.y(30), 9)
+    expect(dessin.mire!.y).toBeGreaterThanOrEqual(ZONE.haut - 1e-6)
+    expect(dessin.repos).toBeCloseTo(10.5 * e.parKg, 9)
+    expect(dessin.mire!.y + dessin.repos).toBeCloseTo(e.y(19.5), 9)
   })
 
   it('n’existe pas sans plan', () => {
