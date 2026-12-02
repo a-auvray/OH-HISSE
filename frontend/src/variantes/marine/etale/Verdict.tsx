@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useContext, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Conditions } from '../../../api/types'
+import { ContexteTheme } from '../../../themes/contexte'
 import type { NiveauAnimation } from '../../../themes/types'
 import { heureCourte } from '../../../espaces/marine/titre'
 import { BadgeEtale } from './BadgeEtale'
@@ -42,10 +43,22 @@ export function Verdict({ conditions, lecture, rang, verdict, creneau, durees, a
   const retenue = souplesseRetenue(soft, cible)
   if (retenue !== soft) setSoft(retenue)
 
+  // L'axe SOFT n'existe que dans Fraunces : la version qui l'a (famille « Fraunces Etale ») ne remplace la police du titre
+  // que si le thème écrit ses titres en Fraunces. Les autres thèmes gardent la leur, sans axe, et donc sans émoussé.
+  const themeId = useContext(ContexteTheme)?.id
+  const titre = useRef<HTMLHeadingElement>(null)
+  const [fraunces, setFraunces] = useState(false)
+  useLayoutEffect(() => {
+    const police = titre.current ? getComputedStyle(titre.current).getPropertyValue('--police-marine') : ''
+    setFraunces(/fraunces/i.test(police))
+  }, [themeId])
+
   const heures = conditions.heures
   const instantMs = new Date(lecture.instant).getTime()
   const nuit = estDeNuit(conditions.soleil, instantMs)
   const bascule = basculeDanger(heures, rang)
+  // « Sur toute la prévision » n'est vrai que si aucune heure, avant comme après le curseur, ne change de niveau.
+  const tousPareils = heures.every((h) => h.danger === lecture.danger)
   const raisons = lecture.surMaintenant ? conditions.danger.raisons : []
   const ligneBascule = phraseBascule(conditions, rang)
   const autreJour = creneau && jourDe(creneau.debut) !== jourDe(conditions.maintenant.instant)
@@ -63,7 +76,9 @@ export function Verdict({ conditions, lecture, rang, verdict, creneau, durees, a
       </p>
 
       <h2
+        ref={titre}
         className={styles.titre}
+        data-fraunces={fraunces || undefined}
         style={{ fontVariationSettings: `"SOFT" ${soft}, "WONK" 0` }}
         data-souplesse={soft}
       >
@@ -100,7 +115,11 @@ export function Verdict({ conditions, lecture, rang, verdict, creneau, durees, a
         <div className={styles.texte}>
           <p className={styles.niveau}>
             <strong>{NOM_DANGER[lecture.danger]}</strong>
-            {bascule ? ` · jusqu’à ${heureCourte(bascule.heure.instant)}` : ' · sur toute la prévision'}
+            {bascule
+              ? ` · jusqu’à ${heureCourte(bascule.heure.instant)}`
+              : tousPareils
+                ? ' · sur toute la prévision'
+                : ' · jusqu’à la fin de la prévision'}
           </p>
           <p className={styles.phrase}>{PHRASE_DANGER[lecture.danger]}</p>
           {raisons.length > 0 && (

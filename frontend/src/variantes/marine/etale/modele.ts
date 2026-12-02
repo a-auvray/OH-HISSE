@@ -178,11 +178,19 @@ export interface EntreeGeometrie {
   niveaux: readonly number[]
 }
 
+/** La place gardée en haut du plan pour le chiffre héros (« 214 m à marcher ») et sa ligne « à pied » : environ 66 px, plus l'accolade. */
+export const RESERVE_DISTANCE = 84
+/** La hauteur de l'étiquette de distance, du chiffre à la ligne « à pied ». */
+export const HAUTEUR_ETIQUETTE_DISTANCE = 66
+/** Le décalage entre l'ordonnée de l'accolade et le bas de l'étiquette de distance. */
+export const DECALAGE_ETIQUETTE = 6
+
 /** Place la plage dans le cadre : l'eau la plus haute et le sable le plus bas doivent y entrer, avec de l'air au-dessus. */
 export function geometrie({ largeur, hauteur, profil, niveaux }: EntreeGeometrie): Geometrie {
   const gauche = borner(largeur * 0.09, 28, 72)
   const droite = Math.max(gauche + 40, largeur - 12)
-  const haut = 12
+  // Le haut du plan est réservé à l'étiquette de distance : sans lui, le chiffre héros sortirait du cadre.
+  const haut = RESERVE_DISTANCE
   const bas = Math.max(haut + 60, hauteur - 30)
 
   const valides = niveaux.filter(fini)
@@ -216,6 +224,12 @@ export function geometrie({ largeur, hauteur, profil, niveaux }: EntreeGeometrie
     x: (d) => gauche + d * pxH,
     y: (z) => haut + (zMax - z) * pxV,
   }
+}
+
+/** L'ordonnée de l'accolade de distance, sous laquelle se pose l'étiquette : toujours assez bas pour que celle-ci tienne dans le cadre. */
+export function ordonneeAccolade(geo: Geometrie, profil: ProfilEstran | null): number {
+  const piedY = profil ? geo.y(profil.points[0]!.h) : geo.haut
+  return Math.max(geo.haut + 16, piedY - 22)
 }
 
 /** Le tracé du profil en pixels : la partie mesurée, puis son prolongement jusqu'au bord droit. */

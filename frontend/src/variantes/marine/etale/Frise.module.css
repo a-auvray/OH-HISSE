@@ -47,7 +47,7 @@
 
 .curseur::-webkit-slider-thumb {
   width: 2px;
-  height: 176px;
+  height: 190px;
   -webkit-appearance: none;
   background: transparent;
   border: 0;
@@ -60,7 +60,7 @@
 
 .curseur::-moz-range-thumb {
   width: 2px;
-  height: 176px;
+  height: 190px;
   background: transparent;
   border: 0;
 }
@@ -127,6 +127,11 @@
   font: 400 10.5px var(--police-chiffres);
   fill: var(--texte-doux);
   letter-spacing: 0.04em;
+  /* Un halo de la couleur du fond : le texte reste lisible sur la courbe, la nuit hachurée et le danger. */
+  paint-order: stroke;
+  stroke: var(--fond);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .legendeForte {

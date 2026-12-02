@@ -11,11 +11,13 @@ import {
   type Niveau,
   type ProfilEstran,
   aleatoire,
+  DECALAGE_ETIQUETTE,
   avancer,
   creerParticules,
   estEtale,
   geometrie,
   houleVisuelle,
+  ordonneeAccolade,
   reperesDistance,
   vitesseProfondeur,
 } from './modele'
@@ -175,9 +177,8 @@ export function Coupe(props: PropsCoupe) {
   })
 
   const xFoot = geo ? geo.x(0) : 0
-  const haut = geo ? geo.haut : 0
   const piedY = geo && profil ? geo.y(profil.points[0]!.h) : 0
-  const yPont = geo ? Math.max(haut + 16, piedY - 22) : 0
+  const yPont = geo ? ordonneeAccolade(geo, profil) : 0
   const xEau = geo && distanceM !== null ? geo.x(distanceLisse) : null
   const ySurface = geo && hauteurM !== null ? geo.y(niveauLisse) : null
   const yFantome = geo && fantome ? geo.y(fantome.hauteurM) : null
@@ -251,7 +252,10 @@ export function Coupe(props: PropsCoupe) {
       {geo && xEau !== null && distanceM !== null && (
         <div
           className={styles.distance}
-          style={{ left: Math.min(Math.max(centre, 110), geo.largeur - 110), top: yPont - 6 }}
+          style={{
+            left: Math.min(Math.max(centre, 110), geo.largeur - 110),
+            top: yPont - DECALAGE_ETIQUETTE,
+          }}
         >
           <span className={styles.mesure}>
             {aMarcher ? (

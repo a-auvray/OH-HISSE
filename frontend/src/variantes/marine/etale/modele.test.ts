@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { conditionsFictives, heureFictive } from './fixture'
 import {
+  DECALAGE_ETIQUETTE,
   ENCRES,
+  HAUTEUR_ETIQUETTE_DISTANCE,
   aleatoire,
   avancer,
   basculeDanger,
@@ -24,6 +26,7 @@ import {
   mareeProche,
   minutesDeMarche,
   opaciteParticule,
+  ordonneeAccolade,
   pasGraduation,
   pleineMerSuivante,
   polygoneSable,
@@ -124,6 +127,25 @@ describe('géométrie de la coupe', () => {
   it('place les hauteurs de bas en haut et les distances de gauche à droite', () => {
     expect(geo.y(5)).toBeLessThan(geo.y(2))
     expect(geo.x(50)).toBeLessThan(geo.x(100))
+  })
+
+  it('réserve en haut la place du chiffre héros « m à marcher » : il ne sort jamais du cadre', () => {
+    // Le pire cas pour l'étiquette : l'accolade est au plus haut quand le pied de digue est tout en haut du plan.
+    const cas = [
+      { nom: 'la fixture', profil, niveaux },
+      { nom: 'eau jamais au pied', profil, niveaux: [1, 2, 3] },
+      { nom: 'pied de digue estimé, sans profil', profil: null, niveaux },
+      { nom: 'rien du tout', profil: null, niveaux: [] },
+    ]
+    for (const { nom, profil: p, niveaux: n } of cas)
+      for (const hauteur of [270, 330]) {
+        const g = geometrie({ largeur: 900, hauteur, profil: p, niveaux: n })
+        const yPont = ordonneeAccolade(g, p)
+        const hautEtiquette = yPont - DECALAGE_ETIQUETTE - HAUTEUR_ETIQUETTE_DISTANCE
+        expect(hautEtiquette, `${nom}, hauteur ${hauteur}`).toBeGreaterThanOrEqual(0)
+        // Et la coupe garde de quoi dessiner la plage.
+        expect(g.bas - g.haut).toBeGreaterThanOrEqual(60)
+      }
   })
 
   it('annonce l’exagération verticale', () => {

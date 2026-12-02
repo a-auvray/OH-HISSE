@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Conditions } from '../../../api/types'
 import { ConditionsEtale } from './ConditionsEtale'
-import { assistantFictif, conditionsFictives } from './fixture'
+import { assistantFictif, conditionsFictives, heureFictive } from './fixture'
 import vues from './index'
 import meta from './meta'
 
@@ -219,6 +219,70 @@ describe('L’Étale : conditions de la mer', () => {
     expect(screen.getByText(/Aucune prévision heure par heure/)).toBeInTheDocument()
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: 'Vent' })).toBeInTheDocument()
+  })
+
+  describe('la durée du niveau de danger', () => {
+    const niveau = () => screen.getByRole('group', { name: /^Danger/ }).querySelector('p')!
+
+    it('annonce l’heure de bascule quand le niveau change plus tard', () => {
+      monter()
+      expect(niveau()).toHaveTextContent('VERT · jusqu’à 17h')
+    })
+
+    it('ne dit pas « sur toute la prévision » quand des heures rouges viennent d’être survolées', () => {
+      monter()
+      // La dernière heure est verte (le matin après la nuit rouge) : plus aucune bascule après elle.
+      fireEvent.change(curseur(), { target: { value: '29' } })
+      expect(niveau()).toHaveTextContent('VERT · jusqu’à la fin de la prévision')
+      expect(niveau()).not.toHaveTextContent('sur toute la prévision')
+    })
+
+    it('dit « sur toute la prévision » quand toutes les heures ont le même niveau', () => {
+      const heures = Array.from({ length: 30 }, (_, i) => heureFictive(i, { danger: 'vert' }))
+      monter(conditionsFictives({ heures }))
+      expect(niveau()).toHaveTextContent('VERT · sur toute la prévision')
+    })
+
+    it('vaut aussi pour le rouge : la fin de la prévision, pas toute la prévision', () => {
+      const heures = Array.from({ length: 30 }, (_, i) =>
+        heureFictive(i, { danger: i < 5 ? 'vert' : 'rouge' }),
+      )
+      monter(conditionsFictives({ heures }))
+      fireEvent.change(curseur(), { target: { value: '29' } })
+      expect(niveau()).toHaveTextContent('ROUGE · jusqu’à la fin de la prévision')
+    })
+  })
+
+  describe('la frise', () => {
+    const legendes = () =>
+      Array.from(document.querySelectorAll('svg text')).map((t) => ({
+        texte: t.textContent ?? '',
+        y: Number(t.getAttribute('y')),
+      }))
+
+    it('range « créneau » et « maintenant » au-dessus des marées extrêmes, sans les superposer', async () => {
+      monter()
+      // Le créneau vient de l'assistant : sa légende n'apparaît qu'après la réponse.
+      await screen.findByText('créneau')
+      const ls = legendes()
+      const creneau = ls.find((l) => l.texte === 'créneau')!
+      const maintenant = ls.find((l) => l.texte === 'maintenant')!
+      const pm = ls.find((l) => l.texte.startsWith('PM'))!
+      expect(creneau.y).toBe(maintenant.y)
+      // Une ligne de texte fait environ 11 px : l'étiquette PM doit commencer sous la rangée des légendes.
+      expect(pm.y - 11).toBeGreaterThan(creneau.y)
+    })
+
+    it('écrit « BM » sous son point, au-dessus de la bande de danger', () => {
+      monter()
+      const bm = legendes().find((l) => l.texte.startsWith('BM'))!
+      // Les heures rouges portent chacune un rectangle de la bande de danger : son bord haut est celui de la bande.
+      const rects = Array.from(document.querySelectorAll('svg g[data-rang] rect'))
+      expect(rects.length).toBeGreaterThan(0)
+      const hautBande = Math.min(...rects.map((r) => Number(r.getAttribute('y'))))
+      // Le texte descend d'environ 3 px sous sa ligne de base.
+      expect(bm.y + 3).toBeLessThan(hautBande)
+    })
   })
 
   it('nomme un danger noir par sa forme et par son mot', () => {

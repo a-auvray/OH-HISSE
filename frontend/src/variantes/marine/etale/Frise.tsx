@@ -8,12 +8,24 @@ import styles from './Frise.module.css'
 import { arrondi } from './lecture'
 import { type Heure, type Maree, type Pt, type Soleil, cheminLisse, intervallesNuit } from './modele'
 
-const HAUTEUR = 176
-const HAUT = 30
-const BAS_COURBE = 112
-const BANDE = { haut: 120, hauteur: 11 }
-const AXE = 150
+const HAUTEUR = 190
+/** La rangée des légendes « créneau » et « maintenant » : au-dessus de tout, hors de portée des marées. */
+const LEGENDES = 12
+/** Le haut des colonnes (fenêtre, nuit, maintenant, curseur) : juste sous la rangée des légendes. */
+const TOP = 18
+/** Le haut et le bas de la courbe : de quoi écrire « PM » au-dessus du sommet et « BM » sous le creux, sans toucher la bande de danger. */
+const HAUT = 42
+const BAS_COURBE = 104
+const BANDE = { haut: 124, hauteur: 11 }
+const AXE = 156
 const MARGE = 14
+/** Largeurs approximatives des légendes, pour les empêcher de se chevaucher. */
+const LARGEUR_MAINTENANT = 68
+const LARGEUR_CRENEAU = 46
+/** En deçà de cette distance d'un bord, une étiquette de marée s'écrit vers l'intérieur plutôt que centrée. */
+const MARGE_ETIQUETTE = 56
+
+const seCoupent = (a: number, la: number, b: number, lb: number) => a < b + lb && b < a + la
 
 export interface PropsFrise {
   heures: readonly Heure[]
@@ -84,6 +96,23 @@ function Dessin({ largeur, heures, marees, soleil, maintenant, creneau, rang, et
     ? { a: Math.max(x0, x(ms(creneau.debut))), b: Math.min(x1, x(ms(creneau.fin))) }
     : null
   const xm = Math.min(x1, Math.max(x0, x(maintenant)))
+  const xMaintenant = Math.min(xm + 5, x1 - 56)
+  // « créneau » s'écrit au début de la fenêtre ; si « maintenant » y est déjà, à sa fin, puis, à défaut, juste après lui.
+  const legendeCreneau = fenetre
+    ? ([
+        { x: fenetre.a + 4, ancre: 'start' as const },
+        { x: fenetre.b - 4, ancre: 'end' as const },
+        { x: xMaintenant + LARGEUR_MAINTENANT + 6, ancre: 'start' as const },
+      ].find(
+        (c) =>
+          !seCoupent(
+            c.ancre === 'start' ? c.x : c.x - LARGEUR_CRENEAU,
+            LARGEUR_CRENEAU,
+            xMaintenant,
+            LARGEUR_MAINTENANT,
+          ),
+      ) ?? { x: fenetre.a + 4, ancre: 'start' as const })
+    : null
 
   return (
     <svg
@@ -123,9 +152,9 @@ function Dessin({ largeur, heures, marees, soleil, maintenant, creneau, rang, et
         <rect
           key={n.debut}
           x={x(n.debut)}
-          y={HAUT - 16}
+          y={TOP}
           width={x(n.fin) - x(n.debut)}
-          height={AXE - HAUT + 16}
+          height={AXE - TOP}
           fill={`url(#${idHachure})`}
         />
       ))}
@@ -135,14 +164,21 @@ function Dessin({ largeur, heures, marees, soleil, maintenant, creneau, rang, et
         <g>
           <rect
             x={fenetre.a}
-            y={HAUT - 16}
+            y={TOP}
             width={fenetre.b - fenetre.a}
-            height={BANDE.haut + BANDE.hauteur - HAUT + 16}
+            height={BANDE.haut + BANDE.hauteur - TOP}
             className={styles.fenetre}
           />
-          <text x={fenetre.a + 4} y={HAUT - 5} className={styles.legende}>
-            créneau
-          </text>
+          {legendeCreneau && (
+            <text
+              x={legendeCreneau.x}
+              y={LEGENDES}
+              textAnchor={legendeCreneau.ancre}
+              className={styles.legende}
+            >
+              créneau
+            </text>
+          )}
         </g>
       )}
 
@@ -201,13 +237,15 @@ function Dessin({ largeur, heures, marees, soleil, maintenant, creneau, rang, et
         const t = ms(m.instant)
         if (t < t0 || t > t1) return null
         const haute = m.type === 'PM'
+        // « PM » s'écrit au-dessus de son point, « BM » en dessous : jamais sur la bande de danger. Près d'un bord, le texte rentre.
+        const ancre = x(t) < x0 + MARGE_ETIQUETTE ? 'start' : x(t) > x1 - MARGE_ETIQUETTE ? 'end' : 'middle'
         return (
           <g key={m.instant}>
             <circle cx={x(t)} cy={y(m.hauteur_m)} r="3" className={styles.maree} />
             <text
               x={x(t)}
-              y={y(m.hauteur_m) + (haute ? -9 : 17)}
-              textAnchor="middle"
+              y={y(m.hauteur_m) + (haute ? -9 : 14)}
+              textAnchor={ancre}
               className={styles.legende}
             >
               {haute ? 'PM' : 'BM'} {heureCourte(m.instant)} · {nombre(m.hauteur_m)} m
@@ -232,13 +270,13 @@ function Dessin({ largeur, heures, marees, soleil, maintenant, creneau, rang, et
       })}
 
       {/* La colonne « maintenant » : franche. */}
-      <line x1={xm} x2={xm} y1={HAUT - 16} y2={AXE} className={styles.maintenant} />
-      <text x={Math.min(xm + 5, x1 - 56)} y={HAUT - 5} className={styles.legendeForte}>
+      <line x1={xm} x2={xm} y1={TOP} y2={AXE} className={styles.maintenant} />
+      <text x={xMaintenant} y={LEGENDES} className={styles.legendeForte}>
         maintenant
       </text>
 
       {/* Le curseur visé : un filet de 1 px et un point sur la courbe. */}
-      <line x1={xc} x2={xc} y1={HAUT - 16} y2={AXE} className={styles.vise} />
+      <line x1={xc} x2={xc} y1={TOP} y2={AXE} className={styles.vise} />
       {typeof choisie.hauteur_eau_m === 'number' && (
         <circle cx={xc} cy={y(choisie.hauteur_eau_m)} r="4.5" className={styles.pointVise} />
       )}
