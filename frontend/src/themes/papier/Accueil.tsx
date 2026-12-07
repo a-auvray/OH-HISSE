@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { useBriefing } from '../../accueil/useBriefing'
-import { kg, lest, nombre } from '../../commun/format'
+import { charge, chargeSansUnite, kg, nombre } from '../../commun/format'
 import type { Direction, IdEspace } from '../../espaces/espaces'
 import { useSession } from '../../session/contexte'
 import styles from './Accueil.module.css'
@@ -217,7 +217,7 @@ export function AccueilPapier() {
                 <span>{p.exercice}</span>
                 <b>
                   {p.series}×{p.reps}
-                  {p.lest_kg == null ? '' : ` @ ${lest(p.lest_kg)}`}
+                  {p.lest_kg == null ? '' : ` @ ${charge(p.lest_kg, p.charge_externe)}`}
                 </b>
               </li>
             ))}
@@ -329,7 +329,7 @@ export function AccueilPapier() {
                   <p className={styles.note}>
                     {principal.titre}
                     {principal.progression &&
-                      ` · +${nombre(principal.progression.e1rm_lest_kg)} / ${nombre(principal.valeur_cible_kg)} kg`}
+                      ` · ${chargeSansUnite(principal.progression.e1rm_lest_kg, principal.charge_externe)} / ${nombre(principal.valeur_cible_kg)} kg`}
                     {` · ${DATE_ECHEANCE.format(new Date(`${principal.date_cible}T12:00:00`))}`}
                   </p>
                 </div>

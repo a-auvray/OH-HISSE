@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { useBriefing } from '../../accueil/useBriefing'
-import { nombre } from '../../commun/format'
+import { chargeSansUnite, nombre } from '../../commun/format'
 import type { IdEspace } from '../../espaces/espaces'
 import { useTheme } from '../contexte'
 import { useTon } from '../ton'
@@ -93,7 +93,7 @@ export function AccueilEstampe() {
       nom: 'Objectifs',
       chiffre: objectif === null ? '—' : `${objectif} %`,
       detail: principal
-        ? `${principal.titre}${principal.progression ? ` · +${nombre(principal.progression.e1rm_lest_kg)} / ${nombre(principal.valeur_cible_kg)} kg` : ''}`
+        ? `${principal.titre}${principal.progression ? ` · ${chargeSansUnite(principal.progression.e1rm_lest_kg, principal.charge_externe)} / ${nombre(principal.valeur_cible_kg)} kg` : ''}`
         : 'fixe un cap',
       progression: { libelle: principal?.titre ?? 'Objectif principal', valeur: objectif ?? 0, max: 100 },
     },
