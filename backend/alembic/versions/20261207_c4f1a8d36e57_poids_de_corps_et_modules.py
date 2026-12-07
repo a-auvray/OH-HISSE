@@ -1,7 +1,7 @@
 """exercices au poids du corps, noms explicites et module des séries
 
 Revision ID: c4f1a8d36e57
-Revises: b7e4d2a91c10
+Revises: a3c91e5d7b42
 Create Date: 2026-12-07 14:00:00.000000
 
 Additive. Les séries déjà enregistrées gardent leur exercice (devenu « lesté ») et un module vide.
@@ -16,7 +16,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = "c4f1a8d36e57"
-down_revision: Union[str, Sequence[str], None] = "a3c91e5d7b42"  # PROVISOIRE
+down_revision: Union[str, Sequence[str], None] = "a3c91e5d7b42"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
