@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link } from 'react-router'
 
 import type { ObjectifLu } from '../../../api/types'
-import { dateCourte, dateLongue, nombre } from '../../../commun/format'
+import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../../commun/format'
 import { echeance } from '../../../espaces/objectifs/useObjectifs'
 import { Badge } from './Badge'
 import boutons from './Boutons.module.css'
@@ -10,7 +10,15 @@ import { Compteur } from './Compteur'
 import type { Planche } from './donnees'
 import { Elevation } from './Elevation'
 import styles from './Fiche.module.css'
-import { dateCompacte, decimal, isoDe, numeroPlanche, raisonSansPlan, segmentsBandeau, signe } from './modele'
+import {
+  chargeAxe,
+  dateCompacte,
+  decimal,
+  isoDe,
+  numeroPlanche,
+  raisonSansPlan,
+  segmentsBandeau,
+} from './modele'
 import type { SessionVisite } from './useVisite'
 
 /** Les gestes communs à toutes les pages d'objectifs (changer le statut, mettre en avant, supprimer). */
@@ -84,7 +92,7 @@ export function Fiche({
             <Compteur key={objectif.id} valeur={Math.round(a.pourcentage)} depart={depart ?? 0} /> %
           </p>
           <p className={styles.cote}>
-            {progression ? `+${decimal(progression.e1rm_lest_kg)}` : '—'} /{' '}
+            {progression ? chargeAxe(progression.e1rm_lest_kg, a.externe) : '—'} /{' '}
             {decimal(objectif.valeur_cible_kg)} kg
           </p>
           <p className={styles.reste}>
@@ -205,13 +213,17 @@ export function Fiche({
             <dt>Premier relevé</dt>
             <dd>
               {premierReleve
-                ? `${signe(premierReleve.e1rm)} kg · ${dateCompacte(isoDe(premierReleve.jour))}`
+                ? `${chargeAxe(premierReleve.e1rm, a.externe)} kg · ${dateCompacte(isoDe(premierReleve.jour))}`
                 : 'aucun relevé'}
             </dd>
           </div>
           <div>
             <dt>Cible</dt>
-            <dd>+{nombre(objectif.valeur_cible_kg)} kg de lest</dd>
+            <dd>
+              {a.externe
+                ? `${nombre(objectif.valeur_cible_kg)} kg à la barre`
+                : `+${nombre(objectif.valeur_cible_kg)} kg de lest`}
+            </dd>
           </div>
           <div>
             <dt>Échéance</dt>
@@ -223,7 +235,7 @@ export function Fiche({
             <dt>1RM estimé</dt>
             <dd>
               {progression
-                ? `+${nombre(progression.e1rm_lest_kg)} kg (le ${dateCourte(progression.le)})`
+                ? `${chargeSansUnite(progression.e1rm_lest_kg, a.externe)} kg (le ${dateCourte(progression.le)})`
                 : 'pas encore estimé : saisis des séances avec RPE'}
             </dd>
           </div>

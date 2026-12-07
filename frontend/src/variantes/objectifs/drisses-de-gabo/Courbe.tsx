@@ -1,7 +1,6 @@
 import type { ObjectifLu, PointEvolution } from '../../../api/types'
-import { nombre } from '../../../commun/format'
 import styles from './Courbe.module.css'
-import { geometrieCourbe, type Rythme } from './modele'
+import { cibleKg, geometrieCourbe, type Rythme } from './modele'
 
 const L = 320
 const H = 120
@@ -17,7 +16,7 @@ interface Props {
 }
 
 /**
- * L'historique de l'e1RM : le temps en x, le lest en y, et son bord droit est la drisse, posée au jour de
+ * L'historique de l'e1RM : le temps en x, la charge en y, et son bord droit est la drisse, posée au jour de
  * l'échéance, si bien que la courbe monte vers le mât. Deux segments partent du point actuel : la trajectoire
  * nécessaire, tendue et droite, et la tendance réelle, en pointillé. Axes réduits à deux graduations.
  * Dessin décoratif : tout ce qu'il dit est aussi écrit dans la fiche.
@@ -41,7 +40,7 @@ export function Courbe({ objectif, points, rythme, aujourdhui }: Props) {
           0 kg
         </text>
         <text className={styles.graduation} x="0" y={yCible - 4}>
-          +{nombre(objectif.valeur_cible_kg)} kg
+          {cibleKg(objectif)}
         </text>
       </svg>
       <figcaption>Ton e1RM séance après séance, jusqu’à l’échéance.</figcaption>

@@ -9,6 +9,7 @@ import {
   indexLePlusProche,
   intensiteDuJour,
   lectureCourbe,
+  limiteViseeDe,
   miseEnPageCourbe,
   miseEnPageSerie,
   objectifDeLExercice,
@@ -108,6 +109,18 @@ describe('les séries prévues', () => {
     expect(series[0]).toMatchObject({ indice: 1, reps: 3, rpe: 8, effort: 5 })
     expect(series[0]?.chargeTotale).toBeCloseTo(106.7, 6)
     expect(series[0]?.intensite).toBeCloseTo(106.7 / 115.7, 6)
+  })
+
+  it('charge externe : la barre seule est la charge totale, sans pesée', () => {
+    const [serie] = seriesPrevues(proposition({ lest_kg: 105, charge_externe: true }), null, 130)
+    expect(serie?.chargeTotale).toBe(105)
+    expect(serie?.intensite).toBeCloseTo(105 / 130, 6)
+    // Avec un poids du corps connu, il ne s'ajoute pas à la barre.
+    expect(
+      seriesPrevues(proposition({ lest_kg: 105, charge_externe: true }), 74.2, 130)[0]?.chargeTotale,
+    ).toBe(105)
+    // Au lest, rien ne change.
+    expect(seriesPrevues(proposition({ lest_kg: 20 }), 74.2, 130)[0]?.chargeTotale).toBeCloseTo(94.2, 6)
   })
 
   it('retombe sur l’intensité de la table quand le 1RM manque', () => {
@@ -299,6 +312,13 @@ describe('les objectifs et les phrases', () => {
     expect(phraseLimiteVisee(41.5, 50)).toBe('Reste 8,5 kg avant la limite visée de +50 kg.')
     expect(phraseLimiteVisee(52, 50)).toBe('Limite visée de +50 kg dépassée de 2 kg.')
     expect(phraseLimiteVisee(2, 0)).toBe('Limite visée de PDC dépassée de 2 kg.')
+  })
+
+  it('charge externe : la limite visée est la charge à la barre, sans « + »', () => {
+    expect(phraseLimiteVisee(130, 140, true)).toBe('Reste 10 kg avant la limite visée de 140 kg.')
+    expect(phraseLimiteVisee(142, 140, true)).toBe('Limite visée de 140 kg dépassée de 2 kg.')
+    expect(limiteViseeDe({ poidsDuCorps: 0 }, 140, true)).toEqual({ charge: 140, cible: 140 })
+    expect(limiteViseeDe({ poidsDuCorps: 74.2 }, 50, false)).toEqual({ charge: 124.2, cible: 50 })
   })
 
   it('lit un point de la courbe', () => {

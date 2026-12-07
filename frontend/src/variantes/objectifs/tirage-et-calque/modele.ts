@@ -7,7 +7,8 @@ import type { BlocLu, ObjectifLu, PointEvolution } from '../../../api/types'
  * rattachés, tels que l'API les donne.
  *
  * Deux choix, faute d'un « départ » stocké dans l'objectif :
- *  - le sol de l'élévation est le lest nul (0 kg), comme le pourcentage de l'API
+ *  - le sol de l'élévation est la charge nulle (0 kg : le lest nul, ou l'absence de barre pour un exercice à
+ *    charge externe), comme le pourcentage de l'API
  *    (e1RM / cible) : la hauteur franchie sur la hauteur totale est donc exactement ce pourcentage ;
  *  - le plan est la droite qui va du premier e1RM relevé à la cible, à l'échéance. S'il y a moins
  *    de deux relevés, il n'y a pas de plan, et la planche le dit au lieu de l'inventer.
@@ -62,9 +63,18 @@ export function dateParlee(iso: string): string {
   return DATE_PARLEE.format(new Date(`${iso.slice(0, 10)}T12:00:00`))
 }
 
-/** « NIV. +40,0 » : la charge d'une limite d'assise. */
-export function niveau(kg: number): string {
-  return `NIV. +${decimal(kg)}`
+/**
+ * Une charge de l'axe (e1RM, premier relevé), avec son signe de lest : « +41,5 ». Pour un exercice à charge
+ * externe (développé couché, soulevé de terre), c'est la charge à la barre, sans signe : « 101,5 ».
+ * Les différences (rythme, écart au plan, reste) gardent `signe`.
+ */
+export function chargeAxe(valeur: number, externe = false): string {
+  return externe ? decimal(valeur) : signe(valeur)
+}
+
+/** « NIV. +40,0 » au lest, « NIV. 100,0 » à la barre : la charge d'une limite d'assise. */
+export function niveau(kg: number, externe = false): string {
+  return `NIV. ${externe ? '' : '+'}${decimal(kg)}`
 }
 
 /* ---------- Historique ---------- */
@@ -337,6 +347,8 @@ export interface AssiseAnalysee extends Assise {
 
 export interface Analyse {
   statut: Statut
+  /** Exercice à charge externe : les charges sont à la barre (sans signe), pas un lest. */
+  externe: boolean
   e1rm: number | null
   jourLe: number | null
   /** Le pourcentage de l'API (e1RM / cible, de 0 à 100). */
@@ -403,6 +415,7 @@ export function analyser(
 
   return {
     statut: statutDe(objectif, ecart),
+    externe: objectif.charge_externe ?? false,
     e1rm,
     jourLe,
     pourcentage: Math.max(0, Math.min(100, progression?.pourcentage ?? 0)),
@@ -527,7 +540,7 @@ export function raisonSansPlan(a: Analyse, historique: boolean): string {
 
 export function phrasePalier(a: Analyse): string | null {
   if (!a.palier) return null
-  return `prochain palier ${niveau(a.palier.niveau)} kg, à +${decimal(a.palier.reste)} kg`
+  return `prochain palier ${niveau(a.palier.niveau, a.externe)} kg, à +${decimal(a.palier.reste)} kg`
 }
 
 /** Ce que dit le bandeau d'état d'une planche, du statut au nombre de jours restants. */
@@ -604,7 +617,7 @@ export function empreinte(objectifs: readonly ObjectifLu[]): string {
 export function annotationAssise(a: Analyse, rang: number): string {
   const assise = a.assises[rang]
   if (!assise) return ''
-  const base = niveau(assise.haut)
+  const base = niveau(assise.haut, a.externe)
   const reste = decimal(assise.haut - (a.e1rm ?? 0))
   if (assise.jourFranchi === null) return `${base} · à franchir : +${reste} kg`
   const date = dateCompacte(isoDe(assise.jourFranchi))

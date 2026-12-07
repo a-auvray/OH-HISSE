@@ -2,7 +2,7 @@ import { type CSSProperties, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import type { SeanceDuJour } from '../../../api/types'
-import { aujourdhui, kg, lest, nombre } from '../../../commun/format'
+import { aujourdhui, charge, chargeSansUnite, kg, nombre } from '../../../commun/format'
 import { TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
@@ -14,6 +14,7 @@ import {
   dateDePV,
   historiqueDouzeSemaines,
   intensiteDuJour,
+  limiteViseeDe,
   objectifDeLExercice,
   phraseLimiteVisee,
   referenceDepuis,
@@ -107,6 +108,10 @@ export function SeanceDuJourBanc() {
   const referenceCourbe = exerciceCourbe === null ? null : referenceDe(exerciceCourbe)
   const lignesCourbe = lignes.filter((l) => l.proposition.exercice_id === exerciceCourbe)
   const nomCourbe = lignesCourbe[0]?.proposition.exercice ?? ''
+  const externe = lignesCourbe[0]?.proposition.charge_externe ?? false
+  // Sans courbe choisie, la pesée n'est inutile que si toute la séance se fait à la barre.
+  const concernees = lignesCourbe.length > 0 ? lignesCourbe : lignes
+  const sansPesee = concernees.length > 0 && concernees.every((l) => l.proposition.charge_externe)
   const objectif =
     exerciceCourbe !== null && objectifs.etat === 'pret'
       ? objectifDeLExercice(objectifs.valeur, exerciceCourbe)
@@ -249,7 +254,8 @@ export function SeanceDuJourBanc() {
                     </button>
                   </div>
                   <p className={styles.programme}>
-                    {p.series}×{p.reps} {p.lest_kg === null ? '· charge à choisir' : `@ ${lest(p.lest_kg)}`} ·
+                    {p.series}×{p.reps}{' '}
+                    {p.lest_kg === null ? '· charge à choisir' : `@ ${charge(p.lest_kg, p.charge_externe)}`} ·
                     RPE cible {nombre(p.rpe_cible)}
                   </p>
                   <ul className={styles.blocs} aria-label={`${p.series} séries prévues`}>
@@ -318,20 +324,16 @@ export function SeanceDuJourBanc() {
                 exercice={nomCourbe}
                 e1rmTotal={referenceCourbe.e1rmTotal}
                 e1rmLest={referenceCourbe.e1rmLest}
+                externe={externe}
                 series={regrouperSeries(lignesCourbe.flatMap((l) => l.series))}
                 limiteVisee={
-                  objectif
-                    ? {
-                        charge: referenceCourbe.poidsDuCorps + objectif.valeur_cible_kg,
-                        lest: objectif.valeur_cible_kg,
-                      }
-                    : null
+                  objectif ? limiteViseeDe(referenceCourbe, objectif.valeur_cible_kg, externe) : null
                 }
                 nomTrace="seance"
               />
               {objectif && (
                 <p className={`${styles.reserve} ${styles.note}`}>
-                  {phraseLimiteVisee(referenceCourbe.e1rmLest, objectif.valeur_cible_kg)}
+                  {phraseLimiteVisee(referenceCourbe.e1rmLest, objectif.valeur_cible_kg, externe)}
                 </p>
               )}
               <figure className={`${styles.reserve} ${styles.historique}`}>
@@ -339,7 +341,7 @@ export function SeanceDuJourBanc() {
                 {historique.length >= 2 ? (
                   <div className={styles.trait}>
                     <Etincelle valeurs={historique.map((h) => h.valeur)} largeur={240} hauteur={72} />
-                    <strong>+{nombre(historique.at(-1)?.valeur ?? 0)} kg</strong>
+                    <strong>{chargeSansUnite(historique.at(-1)?.valeur ?? 0, externe)} kg</strong>
                   </div>
                 ) : (
                   <p className={styles.marge}>Pas assez de séances estimées pour tracer l’historique.</p>
@@ -349,8 +351,8 @@ export function SeanceDuJourBanc() {
           )}
           {referencesPretes && !referenceCourbe && (
             <p className={`${styles.reserve} ${styles.note}`}>
-              La limite de l’éprouvette n’est pas encore connue : elle demande une série avec RPE et une
-              pesée.
+              La limite de l’éprouvette n’est pas encore connue : elle demande une série avec RPE
+              {sansPesee ? '' : ' et une pesée'}.
             </p>
           )}
         </div>
