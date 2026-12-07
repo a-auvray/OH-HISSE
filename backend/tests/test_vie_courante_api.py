@@ -24,15 +24,22 @@ def test_sans_rien_on_est_recupere_et_pas_d_ecart(connecte: TestClient) -> None:
     assert etat["poids"] is None
 
 
-def test_une_tentative_de_max_hier_laisse_plus_de_48_h(connecte: TestClient) -> None:
-    connecte.post("/api/streetlifting/seances", json=seance_lourde(HIER))
+def grosse_seance(jour: dt.date) -> dict[str, Any]:
+    series = [{"exercice_id": TRACTION, "reps": 8, "lest_kg": 10, "echec": True} for _ in range(10)]
+    return {"date": jour.isoformat(), "series": series}
+
+
+def test_une_grosse_seance_hier_laisse_plus_de_48_h(connecte: TestClient) -> None:
+    connecte.post("/api/streetlifting/seances", json=grosse_seance(HIER))
 
     recup = connecte.get("/api/vie-courante/etat").json()["recuperation"]
 
     assert recup["recupere"] is False
     assert 48 < recup["restant_h"] <= 96
     assert recup["recup_active_conseillee"] is True
-    assert recup["raisons"][0].startswith("Tentative de max du")
+    assert recup["raisons"][0].startswith("Grand dorsal : séance du")
+    assert recup["muscles"][0]["code"] == "dorsaux"
+    assert {m["code"] for m in recup["muscles"] if m["restant_h"] == 0} >= {"quadriceps", "ischios"}
 
 
 def test_la_nuit_se_saisit_et_se_remplace(connecte: TestClient) -> None:

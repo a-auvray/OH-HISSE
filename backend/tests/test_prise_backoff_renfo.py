@@ -140,39 +140,30 @@ def _hier() -> str:
     return (vie_courante.aujourdhui() - dt.timedelta(days=1)).isoformat()
 
 
-def _raisons_de_recuperation(client: TestClient) -> list[str]:
-    return client.get("/api/vie-courante/etat").json()["recuperation"]["raisons"]  # type: ignore[no-any-return]
+def _restant(client: TestClient, muscle: str) -> float:
+    muscles = client.get("/api/vie-courante/etat").json()["recuperation"]["muscles"]
+    return next(float(m["restant_h"]) for m in muscles if m["code"] == muscle)
 
 
-def test_le_minuteur_actuel_ignore_le_backoff_et_le_renfo(connecte: TestClient) -> None:
-    """Avant la récupération par muscle, ni back-off ni renfo ne déclenchent le minuteur global."""
-    aujourdhui = _hier()
-    connecte.post("/api/streetlifting/seances", json=seance([BACKOFF], date=aujourdhui))
-    connecte.post(
-        "/api/streetlifting/seances",
-        json={"date": aujourdhui, "renfo": [{"exercice_id": CURL, "series": 3}]},
-    )
-    assert _raisons_de_recuperation(connecte) == ["Aucun effort récent"]
+def test_le_backoff_compte_dans_la_fatigue(connecte: TestClient) -> None:
+    travail = [{"exercice_id": TRACTION, "reps": 8, "lest_kg": 20, "rpe": 9}] * 6
+    connecte.post("/api/streetlifting/seances", json=seance(travail, date=_hier()))
+    sans = _restant(connecte, "dorsaux")
 
-    # Témoin : une série de travail, elle, déclenche bien le minuteur.
-    connecte.post("/api/streetlifting/seances", json=seance([TRAVAIL], date=aujourdhui))
-    assert _raisons_de_recuperation(connecte) != ["Aucun effort récent"]
+    connecte.post("/api/streetlifting/seances", json=seance([{**BACKOFF, "rpe": 8}] * 4, date=_hier()))
+
+    assert _restant(connecte, "dorsaux") > sans
 
 
-def test_le_backoff_ne_change_pas_le_type_de_seance_du_minuteur(connecte: TestClient) -> None:
-    """Des séries légères en plus ne doivent pas faire passer une séance de volume en « légère »."""
-    aujourdhui = _hier()
-    lourd = {"exercice_id": TRACTION, "reps": 8, "lest_kg": 20, "rpe": 8}
-    seul = _raisons_apres(connecte, seance([lourd, lourd], date=aujourdhui))
-    # Le même effort, mais avec beaucoup de back-off facile.
-    connecte.delete("/api/streetlifting/seances/1")
-    avec = _raisons_apres(connecte, seance([lourd, lourd, *[BACKOFF] * 6], date=aujourdhui))
-    assert seul == avec
+def test_le_renfo_compte_dans_la_fatigue(connecte: TestClient) -> None:
+    corps = {"date": _hier(), "renfo": [{"exercice_id": CURL, "series": 6}]}
+    assert connecte.post("/api/streetlifting/seances", json=corps).status_code == 201
 
+    recup = connecte.get("/api/vie-courante/etat").json()["recuperation"]
 
-def _raisons_apres(client: TestClient, corps: dict[str, Any]) -> list[str]:
-    assert client.post("/api/streetlifting/seances", json=corps).status_code == 201
-    return _raisons_de_recuperation(client)
+    assert _restant(connecte, "flechisseurs_coude") > 24
+    assert recup["restant_h"] == 0  # un petit muscle ne fait pas bouger la jauge…
+    assert any("biceps" in r for r in recup["raisons"])  # … mais il est signalé
 
 
 # --- Renfo ----------------------------------------------------------------------------------------

@@ -261,7 +261,7 @@ Sur les fonctions pures de `moteurs/fatigue.py` (nouveau) et `recuperation.py` :
 | Eau froide | Elle n'allonge plus la fatigue : avertissement si elle suit de près une séance. La nage ne compte pas comme dose par muscle ; les autres règles de sortie en mer sont inchangées. |
 | Habituation | Oui, mais légère : la constante de temps baisse de 15 % au plus. |
 | Fatigue neurale | Non modélisée (les sources lues ne l'appuient pas au-delà de quelques minutes). |
-| Alerte de montée rapide du volume | Proposée par l'utilisateur, pas encore validée : non codée. |
+| Alerte de montée rapide du volume | Codée (07/12/2026, carte blanche) : information seulement, aucun pouvoir prédictif de blessure revendiqué. |
 | Exercices ajoutés par l'utilisateur | Sans répartition connue, ils gardent l'ancien minuteur par type de séance. |
 
 ### Réglages ajoutés à l'écriture du moteur (hypothèses de modélisation)
@@ -270,6 +270,14 @@ Sur les fonctions pures de `moteurs/fatigue.py` (nouveau) et `recuperation.py` :
 - Renfo : 10 répétitions supposées par série (elles ne sont pas saisies).
 - Eau froide : avertissement si la sortie commence 6 h au plus après la séance, affiché 24 h.
 - Ressenti rouge, nuit courte, longue nage et baignade de récupération gardent leurs heures de l'ancien système ; elles s'appliquent en multipliant la fatigue par exp(heures / τ), ce qui revient exactement à ajouter ou retirer ces heures.
+
+### Consigne par exercice : formule retenue
+
+Le §5 proposait une moyenne des temps restants pondérée par les parts. À l'écriture, elle diluait trop : les muscles stabilisateurs, reposés, ramenaient un dos très fatigué sous les seuils d'allègement. La formule retenue est le **maximum** sur les muscles de `restant × coefficient` (1 pour le moteur principal) : un exercice est retenu par son muscle le plus limitant, à hauteur du rôle de ce muscle.
+
+### Alerte de montée rapide du volume
+
+Dose d'un muscle sur les 7 derniers jours ≥ 1,5 fois la moyenne hebdomadaire des 4 semaines précédentes, au moins 8 séries-équivalentes, et au moins 3 de ces 4 semaines travaillées. Seuils : hypothèses.
 
 ### Erratum
 

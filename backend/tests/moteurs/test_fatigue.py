@@ -254,6 +254,56 @@ def test_l_eau_froide_le_lendemain_n_est_pas_signalee() -> None:
     assert e.avertissements == ()
 
 
+# --- Consigne par exercice ------------------------------------------------------------------------
+
+
+def test_un_dos_fatigue_retient_les_tractions_pas_le_squat() -> None:
+    e = etat(CHIN_UPS_LOURDS)
+    traction, muscle = fatigue.restant_pour(e, "traction")
+    assert (traction, muscle) == (e.muscle("dorsaux").restant_h, "Grand dorsal")
+    assert fatigue.restant_pour(e, "squat") == (0, None)
+
+
+def test_les_curls_retiennent_un_peu_les_tractions_pas_les_dips() -> None:
+    e = etat(SeanceDosee(JOUR, renfo=(RenfoDose("curl", 6),)))
+    heures, muscle = fatigue.restant_pour(e, "traction")
+    assert muscle == "Biceps et fléchisseurs du coude"
+    assert 0 < heures < e.muscle("flechisseurs_coude").restant_h  # à hauteur de leur rôle (20 / 38)
+    assert fatigue.restant_pour(e, "squat")[0] == 0
+
+
+def test_un_exercice_personnel_suit_l_etat_global() -> None:
+    e = etat(CHIN_UPS_LOURDS)
+    assert fatigue.restant_pour(e, "planche") == (e.restant_h, None)
+
+
+def test_la_longue_nage_retient_tous_les_exercices() -> None:
+    e = etat(sorties=[sortie(0)])
+    assert fatigue.restant_pour(e, "squat") == (12, None)
+
+
+# --- Montée rapide du volume ----------------------------------------------------------------------
+
+
+def semaine(il_y_a: int, nombre: int) -> SeanceDosee:
+    return SeanceDosee(JOUR - dt.timedelta(days=7 * il_y_a), series(nombre, "traction", 8, 9))
+
+
+def test_une_hausse_brutale_du_volume_est_signalee() -> None:
+    seances = [semaine(n, 5) for n in (1, 2, 3, 4)] + [semaine(0, 16)]
+    alertes = fatigue.montees_de_volume(seances, JOUR)
+    assert any(a.startswith("Volume en forte hausse (grand dorsal)") for a in alertes)
+    assert etat(*seances).avertissements == alertes
+
+
+def test_un_volume_stable_n_est_pas_signale() -> None:
+    assert fatigue.montees_de_volume([semaine(n, 12) for n in range(5)], JOUR) == ()
+
+
+def test_sans_assez_d_historique_pas_d_alerte() -> None:
+    assert fatigue.montees_de_volume([semaine(1, 3), semaine(0, 20)], JOUR) == ()
+
+
 # --- Divers ---------------------------------------------------------------------------------------
 
 
