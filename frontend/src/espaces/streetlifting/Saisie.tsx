@@ -3,10 +3,17 @@ import { type FormEvent, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { api } from '../../api/client'
-import { type Exercice, messageErreur, type SeanceDuJour, type SeanceLue } from '../../api/types'
+import {
+  type Exercice,
+  messageErreur,
+  type SeanceDuJour,
+  type SeanceLue,
+  type SeancePrevue,
+} from '../../api/types'
 import { chargeSansUnite, couleurRessenti, dateLongue, kg, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import {
+  depuisPrevue,
   depuisSeance,
   depuisSeanceDuJour,
   type Formulaire,
@@ -33,13 +40,17 @@ async function chargerExercices(): Promise<Exercice[]> {
 /** Saisie (ou modification) d'une séance en trois modules facultatifs : Force, Volume, Poids de corps. */
 export function Saisie() {
   const { id } = useParams()
-  const etatNavigation = useLocation().state as { seanceDuJour?: SeanceDuJour } | null
+  const etatNavigation = useLocation().state as {
+    seanceDuJour?: SeanceDuJour
+    prevue?: SeancePrevue
+  } | null
   const naviguer = useNavigate()
   const [exercices] = useDonnees(chargerExercices, [])
   // Sans pesée, le serveur répond 404 : la saisie marche quand même, sans calcul des back-off au lest.
   const [pesee] = useDonnees(async () => (await api.GET('/api/vie-courante/poids')).data ?? null, [])
   const [formulaire, setFormulaire] = useState<Formulaire | null>(() => {
     if (id) return null
+    if (etatNavigation?.prevue) return depuisPrevue(etatNavigation.prevue)
     return etatNavigation?.seanceDuJour ? depuisSeanceDuJour(etatNavigation.seanceDuJour) : formulaireVierge()
   })
   const [problemes, setProblemes] = useState<string[]>([])

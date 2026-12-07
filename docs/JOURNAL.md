@@ -639,3 +639,15 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Anciennes séances :** rangées à l'écran d'après l'exercice, sans module inventé à l'enregistrement.
 - Dépend du serveur pour le module Poids de corps (exercices et champ `module`, session « Récupération par muscle ») : sans eux, ce module n'est pas proposé.
 - **Top set + back-off** (le « top 7 » du message d'origine, précisé le 07/12) : dans le module Force, un clic transforme l'exercice en une série lourde suivie de trois back-off. La charge des back-off est le top set moins 10 % de la charge totale soulevée (poids du corps compris au lest), au pas des disques, et suit le top set tant qu'ils ne sont pas faits. Le repère de 10 % est un choix, modifiable à la main.
+
+---
+
+## 07/12/2026 — Séances lisibles : titres courts, une couleur par type, planning au calendrier
+
+**Branche :** `feature/seances-lisibles`
+
+- **Une seule règle de titre et de type** (`moteurs/seances.py`, testée sur le programme réel), utilisée par le calendrier, la séance du jour, les blocs, l'accueil et le briefing : « Traction 3×5 », « Traction 5×5 PDC ». Dès qu'un exercice de force est présent la séance est « force » ; 6 répétitions et plus à la charge, « volume » ; sans lest, « poids de corps ». Le nom saisi à la main est conservé dans le détail.
+- **Calendrier :** une couleur par type ; en plein les séances faites, en pointillé les séances programmées. Une séance programmée disparaît quand sa date est passée ou quand elle est faite. On l'ouvre pour la lire et « Faire cette séance » pré-remplit la saisie, rattachée au bloc.
+- **Programmes écrits en toutes lettres :** la date (« Ven. 11 déc. », « 14-20 déc. »), le type (LOURD, VOLUME, PDC) et les charges (« @ 12,5 kg ») sont lus dans le nom de la séance, sans rien réécrire en base. L'import garde aussi les champs `date`, `type`, `consigne` et `charge_kg`.
+- **La charge écrite au programme** est celle de la séance du jour : l'auto-régulation ne la remplace plus.
+- **Rouvrir un bloc** clos (il n'y avait aucun moyen de revenir sur « Clore aujourd'hui »).

@@ -98,16 +98,17 @@ def test_la_suite_du_bloc_avance_a_chaque_seance_realisee(connecte: TestClient) 
     connecte.post("/api/vie-courante/pesees", json={"date": "2026-11-02", "poids_kg": 75})
 
     premiere = du_jour(connecte)
-    assert (premiere["nom"], premiere["bloc"]["numero"]) == ("A", 1)
+    assert (premiere["consigne"], premiere["bloc"]["numero"]) == ("A", 1)
+    assert premiere["nom"] == "Traction 3–5×5"  # le titre court, calculé
     assert premiere["propositions"][0]["lest_kg"] is None  # pas encore d'historique
 
     realiser(connecte, identifiant, 0, "2026-11-03", rpe=7)
     deuxieme = du_jour(connecte)
-    assert (deuxieme["nom"], deuxieme["bloc"]["numero"]) == ("B", 2)
+    assert (deuxieme["consigne"], deuxieme["bloc"]["numero"]) == ("B", 2)
 
     realiser(connecte, identifiant, 1, "2026-11-05")
     troisieme = du_jour(connecte)
-    assert troisieme["nom"] == "A"  # deuxième cycle
+    assert troisieme["consigne"] == "A"  # deuxième cycle
     traction = troisieme["propositions"][0]
     assert traction["lest_kg"] == 22.5  # RPE 7 la dernière fois : la charge monte
     assert traction["series"] == 5

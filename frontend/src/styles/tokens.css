@@ -70,6 +70,11 @@
   /* Rythme */
   --rayon: 14px;
   --rayon-petit: 8px;
+  /* Une couleur par type de séance, la même partout (saisie, calendrier, blocs). */
+  --type-force: #d2352c;
+  --type-volume: #1f6fd0;
+  --type-poids-de-corps: #1f8a4c;
+
   /* Formes des pages communes : chaque thème les redéfinit (Estampe : angles droits, Matière : plaques). */
   --rayon-grand: 24px;
   --rayon-carte: 14px;
