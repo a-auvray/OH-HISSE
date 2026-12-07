@@ -132,11 +132,12 @@ export function SeanceDuJourPapier() {
             <p className={styles.charge}>
               {p.lest_kg === null ? (
                 <span className={styles.aChoisir}>À choisir</span>
-              ) : p.lest_kg === 0 ? (
+              ) : p.lest_kg === 0 && !p.charge_externe ? (
                 'PDC'
               ) : (
                 <>
-                  +<Compteur valeur={p.lest_kg} decimales={2} />
+                  {p.charge_externe ? '' : '+'}
+                  <Compteur valeur={p.lest_kg} decimales={2} />
                   <small>kg</small>
                 </>
               )}

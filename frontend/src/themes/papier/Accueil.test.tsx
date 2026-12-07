@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { reponsesBriefing } from '../../test/briefingCharge'
 import { rendre } from '../../test/rendu'
 import { AccueilPapier } from './Accueil'
 
@@ -35,6 +36,23 @@ describe('Accueil du thème Papier', () => {
     expect(screen.getByText(/Bonjour, Antoine|Bonsoir, Antoine/)).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Récupération' })).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Avancement du bloc' })).toBeInTheDocument()
+  })
+
+  it('écrit la charge à la barre sans « + » ni lest quand l’objectif et l’exercice sont à charge externe', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(reponsesBriefing(true))
+    rendre(<AccueilPapier />)
+
+    expect(await screen.findByText(/Développé couché à 140 kg · 120 \/ 140 kg/)).toBeInTheDocument()
+    expect(screen.getByText('5×5 @ 140 kg')).toBeInTheDocument()
+    expect(screen.queryByText(/\+120|lest/)).not.toBeInTheDocument()
+  })
+
+  it('garde le signe et le lest pour un exercice au lest', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(reponsesBriefing(false))
+    rendre(<AccueilPapier />)
+
+    expect(await screen.findByText(/Traction à \+55 kg · \+42 \/ 55 kg/)).toBeInTheDocument()
+    expect(screen.getByText('5×5 @ +32,5 kg')).toBeInTheDocument()
   })
 
   it('passe du jour au soir et s’en souvient', async () => {
