@@ -22,6 +22,7 @@ export function Formulaire({ exercices, premier, apresCreation }: Props) {
     principal: premier,
   })
   const [cible, setCible] = useState('')
+  const [depart, setDepart] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const premierChamp = useRef<HTMLInputElement>(null)
 
@@ -30,7 +31,7 @@ export function Formulaire({ exercices, premier, apresCreation }: Props) {
 
   async function creer(evenement: FormEvent) {
     evenement.preventDefault()
-    const message = await creerObjectif(valeurs, cible)
+    const message = await creerObjectif(valeurs, cible, depart)
     if (message) setErreur(message)
     else apresCreation()
   }
@@ -81,6 +82,10 @@ export function Formulaire({ exercices, premier, apresCreation }: Props) {
           value={cible}
           onChange={(e) => setCible(e.target.value)}
         />
+      </label>
+      <label>
+        <span>Mon max actuel (facultatif)</span>
+        <input inputMode="decimal" value={depart} onChange={(e) => setDepart(e.target.value)} />
       </label>
       <label>
         <span>Date cible</span>

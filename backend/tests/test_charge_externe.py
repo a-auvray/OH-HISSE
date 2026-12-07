@@ -125,7 +125,9 @@ def test_l_objectif_au_developpe_est_une_charge_a_la_barre(connecte: TestClient)
     lu = reponse.json()
     assert lu["charge_externe"] is True
     assert lu["progression"]["e1rm_lest_kg"] == pytest.approx(123.3, abs=0.05)
-    assert lu["progression"]["pourcentage"] == pytest.approx(88.1, abs=0.1)  # 123,3 / 140
+    # Une seule estimation : c'est le départ, rien n'est encore parcouru.
+    assert lu["progression"]["depart_kg"] == pytest.approx(123.3, abs=0.05)
+    assert lu["progression"]["pourcentage"] == 0
     assert lu["progression"]["cible_atteinte"] is False
 
 

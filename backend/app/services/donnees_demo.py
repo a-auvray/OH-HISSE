@@ -106,6 +106,9 @@ def peupler(session: Session, utilisateur: Utilisateur, aujourdhui: dt.date) -> 
         valeur_cible_kg=55,
         date_cible=aujourdhui + dt.timedelta(days=60),
         principal=True,
+        # Le max d'il y a six semaines : la progression se lit à partir de lui.
+        depart_kg=40,
+        depart_le=aujourdhui - dt.timedelta(days=42),
     )
     session.add(objectif)
     session.add(
@@ -116,6 +119,8 @@ def peupler(session: Session, utilisateur: Utilisateur, aujourdhui: dt.date) -> 
             exercice_id=exercices["muscle-up"],
             valeur_cible_kg=15,
             date_cible=aujourdhui + dt.timedelta(days=120),
+            depart_kg=5,
+            depart_le=aujourdhui - dt.timedelta(days=42),
         )
     )
     session.flush()

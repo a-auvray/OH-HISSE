@@ -290,7 +290,7 @@ def _objectif(
         return None
     champs = _champs(
         brut,
-        ("titre", "exercice", "valeur_cible_kg", "date_cible", "type", "principal"),
+        ("titre", "exercice", "valeur_cible_kg", "date_cible", "type", "principal", "depart_kg"),
         "Objectif",
         resultat,
     )
@@ -321,6 +321,9 @@ def _objectif(
         "valeur_cible_kg": charges[0],
         "date_cible": date.isoformat(),
     }
+    departs = _nombres(champs.get("depart_kg"))
+    if departs and 0 <= departs[0] <= 600:
+        objectif["depart_kg"] = departs[0]
     if titre := _texte(champs.get("titre")):
         objectif["titre"] = titre
     if sans_accents(str(champs.get("type", ""))).startswith("compet"):

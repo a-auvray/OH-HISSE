@@ -660,3 +660,13 @@ Décidé avec la carte blanche du 07/12/2026 :
 
 - **Les blocs quittent Streetlifting pour Objectifs** (onglet « Blocs », dans les quatre thèmes) : ce sont les programmes qui mènent aux caps. L'ancienne adresse redirige. « Rattacher un bloc » depuis un objectif ouvre l'import avec cet objectif : le bloc importé lui est rattaché.
 - **Audit de cohérence sur une copie des données réelles :** l'objectif annonçait « saisis des séances avec RPE » alors que des séances avec RPE existaient. Ce qui manquait était une pesée, et une pesée saisie après coup n'aurait jamais compté pour les séances précédentes. La toute première pesée vaut désormais pour les séances des trois semaines d'avant (marquée « pas à jour »), et le message dit ce qui manque vraiment.
+
+---
+
+## 07/12/2026 — La progression part de ton max, pas de zéro
+
+**Branche :** `feature/max-de-depart`
+
+- Un objectif affichait « 53 % » pour un max déjà acquis avant de commencer. La progression se compte maintenant du **max de départ** à la cible.
+- Le départ est celui que tu indiques (à la création, sur la fiche de l'objectif, ou `depart_kg` dans le JSON d'un bloc) ; seules les séances depuis ce jour comptent alors. Sans indication, la première estimation connue sert de départ, et la fiche le dit (« estimé »).
+- Migration `d5a2c9e17f30` : deux colonnes facultatives, aucune donnée touchée.

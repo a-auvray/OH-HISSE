@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { DepartObjectif } from '../../../espaces/objectifs/DepartObjectif'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../../commun/format'
 import { echeance, useObjectifs } from '../../../espaces/objectifs/useObjectifs'
 import { Drisse } from './Drisse'
@@ -96,6 +97,7 @@ export function ObjectifsPapier() {
                       : `+${nombre(principal.valeur_cible_kg)} kg de lest`}
                   </dd>
                 </div>
+                <DepartObjectif objectif={principal} />
                 <div>
                   <dt>Échéance</dt>
                   <dd>

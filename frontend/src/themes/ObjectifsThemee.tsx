@@ -1,6 +1,7 @@
 import { type ComponentType, useState } from 'react'
 import { Link } from 'react-router'
 
+import { DepartObjectif } from '../espaces/objectifs/DepartObjectif'
 import type { ObjectifLu } from '../api/types'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../commun/format'
 import { FormulaireObjectif } from '../espaces/objectifs/EspaceObjectifs'
@@ -98,6 +99,7 @@ export function ObjectifsThemee({
                       : `+${nombre(principal.valeur_cible_kg)} kg de lest`}
                   </dd>
                 </div>
+                <DepartObjectif objectif={principal} />
                 <div>
                   <dt>Échéance</dt>
                   <dd>

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 
+import { DepartObjectif } from '../../../espaces/objectifs/DepartObjectif'
 import type { ObjectifLu } from '../../../api/types'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../../commun/format'
 import { echeance } from '../../../espaces/objectifs/useObjectifs'
@@ -225,6 +226,7 @@ export function Fiche({
                 : `+${nombre(objectif.valeur_cible_kg)} kg de lest`}
             </dd>
           </div>
+          <DepartObjectif objectif={objectif} />
           <div>
             <dt>Échéance</dt>
             <dd>
