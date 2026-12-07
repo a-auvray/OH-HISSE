@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
+from app.moteurs.seances import TypeSeance
 from app.schemas.commun import champs_facultatifs
 
 
@@ -99,7 +100,7 @@ class ImpactMuscle(BaseModel):
 
 
 class SeanceLue(BaseModel):
-    model_config = champs_facultatifs("impact")
+    model_config = champs_facultatifs("impact", "titre", "type_seance")
 
     id: int
     date: dt.date
@@ -113,6 +114,8 @@ class SeanceLue(BaseModel):
     poids_du_corps_kg: float | None
     poids_a_jour: bool
     records: list[Record]
+    titre: str = "Séance"  # calculé : « Traction 5×5 PDC »
+    type_seance: TypeSeance = "volume"
     impact: list[ImpactMuscle] = Field(default_factory=list)  # du muscle le plus sollicité au moins sollicité
 
 

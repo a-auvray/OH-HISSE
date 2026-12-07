@@ -229,3 +229,21 @@
   margin: var(--espace-2) 0 0;
   padding-left: var(--espace-4);
 }
+
+/* La couleur du type de séance, comme au calendrier. */
+.modeles li[data-type] {
+  padding-left: var(--espace-3);
+  border-left: 5px solid color-mix(in oklab, var(--couleur-type) 82%, var(--texte));
+}
+
+.modeles li[data-type='force'] {
+  --couleur-type: var(--type-force);
+}
+
+.modeles li[data-type='volume'] {
+  --couleur-type: var(--type-volume);
+}
+
+.modeles li[data-type='poids_de_corps'] {
+  --couleur-type: var(--type-poids-de-corps);
+}

@@ -14,6 +14,7 @@ from sqlmodel import Session, col, or_, select
 
 from app.models import Exercice, Pesee, Seance, Serie, Utilisateur
 from app.moteurs import fatigue, poids, rpe
+from app.moteurs import seances as titres
 from app.moteurs.autoregulation import Performance
 from app.moteurs.fatigue import RenfoDose, SeanceDosee, SerieDosee
 from app.schemas.streetlifting import (
@@ -143,6 +144,22 @@ def impact(seance: Seance, catalogue: dict[int, Exercice]) -> list[ImpactMuscle]
     ]
 
 
+def resume(seance: Seance, catalogue: dict[int, Exercice]) -> titres.Resume:
+    """Titre court et type de la séance, d'après ce qui a été fait."""
+    lignes = [
+        titres.Ligne(
+            catalogue[s.exercice_id].slug,
+            catalogue[s.exercice_id].nom,
+            s.reps,
+            charge=s.lest_kg,
+            module=s.module,
+            backoff=s.type_serie == BACKOFF,
+        )
+        for s in seance.series
+    ]
+    return titres.resumer(lignes, renfo=[catalogue[r.exercice_id].nom for r in seance.renfo])
+
+
 def part_du_poids_du_corps(slug: str) -> float:
     """Fraction du poids du corps réellement soulevée (les pompes ou le squat n'en lèvent qu'une partie)."""
     return float(fatigue.regles_muscles()["part_pdc"].get(slug, 1.0))
@@ -192,6 +209,8 @@ def vers_lecture(
         poids_du_corps_kg=pdc.kg if pdc else None,
         poids_a_jour=pdc.a_jour if pdc else False,
         records=records,
+        titre=resume(seance, catalogue).titre,
+        type_seance=resume(seance, catalogue).type_seance,
         impact=impact(seance, catalogue),
     )
 

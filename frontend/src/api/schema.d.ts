@@ -380,6 +380,26 @@ export interface paths {
     patch: operations['modifier_bloc_api_streetlifting_blocs__bloc_id__patch']
     trace?: never
   }
+  '/api/streetlifting/planning': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Planning
+     * @description Les séances programmées à venir, pour le calendrier.
+     */
+    get: operations['planning_api_streetlifting_planning_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/streetlifting/seance-du-jour': {
     parameters: {
       query?: never
@@ -921,6 +941,12 @@ export interface components {
        * @default false
        */
       detacher_objectif: boolean
+      /**
+       * Rouvrir
+       * @description Annule la clôture du bloc
+       * @default false
+       */
+      rouvrir: boolean
     }
     /** BriefingLu */
     BriefingLu: {
@@ -1081,6 +1107,11 @@ export interface components {
       reps: number
       /** Rpe Cible */
       rpe_cible?: number | null
+      /**
+       * Charge Kg
+       * @description Charge prévue (lest, ou barre) ; sinon l'appli la calcule
+       */
+      charge_kg?: number | null
     }
     /** ExerciceLu */
     ExerciceLu: {
@@ -1101,6 +1132,19 @@ export interface components {
        * @default false
        */
       charge_externe: boolean
+    }
+    /** ExercicePrevuLu */
+    ExercicePrevuLu: {
+      /** Exercice Id */
+      exercice_id: number
+      /** Series */
+      series: number
+      /** Reps */
+      reps: number
+      /** Rpe Cible */
+      rpe_cible: number | null
+      /** Charge Kg */
+      charge_kg: number | null
     }
     /**
      * FormeDuJour
@@ -1623,6 +1667,10 @@ export interface components {
       bloc: components['schemas']['AvancementBloc'] | null
       /** Nom */
       nom: string | null
+      /** Consigne */
+      consigne?: string | null
+      /** Type Seance */
+      type_seance?: ('force' | 'volume' | 'poids_de_corps') | null
       poids: components['schemas']['PoidsUtilise'] | null
       /** Propositions */
       propositions: components['schemas']['Proposition'][]
@@ -1636,6 +1684,25 @@ export interface components {
       nom: string
       /** Exercices */
       exercices: components['schemas']['ExerciceDuProgramme'][]
+      /**
+       * Date
+       * @description Jour prévu ; sinon lu dans le nom s'il y est
+       */
+      date?: string | null
+      /**
+       * Date Fin
+       * @description Dernier jour possible (« 14-20 déc. »)
+       */
+      date_fin?: string | null
+      /** Type Seance */
+      type_seance?: ('force' | 'volume' | 'poids_de_corps') | null
+      /** Consigne */
+      consigne?: string | null
+      /**
+       * Titre
+       * @description Calculé à la lecture : « Traction 4×3 »
+       */
+      titre?: string | null
     }
     /** SeanceEcrite */
     SeanceEcrite: {
@@ -1688,8 +1755,45 @@ export interface components {
       poids_a_jour: boolean
       /** Records */
       records: components['schemas']['Record'][]
+      /** Titre */
+      titre?: string
+      /**
+       * Type Seance
+       * @enum {string}
+       */
+      type_seance?: 'force' | 'volume' | 'poids_de_corps'
       /** Impact */
       impact?: components['schemas']['ImpactMuscle'][]
+    }
+    /**
+     * SeancePrevue
+     * @description Une séance programmée, datée, pas encore faite.
+     */
+    SeancePrevue: {
+      /** Bloc Id */
+      bloc_id: number
+      /** Bloc Nom */
+      bloc_nom: string
+      /** Rang Modele */
+      rang_modele: number
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /** Date Fin */
+      date_fin: string | null
+      /** Titre */
+      titre: string
+      /**
+       * Type Seance
+       * @enum {string}
+       */
+      type_seance: 'force' | 'volume' | 'poids_de_corps'
+      /** Consigne */
+      consigne: string | null
+      /** Exercices */
+      exercices: components['schemas']['ExercicePrevuLu'][]
     }
     /** SectionLue */
     SectionLue: {
@@ -2987,6 +3091,40 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  planning_api_streetlifting_planning_get: {
+    parameters: {
+      query: {
+        debut: string
+        fin: string
+      }
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SeancePrevue'][]
+        }
       }
       /** @description Validation Error */
       422: {
