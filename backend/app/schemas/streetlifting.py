@@ -1,9 +1,9 @@
 """Ce que l'API reçoit et renvoie pour le Streetlifting."""
 
 import datetime as dt
-from typing import Annotated
+from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, model_validator
 
 
 def _demi_point(rpe: float | None) -> float | None:
@@ -15,10 +15,17 @@ def _demi_point(rpe: float | None) -> float | None:
 Rpe = Annotated[float, Field(ge=6, le=10), AfterValidator(_demi_point)]
 
 
+Prise = Literal["supination", "pronation", "neutre"]
+TypeSerie = Literal["travail", "backoff"]
+Categorie = Literal["principal", "renfo"]
+
+
 class ExerciceLu(BaseModel):
     id: int
     slug: str
     nom: str
+    categorie: Categorie = "principal"
+    charge_externe: bool = False
 
 
 class SerieEcrite(BaseModel):
@@ -27,9 +34,22 @@ class SerieEcrite(BaseModel):
     lest_kg: float = Field(default=0, ge=0, le=300)
     rpe: Rpe | None = None
     echec: bool = False
+    prise: Prise | None = None
+    type_serie: TypeSerie = "travail"
     reps_prevues: int | None = Field(default=None, ge=0, le=100)
     lest_prevu_kg: float | None = Field(default=None, ge=0, le=300)
     rpe_cible: Rpe | None = None
+
+
+class RenfoEcrit(BaseModel):
+    """Un exercice de renfo : seul le nombre de séries est saisi."""
+
+    exercice_id: int
+    series: int = Field(ge=1, le=20)
+
+
+class RenfoLu(RenfoEcrit):
+    id: int
 
 
 class SeanceEcrite(BaseModel):
@@ -39,7 +59,14 @@ class SeanceEcrite(BaseModel):
     note: str | None = Field(default=None, max_length=2000)
     bloc_id: int | None = None
     rang_modele: int | None = Field(default=None, ge=0)
-    series: list[SerieEcrite] = Field(min_length=1, max_length=80)
+    series: list[SerieEcrite] = Field(default_factory=list, max_length=80)
+    renfo: list[RenfoEcrit] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def _au_moins_un_travail(self) -> Self:
+        if not self.series and not self.renfo:
+            raise ValueError("Une séance contient au moins une série ou un exercice de renfo.")
+        return self
 
 
 class SerieLue(SerieEcrite):
@@ -64,6 +91,7 @@ class SeanceLue(BaseModel):
     bloc_id: int | None
     rang_modele: int | None
     series: list[SerieLue]
+    renfo: list[RenfoLu]
     poids_du_corps_kg: float | None
     poids_a_jour: bool
     records: list[Record]

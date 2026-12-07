@@ -2,7 +2,7 @@
  * Logique du formulaire de séance, sans React : passage depuis la séance du
  * jour ou une séance enregistrée, et vers ce que l'API attend.
  */
-import type { SeanceDuJour, SeanceEcrite, SeanceLue } from '../../api/types'
+import type { SeanceDuJour, SeanceEcrite, SeanceLue, SerieEcrite } from '../../api/types'
 import { aujourdhui } from '../../commun/format'
 
 export interface Prevu {
@@ -11,13 +11,25 @@ export interface Prevu {
   rpe: number
 }
 
+export type Prise = NonNullable<SerieEcrite['prise']>
+export type TypeSerie = SerieEcrite['type_serie']
+
 export interface LigneSerie {
   cle: string
   reps: string
   lest: string
   rpe: string // '' = non renseigné
   echec: boolean
+  prise: Prise | null // tractions seulement
+  typeSerie: TypeSerie // « backoff » : jamais dans le 1RM ni l'auto-régulation
   prevu: Prevu | null
+}
+
+/** Un exercice de renfo : seul le nombre de séries est saisi. */
+export interface LigneRenfo {
+  cle: string
+  exercice_id: number
+  series: number
 }
 
 export interface Groupe {
@@ -34,6 +46,7 @@ export interface Formulaire {
   bloc_id: number | null
   rang_modele: number | null
   groupes: Groupe[]
+  renfo: LigneRenfo[]
 }
 
 export const RPE_POSSIBLES = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
@@ -48,6 +61,8 @@ export function ligneVide(depuis?: LigneSerie): LigneSerie {
     lest: depuis?.lest ?? '0',
     rpe: '',
     echec: false,
+    prise: depuis?.prise ?? null, // la prise de la série précédente, sauf si on la change
+    typeSerie: 'travail',
     prevu: depuis?.prevu ?? null,
   }
 }
@@ -61,6 +76,7 @@ export function formulaireVierge(exerciceId: number): Formulaire {
     bloc_id: null,
     rang_modele: null,
     groupes: [{ cle: nouvelleCle(), exercice_id: exerciceId, series: [ligneVide()] }],
+    renfo: [],
   }
 }
 
@@ -73,6 +89,7 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
     note: '',
     bloc_id: seance.bloc?.id ?? null,
     rang_modele: seance.bloc?.rang_modele ?? null,
+    renfo: [],
     groupes: seance.propositions.map((p) => {
       const prevu: Prevu = { reps: p.reps, lest: p.lest_kg ?? null, rpe: p.rpe_cible }
       return {
@@ -84,6 +101,8 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
           lest: p.lest_kg === null || p.lest_kg === undefined ? '' : String(p.lest_kg),
           rpe: '',
           echec: false,
+          prise: null,
+          typeSerie: 'travail',
           prevu,
         })),
       }
@@ -102,6 +121,8 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
       lest: String(s.lest_kg ?? 0),
       rpe: s.rpe === null || s.rpe === undefined ? '' : String(s.rpe),
       echec: s.echec ?? false,
+      prise: s.prise ?? null,
+      typeSerie: s.type_serie ?? 'travail',
       prevu:
         s.reps_prevues !== null && s.reps_prevues !== undefined
           ? { reps: s.reps_prevues, lest: s.lest_prevu_kg ?? null, rpe: s.rpe_cible ?? 0 }
@@ -118,6 +139,11 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
     bloc_id: seance.bloc_id ?? null,
     rang_modele: seance.rang_modele ?? null,
     groupes,
+    renfo: (seance.renfo ?? []).map((r) => ({
+      cle: nouvelleCle(),
+      exercice_id: r.exercice_id,
+      series: r.series,
+    })),
   }
 }
 
@@ -142,13 +168,15 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
         lest_kg: lest,
         rpe: ligne.rpe === '' ? null : Number(ligne.rpe),
         echec: ligne.echec,
+        prise: ligne.prise,
+        type_serie: ligne.typeSerie,
         reps_prevues: ligne.prevu?.reps ?? null,
         lest_prevu_kg: ligne.prevu?.lest ?? null,
         rpe_cible: ligne.prevu?.rpe || null,
       })
     })
   })
-  if (series.length === 0) problemes.push('Ajoute au moins une série.')
+  if (series.length === 0 && formulaire.renfo.length === 0) problemes.push('Ajoute au moins une série.')
   if (problemes.length) return problemes
   return {
     date: formulaire.date,
@@ -158,5 +186,6 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
     bloc_id: formulaire.bloc_id,
     rang_modele: formulaire.rang_modele,
     series,
+    renfo: formulaire.renfo.map((r) => ({ exercice_id: r.exercice_id, series: r.series })),
   }
 }

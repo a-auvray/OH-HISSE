@@ -55,7 +55,7 @@ describe('formulaire de séance', () => {
     expect(Array.isArray(corps)).toBe(false)
     if (Array.isArray(corps)) return
     expect(corps.series).toHaveLength(5)
-    expect(corps.series[0]).toMatchObject({
+    expect(corps.series?.[0]).toMatchObject({
       exercice_id: 1,
       reps: 1,
       lest_kg: 46.25,
@@ -79,10 +79,38 @@ describe('formulaire de séance', () => {
       poids_du_corps_kg: 75,
       poids_a_jour: true,
       records: [],
+      renfo: [],
       series: [
-        { id: 1, ordre: 0, exercice_id: 1, reps: 5, lest_kg: 20, rpe: 8, echec: false },
-        { id: 2, ordre: 1, exercice_id: 1, reps: 5, lest_kg: 20, rpe: 8.5, echec: false },
-        { id: 3, ordre: 2, exercice_id: 2, reps: 8, lest_kg: 30, rpe: null, echec: false },
+        {
+          id: 1,
+          ordre: 0,
+          exercice_id: 1,
+          reps: 5,
+          lest_kg: 20,
+          rpe: 8,
+          echec: false,
+          type_serie: 'travail',
+        },
+        {
+          id: 2,
+          ordre: 1,
+          exercice_id: 1,
+          reps: 5,
+          lest_kg: 20,
+          rpe: 8.5,
+          echec: false,
+          type_serie: 'travail',
+        },
+        {
+          id: 3,
+          ordre: 2,
+          exercice_id: 2,
+          reps: 8,
+          lest_kg: 30,
+          rpe: null,
+          echec: false,
+          type_serie: 'travail',
+        },
       ],
     } as SeanceLue
 
@@ -93,5 +121,80 @@ describe('formulaire de séance', () => {
       [2, 1],
     ])
     expect(f.groupes[1]?.series[0]?.rpe).toBe('')
+  })
+
+  it('garde prise, back-off et renfo quand on rouvre une séance pour la modifier', () => {
+    const seance = {
+      id: 2,
+      date: '2026-12-07',
+      nom: null,
+      ressenti: null,
+      note: null,
+      bloc_id: null,
+      rang_modele: null,
+      poids_du_corps_kg: 75,
+      poids_a_jour: true,
+      records: [],
+      renfo: [{ id: 1, exercice_id: 6, series: 3 }],
+      series: [
+        {
+          id: 1,
+          ordre: 0,
+          exercice_id: 1,
+          reps: 5,
+          lest_kg: 20,
+          rpe: 8,
+          echec: false,
+          prise: 'supination',
+          type_serie: 'travail',
+        },
+        {
+          id: 2,
+          ordre: 1,
+          exercice_id: 2,
+          reps: 8,
+          lest_kg: 30,
+          rpe: 7,
+          echec: false,
+          prise: null,
+          type_serie: 'travail',
+        },
+        {
+          id: 3,
+          ordre: 2,
+          exercice_id: 1,
+          reps: 10,
+          lest_kg: 0,
+          rpe: 6,
+          echec: false,
+          prise: 'neutre',
+          type_serie: 'backoff',
+        },
+      ],
+    } as SeanceLue
+
+    const f = depuisSeance(seance)
+    // Le back-off, posé après les dips, forme son propre groupe : on ne le recolle pas aux tractions.
+    expect(f.groupes.map((g) => g.exercice_id)).toEqual([1, 2, 1])
+    expect(f.groupes[2]?.series[0]).toMatchObject({ prise: 'neutre', typeSerie: 'backoff' })
+
+    const corps = versEcriture(f)
+    if (Array.isArray(corps)) throw new Error(corps.join(' '))
+    expect(corps.series?.map((s) => [s.prise, s.type_serie])).toEqual([
+      ['supination', 'travail'],
+      [null, 'travail'],
+      ['neutre', 'backoff'],
+    ])
+    expect(corps.renfo).toEqual([{ exercice_id: 6, series: 3 }])
+  })
+
+  it('accepte une séance de renfo seul', () => {
+    const f = formulaireVierge(1)
+    f.groupes = []
+    f.renfo = [{ cle: 'r1', exercice_id: 6, series: 4 }]
+
+    const corps = versEcriture(f)
+
+    expect(Array.isArray(corps)).toBe(false)
   })
 })

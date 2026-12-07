@@ -15,7 +15,12 @@ from sqlmodel import Session, col, or_, select
 from app.models import Exercice, Pesee, Seance, Serie, Utilisateur
 from app.moteurs import poids, rpe
 from app.moteurs.autoregulation import Performance
-from app.schemas.streetlifting import PointEvolution, Record, SeanceLue, SerieLue
+from app.schemas.streetlifting import PointEvolution, Record, RenfoLu, SeanceEcrite, SeanceLue, SerieLue
+
+TRAVAIL = "travail"
+BACKOFF = "backoff"
+# Exercices dont la prise (supination, pronation, neutre) a un sens.
+EXERCICES_AVEC_PRISE = frozenset({"traction"})
 
 
 def exercices_accessibles(session: Session, utilisateur: Utilisateur) -> list[Exercice]:
@@ -34,6 +39,32 @@ def verifier_exercices(session: Session, utilisateur: Utilisateur, identifiants:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Exercice inconnu : {sorted(inconnus)}")
 
 
+def verifier_seance(session: Session, utilisateur: Utilisateur, donnees: SeanceEcrite) -> None:
+    """Exercices connus, séries sur des exercices principaux, renfo sur du renfo, prise cohérente."""
+    exercices = {e.id: e for e in exercices_accessibles(session, utilisateur)}
+    verifier_exercices(
+        session, utilisateur, {s.exercice_id for s in donnees.series} | {r.exercice_id for r in donnees.renfo}
+    )
+    for serie in donnees.series:
+        exercice = exercices[serie.exercice_id]
+        if exercice.categorie != "principal":
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"« {exercice.nom} » est un exercice de renfo : saisis seulement son nombre de séries.",
+            )
+        if serie.prise is not None and exercice.slug not in EXERCICES_AVEC_PRISE:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"La prise ne se précise pas pour « {exercice.nom} »."
+            )
+    for renfo in donnees.renfo:
+        exercice = exercices[renfo.exercice_id]
+        if exercice.categorie != "renfo":
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"« {exercice.nom} » n'est pas un exercice de renfo : saisis ses séries une à une.",
+            )
+
+
 def pesees(session: Session, utilisateur: Utilisateur) -> list[poids.Pesee]:
     lignes = session.exec(select(Pesee).where(Pesee.utilisateur_id == utilisateur.id)).all()
     return [poids.Pesee(p.date, p.poids_kg) for p in lignes]
@@ -49,7 +80,7 @@ def seances(
     requete = (
         select(Seance)
         .where(Seance.utilisateur_id == utilisateur.id)
-        .options(selectinload(Seance.series))  # type: ignore[arg-type]
+        .options(selectinload(Seance.series), selectinload(Seance.renfo))  # type: ignore[arg-type]
         .order_by(col(Seance.date), col(Seance.id))
     )
     if debut:
@@ -64,9 +95,15 @@ def _series_moteur(series: list[Serie]) -> list[rpe.Serie]:
 
 
 def _par_exercice(seance: Seance) -> dict[int, list[Serie]]:
+    """Séries de travail d'une séance, par exercice.
+
+    Les séries de back-off n'y figurent jamais : elles ne doivent compter ni dans le 1RM estimé,
+    ni dans les records, ni dans l'auto-régulation, ni dans les courbes d'évolution.
+    """
     groupes: defaultdict[int, list[Serie]] = defaultdict(list)
     for serie in seance.series:
-        groupes[serie.exercice_id].append(serie)
+        if serie.type_serie == TRAVAIL:
+            groupes[serie.exercice_id].append(serie)
     return groupes
 
 
@@ -95,6 +132,7 @@ def vers_lecture(seance: Seance, toutes_pesees: list[poids.Pesee]) -> SeanceLue:
         bloc_id=seance.bloc_id,
         rang_modele=seance.rang_modele,
         series=[SerieLue.model_validate(s, from_attributes=True) for s in seance.series],
+        renfo=[RenfoLu.model_validate(r, from_attributes=True) for r in seance.renfo],
         poids_du_corps_kg=pdc.kg if pdc else None,
         poids_a_jour=pdc.a_jour if pdc else False,
         records=records,

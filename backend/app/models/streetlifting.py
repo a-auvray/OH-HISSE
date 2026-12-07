@@ -10,13 +10,22 @@ from app.models.commun import Personnel
 
 
 class Exercice(SQLModel, table=True):
-    """Liste commune (tractions, dips, muscle-up), ou exercice ajouté par un utilisateur."""
+    """Liste commune (tractions, dips, développé couché…), ou exercice ajouté par un utilisateur."""
 
-    __table_args__ = (UniqueConstraint("utilisateur_id", "slug"),)
+    __table_args__ = (
+        UniqueConstraint("utilisateur_id", "slug"),
+        CheckConstraint("categorie IN ('principal', 'renfo')", name="ck_exercice_categorie"),
+    )
 
     id: int | None = Field(default=None, primary_key=True)
     slug: str = Field(max_length=60, index=True)
     nom: str = Field(max_length=80)
+    # « principal » : séries saisies une à une (reps, charge, RPE) ;
+    # « renfo » : seul le nombre de séries est saisi.
+    categorie: str = Field(default="principal", max_length=10)
+    # Vrai si la charge soulevée est la seule charge externe (développé couché, soulevé de terre…),
+    # faux si le poids du corps s'y ajoute (tractions, dips, muscle-up).
+    charge_externe: bool = False
     # NULL : exercice commun à tous ; sinon, exercice personnel.
     utilisateur_id: int | None = Field(default=None, foreign_key="utilisateur.id", ondelete="CASCADE")
 
@@ -52,12 +61,19 @@ class Seance(Personnel, table=True):
     series: list["Serie"] = Relationship(  # noqa: UP037  (Serie est déclarée plus bas)
         sa_relationship_kwargs={"cascade": "all, delete-orphan", "order_by": "Serie.ordre"},
     )
+    renfo: list["RenfoSeance"] = Relationship(  # noqa: UP037
+        sa_relationship_kwargs={"cascade": "all, delete-orphan", "order_by": "RenfoSeance.id"},
+    )
 
 
 class Serie(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint("reps >= 0"),
         CheckConstraint("rpe IS NULL OR (rpe >= 1 AND rpe <= 10)"),
+        CheckConstraint(
+            "prise IS NULL OR prise IN ('supination', 'pronation', 'neutre')", name="ck_serie_prise"
+        ),
+        CheckConstraint("type_serie IN ('travail', 'backoff')", name="ck_serie_type_serie"),
     )
 
     id: int | None = Field(default=None, primary_key=True)
@@ -69,7 +85,23 @@ class Serie(SQLModel, table=True):
     lest_kg: float = 0.0
     rpe: float | None = None
     echec: bool = False
+    # Prise des tractions (NULL : non précisée, ou exercice sans prise).
+    prise: str | None = Field(default=None, max_length=12)
+    # « backoff » : série plus légère, placée où l'on veut dans la séance. Elle compte dans la fatigue,
+    # jamais dans le 1RM estimé, les records ni l'auto-régulation.
+    type_serie: str = Field(default="travail", max_length=10)
     # Prévu par l'auto-régulation (pour afficher prévu / réalisé)
     reps_prevues: int | None = None
     lest_prevu_kg: float | None = None
     rpe_cible: float | None = None
+
+
+class RenfoSeance(SQLModel, table=True):
+    """Renfo d'une séance : un exercice et son nombre de séries, toutes supposées proches de l'échec."""
+
+    __table_args__ = (CheckConstraint("series BETWEEN 1 AND 20", name="ck_renfoseance_series"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    seance_id: int = Field(foreign_key="seance.id", ondelete="CASCADE", index=True)
+    exercice_id: int = Field(foreign_key="exercice.id", index=True)
+    series: int

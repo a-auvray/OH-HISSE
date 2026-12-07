@@ -862,6 +862,17 @@ export interface components {
       slug: string
       /** Nom */
       nom: string
+      /**
+       * Categorie
+       * @default principal
+       * @enum {string}
+       */
+      categorie: 'principal' | 'renfo'
+      /**
+       * Charge Externe
+       * @default false
+       */
+      charge_externe: boolean
     }
     /**
      * FormeDuJour
@@ -1239,6 +1250,25 @@ export interface components {
       /** Recup Active Conseillee */
       recup_active_conseillee: boolean
     }
+    /**
+     * RenfoEcrit
+     * @description Un exercice de renfo : seul le nombre de séries est saisi.
+     */
+    RenfoEcrit: {
+      /** Exercice Id */
+      exercice_id: number
+      /** Series */
+      series: number
+    }
+    /** RenfoLu */
+    RenfoLu: {
+      /** Exercice Id */
+      exercice_id: number
+      /** Series */
+      series: number
+      /** Id */
+      id: number
+    }
     /** SeanceDuJour */
     SeanceDuJour: {
       bloc: components['schemas']['AvancementBloc'] | null
@@ -1276,7 +1306,9 @@ export interface components {
       /** Rang Modele */
       rang_modele?: number | null
       /** Series */
-      series: components['schemas']['SerieEcrite'][]
+      series?: components['schemas']['SerieEcrite'][]
+      /** Renfo */
+      renfo?: components['schemas']['RenfoEcrit'][]
     }
     /** SeanceLue */
     SeanceLue: {
@@ -1299,6 +1331,8 @@ export interface components {
       rang_modele: number | null
       /** Series */
       series: components['schemas']['SerieLue'][]
+      /** Renfo */
+      renfo: components['schemas']['RenfoLu'][]
       /** Poids Du Corps Kg */
       poids_du_corps_kg: number | null
       /** Poids A Jour */
@@ -1345,6 +1379,14 @@ export interface components {
        * @default false
        */
       echec: boolean
+      /** Prise */
+      prise?: ('supination' | 'pronation' | 'neutre') | null
+      /**
+       * Type Serie
+       * @default travail
+       * @enum {string}
+       */
+      type_serie: 'travail' | 'backoff'
       /** Reps Prevues */
       reps_prevues?: number | null
       /** Lest Prevu Kg */
@@ -1370,6 +1412,14 @@ export interface components {
        * @default false
        */
       echec: boolean
+      /** Prise */
+      prise?: ('supination' | 'pronation' | 'neutre') | null
+      /**
+       * Type Serie
+       * @default travail
+       * @enum {string}
+       */
+      type_serie: 'travail' | 'backoff'
       /** Reps Prevues */
       reps_prevues?: number | null
       /** Lest Prevu Kg */

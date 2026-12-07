@@ -7,6 +7,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased] (Non publié)
 
+### Ajouté
+- Streetlifting : prise des tractions (supination, pronation, neutre) choisie série par série.
+- Streetlifting : séries de back-off, placées où l'on veut dans la séance ; elles n'entrent jamais dans le 1RM estimé, les records, les courbes ni l'auto-régulation.
+- Streetlifting : renfo (curl, extension triceps, élévations latérales et frontales, squat), saisi par son seul nombre de séries.
+- Nouveaux exercices communs : développé couché et soulevé de terre (charge externe seule, sans poids du corps).
+
 ## [0.5.0] — 2026-11-19 — Démo, production et estran
 
 ### Ajouté

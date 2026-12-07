@@ -14,8 +14,20 @@ from app.core.securite import hacher_mot_de_passe
 from app.main import app as application
 from app.models import Exercice, Utilisateur
 
-EXERCICES_DE_BASE = [("traction", "Tractions"), ("dips", "Dips"), ("muscle-up", "Muscle-up")]
-TRACTION, DIPS, MUSCLE_UP = 1, 2, 3
+# (slug, nom, catégorie, charge externe seule) : les mêmes exercices communs que la migration.
+EXERCICES_DE_BASE = [
+    ("traction", "Tractions", "principal", False),
+    ("dips", "Dips", "principal", False),
+    ("muscle-up", "Muscle-up", "principal", False),
+    ("developpe-couche", "Développé couché", "principal", True),
+    ("souleve-de-terre", "Soulevé de terre", "principal", True),
+    ("curl", "Curl", "renfo", True),
+    ("extension-triceps", "Extension triceps", "renfo", True),
+    ("elevations-laterales", "Élévations latérales", "renfo", True),
+    ("elevations-frontales", "Élévations frontales", "renfo", True),
+    ("squat", "Squat", "renfo", True),
+]
+TRACTION, DIPS, MUSCLE_UP, DEVELOPPE_COUCHE, SOULEVE_DE_TERRE, CURL = 1, 2, 3, 4, 5, 6
 MDP = "une-phrase-de-passe-solide"
 
 
@@ -60,8 +72,8 @@ def moteur(request: pytest.FixtureRequest) -> Iterator[Engine]:
         SQLModel.metadata.create_all(moteur)
     # Les exercices de base, comme la migration les insère.
     with Session(moteur) as session:
-        for slug, nom in EXERCICES_DE_BASE:
-            session.add(Exercice(slug=slug, nom=nom))
+        for slug, nom, categorie, externe in EXERCICES_DE_BASE:
+            session.add(Exercice(slug=slug, nom=nom, categorie=categorie, charge_externe=externe))
         session.commit()
     yield moteur
     if not SOUS_POSTGRESQL:
