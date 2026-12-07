@@ -1,4 +1,4 @@
-import { lest, nombre } from '../commun/format'
+import { charge as formatCharge, nombre } from '../commun/format'
 import type { DonneesBriefing } from './useBriefing'
 
 export interface PhraseDuJour {
@@ -45,7 +45,8 @@ export function phraseDuJour(donnees: DonneesBriefing | null, maintenant: Date):
 
   let lignes: PhraseDuJour['lignes'] = ['Pas de séance prévue,', 'journée libre.']
   if (seance?.bloc) {
-    const charge = premiere?.lest_kg == null ? '' : ` à ${lest(premiere.lest_kg)}`
+    const charge =
+      premiere?.lest_kg == null ? '' : ` à ${formatCharge(premiere.lest_kg, premiere.charge_externe)}`
     lignes = [
       `${COMPLEMENT_BLOC[seance.bloc.type]} · séance ${seance.bloc.numero}/${seance.bloc.total}`,
       premiere ? `${premiere.exercice} ${premiere.series}×${premiere.reps}${charge}` : (seance.nom ?? ''),

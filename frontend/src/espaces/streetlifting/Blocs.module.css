@@ -75,11 +75,6 @@
   color: var(--accent-clair);
 }
 
-.import > .succes,
-.import > [role='alert'] {
-  grid-column: 1 / -1;
-}
-
 .succes {
   padding: var(--espace-3) var(--espace-4);
   border-radius: var(--rayon-carte);
@@ -193,4 +188,44 @@
   display: grid;
   gap: var(--espace-1);
   margin-right: auto;
+}
+
+.reponse {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.reponse:empty {
+  display: none;
+}
+
+.apercu {
+  display: grid;
+  gap: var(--espace-3);
+  padding: var(--espace-4);
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-carte);
+  background: var(--creux);
+}
+
+.resume {
+  color: var(--texte-doux);
+}
+
+.avertissements {
+  padding: var(--espace-3) var(--espace-4);
+  border: 1px solid color-mix(in oklab, var(--alerte-texte) 45%, transparent);
+  border-radius: var(--rayon-petit);
+  color: var(--alerte-texte);
+}
+
+.avertissements summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.avertissements ul {
+  margin: var(--espace-2) 0 0;
+  padding-left: var(--espace-4);
 }

@@ -339,6 +339,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/streetlifting/blocs/apercu': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Apercu Bloc
+     * @description Ce que l'import comprendrait du texte collé, sans rien enregistrer.
+     */
+    post: operations['apercu_bloc_api_streetlifting_blocs_apercu_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/streetlifting/blocs/{bloc_id}': {
     parameters: {
       query?: never
@@ -759,6 +779,21 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    /**
+     * ApercuBloc
+     * @description Ce que l'import comprendrait du texte, avant d'enregistrer quoi que ce soit.
+     */
+    ApercuBloc: {
+      bloc: components['schemas']['BlocImporte'] | null
+      /** Noms */
+      noms: {
+        [key: string]: string
+      }
+      /** Avertissements */
+      avertissements: string[]
+      /** Erreurs */
+      erreurs: components['schemas']['ProblemeImport'][]
+    }
     /**
      * Assistant
      * @description Réponse de l'assistant de sortie (note 04).
@@ -1452,6 +1487,19 @@ export interface components {
       /** Charge Externe */
       charge_externe?: boolean
     }
+    /** ProblemeImport */
+    ProblemeImport: {
+      /** Message */
+      message: string
+      /** Champ */
+      champ?: string | null
+      /** Ligne */
+      ligne?: number | null
+      /** Colonne */
+      colonne?: number | null
+      /** Correction */
+      correction?: string | null
+    }
     /** Progression */
     Progression: {
       /** E1Rm Lest Kg */
@@ -1849,6 +1897,14 @@ export interface components {
       latitude: number
       /** Longitude */
       longitude: number
+    }
+    /**
+     * TexteDeBloc
+     * @description Ce que l'utilisateur a collé, tel quel.
+     */
+    TexteDeBloc: {
+      /** Texte */
+      texte: string
     }
     /**
      * TraitDeCote
@@ -2805,6 +2861,41 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  apercu_bloc_api_streetlifting_blocs_apercu_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TexteDeBloc']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApercuBloc']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
       }
     }
   }

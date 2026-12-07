@@ -1,0 +1,59 @@
+# Règles de l'import indulgent d'un bloc (moteur `import_bloc`). Tout ce qui est « deviné » est annoncé
+# à l'écran dans l'aperçu, avant que le bloc ne soit enregistré.
+
+[defauts]
+type = "force"
+cycles = 4
+series = 3
+reps = 5
+# Échéance d'un objectif sans date : douze semaines, la durée d'un cycle de force courant.
+objectif_jours = 84
+
+[limites]
+cycles = 52
+seances = 14
+exercices_par_seance = 20
+series = 20
+reps = 12 # la table RPE s'arrête à 12 répétitions
+rpe_min = 6
+rpe_max = 10
+
+# Les noms de champs qu'on accepte pour chacun (comparés sans accents ni majuscules).
+[champs]
+nom = ["nom", "name", "titre", "intitule"]
+type = ["type", "genre"]
+cycles = ["cycles", "semaines", "nb_cycles", "nombre_de_cycles", "weeks"]
+seances = ["seances", "sessions", "jours", "days", "entrainements"]
+exercices = ["exercices", "exercises", "mouvements", "exos"]
+exercice = ["exercice", "exercise", "mouvement", "exo", "nom", "name"]
+series = ["series", "sets", "nb_series"]
+reps = ["reps", "repetitions", "rep"]
+rpe_cible = ["rpe_cible", "rpe", "rpe_vise", "intensite"]
+debut = ["debut", "date_debut", "start"]
+objectif = ["objectif", "goal", "but", "cible"]
+valeur_cible_kg = ["valeur_cible_kg", "valeur_cible", "cible_kg", "cible", "charge_kg", "charge", "kg", "valeur", "poids"]
+date_cible = ["date_cible", "date", "echeance", "deadline", "pour_le"]
+principal = ["principal", "priorite"]
+
+[types_de_bloc]
+force = ["force", "strength", "puissance", "intensification", "pic", "peaking"]
+volume = ["volume", "hypertrophie", "accumulation", "masse"]
+deload = ["deload", "decharge", "recuperation", "allege"]
+specifique = ["specifique", "technique", "poids_de_corps", "skill", "competition"]
+
+# Autres façons de nommer un exercice, déjà débarrassées des accents, des mots « lesté » et des pluriels.
+[synonymes]
+traction = ["traction", "tractionpronation", "tractionsupination", "tractionneutre", "pullup", "chinup", "pull"]
+dips = ["dip", "repulsion", "repulsionbarresparallele"]
+muscle-up = ["muscleup", "mu"]
+developpe-couche = ["developpecouche", "devcouche", "devcouch", "dc", "bench", "benchpress", "couche", "developpecouchebarre"]
+souleve-de-terre = ["souleveterre", "soulevedeterre", "sdt", "deadlift", "terre"]
+squat = ["squat", "backsquat"]
+curl = ["curl", "curlbiceps", "curlbarre", "curlhaltere"]
+extension-triceps = ["extensiontricep", "extensiondetricep", "barreaufront"]
+elevations-laterales = ["elevationlaterale", "lateralraise"]
+elevations-frontales = ["elevationfrontale", "frontraise"]
+
+# Mots retirés d'un nom d'exercice avant de le comparer : ils précisent la manière, pas le mouvement.
+[mots_ignores]
+mots = ["leste", "lestee", "lestes", "lestees", "strict", "stricte", "stricts", "strictes", "weighted", "lourd", "lourde", "lourds", "lourdes", "avec", "lest", "aux", "au", "a", "la", "le", "les", "de", "du", "des"]

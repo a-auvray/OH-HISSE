@@ -239,3 +239,57 @@ def test_une_cible_hors_limites_est_refusee(connecte: TestClient) -> None:
     objectif = {**OBJECTIF, "valeur_cible_kg": 700}
 
     assert connecte.post("/api/streetlifting/blocs", json=bloc(objectif=objectif)).status_code == 422
+
+
+# --- Aperçu avant import -------------------------------------------------------------
+
+COLLE_DEPUIS_UNE_CONVERSATION = """Voici ton programme :
+```json
+{
+  “nom”: “Pull cap 60”,
+  "cycles": "4",
+  "objectif": { "exercice": "Tractions", "cible": "60 kg" },
+  "seances": [
+    { "nom": "A", "exercices": ["Traction lestée 5x3 RPE 8", "Rowing 4x8"], },
+  ],
+}
+```"""
+
+
+def apercu(client: TestClient, texte: str) -> dict[str, Any]:
+    reponse = client.post("/api/streetlifting/blocs/apercu", json={"texte": texte})
+    assert reponse.status_code == 200
+    lu: dict[str, Any] = reponse.json()
+    return lu
+
+
+def test_l_apercu_lit_un_texte_imparfait_sans_rien_enregistrer(connecte: TestClient) -> None:
+    lu = apercu(connecte, COLLE_DEPUIS_UNE_CONVERSATION)
+
+    assert lu["erreurs"] == []
+    assert lu["bloc"]["nom"] == "Pull cap 60"
+    assert lu["bloc"]["seances"][0]["exercices"] == [
+        {"exercice": "traction", "series": 5, "reps": 3, "rpe_cible": 8.0}
+    ]
+    assert lu["noms"]["traction"] == "Tractions"
+    assert any("espaces invisibles" in a for a in lu["avertissements"])
+    assert any("Rowing" in a for a in lu["avertissements"])
+    assert connecte.get("/api/streetlifting/blocs").json() == []
+    assert objectifs(connecte) == []
+
+
+def test_ce_que_montre_l_apercu_s_importe_tel_quel(connecte: TestClient) -> None:
+    lu = apercu(connecte, COLLE_DEPUIS_UNE_CONVERSATION)
+
+    reponse = connecte.post("/api/streetlifting/blocs", json=lu["bloc"])
+
+    assert reponse.status_code == 201
+    assert reponse.json()["objectif_titre"] == "60 kg de lest aux tractions"
+
+
+def test_l_apercu_d_un_texte_casse_dit_ou_corriger(connecte: TestClient) -> None:
+    lu = apercu(connecte, '{\n  "nom": "x",\n  "type" "force"\n}')
+
+    assert lu["bloc"] is None
+    assert lu["erreurs"][0]["ligne"] == 3
+    assert lu["erreurs"][0]["correction"]

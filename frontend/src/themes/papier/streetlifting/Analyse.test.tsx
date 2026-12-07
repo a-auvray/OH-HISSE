@@ -39,6 +39,22 @@ describe('Analyse, thème Papier', () => {
     expect(screen.getByText('+6 kg', { selector: 'dd' })).toBeInTheDocument()
   })
 
+  it('écrit le 1RM d’un exercice à charge externe sans « + » ni lest, la progression gardant son signe', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const url = requete instanceof Request ? requete.url : String(requete)
+      if (url.includes('/evolution/')) {
+        return Response.json([point('2026-11-04', 120, 9000), point('2026-11-21', 126.5, 9500)])
+      }
+      return Response.json([{ id: 4, nom: 'Développé couché', categorie: 'principal', charge_externe: true }])
+    })
+    rendre(<AnalysePapier />)
+
+    expect(await screen.findAllByText('126,5 kg', { selector: 'dd' })).toHaveLength(2)
+    expect(screen.getByText('+6,5 kg', { selector: 'dd' })).toBeInTheDocument()
+    expect(screen.getByText(/1RM estimé · kg à la barre/)).toBeInTheDocument()
+    expect(screen.queryByText(/lest/)).not.toBeInTheDocument()
+  })
+
   it('offre une miniature par grandeur et met la choisie sur la planche', async () => {
     rendre(<AnalysePapier />)
     await screen.findAllByText('+41,5 kg', { selector: 'dd' })

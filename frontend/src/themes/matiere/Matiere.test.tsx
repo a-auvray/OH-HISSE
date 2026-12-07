@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { reponsesBriefing } from '../../test/briefingCharge'
 import { MOI } from '../../test/rendu'
 import { ContexteSession } from '../../session/contexte'
 import { FournisseurTheme } from '../FournisseurTheme'
@@ -75,6 +76,23 @@ describe('Accueil du thème Matière', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Pas de séance prévue')
     expect(screen.getByText(/Bonjour, Antoine|Bonsoir, Antoine/)).toBeInTheDocument()
+  })
+
+  it('écrit la charge à la barre sans « + » ni lest quand l’objectif est à charge externe', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(reponsesBriefing(true))
+    dans(<AccueilMatiere />)
+
+    expect(await screen.findByText('Développé couché à 140 kg · 120 / 140 kg')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Développé couché 5×5 à 140 kg')
+    expect(screen.queryByText(/\+120|lest/)).not.toBeInTheDocument()
+  })
+
+  it('garde le signe et le lest pour un objectif au lest', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(reponsesBriefing(false))
+    dans(<AccueilMatiere />)
+
+    expect(await screen.findByText('Traction à +55 kg · +42 / 55 kg')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Traction 5×5 à +32,5 kg')
   })
 
   it('passe du jour au sombre et s’en souvient', async () => {
