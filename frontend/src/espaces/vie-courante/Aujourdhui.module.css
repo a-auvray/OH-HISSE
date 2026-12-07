@@ -10,7 +10,7 @@
   align-content: start;
   gap: var(--espace-4);
   padding: var(--espace-8);
-  border-radius: 32px;
+  border-radius: var(--rayon-grand);
   background:
     linear-gradient(
       170deg,
@@ -114,7 +114,7 @@
 .bouton {
   justify-self: start;
   padding: 9px 18px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   border: 1px solid color-mix(in srgb, var(--accent-clair) 30%, transparent);
   background: transparent;
   font-family: var(--police-espace);
@@ -148,7 +148,7 @@
 .saisie input {
   width: 92px;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: var(--rayon-carte);
   border: 1px solid color-mix(in srgb, var(--accent-clair) 20%, transparent);
   background: var(--creux);
   font-family: var(--police-espace);

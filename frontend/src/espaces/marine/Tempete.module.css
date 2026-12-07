@@ -31,7 +31,7 @@
   justify-items: center;
   gap: var(--espace-3);
   padding: var(--espace-12) var(--espace-12) var(--espace-8);
-  border-radius: 32px;
+  border-radius: var(--rayon-grand);
   text-align: center;
   cursor: default;
   background: linear-gradient(160deg, #26323d, #0b1015);
@@ -78,7 +78,7 @@
 .badge button {
   margin-top: var(--espace-4);
   padding: 9px 22px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   border: 1px solid #ffffff;
   background: transparent;
   font-weight: 700;

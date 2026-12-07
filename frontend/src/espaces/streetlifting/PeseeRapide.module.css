@@ -4,7 +4,7 @@
   align-items: center;
   gap: var(--espace-4);
   padding: var(--espace-4) var(--espace-6);
-  border-radius: 14px;
+  border-radius: var(--rayon-carte);
   border: 1px dashed color-mix(in oklab, var(--alerte) 55%, transparent);
   background: color-mix(in oklab, var(--alerte) 7%, transparent);
 }

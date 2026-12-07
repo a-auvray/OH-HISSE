@@ -13,7 +13,7 @@
   display: inline-flex;
   padding: 4px;
   gap: 2px;
-  border-radius: 12px;
+  border-radius: var(--rayon-carte);
   background: var(--creux);
   border: 1px solid var(--filet);
 }
@@ -21,7 +21,7 @@
 .segments button {
   padding: 7px 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--rayon-petit);
   background: transparent;
   font-size: 0.85rem;
   font-weight: 700;

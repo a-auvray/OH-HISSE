@@ -3,7 +3,7 @@
 .carte {
   position: relative;
   padding: var(--espace-6);
-  border-radius: 18px;
+  border-radius: var(--rayon-carte);
   /* Métal brossé : un dégradé très léger et un liseré clair en haut. */
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--texte) 4%, transparent), transparent 40%),
@@ -41,7 +41,7 @@
   align-items: center;
   gap: var(--espace-2);
   padding: 10px 18px;
-  border-radius: 10px;
+  border-radius: var(--rayon-carte);
   border: 1px solid var(--filet);
   background: color-mix(in srgb, var(--texte) 3%, transparent);
   color: var(--texte);
@@ -106,7 +106,7 @@ button:disabled {
   font: inherit;
   color: var(--texte);
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: var(--rayon-petit);
   border: 1px solid var(--filet);
   background: var(--creux);
   transition:
@@ -123,7 +123,7 @@ button:disabled {
 .erreur {
   white-space: pre-line;
   padding: var(--espace-3) var(--espace-4);
-  border-radius: 10px;
+  border-radius: var(--rayon-carte);
   color: var(--danger-texte);
   background: color-mix(in oklab, var(--danger) 12%, transparent);
   border: 1px solid color-mix(in oklab, var(--danger) 40%, transparent);

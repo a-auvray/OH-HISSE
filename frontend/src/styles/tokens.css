@@ -70,6 +70,10 @@
   /* Rythme */
   --rayon: 14px;
   --rayon-petit: 8px;
+  /* Formes des pages communes : chaque thème les redéfinit (Estampe : angles droits, Matière : plaques). */
+  --rayon-grand: 24px;
+  --rayon-carte: 14px;
+  --rayon-pastille: 999px;
   --espace-1: 4px;
   --espace-2: 8px;
   --espace-3: 12px;

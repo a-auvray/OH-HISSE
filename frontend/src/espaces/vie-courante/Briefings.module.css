@@ -13,7 +13,7 @@
 .choix button,
 .choix select {
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   border: 1px solid color-mix(in srgb, var(--accent-clair) 20%, transparent);
   background: transparent;
   font-family: var(--police-espace);
@@ -69,7 +69,7 @@
   align-content: start;
   gap: var(--espace-2);
   padding: var(--espace-6);
-  border-radius: 28px;
+  border-radius: var(--rayon-grand);
   background: linear-gradient(170deg, color-mix(in oklab, var(--accent) 12%, transparent), var(--creux));
   border: 1px solid color-mix(in oklab, var(--accent) 30%, transparent);
 }

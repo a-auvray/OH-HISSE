@@ -67,7 +67,7 @@
   display: inline-flex;
   align-items: center;
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-family: var(--police-espace);
   font-weight: 600;
   font-size: 0.9rem;
@@ -164,7 +164,7 @@
 
 .puce {
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-size: 0.82rem;
   text-decoration: none;
   border: 1px solid color-mix(in oklab, var(--objectifs) 50%, transparent);
@@ -195,7 +195,7 @@
   display: grid;
   gap: var(--espace-3);
   padding: var(--espace-6);
-  border-radius: 20px;
+  border-radius: var(--rayon-grand);
   background: color-mix(in oklab, var(--surface) 85%, transparent);
   border: 1px solid var(--filet);
 }
@@ -264,7 +264,7 @@
   gap: var(--espace-4);
   align-items: end;
   padding: var(--espace-6);
-  border-radius: 20px;
+  border-radius: var(--rayon-grand);
   background: var(--surface-haute);
   border: 1px solid var(--filet);
 }
@@ -282,7 +282,7 @@
   font-size: 0.95rem;
   color: var(--texte);
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--rayon-carte);
   border: 1px solid var(--filet);
   background: var(--creux);
 }
