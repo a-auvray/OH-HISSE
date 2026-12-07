@@ -30,13 +30,22 @@ def lister_seances(
     fin: dt.date | None = None,
 ) -> list[SeanceLue]:
     pesees = service.pesees(session, utilisateur)
-    return [service.vers_lecture(s, pesees) for s in service.seances(session, utilisateur, debut, fin)]
+    externes = service.exercices_externes(session, utilisateur)
+    return [
+        service.vers_lecture(s, pesees, externes) for s in service.seances(session, utilisateur, debut, fin)
+    ]
 
 
 @routeur.get("/seances/{seance_id}", responses={404: {}})
 def lire_seance(seance_id: int, utilisateur: UtilisateurDep, session: SessionDep) -> SeanceLue:
     seance = a_moi(session, Seance, seance_id, utilisateur)
-    return service.vers_lecture(seance, service.pesees(session, utilisateur))
+    return _lecture(session, utilisateur, seance)
+
+
+def _lecture(session: SessionDep, utilisateur: UtilisateurDep, seance: Seance) -> SeanceLue:
+    return service.vers_lecture(
+        seance, service.pesees(session, utilisateur), service.exercices_externes(session, utilisateur)
+    )
 
 
 def _remplir(seance: Seance, donnees: SeanceEcrite) -> None:
@@ -65,7 +74,7 @@ def creer_seance(donnees: SeanceEcrite, utilisateur: UtilisateurDep, session: Se
     session.add(seance)
     session.commit()
     session.refresh(seance)
-    return service.vers_lecture(seance, service.pesees(session, utilisateur))
+    return _lecture(session, utilisateur, seance)
 
 
 @routeur.put("/seances/{seance_id}", responses={404: {}, 422: {}})
@@ -78,7 +87,7 @@ def modifier_seance(
     session.add(seance)
     session.commit()
     session.refresh(seance)
-    return service.vers_lecture(seance, service.pesees(session, utilisateur))
+    return _lecture(session, utilisateur, seance)
 
 
 @routeur.delete("/seances/{seance_id}", status_code=status.HTTP_204_NO_CONTENT, responses={404: {}})

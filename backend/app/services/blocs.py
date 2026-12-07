@@ -7,7 +7,7 @@ import unicodedata
 from fastapi import HTTPException, status
 from sqlmodel import Session, col, func, select
 
-from app.models import Bloc, Objectif, Seance, Utilisateur
+from app.models import Bloc, Exercice, Objectif, Seance, Utilisateur
 from app.moteurs import poids, recuperation, sommeil
 from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, index_prochaine_seance, proposer
 from app.schemas.blocs import (
@@ -54,7 +54,11 @@ def resoudre_exercice(texte: str, connus: dict[str, tuple[int, str]]) -> str | N
 def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImporte) -> BlocImporte:
     """Le bloc avec chaque exercice ramené à son identifiant ; refuse ceux qu'on ne connaît pas."""
     connus = slugs_vers_ids(session, utilisateur)
+    renfo = {
+        e.slug: e.nom for e in service.exercices_accessibles(session, utilisateur) if e.categorie == "renfo"
+    }
     inconnus: set[str] = set()
+    en_renfo: set[str] = set()
     seances: list[SeanceDuProgramme] = []
     for seance in bloc.seances:
         exercices = []
@@ -62,6 +66,8 @@ def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImp
             slug = resoudre_exercice(ex.exercice, connus)
             if slug is None:
                 inconnus.add(ex.exercice)
+            elif slug in renfo:
+                en_renfo.add(renfo[slug])
             else:
                 exercices.append(ex.model_copy(update={"exercice": slug}))
         seances.append(seance.model_copy(update={"exercices": exercices}))
@@ -71,10 +77,18 @@ def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImp
             f"Exercice inconnu dans le bloc : {', '.join(sorted(inconnus))}. "
             f"Connus : {', '.join(sorted(connus))}.",
         )
+    if en_renfo:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Le renfo ne se programme pas dans un bloc : {', '.join(sorted(en_renfo))}. "
+            "Ajoute-le à la séance, avec son nombre de séries.",
+        )
     return bloc.model_copy(update={"seances": seances})
 
 
-def titre_par_defaut(kg: float, nom_exercice: str) -> str:
+def titre_par_defaut(kg: float, nom_exercice: str, charge_externe: bool = False) -> str:
+    if charge_externe:
+        return f"{nom_exercice} à {kg:g} kg"
     if kg == 0:
         return f"{nom_exercice} au poids du corps"
     return f"{kg:g} kg de lest aux {nom_exercice.lower()}"
@@ -92,7 +106,10 @@ def objectif_du_bloc(
             f"Exercice inconnu dans l'objectif : {voulu.exercice}. Connus : {', '.join(sorted(connus))}.",
         )
     exercice_id, nom = connus[slug]
-    titre = voulu.titre or titre_par_defaut(voulu.valeur_cible_kg, nom)
+    exercice = session.get(Exercice, exercice_id)
+    assert exercice is not None  # noqa: S101
+    service_objectifs.verifier_cible(exercice, voulu.valeur_cible_kg)
+    titre = voulu.titre or titre_par_defaut(voulu.valeur_cible_kg, nom, exercice.charge_externe)
 
     en_cours = session.exec(
         select(Objectif).where(Objectif.utilisateur_id == utilisateur.id, Objectif.statut == "en_cours")
@@ -214,11 +231,14 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
     regles = charger_regles()
     forme, forme_lue = forme_du_jour(session, utilisateur, jour)
 
+    externes = service.exercices_externes(session, utilisateur)
     propositions = []
     for ligne in modele.exercices:
         exercice_id, nom = exercices[ligne.exercice]
+        externe = exercice_id in externes
+        base = service.poids_pris_en_compte(externe, pdc)
         prevu = ExercicePrevu(ligne.exercice, ligne.series_min, ligne.series_max, ligne.reps, ligne.rpe_cible)
-        if pdc is None:
+        if base is None:
             propositions.append(
                 Proposition(
                     exercice_id=exercice_id,
@@ -227,6 +247,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
                     reps=ligne.reps,
                     rpe_cible=ligne.rpe_cible or regles.rpe_par_defaut(bloc.type, ligne.reps),  # type: ignore[arg-type]
                     lest_kg=None,
+                    charge_externe=externe,
                     justifications=[
                         "Aucune pesée : enregistre ton poids pour que les charges soient calculées"
                     ],
@@ -234,7 +255,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
             )
             continue
         historique = service.performances(session, utilisateur, exercice_id, avant=jour)
-        resultat = proposer(prevu, bloc.type, historique, pdc.kg, forme, regles)  # type: ignore[arg-type]
+        resultat = proposer(prevu, bloc.type, historique, base, forme, regles)  # type: ignore[arg-type]
         propositions.append(
             Proposition(
                 exercice_id=exercice_id,
@@ -243,6 +264,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
                 reps=resultat.reps,
                 rpe_cible=resultat.rpe_cible,
                 lest_kg=resultat.lest_kg,
+                charge_externe=externe,
                 justifications=list(resultat.justifications),
             )
         )

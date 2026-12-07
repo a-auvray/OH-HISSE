@@ -101,10 +101,12 @@ def hebdomadaire(session: Session, utilisateur: Utilisateur, decalage: int = 0) 
 
     seances = streetlifting.seances(session, utilisateur, lundi, dimanche)
     toutes_pesees = streetlifting.pesees(session, utilisateur)
+    externes = streetlifting.exercices_externes(session, utilisateur)
     tonnage = 0.0
     for s in seances:
         pdc = poids.poids_a_la_date(toutes_pesees, s.date)
-        tonnage += sum(x.reps * ((pdc.kg if pdc else 0) + x.lest_kg) for x in s.series)
+        corps = pdc.kg if pdc else 0  # le poids du corps ne s'ajoute pas à une charge externe seule
+        tonnage += sum(x.reps * ((0 if x.exercice_id in externes else corps) + x.lest_kg) for x in s.series)
 
     cette = _meilleur_par_exercice(session, utilisateur, lundi, dimanche)
     avant = _meilleur_par_exercice(

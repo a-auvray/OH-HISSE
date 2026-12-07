@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.schemas.commun import champs_facultatifs
 from app.schemas.streetlifting import Rpe
 
 TypeBloc = Literal["force", "volume", "deload", "specifique"]
@@ -59,7 +60,11 @@ class ObjectifDuBloc(BaseModel):
         default=None, min_length=1, max_length=120, description="Par défaut : « 55 kg de lest aux tractions »"
     )
     exercice: str = Field(description="Identifiant ou nom de l'exercice : traction, dips, muscle-up…")
-    valeur_cible_kg: float = Field(ge=0, le=300, description="Cible en lest (0 : poids du corps)")
+    valeur_cible_kg: float = Field(
+        ge=0,
+        le=600,
+        description="Cible en lest (0 : poids du corps) ; charge à la barre pour développé couché et soulevé",
+    )
     date_cible: dt.date
     type: Literal["max", "competition"] = "max"
     principal: bool | None = Field(
@@ -114,12 +119,15 @@ class BlocLu(BaseModel):
 
 
 class Proposition(BaseModel):
+    model_config = champs_facultatifs("charge_externe")
+
     exercice_id: int
     exercice: str
     series: int
     reps: int
     rpe_cible: float
-    lest_kg: float | None
+    lest_kg: float | None  # lest, ou charge à la barre si `charge_externe`
+    charge_externe: bool = False
     justifications: list[str]
 
 

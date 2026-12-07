@@ -236,6 +236,6 @@ def test_un_exercice_inconnu_dans_l_objectif_est_refuse_sans_rien_creer(connecte
 
 
 def test_une_cible_hors_limites_est_refusee(connecte: TestClient) -> None:
-    objectif = {**OBJECTIF, "valeur_cible_kg": 500}
+    objectif = {**OBJECTIF, "valeur_cible_kg": 700}
 
     assert connecte.post("/api/streetlifting/blocs", json=bloc(objectif=objectif)).status_code == 422

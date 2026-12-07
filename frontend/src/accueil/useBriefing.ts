@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { api } from '../api/client'
-import { nombre } from '../commun/format'
+import { chargeSansUnite, nombre } from '../commun/format'
 import { useDonnees } from '../commun/useDonnees'
 import type { IdEspace } from '../espaces/espaces'
 import { useSession } from '../session/contexte'
@@ -91,7 +91,7 @@ export function indicateursDuBriefing(donnees: DonneesBriefing | null): Indicate
       libelle: 'Objectif principal',
       chemin: '/objectifs',
       valeur: objectif?.progression
-        ? `+${nombre(objectif.progression.e1rm_lest_kg)} / ${nombre(objectif.valeur_cible_kg)} kg`
+        ? `${chargeSansUnite(objectif.progression.e1rm_lest_kg, objectif.charge_externe)} / ${nombre(objectif.valeur_cible_kg)} kg`
         : null,
       detail: objectif
         ? `${objectif.titre}${objectif.progression ? ` · ${Math.round(objectif.progression.pourcentage)} %` : ''}`

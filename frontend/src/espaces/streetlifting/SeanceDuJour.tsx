@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { Link, useNavigate } from 'react-router'
 
-import { kg, nombre } from '../../commun/format'
+import { chargeSansUnite, kg, nombre } from '../../commun/format'
 import { PeseeRapide } from './PeseeRapide'
 import styles from './SeanceDuJour.module.css'
 import ui from './ui.module.css'
@@ -118,11 +118,11 @@ export function SeanceDuJour() {
             <div className={styles.charge}>
               {p.lest_kg === null ? (
                 <span className={styles.aChoisir}>À choisir</span>
-              ) : p.lest_kg === 0 ? (
+              ) : p.lest_kg === 0 && !p.charge_externe ? (
                 <span className={ui.chiffre}>PDC</span>
               ) : (
                 <>
-                  <span className={ui.chiffre}>+{nombre(p.lest_kg)}</span>
+                  <span className={ui.chiffre}>{chargeSansUnite(p.lest_kg, p.charge_externe)}</span>
                   <span className={styles.unite}>kg</span>
                 </>
               )}

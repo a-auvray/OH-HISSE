@@ -1048,7 +1048,7 @@ export interface components {
       exercice: string
       /**
        * Valeur Cible Kg
-       * @description Cible en lest (0 : poids du corps)
+       * @description Cible en lest (0 : poids du corps) ; charge à la barre pour développé couché et soulevé
        */
       valeur_cible_kg: number
       /**
@@ -1082,7 +1082,7 @@ export interface components {
       exercice_id: number
       /**
        * Valeur Cible Kg
-       * @description Cible en lest
+       * @description Cible en lest, ou charge à la barre pour un exercice à charge externe
        */
       valeur_cible_kg: number
       /**
@@ -1110,7 +1110,7 @@ export interface components {
       exercice_id: number
       /**
        * Valeur Cible Kg
-       * @description Cible en lest
+       * @description Cible en lest, ou charge à la barre pour un exercice à charge externe
        */
       valeur_cible_kg: number
       /**
@@ -1132,6 +1132,8 @@ export interface components {
       statut: 'en_cours' | 'atteint' | 'abandonne'
       /** Exercice */
       exercice: string
+      /** Charge Externe */
+      charge_externe?: boolean
       /** Jours Restants */
       jours_restants: number
       progression: components['schemas']['Progression'] | null
@@ -1216,6 +1218,8 @@ export interface components {
       rpe_moyen: number | null
       /** Poids Du Corps Kg */
       poids_du_corps_kg: number | null
+      /** Charge Externe */
+      charge_externe?: boolean
     }
     /** Progression */
     Progression: {
@@ -1245,6 +1249,8 @@ export interface components {
       rpe_cible: number
       /** Lest Kg */
       lest_kg: number | null
+      /** Charge Externe */
+      charge_externe?: boolean
       /** Justifications */
       justifications: string[]
     }
@@ -1280,6 +1286,8 @@ export interface components {
       e1rm_lest_kg: number
       /** E1Rm Total Kg */
       e1rm_total_kg: number
+      /** Charge Externe */
+      charge_externe?: boolean
     }
     /** Recuperation */
     Recuperation: {

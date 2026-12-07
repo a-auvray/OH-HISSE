@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { Exercice, ObjectifEcrit } from '../../api/types'
-import { dateCourte, dateLongue, nombre } from '../../commun/format'
+import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../commun/format'
 import { Vue } from '../../variantes/Vue'
 import { BoutonRetour } from '../BoutonRetour'
 import styles from './EspaceObjectifs.module.css'
@@ -86,7 +86,11 @@ export function Objectifs() {
         >
           <Jauge
             pourcentage={principal.progression?.pourcentage ?? 0}
-            valeur={principal.progression ? `+${nombre(principal.progression.e1rm_lest_kg)}` : '—'}
+            valeur={
+              principal.progression
+                ? chargeSansUnite(principal.progression.e1rm_lest_kg, principal.charge_externe)
+                : '—'
+            }
             cible={`${nombre(principal.valeur_cible_kg)} kg`}
             atteinte={principal.progression?.cible_atteinte ?? false}
           />
@@ -102,7 +106,11 @@ export function Objectifs() {
               </div>
               <div>
                 <dt>Cible</dt>
-                <dd>+{nombre(principal.valeur_cible_kg)} kg de lest</dd>
+                <dd>
+                  {principal.charge_externe
+                    ? `${nombre(principal.valeur_cible_kg)} kg à la barre`
+                    : `+${nombre(principal.valeur_cible_kg)} kg de lest`}
+                </dd>
               </div>
               <div>
                 <dt>Échéance</dt>
@@ -114,7 +122,7 @@ export function Objectifs() {
                 <dt>1RM estimé</dt>
                 <dd>
                   {principal.progression
-                    ? `+${nombre(principal.progression.e1rm_lest_kg)} kg (le ${dateCourte(principal.progression.le)})`
+                    ? `${chargeSansUnite(principal.progression.e1rm_lest_kg, principal.charge_externe)} kg (le ${dateCourte(principal.progression.le)})`
                     : 'pas encore estimé : saisis des séances avec RPE'}
                 </dd>
               </div>
@@ -177,8 +185,8 @@ export function Objectifs() {
                 />
               </div>
               <p className={styles.chiffres}>
-                {o.progression ? `+${nombre(o.progression.e1rm_lest_kg)}` : '—'} / {nombre(o.valeur_cible_kg)}{' '}
-                kg · {o.exercice}
+                {o.progression ? chargeSansUnite(o.progression.e1rm_lest_kg, o.charge_externe) : '—'} /{' '}
+                {nombre(o.valeur_cible_kg)} kg · {o.exercice}
               </p>
               <div className={styles.actionsCarte}>
                 {o.statut === 'en_cours' ? (
@@ -216,7 +224,7 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
   const [valeurs, setValeurs] = useState<ObjectifEcrit>({
     titre: '',
     type: 'max',
-    exercice_id: exercices[0]?.id ?? 1,
+    exercice_id: exercices.find((e) => e.categorie === 'principal')?.id ?? 1,
     valeur_cible_kg: 0,
     date_cible: '',
     principal: premier,
@@ -254,11 +262,13 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
       <label>
         <span>Mouvement</span>
         <select value={valeurs.exercice_id} onChange={(e) => champ('exercice_id', Number(e.target.value))}>
-          {exercices.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.nom}
-            </option>
-          ))}
+          {exercices
+            .filter((e) => e.categorie === 'principal')
+            .map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nom}
+              </option>
+            ))}
         </select>
       </label>
       <label>
@@ -269,7 +279,11 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
         </select>
       </label>
       <label>
-        <span>Cible (kg de lest)</span>
+        <span>
+          {exercices.find((e) => e.id === valeurs.exercice_id)?.charge_externe
+            ? 'Cible (kg à la barre)'
+            : 'Cible (kg de lest)'}
+        </span>
         <input
           required
           inputMode="decimal"

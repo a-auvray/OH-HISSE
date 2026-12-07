@@ -107,21 +107,37 @@ def _par_exercice(seance: Seance) -> dict[int, list[Serie]]:
     return groupes
 
 
-def vers_lecture(seance: Seance, toutes_pesees: list[poids.Pesee]) -> SeanceLue:
+def exercices_externes(session: Session, utilisateur: Utilisateur) -> frozenset[int]:
+    """Identifiants des exercices dont la charge est externe seule (développé couché, soulevé de terre…)."""
+    return frozenset(e.id for e in exercices_accessibles(session, utilisateur) if e.charge_externe and e.id)
+
+
+def poids_pris_en_compte(externe: bool, pdc: poids.PoidsDuCorps | None) -> float | None:
+    """Poids du corps à ajouter à la charge : aucun pour une charge externe seule, sans pesée requise."""
+    if externe:
+        return 0.0
+    return pdc.kg if pdc else None
+
+
+def vers_lecture(seance: Seance, toutes_pesees: list[poids.Pesee], externes: frozenset[int]) -> SeanceLue:
     """Séance telle que l'API la renvoie, avec le poids du jour et les 1RM estimés."""
     pdc = poids.poids_a_la_date(toutes_pesees, seance.date)
     records = []
-    if pdc:
-        for exercice_id, series in _par_exercice(seance).items():
-            total = rpe.meilleur_e1rm(_series_moteur(series), pdc.kg)
-            if total is not None:
-                records.append(
-                    Record(
-                        exercice_id=exercice_id,
-                        e1rm_total_kg=round(total, 1),
-                        e1rm_lest_kg=round(rpe.en_lest(total, pdc.kg), 1),
-                    )
+    for exercice_id, series in _par_exercice(seance).items():
+        externe = exercice_id in externes
+        base = poids_pris_en_compte(externe, pdc)
+        if base is None:
+            continue
+        total = rpe.meilleur_e1rm(_series_moteur(series), base)
+        if total is not None:
+            records.append(
+                Record(
+                    exercice_id=exercice_id,
+                    e1rm_total_kg=round(total, 1),
+                    e1rm_lest_kg=round(rpe.en_lest(total, base), 1),
+                    charge_externe=externe,
                 )
+            )
     assert seance.id is not None  # noqa: S101
     return SeanceLue(
         id=seance.id,
@@ -142,26 +158,32 @@ def vers_lecture(seance: Seance, toutes_pesees: list[poids.Pesee]) -> SeanceLue:
 def performances(
     session: Session, utilisateur: Utilisateur, exercice_id: int, avant: dt.date | None = None
 ) -> list[Performance]:
-    """Historique d'un exercice pour l'auto-régulation (séances avec un poids du corps connu)."""
+    """Historique d'un exercice pour l'auto-régulation.
+
+    Une séance compte si son poids du corps est connu, sauf pour une charge externe seule,
+    où aucune pesée n'est nécessaire.
+    """
     toutes_pesees = pesees(session, utilisateur)
+    externe = exercice_id in exercices_externes(session, utilisateur)
     resultat = []
     for seance in seances(session, utilisateur, fin=avant):
         series = _par_exercice(seance).get(exercice_id)
-        pdc = poids.poids_a_la_date(toutes_pesees, seance.date)
-        if series and pdc:
-            resultat.append(Performance(seance.date, tuple(_series_moteur(series)), pdc.kg))
+        base = poids_pris_en_compte(externe, poids.poids_a_la_date(toutes_pesees, seance.date))
+        if series and base is not None:
+            resultat.append(Performance(seance.date, tuple(_series_moteur(series)), base))
     return resultat
 
 
 def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> list[PointEvolution]:
     toutes_pesees = pesees(session, utilisateur)
+    externe = exercice_id in exercices_externes(session, utilisateur)
     points = []
     for seance in seances(session, utilisateur):
         series = _par_exercice(seance).get(exercice_id)
         if not series:
             continue
-        pdc = poids.poids_a_la_date(toutes_pesees, seance.date)
-        total = rpe.meilleur_e1rm(_series_moteur(series), pdc.kg) if pdc else None
+        base = poids_pris_en_compte(externe, poids.poids_a_la_date(toutes_pesees, seance.date))
+        total = rpe.meilleur_e1rm(_series_moteur(series), base) if base is not None else None
         rpes = [10.0 if s.echec else s.rpe for s in series if s.echec or s.rpe is not None]
         assert seance.id is not None  # noqa: S101
         points.append(
@@ -169,12 +191,13 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
                 seance_id=seance.id,
                 date=seance.date,
                 e1rm_total_kg=round(total, 1) if total else None,
-                e1rm_lest_kg=round(rpe.en_lest(total, pdc.kg), 1) if total and pdc else None,
-                tonnage_kg=round(sum(s.reps * ((pdc.kg if pdc else 0) + s.lest_kg) for s in series), 1),
+                e1rm_lest_kg=round(rpe.en_lest(total, base), 1) if total and base is not None else None,
+                tonnage_kg=round(sum(s.reps * ((base or 0) + s.lest_kg) for s in series), 1),
                 series=len(series),
                 reps=sum(s.reps for s in series),
                 rpe_moyen=round(mean(r for r in rpes if r is not None), 1) if rpes else None,
-                poids_du_corps_kg=pdc.kg if pdc else None,
+                poids_du_corps_kg=base if base else None,
+                charge_externe=externe,
             )
         )
     return points
