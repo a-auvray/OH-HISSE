@@ -113,8 +113,8 @@ def titre_par_defaut(kg: float, nom_exercice: str, charge_externe: bool = False)
     if charge_externe:
         return f"{nom_exercice} à {kg:g} kg"
     if kg == 0:
-        return f"{nom_exercice} au poids du corps"
-    return f"{kg:g} kg de lest aux {nom_exercice.lower()}"
+        return f"{nom_exercice} : au poids du corps"
+    return f"{nom_exercice} : +{kg:g} kg"
 
 
 def objectif_du_bloc(
@@ -263,6 +263,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         consignes.append(f"Nuit de {sommeil_h:g} h : séance adaptée")
 
     externes = service.exercices_externes(session, utilisateur)
+    catalogue = service.exercices_par_id(session, utilisateur)
     propositions = []
     for ligne in modele.exercices:
         exercice_id, nom = exercices[ligne.exercice]
@@ -272,6 +273,21 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         forme = forme_pour(etat, ligne.exercice, sommeil_h)
         if forme.raison_recuperation:
             consignes.append(f"{nom} — {forme.raison_recuperation}")
+        if catalogue[exercice_id].categorie == "poids_de_corps":
+            # Pas de charge à calculer : seuls les séries et le RPE visé s'ajustent à la forme.
+            souple = proposer(prevu, bloc.type, [], 0.0, forme, regles)  # type: ignore[arg-type]
+            propositions.append(
+                Proposition(
+                    exercice_id=exercice_id,
+                    exercice=nom,
+                    series=souple.series,
+                    reps=souple.reps,
+                    rpe_cible=souple.rpe_cible,
+                    lest_kg=0,
+                    justifications=[j for j in souple.justifications if "historique" not in j],
+                )
+            )
+            continue
         if base is None:
             propositions.append(
                 Proposition(

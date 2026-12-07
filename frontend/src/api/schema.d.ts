@@ -913,7 +913,7 @@ export interface components {
        * @default principal
        * @enum {string}
        */
-      categorie: 'principal' | 'renfo'
+      categorie: 'principal' | 'renfo' | 'poids_de_corps'
       /**
        * Charge Externe
        * @default false
@@ -1096,7 +1096,7 @@ export interface components {
     ObjectifDuBloc: {
       /**
        * Titre
-       * @description Par défaut : « 55 kg de lest aux tractions »
+       * @description Par défaut : « Traction lestée : +55 kg »
        */
       titre?: string | null
       /**
@@ -1518,6 +1518,8 @@ export interface components {
        * @enum {string}
        */
       type_serie: 'travail' | 'backoff'
+      /** Module */
+      module?: ('force' | 'volume' | 'poids_de_corps') | null
       /** Reps Prevues */
       reps_prevues?: number | null
       /** Lest Prevu Kg */
@@ -1551,6 +1553,8 @@ export interface components {
        * @enum {string}
        */
       type_serie: 'travail' | 'backoff'
+      /** Module */
+      module?: ('force' | 'volume' | 'poids_de_corps') | null
       /** Reps Prevues */
       reps_prevues?: number | null
       /** Lest Prevu Kg */

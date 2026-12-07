@@ -14,15 +14,18 @@ class Exercice(SQLModel, table=True):
 
     __table_args__ = (
         UniqueConstraint("utilisateur_id", "slug"),
-        CheckConstraint("categorie IN ('principal', 'renfo')", name="ck_exercice_categorie"),
+        CheckConstraint(
+            "categorie IN ('principal', 'renfo', 'poids_de_corps')", name="ck_exercice_categorie"
+        ),
     )
 
     id: int | None = Field(default=None, primary_key=True)
     slug: str = Field(max_length=60, index=True)
     nom: str = Field(max_length=80)
     # « principal » : séries saisies une à une (reps, charge, RPE) ;
+    # « poids_de_corps » : séries saisies de même, sans charge ni 1RM ;
     # « renfo » : seul le nombre de séries est saisi.
-    categorie: str = Field(default="principal", max_length=10)
+    categorie: str = Field(default="principal")
     # Vrai si la charge soulevée est la seule charge externe (développé couché, soulevé de terre…),
     # faux si le poids du corps s'y ajoute (tractions, dips, muscle-up).
     charge_externe: bool = False
@@ -74,6 +77,9 @@ class Serie(SQLModel, table=True):
             "prise IS NULL OR prise IN ('supination', 'pronation', 'neutre')", name="ck_serie_prise"
         ),
         CheckConstraint("type_serie IN ('travail', 'backoff')", name="ck_serie_type_serie"),
+        CheckConstraint(
+            "module IS NULL OR module IN ('force', 'volume', 'poids_de_corps')", name="ck_serie_module"
+        ),
     )
 
     id: int | None = Field(default=None, primary_key=True)
@@ -90,6 +96,8 @@ class Serie(SQLModel, table=True):
     # « backoff » : série plus légère, placée où l'on veut dans la séance. Elle compte dans la fatigue,
     # jamais dans le 1RM estimé, les records ni l'auto-régulation.
     type_serie: str = Field(default="travail", max_length=10)
+    # Module de saisie d'où vient la série (NULL : séance libre ou antérieure).
+    module: str | None = Field(default=None, max_length=16)
     # Prévu par l'auto-régulation (pour afficher prévu / réalisé)
     reps_prevues: int | None = None
     lest_prevu_kg: float | None = None
