@@ -221,6 +221,28 @@ def test_modifier_remplace_le_renfo_et_supprimer_l_efface(connecte: TestClient, 
         assert session.exec(select(RenfoSeance)).all() == []
 
 
+# --- Impact par muscle ----------------------------------------------------------------------------
+
+
+def test_la_seance_dit_ce_qu_elle_a_coute_a_chaque_muscle(connecte: TestClient) -> None:
+    corps = seance([TRAVAIL, BACKOFF], renfo=[{"exercice_id": CURL, "series": 3}])
+
+    impact = connecte.post("/api/streetlifting/seances", json=corps).json()["impact"]
+
+    assert impact == sorted(impact, key=lambda i: -i["series_equivalentes"])
+    assert impact[0]["code"] == "flechisseurs_coude"  # tractions et trois séries de curl
+    assert {"dorsaux", "scapulaires"} <= {i["code"] for i in impact}
+    assert "quadriceps" not in {i["code"] for i in impact}
+
+
+def test_le_backoff_compte_dans_l_impact(connecte: TestClient) -> None:
+    def dorsaux(series: list[dict[str, Any]]) -> float:
+        impact = connecte.post("/api/streetlifting/seances", json=seance(series)).json()["impact"]
+        return next(float(i["series_equivalentes"]) for i in impact if i["code"] == "dorsaux")
+
+    assert dorsaux([TRAVAIL, BACKOFF]) > dorsaux([TRAVAIL])
+
+
 # --- Exercices à charge externe -------------------------------------------------------------------
 
 

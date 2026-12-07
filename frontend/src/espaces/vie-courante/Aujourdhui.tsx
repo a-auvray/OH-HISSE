@@ -7,6 +7,7 @@ import { kg, nombre } from '../../commun/format'
 import { Anneau } from './Anneau'
 import styles from './Aujourdhui.module.css'
 import { noterEcart, noterNuit, peser, useEtatDuJour } from './etat'
+import { musclesEnCours } from './muscles'
 
 const QUAND = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -47,6 +48,7 @@ export function Aujourdhui() {
 
 function Recuperation({ etat }: { etat: EtatDuJour }) {
   const r = etat.recuperation
+  const muscles = musclesEnCours(r.muscles)
   return (
     <motion.section
       className={`${styles.carte} ${styles.large}`}
@@ -85,6 +87,19 @@ function Recuperation({ etat }: { etat: EtatDuJour }) {
           )}
         </div>
       </div>
+      {muscles.length > 0 && (
+        <ul className={styles.muscles} aria-label="Muscles pas encore récupérés">
+          {muscles.map((m) => (
+            <li key={m.code} data-niveau={m.niveau}>
+              <span>{m.nom}</span>
+              <span className={styles.jauge} aria-hidden="true">
+                <span style={{ width: `${m.part * 100}%` }} />
+              </span>
+              <span className={styles.heures}>{m.heures} h</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </motion.section>
   )
 }

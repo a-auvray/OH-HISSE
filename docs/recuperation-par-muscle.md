@@ -282,3 +282,28 @@ Dose d'un muscle sur les 7 derniers jours ≥ 1,5 fois la moyenne hebdomadaire d
 ### Erratum
 
 Le tableau du §3 donnait 102 % au développé couché (2 % de grand dorsal en trop). La ligne corrigée, celle du TOML : pectoraux 38, triceps 32, deltoïde antérieur 22, trapèzes et dentelé 4, fléchisseurs du coude 2, tronc 2.
+
+## 11. Fiche par exercice : répartition et sources
+
+Parts en % (somme 100), celles de `regles/muscles.toml`. Niveau de preuve **de la répartition** : toutes sont des
+hypothèses de modélisation (D) ; la colonne indique le meilleur niveau des études qui appuient la **hiérarchie** des
+muscles (A méta-analyse ou revue systématique, B étude contrôlée d'entraînement, C étude EMG ou biomécanique).
+Incertitude : ± 25 % de la valeur pour un muscle principal, jusqu'à ± 100 % sous 10 %.
+
+| Exercice | Répartition retenue | Appuis (auteurs, année, revue, DOI) | Preuve de la hiérarchie | Conciliation des divergences |
+|---|---|---|---|---|
+| Développé couché | pectoraux 38, triceps 32, deltoïde ant. 22, trapèzes et dentelé 4, fléchisseurs 2, tronc 2 | Lehman 2005, *J Strength Cond Res*, 10.1519/r-15024.1 ; Saeterbakken et al. 2011, *J Sports Sci*, 10.1080/02640414.2010.543916 ; Lauver et al. 2016, *Eur J Sport Sci*, 10.1080/17461391.2015.1022605 ; Barnett et al. 1995, *J Strength Cond Res* 9(4):222-227 | C | La prise déplace l'effort entre triceps et pectoraux (Lehman) : prise moyenne retenue, la largeur n'étant pas saisie. |
+| Soulevé de terre | tronc 24, fessiers 20, quadriceps 17, ischios 14, grand dorsal 9, avant-bras 8, trapèzes 8 | Martín-Fuentes et al. 2020, *PLoS One*, 10.1371/journal.pone.0229507 (revue ; Andersen 2018 et Escamilla 2002 y figurent) | A pour le bas du corps, D pour dos, trapèzes et avant-bras | Andersen (1RM) donne fessiers 95 % et biceps fémoral 108 % MVIC, Escamilla (12RM) 35 % et 28 % : charges et normalisations différentes, seul l'ordre est retenu. |
+| Squat (renfo et poids du corps) | quadriceps 43, fessiers 27, tronc 16, ischios 14 | Contreras et al. 2015, *J Appl Biomech*, 10.1123/jab.2014-0301 (vaste latéral ≈ 99,5 % MVIC, fessiers 29 à 45 %, biceps fémoral 15 %) | C | Une seule étude, chez des femmes entraînées ; l'écart d'EMG entre quadriceps et fessiers est atténué car l'amplitude EMG n'est pas une part de force. |
+| Pompes | pectoraux 34, triceps 29, deltoïde ant. 20, trapèzes et dentelé 9, tronc 8 | Calatayud et al. 2015, *J Strength Cond Res*, 10.1519/JSC.0000000000000589 (à EMG égale, pompes et développé donnent des gains de force similaires) ; Kikuchi & Nakazato 2017, *J Exerc Sci Fit*, 10.1016/j.jesf.2017.06.003 (hypertrophie du pectoral et du triceps similaire à 40 % 1RM) ; Cogley et al. 2005, *J Strength Cond Res*, 10.1519/15094.1 (mains serrées : pectoral et triceps plus actifs) | B pour l'équivalence avec le développé, D pour dentelé et tronc | Répartition calquée sur le développé couché, avec plus de dentelé et de gainage. |
+| Curl | fléchisseurs du coude 90, avant-bras 7, deltoïde ant. 3 | Marcolin et al. 2018, *PeerJ*, 10.7717/peerj.5165 | C | Les variantes (barre, EZ, haltères) diffèrent peu : non distinguées. |
+| Extension triceps | triceps 95, avant-bras 3, deltoïde ant. 2 | Kholinne et al. 2018, *Acta Orthop Traumatol Turc*, 10.1016/j.aott.2018.02.005 ; Maeo et al. 2023, *Eur J Sport Sci*, 10.1080/17461391.2022.2100279 | B (Maeo), C (Kholinne) | La position du bras change la portion du triceps sollicitée, non le muscle. |
+| Élévations latérales | deltoïde lat. 55, trapèzes 16, deltoïde post. 15, deltoïde ant. 12, triceps 2 | Coratella et al. 2020, *Int J Environ Res Public Health*, 10.3390/ijerph17176015 | C | L'EMG montre un deltoïde postérieur très actif ; sa part est réduite car son bras de levier en abduction est faible. |
+| Élévations frontales | deltoïde ant. 60, pectoraux 12, deltoïde lat. 12, trapèzes 12, fléchisseurs 2, tronc 2 | Coratella et al. 2020 (ci-dessus) | C | – |
+
+**Part du poids du corps soulevée aux pompes** : 0,64 en pic de force (Ebben et al. 2011, *J Strength Cond Res*,
+10.1519/JSC.0b013e31820c8587, n = 23) ; 0,69 bras tendus et 0,75 en bas en statique (Suprak et al. 2011,
+*J Strength Cond Res*, 10.1519/JSC.0b013e3181bde2cf, n = 28). Les résumés confirment les protocoles ; les valeurs
+ont été lues dans des citations secondaires. Valeur à retenir pour le calcul de charge : **0,69**.
+Pour le squat au poids du corps, aucune source vérifiée : jambes et pieds ne sont pas soulevés, **0,88** (hypothèse).
+

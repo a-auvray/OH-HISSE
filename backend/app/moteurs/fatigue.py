@@ -110,6 +110,7 @@ class EtatMusculaire:
 def cle_exercice(exercice: str, prise: str | None, regles: dict[str, Any]) -> str | None:
     """La ligne de répartition de l'exercice (les tractions en ont une par prise)."""
     parts = regles["parts"]
+    exercice = exercice.removesuffix("-pdc")  # la version au poids du corps engage les mêmes muscles
     avec_prise = f"{exercice}.{prise or PRISE_PAR_DEFAUT}"
     if avec_prise in parts:
         return avec_prise
