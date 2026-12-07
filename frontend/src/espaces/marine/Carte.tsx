@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import type { Conditions, Spot, TraitDeCote } from '../../api/types'
 import { nombre } from '../../commun/format'
+import { avecReprise } from '../../commun/reprise'
 import { useTon } from '../../themes/ton'
 import styles from './Carte.module.css'
 import { distance, formaterDistance, longueur, type Point } from './geo'
@@ -101,9 +102,9 @@ export function Carte({ spots }: { spots: Spot[] }) {
     let actif = true
     Promise.all(
       spots.map((s) =>
-        api
-          .GET('/api/marine/conditions', { params: { query: { spot_id: s.id } } })
-          .then((r) => [s.id, r.data] as const),
+        avecReprise(() => api.GET('/api/marine/conditions', { params: { query: { spot_id: s.id } } }))
+          .then((r) => [s.id, r.data] as const)
+          .catch(() => [s.id, undefined] as const),
       ),
     ).then((paires) => {
       if (!actif) return

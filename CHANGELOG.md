@@ -23,6 +23,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `Oh Hisse.exe` (à reconstruire) affiche une fenêtre « démarre… » et sonde le serveur toutes les 150 ms au lieu de 500.
 - Le hachage factice de `core/securite.py` n'est plus calculé à l'import (≈ 0,2 s de moins à chaque démarrage et à chaque lancement des tests).
 
+### Corrigé
+- Marine : les erreurs passagères du premier affichage sont absorbées. Les trois relevés Open-Meteo partent en parallèle avec un délai court (3 s de connexion, 6 s de lecture), un échec passager est retenté une fois, des demandes simultanées ne font qu'un appel, le cache est réchauffé au démarrage et la page Marine réessaie avant d'afficher une erreur.
+
 ## [0.5.0] — 2026-11-19 — Démo, production et estran
 
 ### Ajouté
