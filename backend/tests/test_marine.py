@@ -1,5 +1,7 @@
 import datetime as dt
 import json
+import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -10,10 +12,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app as application
+from app.models import Spot
 from app.schemas.marine import SpotLu
 from app.services import marine as service_marine
 from app.services.marine import assembler
-from app.services.open_meteo import ConditionsIndisponibles, OpenMeteo, Reponse, open_meteo
+from app.services.open_meteo import ConditionsIndisponibles, OpenMeteo, Reponse, open_meteo, rechauffer
 
 DONNEES = Path(__file__).parent / "donnees"
 PARIS = ZoneInfo("Europe/Paris")
@@ -72,6 +75,10 @@ def test_lever_et_coucher_du_soleil() -> None:
 # --- Cache et pannes d'Open-Meteo ------------------------------------------------------------
 
 
+def sans_pause(_: float) -> None:
+    """Remplace `time.sleep` entre deux essais : les tests n'attendent pas."""
+
+
 class Horloge:
     def __init__(self) -> None:
         self.t = 0.0
@@ -91,7 +98,11 @@ def service(reponses: list[httpx.Response | Exception]) -> tuple[OpenMeteo, Horl
         return suivante
 
     horloge = Horloge()
-    return OpenMeteo(httpx.Client(transport=httpx.MockTransport(repondre)), horloge), horloge, appels
+    return (
+        OpenMeteo(httpx.Client(transport=httpx.MockTransport(repondre)), horloge, sans_pause),
+        horloge,
+        appels,
+    )
 
 
 def test_la_reponse_est_gardee_en_cache() -> None:
@@ -106,7 +117,13 @@ def test_la_reponse_est_gardee_en_cache() -> None:
 
 
 def test_en_cas_de_panne_on_sert_la_derniere_reponse_perimee() -> None:
-    meteo, horloge, _ = service([httpx.Response(200, json={"a": 1}), httpx.ConnectError("hors ligne")])
+    meteo, horloge, _ = service(
+        [
+            httpx.Response(200, json={"a": 1}),
+            httpx.ConnectError("hors ligne"),
+            httpx.ConnectError("hors ligne"),
+        ]
+    )
     meteo.meteo(49.3, -0.3)
     horloge.t = 3600
 
@@ -117,10 +134,111 @@ def test_en_cas_de_panne_on_sert_la_derniere_reponse_perimee() -> None:
 
 
 def test_panne_sans_cache() -> None:
-    meteo, _, _ = service([httpx.Response(503)])
+    meteo, _, appels = service([httpx.Response(503), httpx.Response(503)])
 
     with pytest.raises(ConditionsIndisponibles):
         meteo.meteo(49.3, -0.3)
+    assert len(appels) == 2  # un nouvel essai, pas davantage
+
+
+@pytest.mark.parametrize(
+    "premiere",
+    [
+        httpx.ConnectError("réseau pas prêt"),
+        httpx.ReadTimeout("trop lent"),
+        httpx.Response(503),
+        httpx.Response(429),
+    ],
+)
+def test_une_panne_passagere_est_retentee_une_fois(premiere: httpx.Response | Exception) -> None:
+    meteo, _, appels = service([premiere, httpx.Response(200, json={"a": 1})])
+
+    reponse = meteo.meteo(49.3, -0.3)
+
+    assert reponse.donnees == {"a": 1}
+    assert not reponse.perimee
+    assert len(appels) == 2
+
+
+def test_une_erreur_definitive_n_est_pas_retentee() -> None:
+    meteo, _, appels = service([httpx.Response(404)])
+
+    with pytest.raises(ConditionsIndisponibles):
+        meteo.meteo(49.3, -0.3)
+    assert len(appels) == 1
+
+
+def test_des_demandes_simultanees_ne_font_qu_un_appel() -> None:
+    """L'accueil, la carte et la page Marine demandent la même chose au même instant."""
+    appels: list[int] = []
+    arrivee = threading.Event()
+
+    def repondre(requete: httpx.Request) -> httpx.Response:
+        appels.append(1)
+        arrivee.wait(timeout=2)  # retient la première réponse le temps que les autres arrivent
+        return httpx.Response(200, json={"a": 1})
+
+    meteo = OpenMeteo(httpx.Client(transport=httpx.MockTransport(repondre)), pause=sans_pause)
+    resultats: list[Reponse] = []
+    fils = [threading.Thread(target=lambda: resultats.append(meteo.meteo(49.3, -0.3))) for _ in range(5)]
+    for fil in fils:
+        fil.start()
+    time.sleep(0.2)
+    arrivee.set()
+    for fil in fils:
+        fil.join(timeout=5)
+
+    assert len(appels) == 1
+    assert [r.donnees for r in resultats] == [{"a": 1}] * 5
+
+
+def test_le_cache_est_rechauffe_avant_la_premiere_visite() -> None:
+    meteo, _, appels = service([httpx.Response(200, json={"n": i}) for i in range(5)])
+
+    rechauffer(meteo, [(49.29, -0.26), (49.30, -0.29)], (49.2955, -0.293))
+
+    assert len(appels) == 4  # deux plages, la maille marine, Brest
+    assert meteo.meteo(49.29, -0.26).perimee is False
+    assert len(appels) == 4  # servi par le cache
+
+
+def test_un_rechauffement_rate_ne_leve_rien() -> None:
+    meteo, _, _ = service([httpx.Response(503)] * 8)
+
+    rechauffer(meteo, [(49.29, -0.26)], (49.2955, -0.293))  # pas d'exception
+
+
+def test_apres_un_echec_les_demandes_suivantes_ne_refont_pas_l_essai() -> None:
+    reponses: list[httpx.Response | Exception] = [
+        httpx.Response(503),
+        httpx.Response(503),
+        httpx.Response(200, json={"a": 1}),
+    ]
+    meteo, horloge, appels = service(reponses)
+
+    for _ in range(3):
+        with pytest.raises(ConditionsIndisponibles):
+            meteo.meteo(49.3, -0.3)
+    assert len(appels) == 2  # un seul échec réel (2 essais), les deux autres demandes n'ont rien rappelé
+
+    horloge.t = 6  # le délai est passé : on réessaie, et le succès efface l'échec
+    assert meteo.meteo(49.3, -0.3).donnees == {"a": 1}
+    assert len(appels) == 3
+
+
+def test_les_trois_releves_sont_demandes_en_meme_temps() -> None:
+    """Trois requêtes qui se suivent coûteraient trois délais ; en parallèle, un seul."""
+    barriere = threading.Barrier(3, timeout=3)  # lève BrokenBarrierError si les trois n'arrivent pas ensemble
+
+    class Parallele(OpenMeteoEnregistre):
+        def _obtenir(self, url: str, parametres: dict[str, Any], validite_min: float) -> Reponse:
+            barriere.wait()
+            return super()._obtenir(url, parametres, validite_min)
+
+    spot = Spot(id=1, utilisateur_id=1, nom="Colleville", latitude=49.2968, longitude=-0.293)
+    conditions = service_marine.conditions(Parallele(), spot, MAINTENANT)
+
+    assert conditions.spot.nom == "Colleville"
 
 
 # --- Routes ---------------------------------------------------------------------------
@@ -178,7 +296,9 @@ def test_le_spot_d_un_autre_est_introuvable(connecte: TestClient, sans_reseau: N
 def test_open_meteo_injoignable(connecte: TestClient) -> None:
     class EnPanne(OpenMeteo):
         def __init__(self) -> None:
-            super().__init__(httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))))
+            super().__init__(
+                httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))), pause=sans_pause
+            )
 
     application.dependency_overrides[open_meteo] = EnPanne
     try:
@@ -220,7 +340,9 @@ def test_une_valeur_saisie_n_est_jamais_ecrasee(connecte: TestClient, sans_resea
 def test_sans_open_meteo_la_sortie_s_enregistre_quand_meme(connecte: TestClient) -> None:
     class EnPanne(OpenMeteo):
         def __init__(self) -> None:
-            super().__init__(httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))))
+            super().__init__(
+                httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))), pause=sans_pause
+            )
 
     application.dependency_overrides[open_meteo] = EnPanne
     try:
@@ -320,7 +442,9 @@ def test_essuyer_une_tempete(connecte: TestClient, sans_reseau: None) -> None:
 def test_une_sortie_sans_aucune_condition_n_a_pas_de_niveau(connecte: TestClient) -> None:
     class EnPanne(OpenMeteo):
         def __init__(self) -> None:
-            super().__init__(httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))))
+            super().__init__(
+                httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(503))), pause=sans_pause
+            )
 
     application.dependency_overrides[open_meteo] = EnPanne
     try:

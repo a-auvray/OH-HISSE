@@ -1,5 +1,6 @@
 """Point d'entrée : crée l'application FastAPI et branche les routes."""
 
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from importlib.metadata import version
@@ -18,6 +19,8 @@ from app.core.base_de_donnees import moteur
 from app.core.config import parametres
 from app.routers import auth, blocs, marine, objectifs, sante, streetlifting, vie_courante
 from app.services.demo import purger_bacs_a_sable_expires
+from app.services.marine import rechauffer_open_meteo
+from app.services.open_meteo import open_meteo
 
 
 @asynccontextmanager
@@ -25,6 +28,8 @@ async def cycle_de_vie(_: FastAPI) -> AsyncIterator[None]:
     # Au démarrage : on fait le ménage des bacs à sable démo expirés.
     with Session(moteur) as session:
         purger_bacs_a_sable_expires(session)
+    # En tâche de fond, sans retarder le démarrage : la première page Marine trouve le cache prêt.
+    threading.Thread(target=rechauffer_open_meteo, args=(open_meteo(),), daemon=True).start()
     yield
 
 
