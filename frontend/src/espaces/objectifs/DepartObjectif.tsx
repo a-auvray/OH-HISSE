@@ -44,8 +44,12 @@ export function DepartObjectif({ objectif }: { objectif: ObjectifLu }) {
           </form>
         ) : (
           <>
-            {depart === null ? 'à indiquer' : charge(depart, objectif.charge_externe)}
-            {depart !== null && !saisi && ' (estimé)'}{' '}
+            {objectif.progression?.depart_a_preciser
+              ? 'à indiquer : l’estimation dépasse déjà ta cible'
+              : depart === null
+                ? 'à indiquer'
+                : charge(depart, objectif.charge_externe)}
+            {depart !== null && !saisi && !objectif.progression?.depart_a_preciser && ' (estimé)'}{' '}
             <button
               type="button"
               className="lien-depart"

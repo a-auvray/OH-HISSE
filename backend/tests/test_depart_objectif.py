@@ -113,3 +113,13 @@ def test_le_depart_se_donne_dans_le_json_d_un_bloc(connecte: TestClient) -> None
     assert connecte.post("/api/streetlifting/blocs", json=apercu["bloc"]).status_code == 201
 
     assert connecte.get("/api/objectifs").json()[0]["depart_kg"] == 40
+
+
+def test_une_estimation_qui_depasse_deja_la_cible_demande_le_max_reel(connecte: TestClient) -> None:
+    peser(connecte)
+    seance(connecte, 5, 52)  # l'estimation dépasse les +50 visés
+
+    progression = viser(connecte)["progression"]
+
+    assert progression["depart_a_preciser"] is True
+    assert (progression["pourcentage"], progression["cible_atteinte"]) == (0, False)

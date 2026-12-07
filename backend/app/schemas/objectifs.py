@@ -35,13 +35,15 @@ class ObjectifStatut(BaseModel):
 
 
 class Progression(BaseModel):
-    model_config = champs_facultatifs("depart_kg")
+    model_config = champs_facultatifs("depart_kg", "depart_a_preciser")
 
     e1rm_lest_kg: float
     le: dt.date
     pourcentage: float  # 0 à 100 (plafonné), du départ à la cible
     cible_atteinte: bool
     depart_kg: float | None = None
+    # Vrai : l'estimation contredit la cible, il faut indiquer son max actuel.
+    depart_a_preciser: bool = False
 
 
 class BlocAssocie(BaseModel):
