@@ -83,7 +83,7 @@ describe('Accueil du thème Matière', () => {
     dans(<AccueilMatiere />)
 
     expect(await screen.findByText('Développé couché à 140 kg · 120 / 140 kg')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Développé couché 5×5 à 140 kg')
+    expect(screen.getByRole('region', { name: 'Aujourd’hui' })).toHaveTextContent('140 kg')
     expect(screen.queryByText(/\+120|lest/)).not.toBeInTheDocument()
   })
 
@@ -92,7 +92,7 @@ describe('Accueil du thème Matière', () => {
     dans(<AccueilMatiere />)
 
     expect(await screen.findByText('Traction à +55 kg · +42 / 55 kg')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Traction 5×5 à +32,5 kg')
+    expect(screen.getByRole('region', { name: 'Aujourd’hui' })).toHaveTextContent('+32,5 kg')
   })
 
   it('passe du jour au sombre et s’en souvient', async () => {
