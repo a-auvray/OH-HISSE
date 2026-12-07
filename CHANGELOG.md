@@ -17,6 +17,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Le renfo ne se programme pas dans un bloc importé, et on ne vise pas de 1RM dessus.
 - Moteur de fatigue par muscle (13 muscles, prise, back-off, renfo), ses réglages (`muscles.toml`) et leurs sources (`docs/recuperation-par-muscle.md`). Pas encore branché sur les écrans.
 - La récupération est calculée muscle par muscle : la jauge suit le pire des gros muscles, la séance du jour est allégée exercice par exercice, back-off et renfo comptent dans la fatigue, l'eau froide devient un avertissement, et une hausse brutale du volume d'un muscle est signalée.
+- Vie courante (vue classique) : temps restant muscle par muscle. Chaque séance renvoie ce qu'elle a coûté à chaque muscle. Répartition des pompes et fiche de sources par exercice.
 
 ### Modifié
 - Lancement local environ 3,5 fois plus rapide (5,4 s → 1,6 s mesurés de bout en bout) : l'interface n'est reconstruite que si une source a changé, les migrations ne sont jouées que si la base n'est pas à jour (et elle est sauvegardée avant), la sauvegarde n'est faite que si la base a changé, tout tourne dans un seul processus Python, et `uv sync` ne repasse que si les dépendances ont changé (sans réseau, l'installation existante est gardée).

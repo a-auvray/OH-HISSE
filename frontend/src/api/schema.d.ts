@@ -949,6 +949,18 @@ export interface components {
       mot_de_passe: string
     }
     /**
+     * ImpactMuscle
+     * @description Ce que la séance a coûté à un muscle, en séries-équivalentes (1 = une série à l'échec de 10 reps).
+     */
+    ImpactMuscle: {
+      /** Code */
+      code: string
+      /** Nom */
+      nom: string
+      /** Series Equivalentes */
+      series_equivalentes: number
+    }
+    /**
      * Instantane
      * @description Les conditions à cet instant.
      */
@@ -1408,6 +1420,8 @@ export interface components {
       poids_a_jour: boolean
       /** Records */
       records: components['schemas']['Record'][]
+      /** Impact */
+      impact?: components['schemas']['ImpactMuscle'][]
     }
     /** SectionLue */
     SectionLue: {
