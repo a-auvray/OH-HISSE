@@ -1,6 +1,7 @@
 """Crée (ou met à jour) un compte personnel.
 
-L'inscription n'est pas ouverte en V1 : c'est la seule façon de créer un compte.
+Sert à créer le **premier** compte (qui devient administrateur) ; les suivants s'inscrivent avec un lien
+d'invitation créé depuis la page « Mon compte ».
 
     uv run python scripts/creer_compte.py
 """
@@ -8,13 +9,11 @@ L'inscription n'est pas ouverte en V1 : c'est la seule façon de créer un compt
 import getpass
 import sys
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.core.base_de_donnees import moteur
-from app.core.securite import LONGUEUR_MAX_MDP_OCTETS, hacher_mot_de_passe
+from app.core.securite import LONGUEUR_MAX_MDP_OCTETS, LONGUEUR_MIN_MDP, hacher_mot_de_passe
 from app.models import Utilisateur
-
-LONGUEUR_MIN_MDP = 12
 
 
 def demander_mot_de_passe() -> str:
@@ -45,6 +44,10 @@ def main() -> None:
         else:
             compte = Utilisateur(email=email, nom_affiche=input("Nom affiché : ").strip() or "Moi")
         compte.mdp_hash = hacher_mot_de_passe(demander_mot_de_passe())
+        compte.version_session = (compte.version_session or 0) + 1  # ferme les sessions ouvertes
+        if not session.exec(select(Utilisateur).where(col(Utilisateur.est_admin).is_(True))).first():
+            compte.est_admin = True
+            print("Ce compte est l'administrateur : il pourra inviter les autres.")
         session.add(compte)
         session.commit()
     print("Compte enregistré.")

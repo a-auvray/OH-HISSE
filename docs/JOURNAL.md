@@ -600,6 +600,20 @@
 
 ---
 
+## 07/12/2026 — Socle en ligne : des comptes pour les potes
+
+**Branche :** `feature/inscription-sur-invitation`
+
+Décidé avec la carte blanche du 07/12/2026 :
+- **Invitation uniquement** : pas d'inconnus ni de robots, coût maîtrisé. **Aucun e-mail** : l'administrateur transmet lui-même les liens, donc aucun service extérieur à configurer.
+- Le jeton d'un lien est dans le **fragment** de l'adresse (après `#`), jamais envoyé au serveur ni écrit dans un journal ; la base n'en garde qu'une empreinte ; un lien ne sert qu'une fois.
+- Le **premier compte** devient administrateur (migration, et `creer_compte.py` sur une base neuve). Il ne se supprime pas depuis l'application.
+- Le jeton de session porte une **version** : changer de mot de passe ferme les autres appareils. La mise à jour ne déconnecte personne.
+- L'**export** parcourt toutes les tables : une table ajoutée demain est exportée sans qu'on y pense (un test l'exige).
+- Pas encore : pseudo unique, visibilité entre amis (ils viendront avec les cercles), copie de l'historique local vers la base en ligne, sauvegarde planifiée de la base en ligne.
+
+---
+
 ## 07/12/2026 — Import de bloc indulgent, avec aperçu
 
 **Branche :** `feature/import-bloc-apercu`
@@ -609,6 +623,9 @@
 - **Normalisation** (`moteurs/import_bloc.py`, règles dans `regles/import_bloc.toml`) : nombres en texte, « 5x3 RPE 8 » sur une ligne, noms de champs en français ou en anglais, variantes des noms d'exercice (« Traction lestée », « bench », « SDT »), valeurs par défaut annoncées, objectif écrit en phrase. Un exercice inconnu ou de renfo est écarté avec un avertissement, jamais remplacé.
 - **Aperçu avant import** (`POST /api/streetlifting/blocs/apercu`) : rien n'est enregistré avant « Importer ce bloc ». Un Ctrl+V dans la zone suffit à lancer la lecture. La réponse s'affiche sous les boutons et défile jusqu'à l'écran.
 - L'ancien lecteur côté interface (`blocJson.ts`) est supprimé : une seule lecture, testée.
+
+
+---
 
 ---
 

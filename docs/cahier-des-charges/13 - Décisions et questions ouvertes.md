@@ -49,6 +49,8 @@ statut: brouillon
 | Exercices de base : tractions, dips, muscle-up (pas de squat) | Mes trois mouvements ; les autres restent ajoutables |
 | Lest arrondi à 1,25 kg | Mon plus petit écart de charge disponible |
 | Auto-régulation par la table RPE (1RM récent × % cible), ±5 % max, deload localisé après 2 échecs | Une seule formule pour le 1RM et la charge proposée (cf. [[03 - Streetlifting#Règles validées (18/11/2026)|règles]]) |
+| Comptes des amis : sur invitation uniquement, liens transmis à la main, sans e-mail (07/12/2026) | Pas d'inconnus, aucun service extérieur, coût maîtrisé |
+| Mise en ligne avec Marine limitée à la Côte de Nacre (07/12/2026) | Les marées sont calibrées à Ouistreham |
 
 ## Questions ouvertes
 

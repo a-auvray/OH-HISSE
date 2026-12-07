@@ -1,16 +1,24 @@
-"""Connexion, mode démo, déconnexion."""
+"""Connexion, inscription sur invitation, nouveau mot de passe, mode démo, déconnexion."""
 
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep, en_utc, maintenant
 from app.core.config import parametres
-from app.core.securite import NOM_COOKIE, LimiteurTentatives, creer_jeton, verifier_mot_de_passe
-from app.models import Utilisateur
+from app.core.securite import (
+    NOM_COOKIE,
+    LimiteurTentatives,
+    creer_jeton,
+    hacher_mot_de_passe,
+    verifier_mot_de_passe,
+)
+from app.models import LienAcces, Utilisateur
+from app.services import comptes
+from app.services.comptes import Usage
 from app.services.demo import creer_bac_a_sable
 
 routeur = APIRouter(prefix="/auth", tags=["authentification"])
@@ -22,12 +30,14 @@ limiteur_connexion_total = LimiteurTentatives(maximum=60, fenetre_s=60)  # tous 
 echecs_par_compte = LimiteurTentatives(maximum=10, fenetre_s=900)  # seuls les échecs comptent
 limiteur_demo = LimiteurTentatives(maximum=10, fenetre_s=3600)  # par adresse
 limiteur_demo_total = LimiteurTentatives(maximum=100, fenetre_s=3600)  # borne le remplissage de la base
+limiteur_liens = LimiteurTentatives(maximum=30, fenetre_s=60)  # ouverture et usage des liens d'accès
 LIMITEURS = (
     limiteur_connexion,
     limiteur_connexion_total,
     echecs_par_compte,
     limiteur_demo,
     limiteur_demo_total,
+    limiteur_liens,
 )
 
 # Même message pour un email inconnu et un mauvais mot de passe.
@@ -43,23 +53,43 @@ class UtilisateurPublic(BaseModel):
     id: int
     nom_affiche: str
     est_demo: bool
+    est_admin: bool
     expire_le: datetime | None
 
 
-def _public(utilisateur: Utilisateur) -> UtilisateurPublic:
+class Jeton(BaseModel):
+    jeton: str = Field(min_length=20, max_length=128)
+
+
+class LienControle(Jeton):
+    usage: Usage
+
+
+class Inscription(Jeton):
+    email: str = Field(max_length=255, pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")
+    nom_affiche: str = Field(min_length=1, max_length=40)
+    mot_de_passe: str = Field(max_length=256)
+
+
+class NouveauMotDePasse(Jeton):
+    mot_de_passe: str = Field(max_length=256)
+
+
+def public(utilisateur: Utilisateur) -> UtilisateurPublic:
     assert utilisateur.id is not None  # noqa: S101  (toujours vrai après enregistrement)
     return UtilisateurPublic(
         id=utilisateur.id,
         nom_affiche=utilisateur.nom_affiche,
         est_demo=utilisateur.est_demo,
+        est_admin=utilisateur.est_admin,
         expire_le=en_utc(utilisateur.expire_le) if utilisateur.expire_le else None,
     )
 
 
-def _ouvrir_session(reponse: Response, utilisateur: Utilisateur) -> None:
+def ouvrir_session(reponse: Response, utilisateur: Utilisateur) -> None:
     assert utilisateur.id is not None  # noqa: S101
     expire_le = en_utc(utilisateur.expire_le) if utilisateur.expire_le else None
-    jeton, expiration = creer_jeton(utilisateur.id, expire_le)
+    jeton, expiration = creer_jeton(utilisateur.id, expire_le, version=utilisateur.version_session)
     reponse.set_cookie(
         NOM_COOKIE,
         jeton,
@@ -99,8 +129,72 @@ def connexion(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, IDENTIFIANTS_INCORRECTS)
     assert utilisateur is not None  # noqa: S101  (le mot de passe a été vérifié)
 
-    _ouvrir_session(reponse, utilisateur)
-    return _public(utilisateur)
+    ouvrir_session(reponse, utilisateur)
+    return public(utilisateur)
+
+
+LIEN_REFUSE = "Ce lien n'est plus valable : il a déjà servi ou il a expiré. Demandes-en un nouveau."
+
+
+def _lien(session: Session, jeton: str, usage: Usage) -> LienAcces:
+    if not limiteur_liens.autoriser("tous"):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop de demandes. Réessaie dans une minute.")
+    lien = comptes.lien_valide(session, jeton, usage)
+    if lien is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, LIEN_REFUSE)
+    return lien
+
+
+def _mot_de_passe_acceptable(mot_de_passe: str) -> str:
+    try:
+        return comptes.verifier_nouveau_mot_de_passe(mot_de_passe)
+    except ValueError as erreur:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(erreur)) from None
+
+
+@routeur.post("/lien", status_code=status.HTTP_204_NO_CONTENT, responses={404: {}, 429: {}})
+def controler_lien(lien: LienControle, session: SessionDep) -> None:
+    """Le lien vaut-il encore ? Demandé avant d'afficher le formulaire (le jeton reste hors des adresses)."""
+    _lien(session, lien.jeton, lien.usage)
+
+
+@routeur.post(
+    "/inscription", status_code=status.HTTP_201_CREATED, responses={404: {}, 409: {}, 422: {}, 429: {}}
+)
+def inscription(demande: Inscription, reponse: Response, session: SessionDep) -> UtilisateurPublic:
+    lien = _lien(session, demande.jeton, "invitation")
+    mot_de_passe = _mot_de_passe_acceptable(demande.mot_de_passe)
+    email = demande.email.strip().lower()
+    nom = demande.nom_affiche.strip()
+    if not nom:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis un nom à afficher.")
+    # Seul le porteur d'une invitation peut apprendre qu'un e-mail a déjà un compte.
+    if session.exec(select(Utilisateur).where(Utilisateur.email == email)).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cet e-mail.")
+    if not comptes.consommer(session, lien):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, LIEN_REFUSE)
+    utilisateur = Utilisateur(email=email, nom_affiche=nom, mdp_hash=hacher_mot_de_passe(mot_de_passe))
+    session.add(utilisateur)
+    session.commit()
+    session.refresh(utilisateur)
+    ouvrir_session(reponse, utilisateur)
+    return public(utilisateur)
+
+
+@routeur.post("/reinitialisation", responses={404: {}, 422: {}, 429: {}})
+def reinitialisation(demande: NouveauMotDePasse, reponse: Response, session: SessionDep) -> UtilisateurPublic:
+    lien = _lien(session, demande.jeton, "reinitialisation")
+    mot_de_passe = _mot_de_passe_acceptable(demande.mot_de_passe)
+    utilisateur = session.get(Utilisateur, lien.utilisateur_id)
+    if utilisateur is None or not comptes.consommer(session, lien):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, LIEN_REFUSE)
+    comptes.changer_mot_de_passe(utilisateur, mot_de_passe)
+    session.add(utilisateur)
+    session.commit()
+    session.refresh(utilisateur)
+    echecs_par_compte.oublier(utilisateur.email)
+    ouvrir_session(reponse, utilisateur)
+    return public(utilisateur)
 
 
 @routeur.post("/demo", status_code=status.HTTP_201_CREATED, responses={429: {}})
@@ -108,19 +202,19 @@ def demo(requete: Request, reponse: Response, session: SessionDep) -> Utilisateu
     if not (limiteur_demo.autoriser(_ip(requete)) and limiteur_demo_total.autoriser("tous")):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop de démos ouvertes. Réessaie plus tard.")
     utilisateur = creer_bac_a_sable(session)
-    _ouvrir_session(reponse, utilisateur)
-    return _public(utilisateur)
+    ouvrir_session(reponse, utilisateur)
+    return public(utilisateur)
 
 
 @routeur.get("/moi", responses={401: {}})
 def moi(utilisateur: UtilisateurDep) -> UtilisateurPublic:
-    return _public(utilisateur)
+    return public(utilisateur)
 
 
 @routeur.post("/deconnexion", status_code=status.HTTP_204_NO_CONTENT, responses={401: {}})
 def deconnexion(utilisateur: UtilisateurDep, reponse: Response, session: SessionDep) -> None:
     if utilisateur.est_demo:
         # Quitter la démo efface le bac à sable tout de suite.
-        session.delete(utilisateur)
+        comptes.supprimer(session, utilisateur)
         session.commit()
     reponse.delete_cookie(NOM_COOKIE, path="/", httponly=True, samesite="lax")

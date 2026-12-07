@@ -38,6 +38,60 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/auth/lien': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Controler Lien
+     * @description Le lien vaut-il encore ? Demandé avant d'afficher le formulaire (le jeton reste hors des adresses).
+     */
+    post: operations['controler_lien_api_auth_lien_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/inscription': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Inscription */
+    post: operations['inscription_api_auth_inscription_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/auth/reinitialisation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Reinitialisation */
+    post: operations['reinitialisation_api_auth_reinitialisation_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/auth/demo': {
     parameters: {
       query?: never
@@ -83,6 +137,108 @@ export interface paths {
     put?: never
     /** Deconnexion */
     post: operations['deconnexion_api_auth_deconnexion_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/compte/mot-de-passe': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Changer Mot De Passe */
+    post: operations['changer_mot_de_passe_api_compte_mot_de_passe_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/compte/export': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Exporter */
+    get: operations['exporter_api_compte_export_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/compte/suppression': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Supprimer */
+    post: operations['supprimer_api_compte_suppression_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/admin/comptes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lister Comptes */
+    get: operations['lister_comptes_api_admin_comptes_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/admin/invitations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Inviter */
+    post: operations['inviter_api_admin_invitations_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/admin/comptes/{compte_id}/reinitialisation': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Debloquer */
+    post: operations['debloquer_api_admin_comptes__compte_id__reinitialisation_post']
     delete?: never
     options?: never
     head?: never
@@ -780,6 +936,13 @@ export interface components {
       /** Sections */
       sections: components['schemas']['SectionLue'][]
     }
+    /** Changement */
+    Changement: {
+      /** Mot De Passe Actuel */
+      mot_de_passe_actuel: string
+      /** Nouveau */
+      nouveau: string
+    }
     /** CheatMealEcrit */
     CheatMealEcrit: {
       /**
@@ -802,6 +965,20 @@ export interface components {
       /** Id */
       id: number
     }
+    /** CompteLu */
+    CompteLu: {
+      /** Id */
+      id: number
+      /** Nom Affiche */
+      nom_affiche: string
+      /** Email */
+      email: string
+      /**
+       * Cree Le
+       * Format: date-time
+       */
+      cree_le: string
+    }
     /** Conditions */
     Conditions: {
       spot: components['schemas']['SpotLu']
@@ -820,6 +997,11 @@ export interface components {
        * @default Open-Meteo · marées estimées, recalées sur l'annuaire SHOM de Ouistreham · estran : Litto3D® (Shom - ROLNHDF, 2022)
        */
       source: string
+    }
+    /** Confirmation */
+    Confirmation: {
+      /** Mot De Passe Actuel */
+      mot_de_passe_actuel: string
     }
     /** CreneauLu */
     CreneauLu: {
@@ -995,6 +1177,17 @@ export interface components {
       /** Series Equivalentes */
       series_equivalentes: number
     }
+    /** Inscription */
+    Inscription: {
+      /** Jeton */
+      jeton: string
+      /** Email */
+      email: string
+      /** Nom Affiche */
+      nom_affiche: string
+      /** Mot De Passe */
+      mot_de_passe: string
+    }
     /**
      * Instantane
      * @description Les conditions à cet instant.
@@ -1040,6 +1233,26 @@ export interface components {
       /** Distance Eau M */
       distance_eau_m?: number | null
     }
+    /** LienControle */
+    LienControle: {
+      /** Jeton */
+      jeton: string
+      /**
+       * Usage
+       * @enum {string}
+       */
+      usage: 'invitation' | 'reinitialisation'
+    }
+    /** LienCree */
+    LienCree: {
+      /** Jeton */
+      jeton: string
+      /**
+       * Expire Le
+       * Format: date-time
+       */
+      expire_le: string
+    }
     /** Maree */
     Maree: {
       /**
@@ -1067,6 +1280,13 @@ export interface components {
       gros: boolean
       /** Restant H */
       restant_h: number
+    }
+    /** NouveauMotDePasse */
+    NouveauMotDePasse: {
+      /** Jeton */
+      jeton: string
+      /** Mot De Passe */
+      mot_de_passe: string
     }
     /** NuitEcrite */
     NuitEcrite: {
@@ -1724,6 +1944,8 @@ export interface components {
       nom_affiche: string
       /** Est Demo */
       est_demo: boolean
+      /** Est Admin */
+      est_admin: boolean
       /** Expire Le */
       expire_le: string | null
     }
@@ -1830,6 +2052,148 @@ export interface operations {
       }
     }
   }
+  controler_lien_api_auth_lien_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LienControle']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  inscription_api_auth_inscription_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Inscription']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UtilisateurPublic']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  reinitialisation_api_auth_reinitialisation_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NouveauMotDePasse']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['UtilisateurPublic']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   demo_api_auth_demo_post: {
     parameters: {
       query?: never
@@ -1915,6 +2279,266 @@ export interface operations {
       }
       /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  changer_mot_de_passe_api_compte_mot_de_passe_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Changement']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  exporter_api_compte_export_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': unknown
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  supprimer_api_compte_suppression_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Confirmation']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  lister_comptes_api_admin_comptes_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CompteLu'][]
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  inviter_api_admin_invitations_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LienCree']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  debloquer_api_admin_comptes__compte_id__reinitialisation_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        compte_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['LienCree']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown
         }

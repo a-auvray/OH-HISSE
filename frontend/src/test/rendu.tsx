@@ -5,7 +5,7 @@ import { vi } from 'vitest'
 
 import { ContexteSession, type EtatSession, type Session } from '../session/contexte'
 
-export const MOI = { id: 1, nom_affiche: 'Antoine', est_demo: false, expire_le: null }
+export const MOI = { id: 1, nom_affiche: 'Antoine', est_demo: false, est_admin: false, expire_le: null }
 
 /** Affiche un composant avec un routeur et une session simulée. */
 export function rendre(

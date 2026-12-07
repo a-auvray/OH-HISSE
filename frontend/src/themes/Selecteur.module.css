@@ -176,3 +176,10 @@
   color: var(--fond, #000);
   font-weight: 600;
 }
+
+.compte {
+  display: block;
+  margin-top: var(--espace-3);
+  color: inherit;
+  text-align: center;
+}

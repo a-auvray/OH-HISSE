@@ -18,7 +18,17 @@ from starlette.types import Scope
 from app.core.base_de_donnees import moteur
 from app.core.config import parametres
 from app.core.entetes import ajouter_entetes
-from app.routers import auth, blocs, marine, objectifs, sante, streetlifting, vie_courante
+from app.routers import (
+    admin,
+    auth,
+    blocs,
+    compte,
+    marine,
+    objectifs,
+    sante,
+    streetlifting,
+    vie_courante,
+)
 from app.services.demo import purger_bacs_a_sable_expires
 from app.services.marine import rechauffer_open_meteo
 from app.services.open_meteo import open_meteo
@@ -60,6 +70,8 @@ def creer_application() -> FastAPI:
     ajouter_entetes(application, en_production=config.en_production)
     application.include_router(sante.routeur, prefix="/api")
     application.include_router(auth.routeur, prefix="/api")
+    application.include_router(compte.routeur, prefix="/api")
+    application.include_router(admin.routeur, prefix="/api")
     application.include_router(streetlifting.routeur, prefix="/api")
     application.include_router(blocs.routeur, prefix="/api")
     application.include_router(objectifs.routeur, prefix="/api")

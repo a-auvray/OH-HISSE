@@ -1,4 +1,6 @@
 import { MotionConfig } from 'motion/react'
+import { lazy, Suspense } from 'react'
+import { useLocation } from 'react-router'
 
 import { Connexion } from './accueil/Connexion'
 import { BandeauDemo } from './commun/BandeauDemo'
@@ -7,9 +9,26 @@ import { useSession } from './session/contexte'
 import { useTheme } from './themes/contexte'
 import { Selecteur } from './themes/Selecteur'
 
+// Chargées seulement quand on les ouvre : rien de plus au démarrage.
+const LienAcces = lazy(() => import('./compte/LienAcces').then((m) => ({ default: m.LienAcces })))
+const PageCompte = lazy(() => import('./compte/PageCompte').then((m) => ({ default: m.PageCompte })))
+
+/** Les adresses ouvertes par un lien à usage unique, avec ou sans session. */
+const LIENS = { '/invitation': 'invitation', '/mot-de-passe': 'reinitialisation' } as const
+
 export function App() {
   const { etat } = useSession()
   const { animation } = useTheme()
+  const { pathname } = useLocation()
+  const usage = LIENS[pathname as keyof typeof LIENS] as (typeof LIENS)[keyof typeof LIENS] | undefined
+
+  if (usage) {
+    return (
+      <Suspense fallback={null}>
+        <LienAcces usage={usage} />
+      </Suspense>
+    )
+  }
 
   return (
     // Les animations font partie de l'identité de l'appli : elles restent actives même si le
@@ -17,10 +36,15 @@ export function App() {
     // « Immobile » des thèmes les coupe.
     <MotionConfig reducedMotion={animation === 'immobile' ? 'always' : 'never'}>
       {etat.statut === 'anonyme' && <Connexion />}
-      {etat.statut === 'connecte' && (
+      {etat.statut === 'connecte' && pathname === '/compte' && !etat.utilisateur.est_demo && (
+        <Suspense fallback={null}>
+          <PageCompte utilisateur={etat.utilisateur} />
+        </Suspense>
+      )}
+      {etat.statut === 'connecte' && (pathname !== '/compte' || etat.utilisateur.est_demo) && (
         <>
           <Navigation />
-          <Selecteur />
+          <Selecteur compte={!etat.utilisateur.est_demo} />
           {etat.utilisateur.est_demo && <BandeauDemo utilisateur={etat.utilisateur} />}
         </>
       )}

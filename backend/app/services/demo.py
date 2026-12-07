@@ -2,17 +2,17 @@
 
 Chaque visiteur reçoit son propre utilisateur démo, avec une copie des données
 fictives : il peut tout modifier sans gêner personne, et le bac à sable est
-effacé (données comprises, par cascade) au bout de 24 h ou quand il quitte la démo.
+effacé (données comprises) au bout de 24 h ou quand il quitte la démo.
 """
 
 import secrets
 from datetime import timedelta
 
-from sqlmodel import Session, col, delete
+from sqlmodel import Session, col, select
 
 from app.core.base_de_donnees import maintenant
 from app.models import Utilisateur
-from app.services import donnees_demo, vie_courante
+from app.services import comptes, donnees_demo, vie_courante
 
 DUREE_BAC_A_SABLE = timedelta(hours=24)
 
@@ -40,9 +40,12 @@ def peupler(session: Session, utilisateur: Utilisateur) -> None:
 
 def purger_bacs_a_sable_expires(session: Session) -> int:
     """Supprime les bacs à sable expirés ; renvoie leur nombre."""
-    requete = delete(Utilisateur).where(
-        col(Utilisateur.est_demo).is_(True), col(Utilisateur.expire_le) < maintenant()
-    )
-    resultat = session.exec(requete)
+    expires = session.exec(
+        select(Utilisateur).where(
+            col(Utilisateur.est_demo).is_(True), col(Utilisateur.expire_le) < maintenant()
+        )
+    ).all()
+    for bac in expires:
+        comptes.supprimer(session, bac)
     session.commit()
-    return resultat.rowcount
+    return len(expires)

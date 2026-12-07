@@ -8,6 +8,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Comptes pour les potes : inscription sur invitation (lien à usage unique, 7 jours), mot de passe oublié débloqué par l'administrateur (lien de 24 h), page « Mon compte » (mot de passe, export de ses données, suppression du compte). Changer de mot de passe ferme les autres sessions.
 - Streetlifting : prise des tractions (supination, pronation, neutre) choisie série par série.
 - Streetlifting : séries de back-off, placées où l'on veut dans la séance ; elles n'entrent jamais dans le 1RM estimé, les records, les courbes ni l'auto-régulation.
 - Streetlifting : renfo (curl, extension triceps, élévations latérales et frontales, squat), saisi par son seul nombre de séries.
