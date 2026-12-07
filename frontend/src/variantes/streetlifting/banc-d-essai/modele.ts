@@ -6,7 +6,7 @@
  * dire à quelle intensité chaque série est prévue. Les tests la comparent à des valeurs de la table.
  */
 import type { ObjectifLu, PointEvolution, Proposition } from '../../../api/types'
-import { depuisIso, lest, nombre } from '../../../commun/format'
+import { charge, depuisIso, nombre } from '../../../commun/format'
 import type { Point } from '../../../espaces/streetlifting/chronologie'
 
 // --- La table RPE ---------------------------------------------------------------------------
@@ -102,7 +102,7 @@ export interface SeriePrevue {
   reps: number
   rpe: number
   effort: number
-  /** Null tant que le lest est « à choisir » ou que le poids du corps manque. */
+  /** Null tant que la charge est « à choisir » ou que le poids du corps manque (sauf charge externe : la barre seule). */
   chargeTotale: number | null
   /** Fraction du 1RM (0 à 1) : charge totale ÷ 1RM total si on les connaît, sinon celle que la table vise. */
   intensite: number | null
@@ -113,7 +113,9 @@ export function seriesPrevues(
   poidsDuCorps: number | null,
   e1rmTotal: number | null,
 ): SeriePrevue[] {
-  const chargeTotale = p.lest_kg !== null && poidsDuCorps !== null ? poidsDuCorps + p.lest_kg : null
+  // Développé couché, soulevé de terre : la charge est la barre seule, le poids du corps ne compte pas.
+  const poidsEffectif = p.charge_externe ? 0 : poidsDuCorps
+  const chargeTotale = p.lest_kg !== null && poidsEffectif !== null ? poidsEffectif + p.lest_kg : null
   const visee = pourcentageSerie(p.reps, p.rpe_cible)
   const intensite = chargeTotale !== null && e1rmTotal ? chargeTotale / e1rmTotal : visee
   return Array.from({ length: Math.max(0, p.series) }, (_, i) => ({
@@ -362,12 +364,24 @@ export function indexLePlusProche(elements: readonly ElementDeSerie[], px: numbe
 
 // --- Les phrases, toujours calculées à partir des données -----------------------------------
 
-/** « Reste 8,5 kg avant la limite visée de +50 kg. » ou le dépassement. */
-export function phraseLimiteVisee(e1rmLest: number, cibleLest: number): string {
-  const reste = cibleLest - e1rmLest
+/**
+ * « Reste 8,5 kg avant la limite visée de +50 kg. » (ou « de 140 kg » pour une charge externe) ou le
+ * dépassement. Le reste est un écart : il n'a pas de signe.
+ */
+export function phraseLimiteVisee(e1rm: number, cible: number, externe = false): string {
+  const reste = cible - e1rm
   return reste > 0
-    ? `Reste ${nombre(Math.round(reste * 10) / 10)} kg avant la limite visée de ${lest(cibleLest)}.`
-    : `Limite visée de ${lest(cibleLest)} dépassée de ${nombre(Math.round(-reste * 10) / 10)} kg.`
+    ? `Reste ${nombre(Math.round(reste * 10) / 10)} kg avant la limite visée de ${charge(cible, externe)}.`
+    : `Limite visée de ${charge(cible, externe)} dépassée de ${nombre(Math.round(-reste * 10) / 10)} kg.`
+}
+
+/** La limite visée d'une courbe : la charge totale de la cible et la cible telle qu'on l'écrit (lest ou barre). */
+export function limiteViseeDe(
+  reference: Pick<Reference, 'poidsDuCorps'>,
+  cible: number,
+  externe: boolean,
+): { charge: number; cible: number } {
+  return { charge: (externe ? 0 : reference.poidsDuCorps) + cible, cible }
 }
 
 /** La lecture d'un point de la courbe, au survol ou au clavier : « 5 reps éq. · 106,7 kg · 3 @ RPE 8 ». */

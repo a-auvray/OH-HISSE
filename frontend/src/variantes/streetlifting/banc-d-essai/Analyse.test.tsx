@@ -4,7 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { rendre } from '../../../test/rendu'
 import { AnalyseBanc } from './Analyse'
 
-const point = (date: string, lest: number, total: number, tonnage: number, rpe: number) => ({
+const point = (
+  date: string,
+  lest: number,
+  total: number,
+  tonnage: number,
+  rpe: number,
+  charge_externe = false,
+) => ({
+  charge_externe,
   seance_id: 1,
   date,
   e1rm_lest_kg: lest,
@@ -13,7 +21,7 @@ const point = (date: string, lest: number, total: number, tonnage: number, rpe: 
   series: 4,
   reps: 12,
   rpe_moyen: rpe,
-  poids_du_corps_kg: 74.2,
+  poids_du_corps_kg: charge_externe ? null : 74.2,
 })
 
 const OBJECTIF = {
@@ -161,7 +169,9 @@ describe('Analyse, variante Banc d’essai', () => {
     rendre(<AnalyseBanc />)
 
     expect(await screen.findByText(/Pas encore de données pour ce choix/)).toBeInTheDocument()
-    expect(screen.getByText(/La courbe caractéristique demande un RPE/)).toBeInTheDocument()
+    expect(
+      screen.getByText('La courbe caractéristique demande un RPE sur au moins une série et une pesée.'),
+    ).toBeInTheDocument()
     expect(screen.getByText('pas encore estimé', { selector: 'dd' })).toBeInTheDocument()
   })
 
@@ -175,5 +185,72 @@ describe('Analyse, variante Banc d’essai', () => {
     rendre(<AnalyseBanc />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Panne de base.')
+  })
+
+  describe('exercice à charge externe (développé couché)', () => {
+    const OBJECTIF_BARRE = {
+      ...OBJECTIF,
+      titre: 'Développé couché à 140 kg',
+      valeur_cible_kg: 140,
+      exercice: 'Développé couché',
+      progression: { e1rm_lest_kg: 130, le: '2026-11-21', pourcentage: 93, cible_atteinte: false },
+    }
+
+    function simulerBarre() {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+        const url = requete instanceof Request ? requete.url : String(requete)
+        if (url.includes('/evolution/')) {
+          return Response.json([
+            point('2026-11-04', 120, 120, 4000, 8, true),
+            point('2026-11-21', 130, 130, 4200, 8, true),
+          ])
+        }
+        if (url.includes('/api/objectifs')) return Response.json([OBJECTIF_BARRE])
+        return Response.json([{ id: 1, nom: 'Développé couché', charge_externe: true }])
+      })
+    }
+
+    it('ne réclame aucune pesée quand il n’y a pas encore de données', async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+        const url = requete instanceof Request ? requete.url : String(requete)
+        if (url.includes('/evolution/') || url.includes('/api/objectifs')) return Response.json([])
+        return Response.json([{ id: 1, nom: 'Développé couché', charge_externe: true }])
+      })
+      rendre(<AnalyseBanc />)
+
+      expect(
+        await screen.findByText('La courbe caractéristique demande un RPE sur au moins une série.'),
+      ).toBeInTheDocument()
+      expect(screen.getByText(/Pas encore de données pour ce choix/)).toHaveTextContent(
+        /Le 1RM demande un RPE sur au moins une série\.$/,
+      )
+    })
+
+    it('écrit la charge à la barre, sans « + » ni « lest », et garde le signe de l’écart', async () => {
+      simulerBarre()
+      rendre(<AnalyseBanc />)
+
+      expect(await screen.findAllByText('130 kg', { selector: 'dd' })).toHaveLength(2)
+      // La progression est une différence : elle garde son « + ».
+      expect(screen.getByText('+10 kg', { selector: 'dd' })).toBeInTheDocument()
+      expect(
+        screen.getByText('1RM estimé · kg à la barre', { selector: 'figcaption span' }),
+      ).toBeInTheDocument()
+    })
+
+    it('dit la limite visée et la réglette en charge à la barre', async () => {
+      simulerBarre()
+      rendre(<AnalyseBanc />)
+
+      expect(await screen.findByText('Vers 140 kg : 93 % de la charge')).toBeInTheDocument()
+      const reglette = screen.getByRole('meter', { name: 'Progression vers la limite visée de 140 kg' })
+      expect(reglette).toHaveAttribute('aria-valuetext', '93 % de la charge visée')
+      expect(await screen.findByText('Reste 10 kg avant la limite visée de 140 kg.')).toBeInTheDocument()
+      expect(await screen.findByText('LIMITE VISÉE 140 kg')).toBeInTheDocument()
+      expect(screen.getByText('Limite : 130 kg à la barre.')).toBeInTheDocument()
+      expect(screen.getByText('130 kg', { selector: 'text' })).toBeInTheDocument()
+      expect(screen.getByText('CHARGE À LA BARRE (kg)', { selector: 'text' })).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/lest|\+130|\+140/)
+    })
   })
 })
