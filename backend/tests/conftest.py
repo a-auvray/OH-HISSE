@@ -16,9 +16,9 @@ from app.models import Exercice, Utilisateur
 
 # (slug, nom, catégorie, charge externe seule) : les mêmes exercices communs que la migration.
 EXERCICES_DE_BASE = [
-    ("traction", "Tractions", "principal", False),
-    ("dips", "Dips", "principal", False),
-    ("muscle-up", "Muscle-up", "principal", False),
+    ("traction", "Traction lestée", "principal", False),
+    ("dips", "Dips lestés", "principal", False),
+    ("muscle-up", "Muscle-up lesté", "principal", False),
     ("developpe-couche", "Développé couché", "principal", True),
     ("souleve-de-terre", "Soulevé de terre", "principal", True),
     ("curl", "Curl", "renfo", True),
@@ -26,8 +26,14 @@ EXERCICES_DE_BASE = [
     ("elevations-laterales", "Élévations latérales", "renfo", True),
     ("elevations-frontales", "Élévations frontales", "renfo", True),
     ("squat", "Squat", "renfo", True),
+    ("traction-pdc", "Traction poids de corps", "poids_de_corps", False),
+    ("dips-pdc", "Dips poids de corps", "poids_de_corps", False),
+    ("muscle-up-pdc", "Muscle-up poids de corps", "poids_de_corps", False),
+    ("pompes", "Pompes", "poids_de_corps", False),
+    ("squat-pdc", "Squat poids de corps", "poids_de_corps", False),
 ]
 TRACTION, DIPS, MUSCLE_UP, DEVELOPPE_COUCHE, SOULEVE_DE_TERRE, CURL = 1, 2, 3, 4, 5, 6
+TRACTION_PDC, POMPES = 11, 14
 MDP = "une-phrase-de-passe-solide"
 
 

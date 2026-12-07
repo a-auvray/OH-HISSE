@@ -19,7 +19,8 @@ Rpe = Annotated[float, Field(ge=6, le=10), AfterValidator(_demi_point)]
 
 Prise = Literal["supination", "pronation", "neutre"]
 TypeSerie = Literal["travail", "backoff"]
-Categorie = Literal["principal", "renfo"]
+Categorie = Literal["principal", "renfo", "poids_de_corps"]
+Module = Literal["force", "volume", "poids_de_corps"]
 
 
 class ExerciceLu(BaseModel):
@@ -38,6 +39,7 @@ class SerieEcrite(BaseModel):
     echec: bool = False
     prise: Prise | None = None
     type_serie: TypeSerie = "travail"
+    module: Module | None = None  # module de saisie ; vide : séance libre ou antérieure
     reps_prevues: int | None = Field(default=None, ge=0, le=100)
     lest_prevu_kg: float | None = Field(default=None, ge=0, le=600)
     rpe_cible: Rpe | None = None

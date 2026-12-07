@@ -160,7 +160,7 @@ def test_progression_vers_la_cible(connecte: TestClient) -> None:
 
     lu = connecte.post("/api/objectifs", json=objectif()).json()
 
-    assert lu["exercice"] == "Tractions"
+    assert lu["exercice"] == "Traction lestée"
     assert lu["progression"]["e1rm_lest_kg"] == pytest.approx(42.1, abs=0.1)
     assert lu["progression"]["pourcentage"] == pytest.approx(76.6, abs=0.2)
     assert lu["progression"]["cible_atteinte"] is False

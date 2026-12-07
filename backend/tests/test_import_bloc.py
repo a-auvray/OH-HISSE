@@ -122,11 +122,11 @@ def test_l_objectif_du_json_est_cree_et_rattache(connecte: TestClient) -> None:
     assert reponse.status_code == 201
     lu = reponse.json()
     assert lu["objectif_cree"] is True
-    assert lu["objectif_titre"] == "55 kg de lest aux tractions"
+    assert lu["objectif_titre"] == "Traction lestée : +55 kg"
     [objectif] = objectifs(connecte)
     assert lu["objectif_id"] == objectif["id"]
-    assert objectif["titre"] == "55 kg de lest aux tractions"
-    assert objectif["exercice"] == "Tractions"
+    assert objectif["titre"] == "Traction lestée : +55 kg"
+    assert objectif["exercice"] == "Traction lestée"
     assert objectif["valeur_cible_kg"] == 55
     assert objectif["date_cible"] == "2027-02-15"
     assert objectif["statut"] == "en_cours"
@@ -146,8 +146,8 @@ def test_un_objectif_ne_prend_pas_la_place_du_principal_sans_le_dire(connecte: T
     connecte.post("/api/streetlifting/blocs", json=bloc(nom="Second", objectif=autre))
 
     par_titre = {o["titre"]: o for o in objectifs(connecte)}
-    assert par_titre["55 kg de lest aux tractions"]["principal"] is True
-    assert par_titre["70 kg de lest aux dips"]["principal"] is False
+    assert par_titre["Traction lestée : +55 kg"]["principal"] is True
+    assert par_titre["Dips lestés : +70 kg"]["principal"] is False
 
 
 def test_un_objectif_peut_demander_a_etre_le_principal(connecte: TestClient) -> None:
@@ -157,8 +157,8 @@ def test_un_objectif_peut_demander_a_etre_le_principal(connecte: TestClient) -> 
     connecte.post("/api/streetlifting/blocs", json=bloc(nom="Second", objectif=autre))
 
     par_titre = {o["titre"]: o for o in objectifs(connecte)}
-    assert par_titre["70 kg de lest aux dips"]["principal"] is True
-    assert par_titre["55 kg de lest aux tractions"]["principal"] is False
+    assert par_titre["Dips lestés : +70 kg"]["principal"] is True
+    assert par_titre["Traction lestée : +55 kg"]["principal"] is False
 
 
 def test_le_titre_peut_etre_donne(connecte: TestClient) -> None:
@@ -174,7 +174,7 @@ def test_une_cible_au_poids_du_corps_a_un_titre_lisible(connecte: TestClient) ->
 
     reponse = connecte.post("/api/streetlifting/blocs", json=bloc(objectif=objectif))
 
-    assert reponse.json()["objectif_titre"] == "Dips au poids du corps"
+    assert reponse.json()["objectif_titre"] == "Dips lestés : au poids du corps"
 
 
 def test_un_objectif_deja_present_est_retrouve_pas_duplique(connecte: TestClient) -> None:
@@ -271,7 +271,7 @@ def test_l_apercu_lit_un_texte_imparfait_sans_rien_enregistrer(connecte: TestCli
     assert lu["bloc"]["seances"][0]["exercices"] == [
         {"exercice": "traction", "series": 5, "reps": 3, "rpe_cible": 8.0}
     ]
-    assert lu["noms"]["traction"] == "Tractions"
+    assert lu["noms"]["traction"] == "Traction lestée"
     assert any("espaces invisibles" in a for a in lu["avertissements"])
     assert any("Rowing" in a for a in lu["avertissements"])
     assert connecte.get("/api/streetlifting/blocs").json() == []
@@ -284,7 +284,7 @@ def test_ce_que_montre_l_apercu_s_importe_tel_quel(connecte: TestClient) -> None
     reponse = connecte.post("/api/streetlifting/blocs", json=lu["bloc"])
 
     assert reponse.status_code == 201
-    assert reponse.json()["objectif_titre"] == "60 kg de lest aux tractions"
+    assert reponse.json()["objectif_titre"] == "Traction lestée : +60 kg"
 
 
 def test_l_apercu_d_un_texte_casse_dit_ou_corriger(connecte: TestClient) -> None:

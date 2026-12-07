@@ -112,7 +112,12 @@ statut: brouillon
 
 ### Règles validées (18/11/2026)
 
-**Exercices de base :** tractions, dips, muscle-up. D'autres exercices peuvent être ajoutés librement.
+**Exercices de base** (décision du 07/12/2026) :
+- **principaux**, avec 1RM et objectifs : traction lestée, dips lestés, muscle-up lesté (charge = poids du corps + lest), développé couché, soulevé de terre (charge à la barre seule, sans pesée) ;
+- **au poids du corps**, sans charge ni 1RM : tractions, dips, muscle-up, pompes, squat ;
+- **renfo**, saisi par son seul nombre de séries, pour la récupération : curl, extension triceps, élévations latérales et frontales, squat.
+
+La prise (supination, pronation, neutre) se choisit à chaque série de tractions. Une série de **back-off** compte dans la fatigue, jamais dans le 1RM ni dans l'auto-régulation.
 
 **Format d'un bloc** (fichier JSON importé) : les séances s'enchaînent sans jour fixe, la suite se répète `cycles` fois, et `"series": [3, 5]` est une plage dans laquelle l'algorithme choisit.
 
