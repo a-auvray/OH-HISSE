@@ -118,6 +118,10 @@
   border-left: 6px solid var(--teinte-module);
 }
 
+.enteteModule > button {
+  margin-left: auto;
+}
+
 .enteteModule {
   display: flex;
   flex-wrap: wrap;
@@ -143,13 +147,8 @@
   gap: var(--espace-3);
 }
 
-.ajouts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--espace-3);
-}
-
 .ajout {
+  width: 100%;
   display: grid;
   gap: 2px;
   justify-items: start;

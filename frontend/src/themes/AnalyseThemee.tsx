@@ -2,6 +2,7 @@ import { chargeSansUnite, dateCourte, nombre } from '../commun/format'
 import { useLargeur } from '../commun/useLargeur'
 import { Courbe } from '../espaces/streetlifting/Courbe'
 import { PERIODES } from '../espaces/streetlifting/metriques'
+import { ExplicationMax } from '../espaces/streetlifting/ExplicationMax'
 import { useAnalyse } from '../espaces/streetlifting/useAnalyse'
 import { Etincelle } from './Etincelle'
 
@@ -56,16 +57,17 @@ export function AnalyseThemee({ styles }: { styles: StylesAnalyse }) {
         </div>
       </header>
 
+      <ExplicationMax externe={externe} />
       <dl className={styles.chiffres}>
         <div>
-          <dt>1RM actuel</dt>
+          <dt>Max estimé</dt>
           <dd>{a.dernier ? `${chargeSansUnite(a.dernier.valeur, externe)} kg` : '—'}</dd>
           <dd className={styles.detail}>
             {a.dernier ? `le ${dateCourte(a.dernier.date)}` : 'pas encore estimé'}
           </dd>
         </div>
         <div>
-          <dt>Meilleur</dt>
+          <dt>Record</dt>
           <dd>{a.meilleur ? `${chargeSansUnite(a.meilleur.valeur, externe)} kg` : '—'}</dd>
           <dd className={styles.detail}>{a.meilleur ? `le ${dateCourte(a.meilleur.date)}` : ''}</dd>
         </div>

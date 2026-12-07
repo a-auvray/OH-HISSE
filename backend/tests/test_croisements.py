@@ -59,8 +59,7 @@ def test_sommeil_et_recuperation_allegent_la_seance_du_jour(connecte: TestClient
     assert fatiguee["forme"]["recuperation_restant_h"] > 48
     assert fatiguee["forme"]["consignes"][0] == "Nuit de 5 h : séance adaptée"
     assert any(
-        j.startswith("Grand dorsal pas encore récupéré")
-        for j in fatiguee["propositions"][0]["justifications"]
+        j.startswith("Grand dorsal pas encore remis") for j in fatiguee["propositions"][0]["justifications"]
     )
 
 

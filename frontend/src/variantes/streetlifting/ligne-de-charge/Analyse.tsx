@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
 import { METRIQUES, PERIODES } from '../../../espaces/streetlifting/metriques'
+import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
 import styles from './Analyse.module.css'
 import { CourbeCharge } from './CourbeCharge'
@@ -114,9 +115,10 @@ export function AnalyseLigneDeCharge() {
           />
         </header>
 
+        <ExplicationMax externe={externe} />
         <dl className={styles.chiffres}>
           <div>
-            <dt>1RM actuel</dt>
+            <dt>Max estimé</dt>
             <dd className={styles.valeur}>
               {a.dernier ? `${chargeSansUnite(a.dernier.valeur, externe)} kg` : '—'}
             </dd>
@@ -125,7 +127,7 @@ export function AnalyseLigneDeCharge() {
             </dd>
           </div>
           <div>
-            <dt>Meilleur</dt>
+            <dt>Record</dt>
             <dd className={styles.valeur}>
               {a.meilleur ? `${chargeSansUnite(a.meilleur.valeur, externe)} kg` : '—'}
             </dd>

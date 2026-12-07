@@ -326,3 +326,18 @@
   align-items: center;
   gap: 20px;
 }
+
+.consigne {
+  max-width: 70ch;
+  color: var(--texte-doux);
+}
+
+.consigne summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.raison {
+  margin: 0;
+  font-weight: 600;
+}

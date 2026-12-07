@@ -40,7 +40,7 @@ def test_seance_trop_facile_la_charge_monte() -> None:
     assert proposition.lest_kg == 22.5
     assert proposition.series == 5  # facile : haut de la plage
     assert proposition.rpe_cible == 8.0
-    assert proposition.justifications[0] == "+2,5 kg : RPE 7 la dernière fois"
+    assert proposition.justifications[0] == "2,5 kg de plus : la dernière fois était facile (effort 7/10)"
 
 
 def test_seance_trop_dure_la_charge_baisse() -> None:
@@ -48,7 +48,7 @@ def test_seance_trop_dure_la_charge_baisse() -> None:
 
     assert proposition.lest_kg == 16.25
     assert proposition.series == 3  # dur : bas de la plage
-    assert proposition.justifications[0] == "−3,75 kg : RPE 9,5 la dernière fois"
+    assert proposition.justifications[0] == "3,75 kg de moins : la dernière fois était dure (effort 9,5/10)"
 
 
 def test_seance_dans_la_cible_charge_maintenue() -> None:
@@ -56,14 +56,14 @@ def test_seance_dans_la_cible_charge_maintenue() -> None:
 
     assert proposition.lest_kg == 20.0
     assert proposition.series == 4
-    assert proposition.justifications[0].startswith("Charge maintenue")
+    assert proposition.justifications[0].startswith("Même charge")
 
 
 def test_la_hausse_est_bornee_a_5_pourcent() -> None:
     proposition = proposer(TRACTION_5X5, "force", [seance(rpe=6)], PDC)
 
     assert proposition.lest_kg == 25.0  # 95 × 1,05 = 99,75 → 24,75 → arrondi 25
-    assert any("±5 %" in j for j in proposition.justifications)
+    assert any("plus de 5 %" in j for j in proposition.justifications)
 
 
 def test_deux_echecs_de_suite_declenchent_un_deload_localise() -> None:
@@ -73,7 +73,7 @@ def test_deux_echecs_de_suite_declenchent_un_deload_localise() -> None:
 
     assert proposition.lest_kg == 10.0  # 95 × 0,9 = 85,5 → 10,5 → arrondi 10
     assert proposition.series == 3
-    assert any("Deload localisé" in j for j in proposition.justifications)
+    assert any("séances de suite avec un échec" in j for j in proposition.justifications)
 
 
 def test_un_seul_echec_ne_declenche_pas_de_deload() -> None:
@@ -81,7 +81,7 @@ def test_un_seul_echec_ne_declenche_pas_de_deload() -> None:
 
     proposition = proposer(TRACTION_5X5, "force", historique, PDC)
 
-    assert not any("Deload" in j for j in proposition.justifications)
+    assert not any("avec un échec" in j for j in proposition.justifications)
 
 
 def test_sans_historique_l_utilisateur_choisit_la_charge() -> None:
@@ -128,7 +128,7 @@ def test_nuit_tres_courte_pas_de_tentative_de_max() -> None:
     proposition = proposer(single, "force", [], PDC, Forme(sommeil_h=2))
 
     assert proposition.rpe_cible == 8.0
-    assert any("pas de tentative de max" in j for j in proposition.justifications)
+    assert any("pas d'essai de maximum" in j for j in proposition.justifications)
 
 
 @pytest.mark.parametrize(
@@ -148,7 +148,7 @@ def test_un_autre_format_ne_bride_pas_la_charge() -> None:
     proposition = proposer(huit, "force", [triples], PDC)
 
     assert proposition.lest_kg == 12.5
-    assert proposition.justifications[0] == "Premier passage à 8 reps : charge tirée de ton 1RM estimé"
+    assert proposition.justifications[0] == "Première fois à 8 répétitions : calculée d'après ton max estimé"
 
 
 def test_le_garde_fou_compare_au_meme_format() -> None:
@@ -160,7 +160,7 @@ def test_le_garde_fou_compare_au_meme_format() -> None:
 
     # Calcul : +12,5 kg, mais la dernière série de 8 était à +5 kg : plafonné à 80 kg × 1,05 = 84 kg.
     assert proposition.lest_kg == 8.75
-    assert any("±5 %" in j for j in proposition.justifications)
+    assert any("plus de 5 %" in j for j in proposition.justifications)
 
 
 def test_une_recuperation_incomplete_allege_la_seance() -> None:
@@ -186,3 +186,12 @@ def test_sommeil_et_recuperation_se_cumulent() -> None:
     forme = Forme(sommeil_h=5, rpe_baisse=0.5, raison_recuperation="Récup")
 
     assert proposer(TRACTION_5X5, "force", [], PDC, forme).rpe_cible == 6.5  # 8 − 1 − 0,5
+
+
+def test_une_seance_legere_au_poids_du_corps_ne_fait_pas_chuter_la_charge() -> None:
+    lourde = seance(rpe=9, lest=22, il_y_a=6)
+    legere = seance(rpe=6, lest=0, il_y_a=1)
+
+    apres_la_legere = proposer(TRACTION_5X5, "force", [lourde, legere], PDC)
+
+    assert apres_la_legere.lest_kg == proposer(TRACTION_5X5, "force", [lourde], PDC).lest_kg

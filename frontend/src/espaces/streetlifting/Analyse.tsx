@@ -4,6 +4,7 @@ import styles from './Analyse.module.css'
 import { Courbe } from './Courbe'
 import { METRIQUES, PERIODES } from './metriques'
 import ui from './ui.module.css'
+import { ExplicationMax } from './ExplicationMax'
 import { useAnalyse } from './useAnalyse'
 
 /** Graphiques d'évolution par exercice (note 03). */
@@ -57,14 +58,15 @@ export function Analyse() {
         />
       </div>
 
+      <ExplicationMax externe={Boolean(barre)} />
       <div className={styles.tuiles}>
         <Tuile
-          titre="1RM actuel"
+          titre="Max estimé"
           valeur={dernier ? chargeSansUnite(dernier.valeur, barre) : '—'}
           detail={dernier ? `le ${dateCourte(dernier.date)}` : 'pas encore estimé'}
         />
         <Tuile
-          titre="Meilleur"
+          titre="Record"
           valeur={meilleur ? chargeSansUnite(meilleur.valeur, barre) : '—'}
           detail={meilleur ? `le ${dateCourte(meilleur.date)}` : ''}
         />
