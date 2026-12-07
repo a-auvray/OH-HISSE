@@ -1,0 +1,140 @@
+import { act, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+import { api, ECRITURE } from '../api/client'
+import { rendre } from '../test/rendu'
+import { Annonce } from './Annonce'
+import { type Succes, trier } from './outils'
+import { PageSucces } from './PageSucces'
+
+const succes = (champs: Partial<Succes>): Succes => ({
+  id: 'sl_premiere',
+  nom: 'Première séance',
+  description: 'Enregistrer une première séance.',
+  categorie: 'streetlifting',
+  rarete: 'commun',
+  affichage: 'visible',
+  marque: '1',
+  obtenu_le: null,
+  nouveau: false,
+  valeur: null,
+  seuil: null,
+  ...champs,
+})
+
+const json = (corps: unknown, status = 200) =>
+  new Response(status === 204 ? null : JSON.stringify(corps), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+
+function simuler(liste: Succes[]) {
+  const recues: { chemin: string; methode: string; corps: unknown }[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (entree) => {
+    const requete = entree as Request
+    const chemin = new URL(requete.url).pathname
+    const texte = await requete.clone().text()
+    recues.push({ chemin, methode: requete.method, corps: texte ? JSON.parse(texte) : null })
+    if (chemin === '/api/succes') {
+      return json({ succes: liste, obtenus: liste.filter((s) => s.obtenu_le).length, total: liste.length })
+    }
+    return json(null, 204)
+  })
+  return recues
+}
+
+const SOIXANTE = succes({
+  id: 'sl_traction_60',
+  nom: 'Soixante au crochet',
+  rarete: 'mythique',
+  marque: '+60',
+  valeur: 38,
+  seuil: 60,
+})
+const GAGNE = succes({ obtenu_le: '2026-12-07T10:00:00Z', nouveau: true })
+const TEMPETE = succes({
+  id: 'tr_tempete',
+  nom: 'Essuyer une tempête !',
+  categorie: 'secret',
+  affichage: 'secret',
+  obtenu_le: '2026-12-07T10:00:00Z',
+  nouveau: true,
+})
+
+describe('la vitrine', () => {
+  it('montre les obtenus d’abord, puis les plus proches du but, puis les mystères', () => {
+    const masque = succes({ id: 'masque-3', nom: '???' })
+    const loin = succes({ id: 'loin', valeur: 1, seuil: 100 })
+
+    expect(trier([masque, loin, SOIXANTE, GAGNE]).map((s) => s.id)).toEqual([
+      'sl_premiere',
+      'sl_traction_60',
+      'loin',
+      'masque-3',
+    ])
+  })
+
+  it('donne la rareté en toutes lettres, la progression et le compte, et filtre par catégorie', async () => {
+    simuler([GAGNE, SOIXANTE, succes({ id: 'ma', nom: 'Premier bain', categorie: 'marine' })])
+    rendre(<PageSucces />)
+
+    expect(await screen.findByText('1 sur 3')).toBeInTheDocument()
+    expect(screen.getByText('Mythique')).toBeInTheDocument()
+    expect(screen.getByText('38 / 60')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Marine' }))
+    expect(screen.getByRole('heading', { name: 'Premier bain' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Soixante au crochet' })).not.toBeInTheDocument()
+  })
+})
+
+describe('l’annonce', () => {
+  it('annonce un nouveau succès mais jamais la tempête, et le marque vu', async () => {
+    const recues = simuler([GAGNE, TEMPETE])
+    rendre(<Annonce />)
+
+    const annonce = await screen.findByRole('status')
+    expect(within(annonce).getByText('Nouveau succès')).toBeInTheDocument()
+    expect(within(annonce).queryByText(/tempête/i)).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(recues.at(-1)).toEqual({
+      chemin: '/api/succes/vus',
+      methode: 'POST',
+      corps: { ids: ['sl_premiere'] },
+    })
+  })
+
+  it('ne montre rien quand il n’y a rien de neuf', async () => {
+    const recues = simuler([SOIXANTE])
+    rendre(<Annonce />)
+
+    await vi.waitFor(() => expect(recues).toHaveLength(1))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+})
+
+describe('après un enregistrement', () => {
+  it('signale une écriture réussie, pas une lecture ni une connexion', async () => {
+    simuler([])
+    const entendu = vi.fn()
+    window.addEventListener(ECRITURE, entendu)
+    try {
+      await act(async () => {
+        await api.GET('/api/succes')
+        await api.POST('/api/succes/vus', { body: { ids: [] } })
+        await api.POST('/api/auth/deconnexion')
+      })
+      expect(entendu).not.toHaveBeenCalled()
+
+      await act(async () => {
+        await api.POST('/api/admin/invitations')
+      })
+      expect(entendu).toHaveBeenCalledTimes(1)
+    } finally {
+      window.removeEventListener(ECRITURE, entendu)
+    }
+  })
+})

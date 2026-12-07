@@ -1,0 +1,247 @@
+/* Succès : même ambiance sombre que « Mon compte », teinté par la catégorie. */
+
+.insigne {
+  --teinte: var(--objectifs);
+  width: 84px;
+  height: 84px;
+  flex: none;
+  color: var(--teinte);
+}
+
+.insigne[data-categorie='streetlifting'] {
+  --teinte: var(--streetlifting);
+}
+.insigne[data-categorie='marine'] {
+  --teinte: var(--marine);
+}
+.insigne[data-categorie='vie_courante'] {
+  --teinte: var(--vie-courante);
+}
+.insigne[data-categorie='secret'] {
+  --teinte: var(--texte);
+}
+
+.insigne[data-obtenu='false'] {
+  --teinte: var(--texte-faible);
+}
+
+.fond {
+  fill: color-mix(in oklab, currentColor 16%, transparent);
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+.insigne[data-obtenu='false'] .fond {
+  stroke-dasharray: 5 5;
+  fill: transparent;
+}
+
+.insigne[data-obtenu='true'][data-rarete='epique'] .fond,
+.insigne[data-obtenu='true'][data-rarete='mythique'] .fond {
+  fill: color-mix(in oklab, currentColor 32%, transparent);
+}
+
+/* La rareté se lit à la forme (anneaux, hachures, rayons), jamais à la seule couleur. */
+.anneau {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.hachures {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-dasharray: 1.5 4;
+}
+
+.rayons {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-dasharray: 2 11.7;
+  transform-origin: 50px 50px;
+  animation: tourner 18s linear infinite;
+}
+
+.insigne[data-obtenu='false'] .rayons,
+:global([data-animations='immobile']) .rayons {
+  animation: none;
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.marque {
+  fill: var(--texte);
+  font-family: var(--police-marque);
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.insigne[data-obtenu='false'] .marque {
+  fill: var(--texte-doux);
+}
+
+.ecran {
+  min-height: 100vh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--espace-6);
+  padding: var(--espace-12) var(--espace-4);
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.entete,
+.onglets,
+.grille {
+  width: min(1040px, 100%);
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-4);
+}
+
+.entete h1 {
+  font-family: var(--police-marque);
+  font-size: 2rem;
+}
+
+.doux {
+  color: var(--texte-doux);
+}
+
+.bouton {
+  padding: var(--espace-2) var(--espace-4);
+  border-radius: var(--rayon-petit);
+  border: 1px solid var(--trait);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.onglets button[aria-pressed='true'] {
+  background: var(--texte);
+  color: var(--fond);
+  border-color: var(--texte);
+}
+
+.grille {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--espace-4);
+}
+
+.carte {
+  display: flex;
+  gap: var(--espace-4);
+  align-items: center;
+  padding: var(--espace-4);
+  border-radius: var(--rayon);
+  background: var(--fond-eleve);
+  border: 1px solid var(--trait);
+}
+
+.carte h2 {
+  font-size: 1.05rem;
+}
+
+.texte {
+  display: grid;
+  gap: var(--espace-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.rarete {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texte-doux);
+}
+
+.progression {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--texte);
+}
+
+.annonce {
+  position: fixed;
+  z-index: 40;
+  left: var(--espace-4);
+  bottom: var(--espace-4);
+  width: min(360px, calc(100vw - 2 * var(--espace-4)));
+  display: grid;
+  gap: var(--espace-3);
+  padding: var(--espace-4);
+  border-radius: var(--rayon);
+  background: var(--fond-eleve);
+  color: var(--texte);
+  border: 1px solid var(--trait);
+  box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.8);
+}
+
+.annonce ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.annonce li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.annonce .insigne {
+  width: 52px;
+  height: 52px;
+}
+
+.actions {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.trophee {
+  position: fixed;
+  z-index: 30;
+  right: 56px;
+  bottom: 10px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--texte-doux);
+  text-decoration: none;
+  opacity: 0.45;
+}
+
+.trophee:hover,
+.trophee:focus-visible {
+  opacity: 1;
+  background: var(--fond-eleve);
+}

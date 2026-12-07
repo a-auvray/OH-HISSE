@@ -12,6 +12,9 @@ import { Selecteur } from './themes/Selecteur'
 // Chargées seulement quand on les ouvre : rien de plus au démarrage.
 const LienAcces = lazy(() => import('./compte/LienAcces').then((m) => ({ default: m.LienAcces })))
 const PageCompte = lazy(() => import('./compte/PageCompte').then((m) => ({ default: m.PageCompte })))
+const PageSucces = lazy(() => import('./succes/PageSucces').then((m) => ({ default: m.PageSucces })))
+const Annonce = lazy(() => import('./succes/Annonce').then((m) => ({ default: m.Annonce })))
+const Trophee = lazy(() => import('./succes/Trophee').then((m) => ({ default: m.Trophee })))
 
 /** Les adresses ouvertes par un lien à usage unique, avec ou sans session. */
 const LIENS = { '/invitation': 'invitation', '/mot-de-passe': 'reinitialisation' } as const
@@ -41,13 +44,24 @@ export function App() {
           <PageCompte utilisateur={etat.utilisateur} />
         </Suspense>
       )}
-      {etat.statut === 'connecte' && (pathname !== '/compte' || etat.utilisateur.est_demo) && (
-        <>
-          <Navigation />
-          <Selecteur compte={!etat.utilisateur.est_demo} />
-          {etat.utilisateur.est_demo && <BandeauDemo utilisateur={etat.utilisateur} />}
-        </>
+      {etat.statut === 'connecte' && pathname === '/succes' && (
+        <Suspense fallback={null}>
+          <PageSucces />
+        </Suspense>
       )}
+      {etat.statut === 'connecte' &&
+        pathname !== '/succes' &&
+        (pathname !== '/compte' || etat.utilisateur.est_demo) && (
+          <>
+            <Navigation />
+            <Selecteur compte={!etat.utilisateur.est_demo} />
+            <Suspense fallback={null}>
+              <Trophee />
+              <Annonce />
+            </Suspense>
+            {etat.utilisateur.est_demo && <BandeauDemo utilisateur={etat.utilisateur} />}
+          </>
+        )}
     </MotionConfig>
   )
 }

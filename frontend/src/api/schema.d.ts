@@ -775,6 +775,40 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/succes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Vitrine */
+    get: operations['vitrine_api_succes_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/succes/vus': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Marquer Vus */
+    post: operations['marquer_vus_api_succes_vus_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1917,6 +1951,43 @@ export interface components {
       longitude: number
     }
     /**
+     * SuccesLu
+     * @description Un succès tel qu'on a le droit de le voir : un succès masqué non obtenu ne dit rien de lui.
+     */
+    SuccesLu: {
+      /** Id */
+      id: string
+      /** Nom */
+      nom: string
+      /** Description */
+      description: string
+      /**
+       * Categorie
+       * @enum {string}
+       */
+      categorie: 'streetlifting' | 'marine' | 'vie_courante' | 'objectifs' | 'secret'
+      /**
+       * Rarete
+       * @enum {string}
+       */
+      rarete: 'commun' | 'rare' | 'epique' | 'mythique'
+      /**
+       * Affichage
+       * @enum {string}
+       */
+      affichage: 'visible' | 'masque' | 'secret'
+      /** Marque */
+      marque: string
+      /** Obtenu Le */
+      obtenu_le: string | null
+      /** Nouveau */
+      nouveau: boolean
+      /** Valeur */
+      valeur?: number | null
+      /** Seuil */
+      seuil?: number | null
+    }
+    /**
      * TexteDeBloc
      * @description Ce que l'utilisateur a collé, tel quel.
      */
@@ -1975,6 +2046,20 @@ export interface components {
       phrase: string
       /** Details */
       details: string[]
+    }
+    /** Vitrine */
+    Vitrine: {
+      /** Succes */
+      succes: components['schemas']['SuccesLu'][]
+      /** Obtenus */
+      obtenus: number
+      /** Total */
+      total: number
+    }
+    /** Vus */
+    Vus: {
+      /** Ids */
+      ids: string[]
     }
   }
   responses: never
@@ -4021,6 +4106,70 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  vitrine_api_succes_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Vitrine']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  marquer_vus_api_succes_vus_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Vus']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
         headers: {
           [name: string]: unknown
         }

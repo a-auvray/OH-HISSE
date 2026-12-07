@@ -639,3 +639,18 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Anciennes séances :** rangées à l'écran d'après l'exercice, sans module inventé à l'enregistrement.
 - Dépend du serveur pour le module Poids de corps (exercices et champ `module`, session « Récupération par muscle ») : sans eux, ce module n'est pas proposé.
 - **Top set + back-off** (le « top 7 » du message d'origine, précisé le 07/12) : dans le module Force, un clic transforme l'exercice en une série lourde suivie de trois back-off. La charge des back-off est le top set moins 10 % de la charge totale soulevée (poids du corps compris au lest), au pas des disques, et suit le top set tant qu'ils ne sont pas faits. Le repère de 10 % est un choix, modifiable à la main.
+
+---
+
+## 08/12/2026 — Succès et badges
+
+**Branche :** `feature/succes`
+
+- Les badges étaient rangés en « V+ » (notes 02 et 07 du CDC) : demandés le 07/12/2026, ils sont construits.
+- **53 succès** dans `regles/succes.toml`, calculés par des fonctions pures (`moteurs/succes.py`) sur tout l'historique.
+- **Pas de recalcul à chaque affichage** : toute écriture d'une donnée personnelle marque son propriétaire « à recalculer » (un écouteur sur la session, aucune route à modifier) ; le calcul a lieu à la consultation suivante, et une fois par jour pour les succès liés à la durée. Il relit tout l'historique du compte : peu de chose à cette échelle, et toujours juste après une correction (au lieu de compteurs incrémentaux, plus fragiles).
+- **Sécurité en mer** : tout succès de mer exige un niveau vert, aucun sous 10 °C ni au-delà du temps conseillé. La tempête reste le clin d'œil secret de la note 07 : pas d'emplacement avant, pas d'annonce.
+- Les insignes disent la rareté par leur forme (anneaux, hachures, rayons), pas par la seule couleur.
+- La vitrine a la même présentation dans les quatre thèmes (comme « Mon compte ») : l'habillage par thème viendra avec la refonte.
+- Pas dedans : XP et niveaux, classements entre amis.
+
