@@ -564,3 +564,15 @@
 - **Plus tolérant côté serveur :** l'exercice se reconnaît par son nom (« Tractions », « Muscle up »…), le programme enregistré garde l'identifiant ; les séries s'écrivent aussi « 3-5 » ou « 3 à 5 ».
 - L'exemple `docs/exemples/bloc-force.json` porte maintenant son objectif.
 - L'import du fichier d'exemple passait déjà côté serveur (testé avec et sans BOM) : l'échec venait donc du contenu ou du fichier collé. Les messages d'erreur disent maintenant précisément quoi corriger.
+
+---
+
+## 07/12/2026 — Import de bloc indulgent, avec aperçu
+
+**Branche :** `feature/import-bloc-apercu`
+
+- **Pourquoi le collage échouait :** le journal du lanceur ne montrait aucun envoi vers l'import : le texte était rejeté par l'interface avant le serveur. `JSON.parse` refuse les caractères qu'un copier-coller glisse sans qu'on les voie (espaces insécables, apostrophes courbes), que le nettoyage précédent ne traitait pas ; et le message d'erreur pouvait rester hors de l'écran.
+- **Lecture côté serveur** (`moteurs/lecture_json.py`, pur et testé) : espaces invisibles, tous les guillemets, virgules en trop ou oubliées, commentaires, balises ```json, mots de Python, virgule décimale ; sinon la ligne, la colonne et la correction. Un texte coupé n'est jamais refermé à ta place.
+- **Normalisation** (`moteurs/import_bloc.py`, règles dans `regles/import_bloc.toml`) : nombres en texte, « 5x3 RPE 8 » sur une ligne, noms de champs en français ou en anglais, variantes des noms d'exercice (« Traction lestée », « bench », « SDT »), valeurs par défaut annoncées, objectif écrit en phrase. Un exercice inconnu ou de renfo est écarté avec un avertissement, jamais remplacé.
+- **Aperçu avant import** (`POST /api/streetlifting/blocs/apercu`) : rien n'est enregistré avant « Importer ce bloc ». Un Ctrl+V dans la zone suffit à lancer la lecture. La réponse s'affiche sous les boutons et défile jusqu'à l'écran.
+- L'ancien lecteur côté interface (`blocJson.ts`) est supprimé : une seule lecture, testée.

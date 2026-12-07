@@ -1,32 +1,14 @@
 import { motion } from 'motion/react'
-import { type ChangeEvent, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { api } from '../../api/client'
 import { type BlocLu, messageErreur, type ObjectifLu } from '../../api/types'
 import { aujourdhui, dateCourte } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
-import { lireBlocJson } from './blocJson'
 import styles from './Blocs.module.css'
 import { TYPES_BLOC } from './chronologie'
+import { ImportBloc } from './ImportBloc'
 import ui from './ui.module.css'
-
-const EXEMPLE = `{
-  "nom": "Force — cap 55 kg",
-  "type": "force",
-  "cycles": 6,
-  "objectif": {
-    "exercice": "traction",
-    "valeur_cible_kg": 55,
-    "date_cible": "2027-02-15"
-  },
-  "seances": [
-    { "nom": "A — Tirage lourd",
-      "exercices": [
-        { "exercice": "traction", "series": [3, 5], "reps": 3, "rpe_cible": 8 },
-        { "exercice": "dips", "series": 4, "reps": 5, "rpe_cible": 7.5 }
-      ] }
-  ]
-}`
 
 /** Les blocs d'entraînement : import (JSON collé ou fichier), suivi, rattachement à un objectif. */
 export function Blocs() {
@@ -38,71 +20,6 @@ export function Blocs() {
     async () => exiger(await api.GET('/api/objectifs'), (e) => messageErreur(e)),
     [],
   )
-  const fichier = useRef<HTMLInputElement>(null)
-  const [colle, setColle] = useState('')
-  const [erreur, setErreur] = useState<string | null>(null)
-  const [succes, setSucces] = useState<string | null>(null)
-  const [enCours, setEnCours] = useState(false)
-
-  /** Lit le texte (collé ou venu d'un fichier), l'envoie au serveur, et dit ce qui s'est passé. */
-  async function importer(texte: string, origine: string): Promise<boolean> {
-    setErreur(null)
-    setSucces(null)
-    const lecture = lireBlocJson(texte)
-    if (!lecture.ok) {
-      setErreur(`${origine} : ${lecture.message}`)
-      return false
-    }
-    setEnCours(true)
-    try {
-      const { data, error } = await api.POST('/api/streetlifting/blocs', {
-        // Le serveur valide le contenu en détail et renvoie des messages précis.
-        body: lecture.valeur as never,
-      })
-      if (!data) {
-        setErreur(messageErreur(error, 'Import impossible.'))
-        return false
-      }
-      const objectif = data.objectif_titre
-        ? data.objectif_cree
-          ? ` Objectif « ${data.objectif_titre} » créé et rattaché.`
-          : ` Rattaché à l’objectif existant « ${data.objectif_titre} ».`
-        : ''
-      setSucces(`« ${data.nom} » importé : ${data.seances_total} séances.${objectif}`)
-      rechargerBlocs()
-      rechargerObjectifs()
-      return true
-    } catch {
-      setErreur('Le serveur ne répond pas. Réessaie dans un instant.')
-      return false
-    } finally {
-      setEnCours(false)
-    }
-  }
-
-  async function importerLeFichier(evenement: ChangeEvent<HTMLInputElement>) {
-    const choisi = evenement.target.files?.[0]
-    evenement.target.value = '' // permet de réimporter le même fichier après correction
-    if (choisi) await importer(await choisi.text(), `« ${choisi.name} »`)
-  }
-
-  async function importerLeTexte() {
-    if (await importer(colle, 'Le texte collé')) setColle('')
-  }
-
-  /** Un clic : lit le presse-papiers et importe, sans zone de saisie ni fichier. */
-  async function collerEtImporter() {
-    let texte: string
-    try {
-      texte = await navigator.clipboard.readText()
-    } catch {
-      setSucces(null)
-      setErreur('Le navigateur refuse de lire le presse-papiers : colle le texte dans la zone ci-dessous.')
-      return
-    }
-    if (await importer(texte, 'Le presse-papiers')) setColle('')
-  }
-
   const listeObjectifs: ObjectifLu[] = objectifs.etat === 'pret' ? objectifs.valeur : []
 
   return (
@@ -115,79 +32,12 @@ export function Blocs() {
             avance à chaque séance réalisée.
           </p>
         </div>
-        <div className={styles.actionsImport}>
-          <button
-            type="button"
-            className={ui.principal}
-            onClick={() => void collerEtImporter()}
-            disabled={enCours}
-          >
-            Coller et importer
-          </button>
-          <input
-            ref={fichier}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={importerLeFichier}
-          />
-          <button
-            type="button"
-            className={ui.bouton}
-            onClick={() => fichier.current?.click()}
-            disabled={enCours}
-          >
-            Importer un fichier (.json)
-          </button>
-        </div>
-        <label className={styles.zone}>
-          <span className={ui.etiquette}>Ou colle le JSON ici</span>
-          <textarea
-            className={`${ui.champ} ${styles.texte}`}
-            value={colle}
-            rows={5}
-            spellCheck={false}
-            placeholder={'{ "nom": "…", "type": "force", "cycles": 6, "objectif": { … }, "seances": [ … ] }'}
-            onChange={(e) => setColle(e.target.value)}
-          />
-        </label>
-        <div className={styles.actionsTexte}>
-          <button
-            type="button"
-            className={ui.principal}
-            onClick={() => void importerLeTexte()}
-            disabled={enCours || !colle.trim()}
-          >
-            Importer ce texte
-          </button>
-        </div>
-        <details className={styles.format}>
-          <summary>Format attendu</summary>
-          <pre>{EXEMPLE}</pre>
-          <p>
-            <code>series</code> : un nombre, ou une plage <code>[min, max]</code> (ou « 3-5 ») dans laquelle
-            l’algorithme choisit. <code>rpe_cible</code> est facultatif. Exercices : <code>traction</code>,{' '}
-            <code>dips</code>, <code>muscle-up</code> (le nom au pluriel ou avec des majuscules passe aussi).
-          </p>
-          <p>
-            <code>objectif</code> est facultatif : l’objectif visé est créé dans la section Objectifs et
-            rattaché au bloc. S’il existe déjà (même cible ou même titre), il est simplement retrouvé. Champs
-            : <code>exercice</code>, <code>valeur_cible_kg</code> (en lest, 0 pour le poids du corps),{' '}
-            <code>date_cible</code> ; facultatifs : <code>titre</code>, <code>type</code> (<code>max</code> ou{' '}
-            <code>competition</code>), <code>principal</code> (par défaut, principal s’il n’y en a pas déjà
-            un).
-          </p>
-        </details>
-        {erreur && (
-          <p className={ui.erreur} role="alert">
-            {erreur}
-          </p>
-        )}
-        {succes && (
-          <p className={styles.succes} role="status">
-            {succes}
-          </p>
-        )}
+        <ImportBloc
+          apresImport={() => {
+            rechargerBlocs()
+            rechargerObjectifs()
+          }}
+        />
       </div>
 
       {blocs.etat === 'erreur' && <p className={ui.erreur}>{blocs.message}</p>}

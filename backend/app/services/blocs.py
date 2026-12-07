@@ -1,22 +1,23 @@
 """Blocs d'entraînement et séance du jour."""
 
 import datetime as dt
-import re
-import unicodedata
 
 from fastapi import HTTPException, status
+from pydantic import ValidationError
 from sqlmodel import Session, col, func, select
 
 from app.models import Bloc, Exercice, Objectif, Seance, Utilisateur
-from app.moteurs import poids, recuperation, sommeil
+from app.moteurs import import_bloc, lecture_json, poids, recuperation, sommeil
 from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, index_prochaine_seance, proposer
 from app.schemas.blocs import (
+    ApercuBloc,
     AvancementBloc,
     BlocImporte,
     BlocLu,
     FormeDuJour,
     ObjectifDuBloc,
     PoidsUtilise,
+    ProblemeImport,
     Proposition,
     SeanceDuJour,
     SeanceDuProgramme,
@@ -33,22 +34,44 @@ def slugs_vers_ids(session: Session, utilisateur: Utilisateur) -> dict[str, tupl
     }
 
 
-def _cle(texte: str) -> str:
-    """Forme comparable d'un nom d'exercice : sans accents, majuscules, tirets ni pluriel."""
-    sans_accents = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode()
-    lettres = re.sub(r"[^a-z0-9]", "", sans_accents.lower())
-    return lettres.removesuffix("s")
-
-
 def resoudre_exercice(texte: str, connus: dict[str, tuple[int, str]]) -> str | None:
-    """L'identifiant (slug) de l'exercice désigné par `texte` : « traction », « Tractions », « Muscle up »…"""
+    """L'identifiant (slug) désigné par `texte` : « traction », « Tractions lestées », « bench »…"""
     if texte in connus:
         return texte
-    cle = _cle(texte)
-    for slug, (_, nom) in connus.items():
-        if cle in (_cle(slug), _cle(nom)):
-            return slug
-    return None
+    catalogue = [import_bloc.ExerciceConnu(slug, nom) for slug, (_, nom) in connus.items()]
+    trouve = import_bloc.trouver_exercice(texte, catalogue)
+    return trouve.slug if trouve else None
+
+
+def apercu(session: Session, utilisateur: Utilisateur, texte: str, jour: dt.date) -> ApercuBloc:
+    """Lit le texte collé et dit ce que l'import en ferait, sans rien enregistrer."""
+    connus = [
+        import_bloc.ExerciceConnu(e.slug, e.nom, e.categorie, e.charge_externe)
+        for e in service.exercices_accessibles(session, utilisateur)
+    ]
+    noms = {e.slug: e.nom for e in connus}
+    try:
+        lecture = lecture_json.lire(texte)
+    except lecture_json.ErreurLecture as e:
+        probleme = ProblemeImport(
+            message=e.message, ligne=e.ligne, colonne=e.colonne, correction=e.correction
+        )
+        return ApercuBloc(bloc=None, noms=noms, avertissements=[], erreurs=[probleme])
+    resultat = import_bloc.normaliser(lecture.valeur, connus, jour)
+    avertissements = [f"Texte réparé : {r}." for r in lecture.reparations] + resultat.avertissements
+    erreurs = [
+        ProblemeImport(champ=p.champ, message=p.message, correction=p.correction) for p in resultat.erreurs
+    ]
+    bloc = None
+    if resultat.bloc is not None:
+        try:
+            bloc = BlocImporte.model_validate(resultat.bloc)
+        except ValidationError as e:
+            erreurs += [
+                ProblemeImport(champ=" › ".join(str(x) for x in d["loc"]), message=d["msg"])
+                for d in e.errors()
+            ]
+    return ApercuBloc(bloc=bloc, noms=noms, avertissements=avertissements, erreurs=erreurs)
 
 
 def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImporte) -> BlocImporte:
