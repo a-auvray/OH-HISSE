@@ -651,6 +651,6 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Pas de recalcul à chaque affichage** : toute écriture d'une donnée personnelle marque son propriétaire « à recalculer » (un écouteur sur la session, aucune route à modifier) ; le calcul a lieu à la consultation suivante, et une fois par jour pour les succès liés à la durée. Il relit tout l'historique du compte : peu de chose à cette échelle, et toujours juste après une correction (au lieu de compteurs incrémentaux, plus fragiles).
 - **Sécurité en mer** : tout succès de mer exige un niveau vert, aucun sous 10 °C ni au-delà du temps conseillé. La tempête reste le clin d'œil secret de la note 07 : pas d'emplacement avant, pas d'annonce.
 - Les insignes disent la rareté par leur forme (anneaux, hachures, rayons), pas par la seule couleur.
-- La vitrine a la même présentation dans les quatre thèmes (comme « Mon compte ») : l'habillage par thème viendra avec la refonte.
+- La vitrine et « Mon compte » prennent la **coque du thème** (feuille Papier, relevé Estampe, plaque Matière, jour ou sombre) ; Classique garde son fond sombre. Aucune couleur de surface en dur. L'annonce et l'étoile, qui flottent au-dessus de tout, restent sombres comme le panneau des réglages.
 - Pas dedans : XP et niveaux, classements entre amis.
 

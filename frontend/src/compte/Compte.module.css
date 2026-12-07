@@ -20,7 +20,7 @@
 }
 
 .entete h1 {
-  font-family: var(--police-marque);
+  font-family: var(--police-titre);
   font-size: 2rem;
 }
 
@@ -29,9 +29,9 @@
   display: grid;
   gap: var(--espace-4);
   padding: var(--espace-6);
-  border-radius: var(--rayon);
-  background: var(--fond-eleve);
-  border: 1px solid var(--trait);
+  border-radius: var(--rayon-carte);
+  background: var(--surface);
+  border: 1px solid var(--filet);
 }
 
 .carte h2 {
@@ -50,8 +50,8 @@
 .champ input {
   padding: var(--espace-3);
   border-radius: var(--rayon-petit);
-  border: 1px solid var(--trait);
-  background: var(--fond);
+  border: 1px solid var(--filet);
+  background: var(--creux);
   color: inherit;
   font: inherit;
 }
@@ -60,8 +60,8 @@
 .discret {
   justify-self: start;
   padding: var(--espace-3) var(--espace-6);
-  border-radius: var(--rayon-petit);
-  border: 1px solid var(--trait);
+  border-radius: var(--rayon-pastille);
+  border: 1px solid var(--filet);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -96,7 +96,7 @@
   gap: var(--espace-2);
   padding: var(--espace-3);
   border-radius: var(--rayon-petit);
-  border: 1px dashed var(--trait);
+  border: 1px dashed var(--filet);
 }
 
 .lien code {
@@ -117,4 +117,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--espace-2);
+}
+
+/* Les cartes empilées au centre, quand la coque du thème porte la page. */
+.colonne {
+  display: grid;
+  justify-items: center;
+  gap: var(--espace-6);
 }

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 
 import { api } from '../api/client'
 import { messageErreur } from '../api/types'
 import { exiger, useDonnees } from '../commun/useDonnees'
+import type { CoqueTheme } from '../themes/espacesCommuns'
 import { Insigne } from './Insigne'
 import { RARETES, trier } from './outils'
 import styles from './Succes.module.css'
@@ -20,38 +21,33 @@ type Onglet = (typeof ONGLETS)[number]['id']
 
 const nombre = (valeur: number) => valeur.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 
-export function PageSucces() {
+/** La vitrine. Dans un thème clair, elle prend sa coque ; en Classique, son propre fond sombre. */
+export function PageSucces({ Coque }: { Coque?: CoqueTheme }) {
   const [vitrine] = useDonnees(async () => exiger(await api.GET('/api/succes'), (e) => messageErreur(e)), [])
   const [onglet, setOnglet] = useState<Onglet>('tout')
 
-  return (
-    <main className={styles.ecran}>
-      <header className={styles.entete}>
-        <h1>Mes succès</h1>
-        {vitrine.etat === 'pret' && (
-          <p className={styles.doux}>
-            {vitrine.valeur.obtenus} sur {vitrine.valeur.total}
-          </p>
-        )}
-        <Link className={styles.bouton} to="/">
-          Retour à l’accueil
-        </Link>
-      </header>
-
-      <nav className={styles.onglets} aria-label="Catégorie">
-        {ONGLETS.map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            className={styles.bouton}
-            aria-pressed={onglet === o.id}
-            onClick={() => setOnglet(o.id)}
-          >
-            {o.libelle}
-          </button>
-        ))}
-      </nav>
-
+  const compte = vitrine.etat === 'pret' && (
+    <p className={styles.doux}>
+      {vitrine.valeur.obtenus} sur {vitrine.valeur.total}
+    </p>
+  )
+  const onglets: ReactNode = (
+    <nav className={styles.onglets} aria-label="Catégorie">
+      {ONGLETS.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          className={styles.bouton}
+          aria-pressed={onglet === o.id}
+          onClick={() => setOnglet(o.id)}
+        >
+          {o.libelle}
+        </button>
+      ))}
+    </nav>
+  )
+  const contenu: ReactNode = (
+    <>
       {vitrine.etat === 'chargement' && <p className={styles.doux}>Ouverture de la vitrine…</p>}
       {vitrine.etat === 'erreur' && <p role="alert">{vitrine.message}</p>}
       {vitrine.etat === 'pret' && (
@@ -84,6 +80,37 @@ export function PageSucces() {
           )}
         </ul>
       )}
+    </>
+  )
+
+  if (Coque) {
+    return (
+      <Coque
+        espace="objectifs"
+        titre="Mes succès"
+        onglets={[]}
+        entete={
+          <div className={styles.entete}>
+            {onglets}
+            {compte}
+          </div>
+        }
+      >
+        {contenu}
+      </Coque>
+    )
+  }
+  return (
+    <main className={styles.ecran}>
+      <header className={styles.entete}>
+        <h1>Mes succès</h1>
+        {compte}
+        <Link className={styles.bouton} to="/">
+          Retour à l’accueil
+        </Link>
+      </header>
+      {onglets}
+      {contenu}
     </main>
   )
 }

@@ -21,7 +21,7 @@ const LIENS = { '/invitation': 'invitation', '/mot-de-passe': 'reinitialisation'
 
 export function App() {
   const { etat } = useSession()
-  const { animation } = useTheme()
+  const { animation, theme } = useTheme()
   const { pathname } = useLocation()
   const usage = LIENS[pathname as keyof typeof LIENS] as (typeof LIENS)[keyof typeof LIENS] | undefined
 
@@ -41,12 +41,12 @@ export function App() {
       {etat.statut === 'anonyme' && <Connexion />}
       {etat.statut === 'connecte' && pathname === '/compte' && !etat.utilisateur.est_demo && (
         <Suspense fallback={null}>
-          <PageCompte utilisateur={etat.utilisateur} />
+          <PageCompte utilisateur={etat.utilisateur} Coque={theme?.Coque} />
         </Suspense>
       )}
       {etat.statut === 'connecte' && pathname === '/succes' && (
         <Suspense fallback={null}>
-          <PageSucces />
+          <PageSucces Coque={theme?.Coque} />
         </Suspense>
       )}
       {etat.statut === 'connecte' &&

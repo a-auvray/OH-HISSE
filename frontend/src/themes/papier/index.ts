@@ -36,6 +36,7 @@ const theme: Theme = {
     ),
   },
   Scene: ScenePapier,
+  Coque: lazy(() => import('./Coque').then((m) => ({ default: m.Coque }))),
 }
 
 export default theme
