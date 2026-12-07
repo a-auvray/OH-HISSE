@@ -14,11 +14,8 @@ export interface Prevu {
 export type Prise = NonNullable<SerieEcrite['prise']>
 export type TypeSerie = SerieEcrite['type_serie']
 /** Les trois temps d'une séance. Aucun n'est obligatoire. */
-export type Module = 'force' | 'volume' | 'poids_de_corps'
+export type Module = NonNullable<SerieEcrite['module']>
 export const MODULES: readonly Module[] = ['force', 'volume', 'poids_de_corps']
-
-// Le champ `module` arrive côté serveur avec la brique « poids de corps » : déclaré ici en attendant les types.
-type SerieAvecModule = SerieEcrite & { module?: Module | null }
 
 export interface LigneSerie {
   cle: string
@@ -140,7 +137,7 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
           ? { reps: s.reps_prevues, lest: s.lest_prevu_kg ?? null, rpe: s.rpe_cible ?? 0 }
           : null,
     }
-    const module = (s as { module?: Module | null }).module ?? null
+    const module = s.module ?? null
     if (dernier && dernier.exercice_id === s.exercice_id && (dernier.module ?? null) === module) {
       dernier.series.push(ligne)
     } else groupes.push({ cle: nouvelleCle(), exercice_id: s.exercice_id, module, series: [ligne] })
@@ -166,7 +163,7 @@ const decimal = (texte: string) => Number(texte.replace(',', '.'))
 /** Formulaire → corps de la requête. Renvoie la liste des problèmes s'il n'est pas complet. */
 export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
   const problemes: string[] = []
-  const series: SerieAvecModule[] = []
+  const series: SerieEcrite[] = []
   formulaire.groupes.forEach((groupe, g) => {
     groupe.series.forEach((ligne, i) => {
       const position = `Exercice ${g + 1}, série ${i + 1}`
