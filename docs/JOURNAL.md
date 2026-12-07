@@ -587,3 +587,11 @@
 - Revers assumé : quelqu'un qui connaît ton e-mail peut bloquer ta connexion un quart d'heure en se trompant dix fois. Ta session déjà ouverte n'est pas touchée.
 - **En-têtes** sur toutes les réponses, dont une politique de contenu : aucun script externe ni en ligne, et un seul domaine extérieur (le fond de carte OpenFreeMap). Vérifié dans l'application construite, thème Papier : aucune violation sur l'accueil et les quatre espaces, carte comprise.
 
+
+---
+
+## 07/12/2026 — Analyse : les exercices principaux seulement, dans tous les thèmes
+
+**Branche :** `feature/analyse-principaux`
+
+- La page commune filtrait déjà les principaux, mais les analyses de Papier, d'Estampe, de Matière et des variantes proposaient aussi l'isolation et le squat. Le filtre est passé dans le hook commun (`useAnalyse`) : une seule règle pour toutes les vues. Ces exercices ne comptent que pour la récupération.
