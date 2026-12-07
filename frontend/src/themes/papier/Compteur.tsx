@@ -3,10 +3,13 @@ import { useEffect, useRef, useState } from 'react'
 
 import { nombre } from '../../commun/format'
 
-/** Un nombre qui se met en place en comptant depuis sa valeur précédente (ou zéro). */
+/**
+ * Un nombre qui compte depuis sa valeur précédente quand il change. Il part de la vraie valeur, jamais de
+ * zéro : une charge à l'écran doit être juste à tout instant, même si l'animation est figée (onglet masqué).
+ */
 export function Compteur({ valeur, decimales = 0 }: { valeur: number; decimales?: number }) {
-  const [affiche, setAffiche] = useState(0)
-  const depart = useRef(0)
+  const [affiche, setAffiche] = useState(valeur)
+  const depart = useRef(valeur)
 
   useEffect(() => {
     const lecture = animate(depart.current, valeur, {

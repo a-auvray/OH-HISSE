@@ -337,8 +337,8 @@ def forme_pour(etat: fatigue.EtatMusculaire, exercice: str, sommeil_h: float | N
     c = recuperation.consigne(recuperation.EtatRecuperation(restant, restant, None))
     raison = c.raison
     if raison and muscle:
-        suite = "pas de tentative de max" if c.rpe_plafond is not None else "allégé"
-        raison = f"{muscle} pas encore récupéré ({restant:.0f} h) : {suite}"
+        suite = "pas d'essai de maximum" if c.rpe_plafond is not None else "on allège"
+        raison = f"{muscle} pas encore remis (encore {restant:.0f} h) : {suite}"
     return Forme(
         sommeil_h=sommeil_h,
         rpe_baisse=c.rpe_baisse,
@@ -409,7 +409,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
                     rpe_cible=ligne.rpe_cible or regles.rpe_par_defaut(bloc.type, ligne.reps),  # type: ignore[arg-type]
                     lest_kg=ligne.charge_kg,
                     charge_externe=externe,
-                    justifications=["Charge prévue au programme"]
+                    justifications=["C'est la charge écrite dans ton programme"]
                     + ([forme.raison_recuperation] if forme.raison_recuperation else []),
                 )
             )

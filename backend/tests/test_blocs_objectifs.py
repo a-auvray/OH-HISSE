@@ -112,7 +112,7 @@ def test_la_suite_du_bloc_avance_a_chaque_seance_realisee(connecte: TestClient) 
     traction = troisieme["propositions"][0]
     assert traction["lest_kg"] == 22.5  # RPE 7 la dernière fois : la charge monte
     assert traction["series"] == 5
-    assert traction["justifications"][0] == "+2,5 kg : RPE 7 la dernière fois"
+    assert traction["justifications"][0] == "2,5 kg de plus : la dernière fois était facile (effort 7/10)"
 
 
 def test_un_bloc_termine_n_est_plus_actif(connecte: TestClient) -> None:

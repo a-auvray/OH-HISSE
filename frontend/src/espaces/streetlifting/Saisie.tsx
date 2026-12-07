@@ -108,6 +108,13 @@ export function Saisie() {
   const changerGroupe = (cle: string, modif: (g: Groupe) => Groupe) =>
     changer({ groupes: formulaire.groupes.map((g) => (g.cle === cle ? modif(g) : g)) })
   const retirerGroupe = (cle: string) => changer({ groupes: formulaire.groupes.filter((g) => g.cle !== cle) })
+  const retirerModule = (module: Module) => {
+    const partants = new Set(groupesDe(module).map((g) => g.cle))
+    changer({
+      groupes: formulaire.groupes.filter((g) => !partants.has(g.cle)),
+      renfo: module === 'volume' ? [] : formulaire.renfo,
+    })
+  }
   const ajouter = (module: Module) => {
     const premier = choix[module][0]
     if (premier) changer({ groupes: [...formulaire.groupes, groupeNeuf(module, premier.id)] })
@@ -154,8 +161,6 @@ export function Saisie() {
     naviguer('/streetlifting/calendrier')
   }
 
-  const aAjouter = disponibles.filter((m) => !presents.includes(m))
-
   return (
     <form className={styles.saisie} onSubmit={enregistrer} noValidate>
       <div className={styles.groupes}>
@@ -167,48 +172,46 @@ export function Saisie() {
           <p className={styles.invite}>Choisis par quoi commencer. Aucun module n’est obligatoire.</p>
         )}
 
-        {presents.map((module) => (
-          <SectionModule
-            key={module}
-            module={module}
-            groupes={groupesDe(module)}
-            renfo={module === 'volume' ? formulaire.renfo : []}
-            exercices={choix[module]}
-            exercicesRenfo={module === 'volume' ? renfo : []}
-            poidsKg={pesee.etat === 'pret' ? (pesee.valeur?.kg ?? null) : null}
-            rang={(cle) => formulaire.groupes.findIndex((g) => g.cle === cle) + 1}
-            changerGroupe={changerGroupe}
-            retirerGroupe={retirerGroupe}
-            ajouterExercice={() => ajouter(module)}
-            enRenfo={(cle, exerciceId) =>
-              changer({
-                groupes: formulaire.groupes.filter((g) => g.cle !== cle),
-                renfo: [...formulaire.renfo, ligneRenfo(exerciceId)],
-              })
-            }
-            changerRenfo={(renfoModifie) => changer({ renfo: renfoModifie(formulaire.renfo) })}
-            ajouterRenfo={() => {
-              const premier = renfo[0]
-              if (premier) changer({ renfo: [...formulaire.renfo, ligneRenfo(premier.id)] })
-            }}
-          />
-        ))}
-
-        {aAjouter.length > 0 && (
-          <div className={styles.ajouts} role="group" aria-label="Ajouter un module">
-            {aAjouter.map((module) => (
-              <button
-                key={module}
-                type="button"
-                className={styles.ajout}
-                data-module={module}
-                onClick={() => ajouter(module)}
-              >
-                <strong>+ {LIBELLES_MODULES[module].nom}</strong>
-                <span>{LIBELLES_MODULES[module].aide}</span>
-              </button>
-            ))}
-          </div>
+        {/* Les modules gardent leur place, les uns sous les autres : un bouton devient la section, et revient. */}
+        {disponibles.map((module) =>
+          presents.includes(module) ? (
+            <SectionModule
+              key={module}
+              retirer={() => retirerModule(module)}
+              module={module}
+              groupes={groupesDe(module)}
+              renfo={module === 'volume' ? formulaire.renfo : []}
+              exercices={choix[module]}
+              exercicesRenfo={module === 'volume' ? renfo : []}
+              poidsKg={pesee.etat === 'pret' ? (pesee.valeur?.kg ?? null) : null}
+              rang={(cle) => formulaire.groupes.findIndex((g) => g.cle === cle) + 1}
+              changerGroupe={changerGroupe}
+              retirerGroupe={retirerGroupe}
+              ajouterExercice={() => ajouter(module)}
+              enRenfo={(cle, exerciceId) =>
+                changer({
+                  groupes: formulaire.groupes.filter((g) => g.cle !== cle),
+                  renfo: [...formulaire.renfo, ligneRenfo(exerciceId)],
+                })
+              }
+              changerRenfo={(renfoModifie) => changer({ renfo: renfoModifie(formulaire.renfo) })}
+              ajouterRenfo={() => {
+                const premier = renfo[0]
+                if (premier) changer({ renfo: [...formulaire.renfo, ligneRenfo(premier.id)] })
+              }}
+            />
+          ) : (
+            <button
+              key={module}
+              type="button"
+              className={styles.ajout}
+              data-module={module}
+              onClick={() => ajouter(module)}
+            >
+              <strong>+ {LIBELLES_MODULES[module].nom}</strong>
+              <span>{LIBELLES_MODULES[module].aide}</span>
+            </button>
+          ),
         )}
 
         {presents.length === 0 && modeles.length > 0 && (

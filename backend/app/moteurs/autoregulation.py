@@ -21,7 +21,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Literal
 
-from app.moteurs.rpe import Serie, arrondir, meilleur_e1rm, pourcentage_1rm
+from app.moteurs.rpe import RPE_MIN, Serie, arrondir, meilleur_e1rm, pourcentage_1rm
 
 TypeBloc = Literal["force", "volume", "deload", "specifique"]
 
@@ -152,16 +152,26 @@ def rpe_txt(valeur: float) -> str:
     return f"{valeur:g}".replace(".", ",")
 
 
+def _e1rm(performance: Performance, seuil: float | None) -> float | None:
+    """1RM de la séance ; `seuil` None : le seuil ordinaire (séries assez dures), sinon ce RPE minimal."""
+    series = list(performance.series)
+    if seuil is None:
+        return meilleur_e1rm(series, performance.poids_du_corps_kg)
+    return meilleur_e1rm(series, performance.poids_du_corps_kg, seuil)
+
+
 def _cible_selon_sommeil(rpe: float, forme: Forme, regles: Regles, raisons: list[str]) -> float:
     if forme.sommeil_h is None:
         return rpe
     if forme.sommeil_h < regles.sommeil_tres_court_h:
         if rpe > regles.rpe_plafond_si_epuise:
-            raisons.append(f"Nuit très courte ({rpe_txt(forme.sommeil_h)} h) : pas de tentative de max")
+            raisons.append(
+                f"Nuit très courte ({rpe_txt(forme.sommeil_h)} h) : pas d'essai de maximum aujourd'hui"
+            )
             return regles.rpe_plafond_si_epuise
         return rpe
     if forme.sommeil_h < regles.sommeil_court_h:
-        raisons.append(f"Nuit courte ({rpe_txt(forme.sommeil_h)} h) : cible de RPE −1")
+        raisons.append(f"Nuit courte ({rpe_txt(forme.sommeil_h)} h) : on vise un effort un cran plus bas")
         return max(6.0, rpe - 1)
     return rpe
 
@@ -207,14 +217,24 @@ def proposer(
     rpe_cible = prevu.rpe_cible or regles.rpe_par_defaut(type_bloc, prevu.reps)
     rpe_cible = _cible_selon_forme(rpe_cible, forme, regles, raisons)
 
-    # Le 1RM vient de la dernière séance estimable, tous formats confondus…
-    reference = next(
-        (p for p in reversed(historique) if meilleur_e1rm(list(p.series), p.poids_du_corps_kg)),
-        None,
-    )
+    # Le 1RM vient de la dernière séance assez dure pour le mesurer, tous formats confondus ; à défaut
+    # (que des séries faciles), de la dernière estimable, plutôt que de ne rien proposer.
+    seuil_estimation: float | None = None
+    reference = None
+    for seuil in (None, RPE_MIN):
+        reference = next(
+            (p for p in reversed(historique) if _e1rm(p, seuil) is not None),
+            None,
+        )
+        if reference is not None:
+            seuil_estimation = seuil
+            break
     # … mais les comparaisons (garde-fous, séries, justification) se font dans le même format :
     # des triples lourds ne disent rien de la charge d'une série de 8.
-    meme_format = [p for p in historique if p.reps_max == prevu.reps]
+    # Une séance légère au poids du corps n'est pas la « dernière fois » d'une séance lestée.
+    meme_format = [
+        p for p in historique if p.reps_max == prevu.reps and (p.lest_max > 0 or _e1rm(p, None) is not None)
+    ]
     derniere = meme_format[-1] if meme_format else None
 
     series = _series(prevu, derniere, rpe_cible, regles)
@@ -224,13 +244,15 @@ def proposer(
             raisons.append(forme.raison_recuperation)
     if type_bloc == "deload":
         series = max(1, round(series * (1 - regles.reduction_series_deload)))
-        raisons.append("Bloc deload : un tiers de séries en moins")
+        raisons.append("Bloc de décharge : un tiers de séries en moins")
 
     if reference is None:
-        raisons.append("Pas encore d'historique avec RPE : choisis la charge, l'algorithme prendra le relais")
+        raisons.append(
+            "Aucune séance notée en effort (RPE) : choisis la charge, l'appli prendra le relais ensuite"
+        )
         return Proposition(prevu.exercice, series, prevu.reps, rpe_cible, None, tuple(raisons))
 
-    e1rm = meilleur_e1rm(list(reference.series), reference.poids_du_corps_kg)
+    e1rm = _e1rm(reference, seuil_estimation)
     pourcentage = pourcentage_1rm(prevu.reps, rpe_cible)
     assert e1rm is not None and pourcentage is not None  # noqa: S101  (garantis ci-dessus)
     total = e1rm * pourcentage
@@ -247,34 +269,38 @@ def proposer(
         if echecs_consecutifs >= regles.echecs_avant_deload:
             total = precedent * (1 - regles.baisse_deload)
             raisons.append(
-                f"Deload localisé : {echecs_consecutifs} séances de suite en échec, "
-                f"−{round(regles.baisse_deload * 100)} %"
+                f"{round(regles.baisse_deload * 100)} % de moins : "
+                f"{echecs_consecutifs} séances de suite avec un échec"
             )
         else:
             haut, bas = precedent * (1 + regles.variation_max), precedent * (1 - regles.variation_max)
             if not bas <= total <= haut:
                 total = min(max(total, bas), haut)
                 raisons.append(
-                    f"Variation limitée à ±{round(regles.variation_max * 100)} % d'une séance à l'autre"
+                    f"On ne bouge pas de plus de {round(regles.variation_max * 100)} % d'une séance à l'autre"
                 )
 
     lest = arrondir(total - poids_du_corps_kg, regles.pas_de_lest_kg)
     if lest < 0:
         lest = 0.0
-        raisons.append("Au poids du corps : la charge calculée est sous ton poids")
+        raisons.append("Au poids du corps : la charge calculée est inférieure à ton poids")
 
     if derniere is None:
-        format_ = f"{prevu.reps} rep{'s' if prevu.reps > 1 else ''}"
-        raisons.insert(0, f"Premier passage à {format_} : charge tirée de ton 1RM estimé")
+        format_ = f"{prevu.reps} répétition{'s' if prevu.reps > 1 else ''}"
+        raisons.insert(0, f"Première fois à {format_} : calculée d'après ton max estimé")
     elif derniere.rpe_moyen is not None and not echecs_consecutifs:
         ecart = lest - derniere.lest_max
         rpe_precedent = rpe_txt(round(derniere.rpe_moyen, 1))
         if ecart > 0:
-            raisons.insert(0, f"+{kg(ecart)} : RPE {rpe_precedent} la dernière fois")
+            raisons.insert(
+                0, f"{kg(ecart)} de plus : la dernière fois était facile (effort {rpe_precedent}/10)"
+            )
         elif ecart < 0:
-            raisons.insert(0, f"−{kg(-ecart)} : RPE {rpe_precedent} la dernière fois")
+            raisons.insert(
+                0, f"{kg(-ecart)} de moins : la dernière fois était dure (effort {rpe_precedent}/10)"
+            )
         else:
-            raisons.insert(0, "Charge maintenue : la dernière séance était dans la cible")
+            raisons.insert(0, "Même charge : la dernière fois, l'effort était le bon")
 
     return Proposition(prevu.exercice, series, prevu.reps, rpe_cible, lest, tuple(raisons))
 

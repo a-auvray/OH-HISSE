@@ -68,6 +68,14 @@ button {
   border: 0;
 }
 
+/* Explication des chiffres de l'analyse, commune à tous les thèmes. */
+.explication-max {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
 /* Le max de départ d'un objectif, modifiable sur place dans tous les thèmes. */
 .lien-depart {
   padding: 0;
