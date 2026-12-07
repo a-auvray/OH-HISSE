@@ -595,3 +595,19 @@
 **Branche :** `feature/analyse-principaux`
 
 - La page commune filtrait déjà les principaux, mais les analyses de Papier, d'Estampe, de Matière et des variantes proposaient aussi l'isolation et le squat. Le filtre est passé dans le hook commun (`useAnalyse`) : une seule règle pour toutes les vues. Ces exercices ne comptent que pour la récupération.
+
+---
+
+---
+
+## 07/12/2026 — Socle en ligne : des comptes pour les potes
+
+**Branche :** `feature/inscription-sur-invitation`
+
+Décidé avec la carte blanche du 07/12/2026 :
+- **Invitation uniquement** : pas d'inconnus ni de robots, coût maîtrisé. **Aucun e-mail** : l'administrateur transmet lui-même les liens, donc aucun service extérieur à configurer.
+- Le jeton d'un lien est dans le **fragment** de l'adresse (après `#`), jamais envoyé au serveur ni écrit dans un journal ; la base n'en garde qu'une empreinte ; un lien ne sert qu'une fois.
+- Le **premier compte** devient administrateur (migration, et `creer_compte.py` sur une base neuve). Il ne se supprime pas depuis l'application.
+- Le jeton de session porte une **version** : changer de mot de passe ferme les autres appareils. La mise à jour ne déconnecte personne.
+- L'**export** parcourt toutes les tables : une table ajoutée demain est exportée sans qu'on y pense (un test l'exige).
+- Pas encore : pseudo unique, visibilité entre amis (ils viendront avec les cercles), copie de l'historique local vers la base en ligne, sauvegarde planifiée de la base en ligne.

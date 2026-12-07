@@ -92,3 +92,11 @@ Si le service ne répond pas, les dernières données en cache sont affichées e
 ## Choisir son thème
 
 Papier est le thème par défaut. Le point discret en bas à droite de l'écran ouvre le choix du thème (Papier, Classique) et le niveau d'animation ; ton choix est mémorisé.
+
+## Mon compte
+
+Les réglages (le point en bas à droite) mènent à **Mon compte** : changer de mot de passe (les autres appareils sont
+alors déconnectés), télécharger ses données, se déconnecter. L'administrateur y crée les liens d'invitation et de mot
+de passe oublié (voir [DEPLOIEMENT.md](DEPLOIEMENT.md)). En local sans écran de connexion, ces liens ne servent à
+personne d'autre : le serveur n'écoute que cet ordinateur.
+

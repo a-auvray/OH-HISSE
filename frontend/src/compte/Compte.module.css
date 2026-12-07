@@ -1,0 +1,120 @@
+/* Pages du compte : même ambiance sombre que l'écran de connexion, quel que soit le thème. */
+
+.ecran {
+  min-height: 100vh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--espace-6);
+  padding: var(--espace-12) var(--espace-4);
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.entete {
+  width: min(560px, 100%);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-4);
+}
+
+.entete h1 {
+  font-family: var(--police-marque);
+  font-size: 2rem;
+}
+
+.carte {
+  width: min(560px, 100%);
+  display: grid;
+  gap: var(--espace-4);
+  padding: var(--espace-6);
+  border-radius: var(--rayon);
+  background: var(--fond-eleve);
+  border: 1px solid var(--trait);
+}
+
+.carte h2 {
+  font-size: 1.1rem;
+}
+
+.aide {
+  color: var(--texte-doux);
+}
+
+.champ {
+  display: grid;
+  gap: var(--espace-1);
+}
+
+.champ input {
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  border: 1px solid var(--trait);
+  background: var(--fond);
+  color: inherit;
+  font: inherit;
+}
+
+.bouton,
+.discret {
+  justify-self: start;
+  padding: var(--espace-3) var(--espace-6);
+  border-radius: var(--rayon-petit);
+  border: 1px solid var(--trait);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.bouton {
+  background: var(--texte);
+  color: var(--fond);
+  border-color: var(--texte);
+  font-weight: 700;
+}
+
+.bouton:disabled,
+.discret:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.erreur {
+  color: var(--danger-texte);
+  white-space: pre-line;
+}
+
+.succes {
+  color: var(--succes-texte);
+}
+
+.lien {
+  display: grid;
+  gap: var(--espace-2);
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  border: 1px dashed var(--trait);
+}
+
+.lien code {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.comptes {
+  list-style: none;
+  display: grid;
+  gap: var(--espace-3);
+  padding: 0;
+}
+
+.comptes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}

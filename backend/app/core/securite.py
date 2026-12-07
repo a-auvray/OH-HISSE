@@ -16,6 +16,7 @@ ALGORITHME = "HS256"
 NOM_COOKIE = "oh_hisse_session"
 # bcrypt ne lit que les 72 premiers octets : au-delà, on refuse plutôt que de tronquer en silence.
 LONGUEUR_MAX_MDP_OCTETS = 72
+LONGUEUR_MIN_MDP = 12
 
 
 # --- Mots de passe -------------------------------------------------------------
@@ -51,24 +52,29 @@ def verifier_mot_de_passe(mot_de_passe: str, mdp_hash: str | None) -> bool:
 # --- Jetons de session ---------------------------------------------------------
 
 
-def creer_jeton(utilisateur_id: int, expire_le: datetime | None = None) -> tuple[str, datetime]:
+def creer_jeton(
+    utilisateur_id: int, expire_le: datetime | None = None, *, version: int = 0
+) -> tuple[str, datetime]:
     """Jeton signé et sa date d'expiration (celle du bac à sable si elle est plus proche)."""
     config = parametres()
     expiration = maintenant() + timedelta(minutes=config.duree_jeton_minutes)
     if expire_le is not None:
         expiration = min(expiration, expire_le)
-    contenu = {"sub": str(utilisateur_id), "iat": maintenant(), "exp": expiration}
+    contenu = {"sub": str(utilisateur_id), "v": version, "iat": maintenant(), "exp": expiration}
     return jwt.encode(contenu, config.cle_secrete, algorithm=ALGORITHME), expiration
 
 
-def lire_jeton(jeton: str) -> int | None:
-    """Identifiant de l'utilisateur, ou None si le jeton est absent, falsifié ou expiré."""
+def lire_jeton(jeton: str) -> tuple[int, int] | None:
+    """(utilisateur, version de session), ou None si le jeton est absent, falsifié ou expiré.
+
+    Un jeton émis avant les versions de session vaut la version 0 : la mise à jour ne déconnecte personne.
+    """
     try:
         contenu = jwt.decode(
             jeton, parametres().cle_secrete, algorithms=[ALGORITHME], options={"require": ["sub", "exp"]}
         )
-        return int(contenu["sub"])
-    except jwt.InvalidTokenError, ValueError:
+        return int(contenu["sub"]), int(contenu.get("v", 0))
+    except jwt.InvalidTokenError, ValueError, TypeError:
         return None
 
 
@@ -109,6 +115,10 @@ class LimiteurTentatives:
         """Compte un essai (par exemple un échec, quand seuls les échecs comptent)."""
         with self._verrou:
             self._ajouter(cle, self._recents(cle, time.monotonic()))
+
+    def oublier(self, cle: str) -> None:
+        with self._verrou:
+            self._essais.pop(cle, None)
 
     def reinitialiser(self) -> None:
         with self._verrou:

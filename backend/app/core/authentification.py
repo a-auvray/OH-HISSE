@@ -22,8 +22,10 @@ def utilisateur_courant(
     session: SessionDep,
     jeton: Annotated[str | None, Cookie(alias=NOM_COOKIE)] = None,
 ) -> Utilisateur:
-    utilisateur_id = lire_jeton(jeton) if jeton else None
-    utilisateur = session.get(Utilisateur, utilisateur_id) if utilisateur_id is not None else None
+    contenu = lire_jeton(jeton) if jeton else None
+    utilisateur = session.get(Utilisateur, contenu[0]) if contenu else None
+    if utilisateur is not None and contenu and utilisateur.version_session != contenu[1]:
+        utilisateur = None  # mot de passe changé depuis : ce jeton ne vaut plus rien
     if utilisateur is None and parametres().sans_connexion:
         # Mode local sans connexion : le premier compte personnel (jamais un bac à sable démo).
         utilisateur = session.exec(
@@ -37,3 +39,20 @@ def utilisateur_courant(
 
 
 UtilisateurDep = Annotated[Utilisateur, Depends(utilisateur_courant)]
+
+
+def administrateur(utilisateur: UtilisateurDep) -> Utilisateur:
+    if utilisateur.est_demo or not utilisateur.est_admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Réservé à l'administrateur.")
+    return utilisateur
+
+
+def compte_personnel(utilisateur: UtilisateurDep) -> Utilisateur:
+    """Un vrai compte : un bac à sable démo n'a ni mot de passe ni données à emporter."""
+    if utilisateur.est_demo:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Indisponible dans la démo.")
+    return utilisateur
+
+
+AdminDep = Annotated[Utilisateur, Depends(administrateur)]
+CompteDep = Annotated[Utilisateur, Depends(compte_personnel)]

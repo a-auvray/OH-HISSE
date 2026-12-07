@@ -33,14 +33,27 @@ def migrer_hors_ligne() -> None:
 
 def migrer_en_ligne() -> None:
     with moteur.connect() as connexion:
-        context.configure(
-            connection=connexion,
-            target_metadata=METADATA,
-            render_as_batch=EN_LOT,
-            compare_type=True,
-        )
-        with context.begin_transaction():
-            context.run_migrations()
+        if EN_LOT:
+            # Sur SQLite, modifier une table la recrée : avec les clés étrangères actives, supprimer
+            # l'ancienne effacerait en cascade les lignes qui y renvoient. On les coupe le temps de la
+            # migration (sans effet à l'intérieur d'une transaction, d'où la validation immédiate).
+            connexion.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connexion.commit()
+        try:
+            context.configure(
+                connection=connexion,
+                target_metadata=METADATA,
+                render_as_batch=EN_LOT,
+                compare_type=True,
+            )
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            if EN_LOT:
+                # La connexion retourne dans la réserve de l'application, qui compte sur les cascades.
+                connexion.rollback()
+                connexion.exec_driver_sql("PRAGMA foreign_keys=ON")
+                connexion.commit()
 
 
 if context.is_offline_mode():

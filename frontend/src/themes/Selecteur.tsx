@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
 
 import { SelecteurVariantes } from '../variantes/SelecteurVariantes'
 import { useTheme } from './contexte'
@@ -16,7 +17,7 @@ const NIVEAUX: readonly { id: NiveauAnimation; libelle: string; aide: string }[]
  * ne se montre qu'au survol, et un petit panneau pour choisir le thème, ses
  * favoris et le niveau d'animation.
  */
-export function Selecteur() {
+export function Selecteur({ compte = false }: { compte?: boolean }) {
   const {
     themes,
     id,
@@ -114,6 +115,11 @@ export function Selecteur() {
               </button>
             ))}
           </div>
+          {compte && (
+            <Link className={styles.compte} to="/compte">
+              Mon compte
+            </Link>
+          )}
         </section>
       )}
       <button
