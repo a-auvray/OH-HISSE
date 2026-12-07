@@ -34,10 +34,10 @@ MDP = "une-phrase-de-passe-solide"
 @pytest.fixture(autouse=True)
 def limiteurs_neufs() -> Iterator[None]:
     """Chaque test part de limiteurs vides : sinon les bacs à sable démo s'accumulent d'un test à l'autre."""
-    from app.routers.auth import limiteur_connexion, limiteur_demo
+    from app.routers.auth import LIMITEURS
 
-    limiteur_connexion.reinitialiser()
-    limiteur_demo.reinitialiser()
+    for limiteur in LIMITEURS:
+        limiteur.reinitialiser()
     yield
 
 

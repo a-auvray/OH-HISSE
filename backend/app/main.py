@@ -17,6 +17,7 @@ from starlette.types import Scope
 
 from app.core.base_de_donnees import moteur
 from app.core.config import parametres
+from app.core.entetes import ajouter_entetes
 from app.routers import auth, blocs, marine, objectifs, sante, streetlifting, vie_courante
 from app.services.demo import purger_bacs_a_sable_expires
 from app.services.marine import rechauffer_open_meteo
@@ -56,6 +57,7 @@ def creer_application() -> FastAPI:
         # Sans connexion, seul ce navigateur doit pouvoir parler à l'application : un autre site ne peut pas
         # l'atteindre en faisant résoudre son nom vers localhost (« DNS rebinding »).
         application.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
+    ajouter_entetes(application, en_production=config.en_production)
     application.include_router(sante.routeur, prefix="/api")
     application.include_router(auth.routeur, prefix="/api")
     application.include_router(streetlifting.routeur, prefix="/api")
