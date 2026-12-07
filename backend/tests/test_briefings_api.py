@@ -36,7 +36,7 @@ def test_bilan_de_la_semaine_compte_les_seances(connecte: TestClient) -> None:
     volume = b["sections"][0]
     assert volume["valeur"] == "1 séance"
     assert volume["lignes"][0] == "4 séries · tonnage 1,9 t"  # 4 × 5 × 95 kg
-    assert volume["lignes"][1].startswith("Tractions : 1RM +42")
+    assert volume["lignes"][1].startswith("Traction lestée : 1RM +42")
 
 
 def test_briefings_de_bloc(connecte: TestClient) -> None:
@@ -53,7 +53,10 @@ def test_briefings_de_bloc(connecte: TestClient) -> None:
     fin = connecte.get(f"/api/vie-courante/briefings/bloc/{identifiant}").json()
 
     assert debut["titre"] == "Début de bloc : Force"
-    assert debut["sections"][0]["lignes"] == ["2 séances prévues, sans jour fixe", "Exercices : Tractions"]
+    assert debut["sections"][0]["lignes"] == [
+        "2 séances prévues, sans jour fixe",
+        "Exercices : Traction lestée",
+    ]
     assert fin["sections"][0]["valeur"] == "0 %"
 
 

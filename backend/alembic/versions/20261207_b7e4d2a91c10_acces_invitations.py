@@ -1,7 +1,7 @@
 """invitations, réinitialisation de mot de passe, administrateur
 
 Revision ID: b7e4d2a91c10
-Revises: a3c91e5d7b42
+Revises: c4f1a8d36e57
 Create Date: 2026-12-07 17:00:00
 
 """
@@ -13,7 +13,7 @@ import sqlmodel
 
 
 revision: str = 'b7e4d2a91c10'
-down_revision: Union[str, Sequence[str], None] = 'a3c91e5d7b42'
+down_revision: Union[str, Sequence[str], None] = 'c4f1a8d36e57'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -49,7 +49,7 @@ def compter(base: Path) -> dict[str, int]:
 
 def test_les_invitations_gardent_tout_et_nomment_l_administrateur(tmp_path: Path) -> None:
     base = tmp_path / "remplie.db"
-    alembic(base, "upgrade", "a3c91e5d7b42")
+    alembic(base, "upgrade", "c4f1a8d36e57")
     connexion = sqlite3.connect(base)
     connexion.executescript(DONNEES)
     connexion.commit()
@@ -64,5 +64,5 @@ def test_les_invitations_gardent_tout_et_nomment_l_administrateur(tmp_path: Path
     assert connexion.execute("PRAGMA foreign_key_check").fetchall() == []
     connexion.close()
 
-    alembic(base, "downgrade", "a3c91e5d7b42")  # revenir en arrière ne doit rien perdre non plus
+    alembic(base, "downgrade", "c4f1a8d36e57")  # revenir en arrière ne doit rien perdre non plus
     assert compter(base) == avant

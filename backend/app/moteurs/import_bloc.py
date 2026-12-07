@@ -60,7 +60,11 @@ POIDS_DE_CORPS = re.compile(r"\b(au )?poids (de|du) corps\b|\bpdc\b|\bbodyweight
 
 
 def trouver_exercice(texte: str, connus: list[ExerciceConnu]) -> ExerciceConnu | None:
-    """L'exercice désigné : « traction », « Tractions lestées », « Dév. couché », « bench »…"""
+    """L'exercice désigné : « traction », « Tractions lestées », « Dév. couché », « bench »…
+
+    « … au poids du corps » vise la version du même nom au poids du corps, quand elle existe.
+    """
+    au_poids_du_corps = bool(POIDS_DE_CORPS.search(sans_accents(texte)))
     nom = POIDS_DE_CORPS.sub(" ", sans_accents(texte))
     cle = cle_exercice(nom)
     if not cle:
@@ -73,6 +77,8 @@ def trouver_exercice(texte: str, connus: list[ExerciceConnu]) -> ExerciceConnu |
             *map(cle_exercice, synonymes.get(exercice.slug, [])),
         }
         if texte == exercice.slug or cle in formes:
+            if au_poids_du_corps:
+                return next((e for e in connus if e.slug == f"{exercice.slug}-pdc"), exercice)
             return exercice
     return None
 
@@ -197,17 +203,17 @@ def _exercice(
         return None
     exercice = trouver_exercice(nom, connus)
     if exercice is None:
-        principaux = ", ".join(e.nom for e in connus if e.categorie == "principal")
+        principaux = ", ".join(e.nom for e in connus if e.categorie != "renfo")
         resultat.avertissements.append(f"{lieu} : « {nom} » inconnu, ignoré. Connus : {principaux}.")
         return None
-    if exercice.categorie != "principal":
+    if exercice.categorie == "renfo":
         resultat.avertissements.append(
             f"{lieu} : {exercice.nom} est du renfo, il ne se programme pas dans un bloc : ignoré."
         )
         return None
     lieu = f"{lieu} ({exercice.nom})"
-    if POIDS_DE_CORPS.search(sans_accents(nom)):
-        resultat.avertissements.append(f"{lieu} : « au poids du corps » n'est pas encore distingué.")
+    if exercice.categorie != "poids_de_corps" and POIDS_DE_CORPS.search(sans_accents(nom)):
+        resultat.avertissements.append(f"{lieu} : pas de version au poids du corps, charge à choisir.")
     series, reps = _series_et_reps(champs, lieu, resultat)
     propre: dict[str, Any] = {"exercice": exercice.slug, "series": series, "reps": reps}
     rpe = _rpe(champs.get("rpe_cible"), lieu, resultat)

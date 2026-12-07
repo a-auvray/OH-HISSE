@@ -29,7 +29,7 @@ from app.schemas.streetlifting import (
 TRAVAIL = "travail"
 BACKOFF = "backoff"
 # Exercices dont la prise (supination, pronation, neutre) a un sens.
-EXERCICES_AVEC_PRISE = frozenset({"traction"})
+EXERCICES_AVEC_PRISE = frozenset({"traction", "traction-pdc"})
 
 
 def exercices_accessibles(session: Session, utilisateur: Utilisateur) -> list[Exercice]:
@@ -56,7 +56,7 @@ def verifier_seance(session: Session, utilisateur: Utilisateur, donnees: SeanceE
     )
     for serie in donnees.series:
         exercice = exercices[serie.exercice_id]
-        if exercice.categorie != "principal":
+        if exercice.categorie == "renfo":
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"« {exercice.nom} » est un exercice de renfo : saisis seulement son nombre de séries.",
@@ -143,11 +143,16 @@ def impact(seance: Seance, catalogue: dict[int, Exercice]) -> list[ImpactMuscle]
     ]
 
 
-def poids_pris_en_compte(externe: bool, pdc: poids.PoidsDuCorps | None) -> float | None:
+def part_du_poids_du_corps(slug: str) -> float:
+    """Fraction du poids du corps réellement soulevée (les pompes ou le squat n'en lèvent qu'une partie)."""
+    return float(fatigue.regles_muscles()["part_pdc"].get(slug, 1.0))
+
+
+def poids_pris_en_compte(externe: bool, pdc: poids.PoidsDuCorps | None, part: float = 1.0) -> float | None:
     """Poids du corps à ajouter à la charge : aucun pour une charge externe seule, sans pesée requise."""
     if externe:
         return 0.0
-    return pdc.kg if pdc else None
+    return pdc.kg * part if pdc else None
 
 
 def vers_lecture(
@@ -157,6 +162,8 @@ def vers_lecture(
     pdc = poids.poids_a_la_date(toutes_pesees, seance.date)
     records = []
     for exercice_id, series in _par_exercice(seance).items():
+        if catalogue[exercice_id].categorie != "principal":
+            continue  # pas de 1RM sur le poids du corps seul
         externe = catalogue[exercice_id].charge_externe
         base = poids_pris_en_compte(externe, pdc)
         if base is None:
@@ -198,11 +205,12 @@ def performances(
     où aucune pesée n'est nécessaire.
     """
     toutes_pesees = pesees(session, utilisateur)
-    externe = exercice_id in exercices_externes(session, utilisateur)
+    cible = exercices_par_id(session, utilisateur)[exercice_id]
+    externe, part = cible.charge_externe, part_du_poids_du_corps(cible.slug)
     resultat = []
     for seance in seances(session, utilisateur, fin=avant):
         series = _par_exercice(seance).get(exercice_id)
-        base = poids_pris_en_compte(externe, poids.poids_a_la_date(toutes_pesees, seance.date))
+        base = poids_pris_en_compte(externe, poids.poids_a_la_date(toutes_pesees, seance.date), part)
         if series and base is not None:
             resultat.append(Performance(seance.date, tuple(_series_moteur(series)), base))
     return resultat
@@ -210,13 +218,14 @@ def performances(
 
 def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> list[PointEvolution]:
     toutes_pesees = pesees(session, utilisateur)
-    externe = exercice_id in exercices_externes(session, utilisateur)
+    cible = exercices_par_id(session, utilisateur)[exercice_id]
+    externe, part = cible.charge_externe, part_du_poids_du_corps(cible.slug)
     points = []
     for seance in seances(session, utilisateur):
         series = _par_exercice(seance).get(exercice_id)
         if not series:
             continue
-        base = poids_pris_en_compte(externe, poids.poids_a_la_date(toutes_pesees, seance.date))
+        base = poids_pris_en_compte(externe, poids.poids_a_la_date(toutes_pesees, seance.date), part)
         total = rpe.meilleur_e1rm(_series_moteur(series), base) if base is not None else None
         rpes = [10.0 if s.echec else s.rpe for s in series if s.echec or s.rpe is not None]
         assert seance.id is not None  # noqa: S101

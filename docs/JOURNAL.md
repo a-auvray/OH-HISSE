@@ -623,3 +623,19 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Normalisation** (`moteurs/import_bloc.py`, règles dans `regles/import_bloc.toml`) : nombres en texte, « 5x3 RPE 8 » sur une ligne, noms de champs en français ou en anglais, variantes des noms d'exercice (« Traction lestée », « bench », « SDT »), valeurs par défaut annoncées, objectif écrit en phrase. Un exercice inconnu ou de renfo est écarté avec un avertissement, jamais remplacé.
 - **Aperçu avant import** (`POST /api/streetlifting/blocs/apercu`) : rien n'est enregistré avant « Importer ce bloc ». Un Ctrl+V dans la zone suffit à lancer la lecture. La réponse s'affiche sous les boutons et défile jusqu'à l'écran.
 - L'ancien lecteur côté interface (`blocJson.ts`) est supprimé : une seule lecture, testée.
+
+
+---
+
+---
+
+## 07/12/2026 — Saisie de séance en trois modules
+
+**Branche :** `feature/saisie-modules`
+
+- **Trois modules, aucun obligatoire**, chacun avec sa couleur (mêlée à l'encre du thème pour rester lisible) : Force (rouge, exercices principaux), Volume (bleu, principaux plus légers et isolation), Poids de corps (vert). Un module s'ajoute d'un clic ; trois modèles de séance posent les modules d'un coup. Résumé par module dans le récapitulatif.
+- **Séries copiées :** corriger les répétitions ou la charge d'une série la recopie dans les suivantes restées identiques et pas encore faites (sans RPE).
+- **Contrôles de la brique 5 de la récupération par muscle** intégrés : prise par série sur les tractions, back-off coché série par série, isolation comptée en séries seulement.
+- **Anciennes séances :** rangées à l'écran d'après l'exercice, sans module inventé à l'enregistrement.
+- Dépend du serveur pour le module Poids de corps (exercices et champ `module`, session « Récupération par muscle ») : sans eux, ce module n'est pas proposé.
+- **Top set + back-off** (le « top 7 » du message d'origine, précisé le 07/12) : dans le module Force, un clic transforme l'exercice en une série lourde suivie de trois back-off. La charge des back-off est le top set moins 10 % de la charge totale soulevée (poids du corps compris au lest), au pas des disques, et suit le top set tant qu'ils ne sont pas faits. Le repère de 10 % est un choix, modifiable à la main.

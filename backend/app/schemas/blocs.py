@@ -57,7 +57,7 @@ class ObjectifDuBloc(BaseModel):
     """L'objectif que vise le bloc : créé à l'import s'il n'existe pas déjà, puis rattaché au bloc."""
 
     titre: str | None = Field(
-        default=None, min_length=1, max_length=120, description="Par défaut : « 55 kg de lest aux tractions »"
+        default=None, min_length=1, max_length=120, description="Par défaut : « Traction lestée : +55 kg »"
     )
     exercice: str = Field(description="Identifiant ou nom de l'exercice : traction, dips, muscle-up…")
     valeur_cible_kg: float = Field(
