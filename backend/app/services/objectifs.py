@@ -63,3 +63,15 @@ def objectif_principal(session: Session, utilisateur: Utilisateur) -> ObjectifLu
         .order_by(col(Objectif.principal).desc(), col(Objectif.date_cible))
     ).first()
     return lecture(session, utilisateur, en_cours) if en_cours else None
+
+
+def un_seul_principal(session: Session, utilisateur: Utilisateur, garder: Objectif) -> None:
+    """Un seul objectif principal par personne : `garder` l'est, les autres ne le sont plus."""
+    if not garder.principal:
+        return
+    for autre in session.exec(
+        select(Objectif).where(Objectif.utilisateur_id == utilisateur.id, Objectif.id != garder.id)
+    ).all():
+        if autre.principal:
+            autre.principal = False
+            session.add(autre)

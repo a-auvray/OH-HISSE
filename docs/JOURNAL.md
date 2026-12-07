@@ -552,3 +552,15 @@
 - **Pas fait, volontairement** : ouvrir la fenêtre sur `127.0.0.1` au lieu de `localhost`. Le navigateur range thème, variantes et réglages dans le `localStorage` *par adresse* : changer d'adresse les aurait tous remis à zéro.
 - **Reste** (brique à part, car elle touche au comportement de Marine) : l'erreur passagère la plus probable, les trois appels Open-Meteo successifs de `/api/marine/conditions` sans nouvelle tentative côté interface quand le réseau n'est pas prêt.
 - `Oh Hisse.exe` n'est pas versionné : il faut le reconstruire (`outils\construire-exe.ps1`) pour avoir la fenêtre d'attente. Sans cela, il profite quand même du nouveau `lancer.bat`.
+
+---
+
+## 07/12/2026 — Import de bloc : coller le JSON, objectif créé tout seul
+
+**Branche :** `feature/import-bloc-colle`
+
+- **Coller sans fichier :** bouton « Coller et importer » (lit le presse-papiers) et zone de texte. Le texte collé est lu avec indulgence (balises ```json, phrases autour, commentaires, virgules en trop, guillemets typographiques, BOM) ; un JSON cassé est signalé avec sa ligne et sa colonne.
+- **Objectif dans le JSON :** un champ `objectif` (`exercice`, `valeur_cible_kg`, `date_cible`, et facultativement `titre`, `type`, `principal`) crée l'objectif dans Objectifs et le rattache au bloc. Un objectif en cours de même cible ou de même titre est retrouvé, pas dupliqué. Principal par défaut s'il n'y en a pas déjà un.
+- **Plus tolérant côté serveur :** l'exercice se reconnaît par son nom (« Tractions », « Muscle up »…), le programme enregistré garde l'identifiant ; les séries s'écrivent aussi « 3-5 » ou « 3 à 5 ».
+- L'exemple `docs/exemples/bloc-force.json` porte maintenant son objectif.
+- L'import du fichier d'exemple passait déjà côté serveur (testé avec et sans BOM) : l'échec venait donc du contenu ou du fichier collé. Les messages d'erreur disent maintenant précisément quoi corriger.

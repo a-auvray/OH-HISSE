@@ -58,6 +58,8 @@ export function bloc(modif: Partial<BlocLu> = {}): BlocLu {
     seances_realisees: 8,
     seances_total: 12,
     actif: false,
+    objectif_cree: false,
+    objectif_titre: null,
     ...modif,
   }
 }
