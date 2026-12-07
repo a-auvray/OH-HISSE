@@ -660,3 +660,16 @@ Décidé avec la carte blanche du 07/12/2026 :
 
 - **Les blocs quittent Streetlifting pour Objectifs** (onglet « Blocs », dans les quatre thèmes) : ce sont les programmes qui mènent aux caps. L'ancienne adresse redirige. « Rattacher un bloc » depuis un objectif ouvre l'import avec cet objectif : le bloc importé lui est rattaché.
 - **Audit de cohérence sur une copie des données réelles :** l'objectif annonçait « saisis des séances avec RPE » alors que des séances avec RPE existaient. Ce qui manquait était une pesée, et une pesée saisie après coup n'aurait jamais compté pour les séances précédentes. La toute première pesée vaut désormais pour les séances des trois semaines d'avant (marquée « pas à jour »), et le message dit ce qui manque vraiment.
+
+---
+
+## 07/12/2026 — Retours à l'usage : charges justes, explications en clair, saisie empilée
+
+**Branche :** `fix/retours-lisibilite`
+
+- **Une séance facile ne mesure plus le max :** la séance au poids du corps à RPE 6 faisait tomber le 1RM de +45 à +24 kg, plonger la courbe et baisser les charges proposées. Le 1RM ne se mesure que sur des séries à RPE 7 ou plus (ou en échec) ; c'est un choix de modélisation, à calibrer. L'auto-régulation garde un repli quand il n'y a que des séries faciles.
+- **La charge à l'écran est toujours la bonne :** le compteur animé partait de zéro et pouvait rester figé sur une valeur fausse.
+- **« Pourquoi cette charge » en phrases simples**, la principale visible sans rien ouvrir ; la consigne longue du programme est repliée.
+- **Analyse :** « Max estimé » (le meilleur des quatre dernières semaines) et « Record », avec une phrase qui dit ce que veut dire « +20 kg ».
+- **Calendrier :** la pastille de ressenti est retirée des vignettes, son vert se confondait avec « poids de corps ».
+- **Saisie :** les trois modules gardent leur place les uns sous les autres, et chacun se referme (avec confirmation s'il est déjà noté).

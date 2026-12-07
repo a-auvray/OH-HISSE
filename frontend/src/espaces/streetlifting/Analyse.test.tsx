@@ -41,8 +41,8 @@ describe('Analyse, vue classique', () => {
     rendre(<Analyse />)
 
     expect(await screen.findAllByText('126,5')).toHaveLength(2)
-    expect(tuile('1RM actuel')).toHaveTextContent('126,5 kg')
-    expect(tuile('Meilleur')).toHaveTextContent('126,5 kg')
+    expect(tuile('Max estimé')).toHaveTextContent('126,5 kg')
+    expect(tuile('Record')).toHaveTextContent('126,5 kg')
     expect(tuile('Progression')).toHaveTextContent('+6,5 kg')
     expect(screen.getByText(/1RM estimé · kg à la barre/)).toBeInTheDocument()
     expect(screen.queryByText(/lest/)).not.toBeInTheDocument()

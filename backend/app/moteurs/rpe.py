@@ -32,6 +32,10 @@ POURCENTAGES = (
 )
 
 RPE_MIN, RPE_MAX = 6.0, 10.0
+# En dessous de ce RPE (4 répétitions ou plus en réserve), le ressenti est trop imprécis pour mesurer un
+# maximum : une séance légère au poids du corps « ferait baisser » le 1RM et les charges proposées ensuite.
+# Choix de modélisation (07/12/2026), à calibrer avec des maxima réellement testés.
+RPE_MIN_ESTIMATION = 7.0
 REPS_MAX = 12
 
 
@@ -74,9 +78,12 @@ def e1rm_total(serie: Serie, poids_du_corps_kg: float) -> float | None:
     return (poids_du_corps_kg + serie.lest_kg) / pourcentage
 
 
-def meilleur_e1rm(series: list[Serie], poids_du_corps_kg: float) -> float | None:
-    """1RM estimé d'une séance : le meilleur de ses séries."""
-    estimations = [e for s in series if (e := e1rm_total(s, poids_du_corps_kg)) is not None]
+def meilleur_e1rm(
+    series: list[Serie], poids_du_corps_kg: float, rpe_min: float = RPE_MIN_ESTIMATION
+) -> float | None:
+    """1RM estimé d'une séance : le meilleur de ses séries assez dures pour en dire quelque chose."""
+    dures = [s for s in series if s.echec or (s.rpe is not None and s.rpe >= rpe_min)]
+    estimations = [e for s in dures if (e := e1rm_total(s, poids_du_corps_kg)) is not None]
     return max(estimations, default=None)
 
 

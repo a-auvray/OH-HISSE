@@ -97,7 +97,7 @@ def test_la_charge_du_programme_est_celle_de_la_seance_du_jour(connecte: TestCli
     jour = connecte.get("/api/streetlifting/seance-du-jour").json()
 
     assert jour["propositions"][0]["lest_kg"] == 30
-    assert jour["propositions"][0]["justifications"][0] == "Charge prévue au programme"
+    assert jour["propositions"][0]["justifications"][0] == "C'est la charge écrite dans ton programme"
     assert (jour["nom"], jour["type_seance"], jour["consigne"]) == ("Traction 4×3", "force", "LOURD")
 
 

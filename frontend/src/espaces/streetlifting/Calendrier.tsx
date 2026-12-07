@@ -156,11 +156,6 @@ export function Calendrier() {
                   title={`${TYPES_SEANCE[s.type_seance ?? 'volume']} · faite`}
                   onClick={() => setOuverte(s)}
                 >
-                  <span
-                    className={styles.pastille}
-                    data-couleur={s.ressenti ? couleurRessenti(s.ressenti) : undefined}
-                    aria-label={s.ressenti ? `Ressenti ${s.ressenti} sur 10` : 'Ressenti non noté'}
-                  />
                   <span className={styles.nomSeance}>{s.titre ?? s.nom ?? 'Séance'}</span>
                   <span className="sr-only">, {TYPES_SEANCE[s.type_seance ?? 'volume']}, faite</span>
                 </button>

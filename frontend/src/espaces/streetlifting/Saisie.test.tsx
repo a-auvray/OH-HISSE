@@ -67,7 +67,7 @@ describe('Saisie par modules', () => {
         <Route path="*" element={<Saisie />} />
       </Routes>,
     )
-    await screen.findByRole('group', { name: 'Ajouter un module' })
+    await screen.findByRole('button', { name: /\+ Force/ })
   }
   const module = (nom: string) => screen.getByRole('region', { name: nom })
   const valider = () => userEvent.click(screen.getByRole('button', { name: 'Valider la séance' }))
@@ -75,8 +75,8 @@ describe('Saisie par modules', () => {
   it('commence vide, avec les trois modules à un clic et des modèles', async () => {
     await ouvrir()
 
-    const ajouts = screen.getByRole('group', { name: 'Ajouter un module' })
-    expect(within(ajouts).getAllByRole('button')).toHaveLength(3)
+    const ajouts = screen.getAllByRole('button', { name: /^\+ (Force|Volume|Poids de corps)/ })
+    expect(ajouts).toHaveLength(3)
     expect(screen.getByRole('group', { name: 'Modèles de séance' })).toHaveTextContent('Poids de corps')
     expect(screen.queryByRole('region', { name: 'Force' })).not.toBeInTheDocument()
   })
@@ -160,6 +160,29 @@ describe('Saisie par modules', () => {
       ['backoff', 5, 28.75],
       ['backoff', 5, 28.75],
     ])
+  })
+
+  it('referme un module, qui redevient son bouton à la même place', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Volume/ }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer le module Volume' }))
+
+    expect(screen.queryByRole('region', { name: 'Volume' })).not.toBeInTheDocument()
+    const boutons = screen.getAllByRole('button', { name: /^\+ (Force|Volume|Poids de corps)/ })
+    expect(boutons.map((b) => b.getAttribute('data-module'))).toEqual(['force', 'volume', 'poids_de_corps'])
+  })
+
+  it('demande confirmation avant de jeter un module déjà noté', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
+    await userEvent.selectOptions(screen.getByLabelText('RPE, série 1'), '8')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer le module Force' }))
+    expect(screen.getByRole('region', { name: 'Force' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmer : retirer Force' }))
+
+    expect(screen.queryByRole('region', { name: 'Force' })).not.toBeInTheDocument()
   })
 
   it('pose un modèle en un clic', async () => {
