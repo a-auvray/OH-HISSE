@@ -109,9 +109,6 @@ describe('Séance du jour, thème Estampe', () => {
     rendre(<SeanceDuJourEstampe />)
 
     expect(await screen.findByRole('heading', { name: 'Pas de bloc en cours.' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Importer un bloc' })).toHaveAttribute(
-      'href',
-      '/streetlifting/blocs',
-    )
+    expect(screen.getByRole('link', { name: 'Importer un bloc' })).toHaveAttribute('href', '/objectifs/blocs')
   })
 })

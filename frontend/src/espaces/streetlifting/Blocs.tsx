@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { api } from '../../api/client'
 import { type BlocLu, messageErreur, type ObjectifLu } from '../../api/types'
@@ -21,6 +22,9 @@ export function Blocs() {
     [],
   )
   const listeObjectifs: ObjectifLu[] = objectifs.etat === 'pret' ? objectifs.valeur : []
+  // « Rattacher un bloc » depuis un objectif : le bloc importé ira avec lui.
+  const [recherche] = useSearchParams()
+  const vise = listeObjectifs.find((o) => o.id === Number(recherche.get('objectif'))) ?? null
 
   return (
     <section className={styles.page}>
@@ -28,11 +32,12 @@ export function Blocs() {
         <div>
           <h1 className={`${ui.titre} ${styles.titre}`}>Blocs</h1>
           <p className={styles.explication}>
-            Un bloc est une suite de séances types, répétée plusieurs fois, sans jour fixe : la séance du jour
-            avance à chaque séance réalisée.
+            Les programmes qui mènent à tes objectifs : une suite de séances, répétée une ou plusieurs fois.
+            La séance du jour avance à chaque séance réalisée ; les séances datées vont au calendrier.
           </p>
         </div>
         <ImportBloc
+          objectif={vise}
           apresImport={() => {
             rechargerBlocs()
             rechargerObjectifs()

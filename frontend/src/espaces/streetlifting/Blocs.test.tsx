@@ -155,6 +155,26 @@ describe('Blocs : import', () => {
     expect(screen.getByRole('region', { name: 'Aperçu du bloc' })).toBeInTheDocument()
   })
 
+  it('rattache le bloc à l’objectif depuis lequel on importe', async () => {
+    const objectif = { id: 7, titre: 'Traction +45 kg' }
+    vi.mocked(globalThis.fetch).mockImplementation(async (requete) => {
+      const r = requete instanceof Request ? requete : new Request(String(requete))
+      if (r.method !== 'POST') return Response.json(r.url.endsWith('/api/objectifs') ? [objectif] : [])
+      envois.push({ url: new URL(r.url).pathname, corps: await r.json() })
+      return r.url.endsWith('/apercu')
+        ? apercu()
+        : Response.json({ ...IMPORTE, objectif_cree: false, objectif_titre: null }, { status: 201 })
+    })
+    rendre(<Blocs />, { adresse: '/objectifs/blocs?objectif=7' })
+    expect(await screen.findByText('Traction +45 kg')).toBeInTheDocument()
+    await verifier('{ mon bloc }')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Importer ce bloc' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Rattaché à l’objectif « Traction +45 kg ».')
+    expect(envois[1]?.corps).toMatchObject({ objectif_id: 7, objectif: null })
+  })
+
   it('oublie l’aperçu dès que le texte change', async () => {
     rendre(<Blocs />)
     await verifier('{ mon bloc }')

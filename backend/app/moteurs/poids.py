@@ -25,10 +25,18 @@ class PoidsDuCorps:
 
 
 def poids_a_la_date(pesees: list[Pesee], jour: date) -> PoidsDuCorps | None:
-    """Poids du corps retenu pour `jour`, ou None si aucune pesée n'existe avant."""
+    """Poids du corps retenu pour `jour`, ou None si on n'en sait rien.
+
+    Pour une séance antérieure à la toute première pesée, celle-ci est reprise (marquée « pas à jour »)
+    si elle suit de moins de trois semaines : sans cela, des séances saisies avant de s'être pesé ne
+    compteraient jamais dans le 1RM ni dans les objectifs.
+    """
     anterieures = sorted((p for p in pesees if p.date <= jour), key=lambda p: p.date)
     if not anterieures:
-        return None
+        premiere = min(pesees, key=lambda p: p.date, default=None)
+        if premiere is None or premiere.date >= jour + FENETRE:
+            return None
+        return PoidsDuCorps(kg=premiere.poids_kg, a_jour=False, derniere_pesee=premiere.date)
     recentes = [p for p in anterieures if p.date > jour - FENETRE]
     if not recentes:
         derniere = anterieures[-1]

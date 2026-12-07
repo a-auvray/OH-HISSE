@@ -222,10 +222,7 @@ describe('Séance du jour, « Ligne de charge »', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Pas de bloc en cours' })).toBeInTheDocument()
     expect(screen.getByText('Aucun bloc actif.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Importer un bloc' })).toHaveAttribute(
-      'href',
-      '/streetlifting/blocs',
-    )
+    expect(screen.getByRole('link', { name: 'Importer un bloc' })).toHaveAttribute('href', '/objectifs/blocs')
     expect(screen.getByRole('link', { name: 'Saisir une séance libre' })).toHaveAttribute(
       'href',
       '/streetlifting/saisie',

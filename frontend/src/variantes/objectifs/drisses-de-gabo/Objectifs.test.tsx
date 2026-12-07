@@ -155,7 +155,7 @@ describe('Objectifs, variante Drisses de Gabo', () => {
     expect(within(fiche).getByText('tu fais')).toBeInTheDocument()
     expect(within(fiche).getByText('En retard')).toBeInTheDocument()
     expect(within(fiche).getByText('J−112', { selector: 'strong' })).toBeInTheDocument()
-    expect(within(fiche).getByRole('link', { name: 'Force' })).toHaveAttribute('href', '/streetlifting/blocs')
+    expect(within(fiche).getByRole('link', { name: 'Force' })).toHaveAttribute('href', '/objectifs/blocs')
     expect(within(fiche).getByText('Tractions')).toBeInTheDocument()
   })
 

@@ -28,7 +28,7 @@ export function SeanceDuJourEstampe() {
         <h2>Pas de bloc en cours.</h2>
         <p>{seance.message}</p>
         <div className={styles.actions}>
-          <Link className={styles.principal} to="/streetlifting/blocs">
+          <Link className={styles.principal} to="/objectifs/blocs">
             Importer un bloc
           </Link>
           <Link className={styles.lien} to="/streetlifting/saisie">

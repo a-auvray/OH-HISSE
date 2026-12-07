@@ -651,3 +651,12 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Programmes écrits en toutes lettres :** la date (« Ven. 11 déc. », « 14-20 déc. »), le type (LOURD, VOLUME, PDC) et les charges (« @ 12,5 kg ») sont lus dans le nom de la séance, sans rien réécrire en base. L'import garde aussi les champs `date`, `type`, `consigne` et `charge_kg`.
 - **La charge écrite au programme** est celle de la séance du jour : l'auto-régulation ne la remplace plus.
 - **Rouvrir un bloc** clos (il n'y avait aucun moyen de revenir sur « Clore aujourd'hui »).
+
+---
+
+## 07/12/2026 — Les blocs dans Objectifs, et les séances d'avant la première pesée
+
+**Branche :** `feature/blocs-dans-objectifs`
+
+- **Les blocs quittent Streetlifting pour Objectifs** (onglet « Blocs », dans les quatre thèmes) : ce sont les programmes qui mènent aux caps. L'ancienne adresse redirige. « Rattacher un bloc » depuis un objectif ouvre l'import avec cet objectif : le bloc importé lui est rattaché.
+- **Audit de cohérence sur une copie des données réelles :** l'objectif annonçait « saisis des séances avec RPE » alors que des séances avec RPE existaient. Ce qui manquait était une pesée, et une pesée saisie après coup n'aurait jamais compté pour les séances précédentes. La toute première pesée vaut désormais pour les séances des trois semaines d'avant (marquée « pas à jour »), et le message dit ce qui manque vraiment.

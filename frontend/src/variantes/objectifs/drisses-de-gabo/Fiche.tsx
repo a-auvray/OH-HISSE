@@ -142,7 +142,7 @@ export function Fiche({
           <dd>
             {o.progression
               ? `${chargeSansUnite(o.progression.e1rm_lest_kg, externe)} kg (le ${dateCourte(o.progression.le)})`
-              : 'pas encore estimé : saisis des séances avec RPE'}
+              : 'pas encore estimé : il faut une pesée et une série avec RPE'}
           </dd>
         </div>
       </dl>
@@ -153,12 +153,12 @@ export function Fiche({
         <span className={styles.etiquette}>Blocs</span>
         {o.blocs.length ? (
           o.blocs.map((b) => (
-            <Link key={b.id} to="/streetlifting/blocs" className={styles.puce}>
+            <Link key={b.id} to="/objectifs/blocs" className={styles.puce}>
               {b.nom}
             </Link>
           ))
         ) : (
-          <Link to="/streetlifting/blocs" className={styles.lien}>
+          <Link to={`/objectifs/blocs?objectif=${o.id}`} className={styles.lien}>
             Aucun bloc lié · Rattacher un bloc →
           </Link>
         )}

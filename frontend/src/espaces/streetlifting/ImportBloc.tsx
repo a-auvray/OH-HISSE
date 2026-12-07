@@ -1,7 +1,7 @@
 import { type ChangeEvent, type ClipboardEvent, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api/client'
-import { type ApercuBloc, messageErreur } from '../../api/types'
+import { type ApercuBloc, messageErreur, type ObjectifLu } from '../../api/types'
 import { dateCourte, nombre } from '../../commun/format'
 import styles from './Blocs.module.css'
 import { TYPES_BLOC } from './chronologie'
@@ -27,7 +27,14 @@ const PANNE = 'Le serveur ne répond pas. Réessaie dans un instant.'
  * Import d'un bloc en deux temps : le texte (collé, tapé ou venu d'un fichier) est lu par le serveur, qui
  * montre ce qu'il a compris, ce qu'il a deviné et ce qui bloque ; rien n'est enregistré avant « Importer ».
  */
-export function ImportBloc({ apresImport }: { apresImport: () => void }) {
+export function ImportBloc({
+  apresImport,
+  objectif = null,
+}: {
+  apresImport: () => void
+  /** L'objectif depuis lequel on importe : le bloc lui est rattaché. */
+  objectif?: ObjectifLu | null
+}) {
   const fichier = useRef<HTMLInputElement>(null)
   const zone = useRef<HTMLTextAreaElement>(null)
   const reponse = useRef<HTMLDivElement>(null)
@@ -107,19 +114,24 @@ export function ImportBloc({ apresImport }: { apresImport: () => void }) {
     setErreur(null)
     setEnCours(true)
     try {
-      const { data, error } = await api.POST('/api/streetlifting/blocs', { body: apercu.bloc })
+      const { data, error } = await api.POST('/api/streetlifting/blocs', {
+        // L'objectif choisi l'emporte sur celui que le texte décrirait.
+        body: objectif ? { ...apercu.bloc, objectif: null, objectif_id: objectif.id } : apercu.bloc,
+      })
       if (!data) {
         setErreur(messageErreur(error, 'Import impossible.'))
         return
       }
-      const objectif = data.objectif_titre
+      const suite = data.objectif_titre
         ? data.objectif_cree
           ? ` Objectif « ${data.objectif_titre} » créé et rattaché.`
           : ` Rattaché à l’objectif existant « ${data.objectif_titre} ».`
-        : ''
+        : objectif
+          ? ` Rattaché à l’objectif « ${objectif.titre} ».`
+          : ''
       setApercu(null)
       setTexte('')
-      setSucces(`« ${data.nom} » importé : ${data.seances_total} séances.${objectif}`)
+      setSucces(`« ${data.nom} » importé : ${data.seances_total} séances.${suite}`)
       apresImport()
     } catch {
       setErreur(PANNE)
@@ -130,6 +142,11 @@ export function ImportBloc({ apresImport }: { apresImport: () => void }) {
 
   return (
     <>
+      {objectif && (
+        <p className={styles.vise}>
+          Le bloc importé sera rattaché à l’objectif <strong>{objectif.titre}</strong>.
+        </p>
+      )}
       <div className={styles.actionsImport}>
         <button
           type="button"

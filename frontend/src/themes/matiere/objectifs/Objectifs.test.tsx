@@ -50,7 +50,7 @@ describe('Objectifs, thème Matiere', () => {
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Traction +50 kg' })).toBeInTheDocument()
     expect(screen.getByText('+50 kg de lest')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Force' })).toHaveAttribute('href', '/streetlifting/blocs')
+    expect(screen.getByRole('link', { name: 'Force' })).toHaveAttribute('href', '/objectifs/blocs')
     expect(screen.getByText('J−112', { selector: 'strong' })).toBeInTheDocument()
   })
 
