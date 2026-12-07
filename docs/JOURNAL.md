@@ -577,3 +577,13 @@
 - **Mesuré** sur le serveur seul : conditions en 0,17 s avec réseau ; réseau bloqué (proxy injoignable), 503 en 4,4 s pour une demande arrivée pendant le réchauffement.
 - Les tests n'appellent jamais le réseau : le réchauffement du démarrage y est neutralisé (`conftest.py`).
 
+---
+
+## 07/12/2026 — Avant la mise en ligne : durcissement
+
+**Branche :** `feature/securite-en-ligne`
+
+- **Faille corrigée :** la limite de 5 essais de connexion par minute se contournait. Avec `--forwarded-allow-ips='*'`, uvicorn prend la **première** adresse de `X-Forwarded-For`, que le client écrit lui-même (lu dans son code). Le comportement exact du proxy de Render n'est pas documenté de façon fiable : aucune protection ne repose donc sur l'adresse seule. S'ajoutent une limite **par compte** (10 échecs par quart d'heure) et un **plafond global** (60 essais par minute ; 100 démos par heure). La mémoire des limiteurs est bornée.
+- Revers assumé : quelqu'un qui connaît ton e-mail peut bloquer ta connexion un quart d'heure en se trompant dix fois. Ta session déjà ouverte n'est pas touchée.
+- **En-têtes** sur toutes les réponses, dont une politique de contenu : aucun script externe ni en ligne, et un seul domaine extérieur (le fond de carte OpenFreeMap). Vérifié dans l'application construite, thème Papier : aucune violation sur l'accueil et les quatre espaces, carte comprise.
+

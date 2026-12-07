@@ -15,8 +15,20 @@ from app.services.demo import creer_bac_a_sable
 
 routeur = APIRouter(prefix="/auth", tags=["authentification"])
 
-limiteur_connexion = LimiteurTentatives(maximum=5, fenetre_s=60)
-limiteur_demo = LimiteurTentatives(maximum=10, fenetre_s=3600)
+# L'adresse du visiteur vient d'un en-tête que le proxy complète mais que le client peut précéder de ce
+# qu'il veut : la limite par adresse ne freine que les maladresses. Les deux autres ne se contournent pas.
+limiteur_connexion = LimiteurTentatives(maximum=5, fenetre_s=60)  # par adresse
+limiteur_connexion_total = LimiteurTentatives(maximum=60, fenetre_s=60)  # tous visiteurs confondus
+echecs_par_compte = LimiteurTentatives(maximum=10, fenetre_s=900)  # seuls les échecs comptent
+limiteur_demo = LimiteurTentatives(maximum=10, fenetre_s=3600)  # par adresse
+limiteur_demo_total = LimiteurTentatives(maximum=100, fenetre_s=3600)  # borne le remplissage de la base
+LIMITEURS = (
+    limiteur_connexion,
+    limiteur_connexion_total,
+    echecs_par_compte,
+    limiteur_demo,
+    limiteur_demo_total,
+)
 
 # Même message pour un email inconnu et un mauvais mot de passe.
 IDENTIFIANTS_INCORRECTS = "Email ou mot de passe incorrect."
@@ -67,16 +79,23 @@ def _ip(requete: Request) -> str:
 def connexion(
     identifiants: Identifiants, requete: Request, reponse: Response, session: SessionDep
 ) -> UtilisateurPublic:
-    if not limiteur_connexion.autoriser(_ip(requete)):
+    if not (limiteur_connexion.autoriser(_ip(requete)) and limiteur_connexion_total.autoriser("tous")):
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS, "Trop de tentatives. Réessaie dans une minute."
         )
 
     email = identifiants.email.strip().lower()
+    # Que le compte existe ou non : le message ne doit rien révéler.
+    if echecs_par_compte.depasse(email):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Trop d'essais sur ce compte. Réessaie dans un quart d'heure.",
+        )
     utilisateur = session.exec(
         select(Utilisateur).where(Utilisateur.email == email, Utilisateur.est_demo == False)  # noqa: E712
     ).first()
     if not verifier_mot_de_passe(identifiants.mot_de_passe, utilisateur.mdp_hash if utilisateur else None):
+        echecs_par_compte.noter(email)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, IDENTIFIANTS_INCORRECTS)
     assert utilisateur is not None  # noqa: S101  (le mot de passe a été vérifié)
 
@@ -86,7 +105,7 @@ def connexion(
 
 @routeur.post("/demo", status_code=status.HTTP_201_CREATED, responses={429: {}})
 def demo(requete: Request, reponse: Response, session: SessionDep) -> UtilisateurPublic:
-    if not limiteur_demo.autoriser(_ip(requete)):
+    if not (limiteur_demo.autoriser(_ip(requete)) and limiteur_demo_total.autoriser("tous")):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Trop de démos ouvertes. Réessaie plus tard.")
     utilisateur = creer_bac_a_sable(session)
     _ouvrir_session(reponse, utilisateur)
