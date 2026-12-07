@@ -19,6 +19,7 @@ from app.schemas.vie_courante import (
     CheatMealEcrit,
     CheatMealLu,
     EtatDuJour,
+    MuscleRecupere,
     NuitEcrite,
     NuitLue,
     PeseeEcrite,
@@ -146,7 +147,8 @@ def etat_du_jour(utilisateur: UtilisateurDep, session: SessionDep) -> EtatDuJour
     """Récupération, verdict cheat meal et sommeil, calculés à l'instant (jamais stockés)."""
     instant = service_vie.maintenant()
     d = service_vie.donnees(session, utilisateur, instant)
-    recup = service_vie.etat_recuperation(d, instant)
+    musculaire = service_vie.etat_musculaire(d, instant)
+    recup = service_vie.resume(musculaire)
     verdict = service_vie.verdict_cheat_meal(d, instant)
     tendance = service_vie.tendance_sommeil(d, instant)
     pdc = poids.poids_a_la_date(service.pesees(session, utilisateur), instant.date())
@@ -160,6 +162,10 @@ def etat_du_jour(utilisateur: UtilisateurDep, session: SessionDep) -> EtatDuJour
             fin=recup.fin,
             raisons=list(recup.raisons),
             recup_active_conseillee=recuperation.consigne(recup).recup_active_conseillee,
+            muscles=[
+                MuscleRecupere(code=m.code, nom=m.nom, gros=m.gros, restant_h=m.restant_h)
+                for m in musculaire.muscles
+            ],
         ),
         cheat_meal=VerdictCheatMeal(
             verdict=verdict.verdict,
