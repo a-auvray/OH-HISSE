@@ -32,7 +32,8 @@ const SEANCE = {
   ],
 }
 
-const point = (date: string, lest: number | null, total: number | null) => ({
+const point = (date: string, lest: number | null, total: number | null, charge_externe = false) => ({
+  charge_externe,
   seance_id: 1,
   date,
   e1rm_lest_kg: lest,
@@ -41,7 +42,7 @@ const point = (date: string, lest: number | null, total: number | null) => ({
   series: 4,
   reps: 12,
   rpe_moyen: 8,
-  poids_du_corps_kg: 74.2,
+  poids_du_corps_kg: charge_externe ? null : 74.2,
 })
 
 const OBJECTIF = {
@@ -177,7 +178,9 @@ describe('Séance du jour, variante Banc d’essai', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Voir la courbe de Dips' }))
 
-    expect(await screen.findByText(/La limite de l’éprouvette n’est pas encore connue/)).toBeInTheDocument()
+    expect(await screen.findByText(/La limite de l’éprouvette n’est pas encore connue/)).toHaveTextContent(
+      'elle demande une série avec RPE et une pesée.',
+    )
     expect(screen.getAllByText(/Pas encore de 1RM estimé/).length).toBeGreaterThan(0)
   })
 
@@ -242,5 +245,77 @@ describe('Séance du jour, variante Banc d’essai', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Calcul de la séance…')
     expect(await screen.findByRole('alert')).toHaveTextContent('Base indisponible.')
+  })
+
+  describe('exercice à charge externe (développé couché)', () => {
+    const SEANCE_BARRE = {
+      ...SEANCE,
+      // Aucune pesée : la barre seule suffit.
+      poids: null,
+      propositions: [
+        {
+          exercice_id: 4,
+          exercice: 'Développé couché',
+          series: 4,
+          reps: 3,
+          rpe_cible: 8,
+          lest_kg: 105,
+          charge_externe: true,
+          justifications: [],
+        },
+      ],
+    }
+    const OBJECTIF_BARRE = {
+      ...OBJECTIF,
+      titre: 'Développé couché à 140 kg',
+      exercice_id: 4,
+      exercice: 'Développé couché',
+      valeur_cible_kg: 140,
+      charge_externe: true,
+    }
+
+    function simulerBarre() {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+        const url = requete instanceof Request ? requete.url : String(requete)
+        if (url.includes('/seance-du-jour')) return Response.json(SEANCE_BARRE)
+        if (url.includes('/api/objectifs')) return Response.json([OBJECTIF_BARRE])
+        if (url.includes('/evolution/4'))
+          return Response.json([point('2026-11-04', 125, 125, true), point('2026-11-21', 130, 130, true)])
+        return new Response('introuvable', { status: 404 })
+      })
+    }
+
+    it('ne réclame aucune pesée quand la limite est encore inconnue', async () => {
+      simuler(SEANCE_BARRE)
+      rendre(<SeanceDuJourBanc />)
+
+      expect(await screen.findByText(/La limite de l’éprouvette n’est pas encore connue/)).toHaveTextContent(
+        /elle demande une série avec RPE\.$/,
+      )
+    })
+
+    it('écrit « 105 kg » sans « + » ni lest, et place la série sur la courbe sans pesée', async () => {
+      simulerBarre()
+      rendre(<SeanceDuJourBanc />)
+
+      expect(await screen.findByText(/4×3 @ 105 kg · RPE cible 8/)).toBeInTheDocument()
+      // 105 / 130 : la charge à la barre est la charge totale, même sans poids du corps.
+      await waitFor(() => {
+        const premier = screen.getByLabelText('4 séries prévues').firstElementChild
+        expect((premier as HTMLElement).style.getPropertyValue('--hauteur')).toBe(String(105 / 130))
+      })
+    })
+
+    it('dit la limite, la limite visée et l’historique en charge à la barre', async () => {
+      simulerBarre()
+      rendre(<SeanceDuJourBanc />)
+
+      expect(await screen.findByText('Limite : 130 kg à la barre.')).toBeInTheDocument()
+      expect(screen.getByText('LIMITE VISÉE 140 kg')).toBeInTheDocument()
+      expect(screen.getByText('Reste 10 kg avant la limite visée de 140 kg.')).toBeInTheDocument()
+      expect(screen.getByText('130 kg', { selector: 'text' })).toBeInTheDocument()
+      expect(screen.getByText('130 kg', { selector: 'strong' })).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/lest|\+105|\+130|\+140/)
+    })
   })
 })

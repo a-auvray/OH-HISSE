@@ -1,4 +1,4 @@
-import { dateCourte, lest, nombre } from '../../../commun/format'
+import { charge, chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
 import { PERIODES } from '../../../espaces/streetlifting/metriques'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
 import { Etincelle } from '../../../themes/Etincelle'
@@ -7,7 +7,7 @@ import { CourbeCaracteristique } from './CourbeCaracteristique'
 import { useObjectifsDuBanc } from './donnees'
 import { Feuille } from './Feuille'
 import { GraphiqueSerie } from './GraphiqueSerie'
-import { objectifDeLExercice, phraseLimiteVisee, referenceDepuis } from './modele'
+import { limiteViseeDe, objectifDeLExercice, phraseLimiteVisee, referenceDepuis } from './modele'
 import { Reglette } from './Reglette'
 
 /**
@@ -22,8 +22,14 @@ export function AnalyseBanc() {
 
   const brut = a.evolution.etat === 'pret' ? a.evolution.valeur : []
   const reference = referenceDepuis(brut)
-  const exercice =
-    a.exercices.etat === 'pret' ? a.exercices.valeur.find((e) => e.id === a.exerciceId)?.nom : undefined
+  const exerciceLu =
+    a.exercices.etat === 'pret' ? a.exercices.valeur.find((e) => e.id === a.exerciceId) : undefined
+  const exercice = exerciceLu?.nom
+  // Développé couché, soulevé de terre : la charge est la barre seule, pas un lest.
+  const externe = exerciceLu?.charge_externe ?? false
+  const unite = a.metrique === 'e1rm_lest_kg' && externe ? 'kg à la barre' : definition.unite
+  // Le 1RM à la barre ne demande aucune pesée.
+  const etPesee = externe ? '' : ' et une pesée'
   const objectif =
     a.exerciceId !== null && objectifs.etat === 'pret'
       ? objectifDeLExercice(objectifs.valeur, a.exerciceId)
@@ -108,14 +114,16 @@ export function AnalyseBanc() {
             <dl className={`${styles.reserve} ${styles.chiffres}`}>
               <div>
                 <dt>1RM actuel</dt>
-                <dd className={styles.limite}>{a.dernier ? `+${nombre(a.dernier.valeur)} kg` : '—'}</dd>
+                <dd className={styles.limite}>
+                  {a.dernier ? `${chargeSansUnite(a.dernier.valeur, externe)} kg` : '—'}
+                </dd>
                 <dd className={styles.detail}>
                   {a.dernier ? `le ${dateCourte(a.dernier.date)}` : 'pas encore estimé'}
                 </dd>
               </div>
               <div>
                 <dt>Meilleur</dt>
-                <dd>{a.meilleur ? `+${nombre(a.meilleur.valeur)} kg` : '—'}</dd>
+                <dd>{a.meilleur ? `${chargeSansUnite(a.meilleur.valeur, externe)} kg` : '—'}</dd>
                 <dd className={styles.detail}>{a.meilleur ? `le ${dateCourte(a.meilleur.date)}` : ''}</dd>
               </div>
               <div>
@@ -132,19 +140,20 @@ export function AnalyseBanc() {
             {objectif && pourcentageVise !== null && (
               <div className={`${styles.reserve} ${styles.visee}`}>
                 <p className={styles.etiquette}>
-                  Vers {lest(objectif.valeur_cible_kg)} : {pourcentageVise} % du lest
+                  Vers {charge(objectif.valeur_cible_kg, externe)} : {pourcentageVise} %{' '}
+                  {externe ? 'de la charge' : 'du lest'}
                 </p>
                 <Reglette
-                  libelle={`Progression vers la limite visée de ${lest(objectif.valeur_cible_kg)}`}
+                  libelle={`Progression vers la limite visée de ${charge(objectif.valeur_cible_kg, externe)}`}
                   valeur={pourcentageVise}
                   min={0}
                   max={100}
                   pas={5}
-                  texte={`${pourcentageVise} % du lest visé`}
+                  texte={`${pourcentageVise} % ${externe ? 'de la charge visée' : 'du lest visé'}`}
                 />
                 {a.dernier && (
                   <p className={styles.phrase}>
-                    {phraseLimiteVisee(a.dernier.valeur, objectif.valeur_cible_kg)}
+                    {phraseLimiteVisee(a.dernier.valeur, objectif.valeur_cible_kg, externe)}
                   </p>
                 )}
               </div>
@@ -157,21 +166,15 @@ export function AnalyseBanc() {
                 exercice={exercice}
                 e1rmTotal={reference.e1rmTotal}
                 e1rmLest={reference.e1rmLest}
+                externe={externe}
                 series={[]}
-                limiteVisee={
-                  objectif
-                    ? {
-                        charge: reference.poidsDuCorps + objectif.valeur_cible_kg,
-                        lest: objectif.valeur_cible_kg,
-                      }
-                    : null
-                }
+                limiteVisee={objectif ? limiteViseeDe(reference, objectif.valeur_cible_kg, externe) : null}
                 nomTrace="analyse-courbe"
               />
             ) : (
               a.evolution.etat === 'pret' && (
                 <p className={`${styles.reserve} ${styles.vide}`}>
-                  La courbe caractéristique demande un RPE sur au moins une série et une pesée.
+                  La courbe caractéristique demande un RPE sur au moins une série{etPesee}.
                 </p>
               )
             )}
@@ -205,15 +208,14 @@ export function AnalyseBanc() {
             )}
             {a.evolution.etat === 'pret' && points.length === 0 && (
               <p className={`${styles.reserve} ${styles.vide}`}>
-                Pas encore de données pour ce choix. Le 1RM demande un RPE sur au moins une série et une
-                pesée.
+                Pas encore de données pour ce choix. Le 1RM demande un RPE sur au moins une série{etPesee}.
               </p>
             )}
             {points.length > 0 && (
               <GraphiqueSerie
                 key={`${a.exerciceId}-${a.metrique}-${a.periode}`}
                 points={points}
-                unite={definition.unite}
+                unite={unite}
                 libelle={definition.libelle}
                 barres={a.metrique === 'tonnage_kg'}
                 rpeParDate={a.metrique === 'tonnage_kg' ? rpeParDate : undefined}

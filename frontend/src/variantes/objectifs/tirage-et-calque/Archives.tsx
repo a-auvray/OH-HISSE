@@ -4,7 +4,7 @@ import styles from './Archives.module.css'
 import boutons from './Boutons.module.css'
 import type { Planche } from './donnees'
 import type { Gestes } from './Fiche'
-import { dateCompacte, decimal, numeroPlanche } from './modele'
+import { chargeAxe, dateCompacte, decimal, numeroPlanche } from './modele'
 
 interface Props {
   /** Les planches atteintes ou abandonnées. */
@@ -39,7 +39,7 @@ export function Archives({ planches, premierRang, gestes, ouvrir }: Props) {
             </button>
             <p className={styles.faits}>
               {objectif.exercice} ·{' '}
-              {objectif.progression ? `+${decimal(objectif.progression.e1rm_lest_kg)}` : '—'} /{' '}
+              {objectif.progression ? chargeAxe(objectif.progression.e1rm_lest_kg, a.externe) : '—'} /{' '}
               {decimal(objectif.valeur_cible_kg)} kg · échéance {dateCompacte(objectif.date_cible)} ·{' '}
               {echeance(objectif.jours_restants)}
             </p>

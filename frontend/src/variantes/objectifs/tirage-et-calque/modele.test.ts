@@ -7,6 +7,7 @@ import {
   assises,
   blocLe,
   blocsPlanche,
+  chargeAxe,
   dateCompacte,
   dateParlee,
   decimal,
@@ -21,6 +22,7 @@ import {
   numeroPlanche,
   pasAssise,
   phraseEstimation,
+  phraseRythme,
   planLineaire,
   pointsE1rm,
   positionElastique,
@@ -388,5 +390,48 @@ describe('le fil tendu et le calque qu’on tire', () => {
     expect(tremble(20, 7, 0.4)).toEqual(premier)
     expect(tremble(20, 8, 0.4)).not.toEqual(premier)
     expect(premier.every((v) => Math.abs(v) <= 0.4)).toBe(true)
+  })
+})
+
+describe('charge externe (développé couché, soulevé de terre)', () => {
+  const evolution = [point(0, 100), point(70, 112), point(100, 120)]
+  const developpe = objectif({
+    titre: 'Développé couché à 140 kg',
+    exercice: 'Développé couché',
+    charge_externe: true,
+    valeur_cible_kg: 140,
+    date_cible: iso(150),
+    jours_restants: 50,
+    progression: { e1rm_lest_kg: 120, le: iso(100), pourcentage: 85.7, cible_atteinte: false },
+  })
+  const a = analyser(developpe, evolution, [], iso(100))
+
+  it('écrit les charges à la barre sans signe, et garde le signe du lest', () => {
+    expect(chargeAxe(120, true)).toBe('120,0')
+    expect(chargeAxe(120)).toBe('+120,0')
+    expect(chargeAxe(38.5, false)).toBe('+38,5')
+    expect(niveau(40, true)).toBe('NIV. 40,0')
+    expect(niveau(40)).toBe('NIV. +40,0')
+  })
+
+  it('reconnaît la charge externe de l’objectif, et son absence', () => {
+    expect(a.externe).toBe(true)
+    expect(analyser(objectif(), evolution, [], iso(100)).externe).toBe(false)
+  })
+
+  it('écrit les niveaux sans « + » mais garde les différences signées', () => {
+    const texte = segmentsBandeau(a, developpe, 'J−100').join(' · ')
+    // Sommet à 140 kg : les assises passent à 5 kg.
+    expect(texte).toContain('prochain palier NIV. 125,0 kg, à +5,0 kg')
+    expect(texte).not.toContain('NIV. +')
+    expect(annotationAssise(a, 4)).toMatch(/^NIV\. 25,0 · franchi le /)
+    expect(annotationAssise(a, 24)).toBe('NIV. 125,0 · à franchir : +5,0 kg')
+  })
+
+  it('laisse les différences au signe habituel', () => {
+    // Le plan va de 100 à 140 kg en 150 jours : au jour 100 il attendait 126,7 kg, on est à 120.
+    expect(phraseRythme(a)).toMatch(/^rythme \+[\d,]+ kg \/ 2 sem/)
+    expect(segmentsBandeau(a, developpe, 'J−50')).toContain('−6,7 kg au calage')
+    expect(legendeFil(a)).toMatch(/\(−6,7 kg\)\.$/)
   })
 })

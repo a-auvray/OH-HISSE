@@ -1045,6 +1045,17 @@ export interface components {
       /** Coefficient */
       coefficient: number | null
     }
+    /** MuscleRecupere */
+    MuscleRecupere: {
+      /** Code */
+      code: string
+      /** Nom */
+      nom: string
+      /** Gros */
+      gros: boolean
+      /** Restant H */
+      restant_h: number
+    }
     /** NuitEcrite */
     NuitEcrite: {
       /** Heures */
@@ -1353,6 +1364,8 @@ export interface components {
       raisons: string[]
       /** Recup Active Conseillee */
       recup_active_conseillee: boolean
+      /** Muscles */
+      muscles?: components['schemas']['MuscleRecupere'][]
     }
     /**
      * RenfoEcrit

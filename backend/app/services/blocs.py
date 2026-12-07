@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from sqlmodel import Session, col, func, select
 
 from app.models import Bloc, Exercice, Objectif, Seance, Utilisateur
-from app.moteurs import import_bloc, lecture_json, poids, recuperation, sommeil
+from app.moteurs import fatigue, import_bloc, lecture_json, poids, recuperation, sommeil
 from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, index_prochaine_seance, proposer
 from app.schemas.blocs import (
     ApercuBloc,
@@ -210,27 +210,32 @@ def bloc_actif(session: Session, utilisateur: Utilisateur, jour: dt.date) -> Blo
     )
 
 
-def forme_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) -> tuple[Forme, FormeDuJour]:
-    """Sommeil de la nuit et consigne de récupération, pour ajuster la séance du jour."""
+def _recuperation_du_jour(
+    session: Session, utilisateur: Utilisateur, jour: dt.date
+) -> tuple[fatigue.EtatMusculaire, float | None]:
+    """État de chaque muscle et sommeil de la nuit, au moment où la séance se prépare."""
     instant = vie_courante.maintenant()
     if jour != instant.date():
         instant = dt.datetime.combine(jour, dt.time(12), vie_courante.PARIS)
     donnees = vie_courante.donnees(session, utilisateur, instant)
     nuit = sommeil.tendance(donnees.nuits, jour).derniere_nuit
-    etat = vie_courante.etat_recuperation(donnees, instant)
-    c = recuperation.consigne(etat)
-    forme = Forme(
-        sommeil_h=nuit.heures if nuit else None,
+    return vie_courante.etat_musculaire(donnees, instant), nuit.heures if nuit else None
+
+
+def forme_pour(etat: fatigue.EtatMusculaire, exercice: str, sommeil_h: float | None) -> Forme:
+    """Ce que la récupération change à **cet** exercice (mêmes seuils que l'état global)."""
+    restant, muscle = fatigue.restant_pour(etat, exercice)
+    c = recuperation.consigne(recuperation.EtatRecuperation(restant, restant, None))
+    raison = c.raison
+    if raison and muscle:
+        suite = "pas de tentative de max" if c.rpe_plafond is not None else "allégé"
+        raison = f"{muscle} pas encore récupéré ({restant:.0f} h) : {suite}"
+    return Forme(
+        sommeil_h=sommeil_h,
         rpe_baisse=c.rpe_baisse,
         rpe_plafond=c.rpe_plafond,
         series_au_minimum=c.series_au_minimum,
-        raison_recuperation=c.raison,
-    )
-    consignes = [c.raison] if c.raison else []
-    if nuit and nuit.heures < charger_regles().sommeil_court_h:
-        consignes.insert(0, f"Nuit de {nuit.heures:g} h : séance adaptée")
-    return forme, FormeDuJour(
-        sommeil_h=nuit.heures if nuit else None, recuperation_restant_h=etat.restant_h, consignes=consignes
+        raison_recuperation=raison,
     )
 
 
@@ -252,7 +257,10 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
     pdc = poids.poids_a_la_date(service.pesees(session, utilisateur), jour)
     exercices = slugs_vers_ids(session, utilisateur)
     regles = charger_regles()
-    forme, forme_lue = forme_du_jour(session, utilisateur, jour)
+    etat, sommeil_h = _recuperation_du_jour(session, utilisateur, jour)
+    consignes: list[str] = []
+    if sommeil_h is not None and sommeil_h < regles.sommeil_court_h:
+        consignes.append(f"Nuit de {sommeil_h:g} h : séance adaptée")
 
     externes = service.exercices_externes(session, utilisateur)
     propositions = []
@@ -261,6 +269,9 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         externe = exercice_id in externes
         base = service.poids_pris_en_compte(externe, pdc)
         prevu = ExercicePrevu(ligne.exercice, ligne.series_min, ligne.series_max, ligne.reps, ligne.rpe_cible)
+        forme = forme_pour(etat, ligne.exercice, sommeil_h)
+        if forme.raison_recuperation:
+            consignes.append(f"{nom} — {forme.raison_recuperation}")
         if base is None:
             propositions.append(
                 Proposition(
@@ -304,5 +315,5 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         nom=modele.nom,
         poids=PoidsUtilise(kg=pdc.kg, a_jour=pdc.a_jour) if pdc else None,
         propositions=propositions,
-        forme=forme_lue,
+        forme=FormeDuJour(sommeil_h=sommeil_h, recuperation_restant_h=etat.restant_h, consignes=consignes),
     )

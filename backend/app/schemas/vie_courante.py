@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.commun import champs_facultatifs
+
 
 class PeseeEcrite(BaseModel):
     date: dt.date
@@ -42,7 +44,16 @@ class CheatMealLu(CheatMealEcrit):
     id: int
 
 
+class MuscleRecupere(BaseModel):
+    code: str
+    nom: str
+    gros: bool  # vrai : compte dans la jauge ; faux : avertissement seulement
+    restant_h: float
+
+
 class Recuperation(BaseModel):
+    model_config = champs_facultatifs("muscles")
+
     restant_h: float
     total_h: float
     progression: float  # 0 à 1
@@ -50,6 +61,7 @@ class Recuperation(BaseModel):
     fin: dt.datetime | None  # prochain effort intense conseillé
     raisons: list[str]
     recup_active_conseillee: bool
+    muscles: list[MuscleRecupere] = Field(default_factory=list)  # du plus long à récupérer au plus court
 
 
 class VerdictCheatMeal(BaseModel):

@@ -92,6 +92,9 @@ class EtatMusculaire:
     petits_fatigues: tuple[str, ...]  # petits muscles encore fatigués (avertissement seulement)
     raisons: tuple[str, ...]
     avertissements: tuple[str, ...] = ()
+    total_h: float = 0.0  # durée de la récupération en cours (pour la jauge)
+    fin: dt.datetime | None = None  # prochain effort intense conseillé
+    general_h: float = 0.0  # reste du minuteur hors muscles (longue nage, exercices personnels)
 
     @property
     def recupere(self) -> bool:
@@ -212,6 +215,37 @@ def constantes_de_temps(
     }
 
 
+def montees_de_volume(
+    seances: list[SeanceDosee], jour: dt.date, regles: dict[str, Any] | None = None
+) -> tuple[str, ...]:
+    """Muscles dont le volume des 7 derniers jours dépasse nettement celui des 4 semaines précédentes."""
+    r = regles or regles_muscles()
+    m = r["montee_volume"]
+    semaines = [
+        _additionner(
+            doses_seance(s, r)
+            for s in seances
+            if jour - dt.timedelta(days=7 * (n + 1)) < s.jour <= jour - dt.timedelta(days=7 * n)
+        )
+        for n in range(5)  # la semaine en cours, puis les quatre précédentes
+    ]
+    alertes = []
+    for code, infos in r["muscles"].items():
+        recente = semaines[0].get(code, 0.0)
+        passees = [s.get(code, 0.0) for s in semaines[1:]]
+        habituelle = sum(passees) / len(passees)
+        if (
+            recente >= float(m["dose_min"])
+            and sum(p > 0 for p in passees) >= int(m["semaines_d_historique"])
+            and recente >= float(m["facteur"]) * habituelle
+        ):
+            alertes.append(
+                f"Volume en forte hausse ({infos['nom'].lower()}) : {recente:.0f} séries-équivalentes "
+                f"en 7 jours contre {habituelle:.0f} d'habitude"
+            )
+    return tuple(alertes)
+
+
 # --- État à un instant ----------------------------------------------------------------------------
 
 
@@ -269,6 +303,7 @@ def etat(
     fatigue = dict.fromkeys(r["muscles"], 0.0)
     depuis: dict[str, dt.date] = {}
     general: dt.datetime | None = None  # minuteur hors muscles : longue nage, exercices personnels
+    debut_general: dt.datetime | None = None
     raisons_generales: list[str] = []
     notes_seances: dict[dt.date, list[str]] = {}
     avertissements: list[str] = []
@@ -298,12 +333,13 @@ def etat(
                 notes_seances[objet.jour] = notes
             for muscle, dose in doses_seance(objet, r).items():
                 fatigue[muscle] += dose * math.exp(heures / tau[muscle])
-                depuis[muscle] = objet.jour
+                if dose >= theta / 2:  # une trace de stabilisation n'explique pas la fatigue
+                    depuis[muscle] = objet.jour
             if (autres := _hors_repartition(objet, r)) is not None:
                 duree, details = duree_seance(autres, nuits, v)
                 candidat = instant + dt.timedelta(hours=duree)
                 if general is None or candidat > general:
-                    general, raisons_generales = candidat, details
+                    general, debut_general, raisons_generales = candidat, instant, details
             continue
 
         sortie = objet
@@ -314,7 +350,7 @@ def etat(
             decaler(float(v["sortie_dure_h"]))
             base = general if general is not None and general > instant else instant
             if base == instant:
-                raisons_generales = []
+                debut_general, raisons_generales = instant, []
             general = base + dt.timedelta(hours=float(v["sortie_dure_h"]))
             cause = f"{sortie.duree_min} min de {sortie.type}"
             raisons_generales.append(f"{majuscule(cause)} : +{v['sortie_dure_h']} h")
@@ -335,6 +371,9 @@ def etat(
             )
 
     decroitre(maintenant)
+    avertissements.extend(
+        montees_de_volume([s for s in seances if heure_de(s) <= maintenant], maintenant.date(), r)
+    )
 
     muscles = sorted(
         (
@@ -356,10 +395,21 @@ def etat(
     restant = max(pire.restant_h if pire else 0.0, restant_general)
 
     raisons: list[str] = []
-    if pire and pire.restant_h >= restant_general and pire.depuis:
-        raisons = [f"{pire.nom} : séance du {pire.depuis:%d/%m}", *notes_seances.get(pire.depuis, [])]
-    elif restant_general > 0:
+    total = 0.0
+    if pire and pire.restant_h >= restant_general:
+        total = pire.restant_h
+        if pire.depuis:
+            raisons = [f"{pire.nom} : séance du {pire.depuis:%d/%m}", *notes_seances.get(pire.depuis, [])]
+            debut = dt.datetime.combine(pire.depuis, dt.time(int(v["heure_seance"])), maintenant.tzinfo)
+            total += (maintenant - debut).total_seconds() / 3600
+        else:
+            raisons = [f"{pire.nom} : fatigue accumulée"]
+    elif restant_general > 0 and debut_general is not None:
         raisons = raisons_generales
+        total = restant_general + (maintenant - debut_general).total_seconds() / 3600
+    if not raisons:
+        fatigue_restante = any(not m.recupere for m in muscles)
+        raisons = ["Gros muscles récupérés" if fatigue_restante else "Aucun effort récent"]
 
     petits = tuple(
         m.nom for m in muscles if not m.gros and m.restant_h > float(r["global"]["alerte_petit_muscle_h"])
@@ -368,6 +418,31 @@ def etat(
         restant,
         tuple(muscles),
         petits,
-        tuple(raisons) or ("Aucun effort récent",),
+        tuple(raisons),
         tuple(avertissements),
+        total_h=round(total, 1),
+        fin=maintenant + dt.timedelta(hours=restant) if restant > 0 else None,
+        general_h=restant_general,
     )
+
+
+def restant_pour(
+    etat_musculaire: EtatMusculaire,
+    exercice: str,
+    prise: str | None = None,
+    regles: dict[str, Any] | None = None,
+) -> tuple[float, str | None]:
+    """Heures avant de pouvoir pousser cet exercice, et le muscle qui le retient.
+
+    Chaque muscle compte à hauteur de son rôle (coefficient : 1 pour le moteur principal) : un dos
+    fatigué retient les tractions, pas le squat. Un exercice sans répartition connue suit l'état global.
+    """
+    roles = coefficients(exercice, prise, regles)
+    if not roles:
+        return etat_musculaire.restant_h, None
+    pire, nom = etat_musculaire.general_h, None
+    for muscle in etat_musculaire.muscles:
+        retenu = muscle.restant_h * roles.get(muscle.code, 0.0)
+        if retenu > pire:
+            pire, nom = retenu, muscle.nom
+    return round(pire, 1), nom

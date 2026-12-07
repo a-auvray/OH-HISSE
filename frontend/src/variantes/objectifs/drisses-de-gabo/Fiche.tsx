@@ -1,13 +1,23 @@
 import { Link } from 'react-router'
 
 import type { ObjectifLu, PointEvolution } from '../../../api/types'
-import { dateCourte, dateLongue, nombre } from '../../../commun/format'
+import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../../commun/format'
 import { echeance } from '../../../espaces/objectifs/useObjectifs'
 import { Badge } from './Badge'
 import commun from './commun.module.css'
 import { Courbe } from './Courbe'
 import styles from './Fiche.module.css'
-import { avancement, phraseEcart, phrasePente, type Rythme, semaines, signe, statut } from './modele'
+import {
+  avancement,
+  chargeAxe,
+  cibleKg,
+  phraseEcart,
+  phrasePente,
+  type Rythme,
+  semaines,
+  signe,
+  statut,
+} from './modele'
 
 export interface ActionsFiche {
   changerStatut: (o: ObjectifLu, statut: ObjectifLu['statut']) => void
@@ -42,6 +52,7 @@ export function Fiche({
   supprimer,
 }: Props) {
   const etat = statut(o, rythme)
+  const externe = !!o.charge_externe
   const enCours = o.statut === 'en_cours'
   // Cible déjà atteinte : plus de pente à tenir, la décision du jour est de marquer l'objectif atteint.
   const atteinte = enCours && o.progression?.cible_atteinte === true
@@ -57,7 +68,7 @@ export function Fiche({
       </p>
       <h2 className={styles.titre}>{o.titre}</h2>
       <p className={styles.cible}>
-        <span>cible</span> <strong>+{nombre(o.valeur_cible_kg)} kg</strong>
+        <span>cible</span> <strong>{cibleKg(o)}</strong>
       </p>
       {etat && (
         <div className={styles.statut}>
@@ -90,7 +101,8 @@ export function Fiche({
       <p className={styles.progres}>
         <strong>{o.progression ? `${Math.round(avancement(o) * 100)} %` : '—'}</strong>
         <span>
-          {o.progression ? signe(o.progression.e1rm_lest_kg, 1) : '—'} / {nombre(o.valeur_cible_kg)} kg
+          {o.progression ? chargeAxe(o.progression.e1rm_lest_kg, externe, 1) : '—'} /{' '}
+          {nombre(o.valeur_cible_kg)} kg
         </span>
         {enCours && (
           <span>
@@ -107,7 +119,11 @@ export function Fiche({
         </div>
         <div>
           <dt>Cible</dt>
-          <dd>+{nombre(o.valeur_cible_kg)} kg de lest</dd>
+          <dd>
+            {o.charge_externe
+              ? `${nombre(o.valeur_cible_kg)} kg à la barre`
+              : `+${nombre(o.valeur_cible_kg)} kg de lest`}
+          </dd>
         </div>
         <div>
           <dt>Échéance</dt>
@@ -125,7 +141,7 @@ export function Fiche({
           <dt>1RM estimé</dt>
           <dd>
             {o.progression
-              ? `+${nombre(o.progression.e1rm_lest_kg)} kg (le ${dateCourte(o.progression.le)})`
+              ? `${chargeSansUnite(o.progression.e1rm_lest_kg, externe)} kg (le ${dateCourte(o.progression.le)})`
               : 'pas encore estimé : saisis des séances avec RPE'}
           </dd>
         </div>

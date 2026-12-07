@@ -16,7 +16,7 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: Props)
   const [valeurs, setValeurs] = useState<ObjectifEcrit>({
     titre: '',
     type: 'max',
-    exercice_id: exercices[0]?.id ?? 1,
+    exercice_id: exercices.find((e) => e.categorie === 'principal')?.id ?? 1,
     valeur_cible_kg: 0,
     date_cible: '',
     principal: premier,
@@ -30,6 +30,9 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: Props)
     if (message) setErreur(message)
     else apresCreation()
   }
+
+  // Barre seule (développé, soulevé de terre) : la cible est la charge totale, pas un lest.
+  const externe = exercices.find((e) => e.id === valeurs.exercice_id)?.charge_externe ?? false
 
   const champ = <K extends keyof ObjectifEcrit>(cle: K, valeur: ObjectifEcrit[K]) =>
     setValeurs((v) => ({ ...v, [cle]: valeur }))
@@ -46,7 +49,7 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: Props)
         <span>Intitulé</span>
         <input
           required
-          placeholder="55 kg de lest aux tractions"
+          placeholder={externe ? 'Développé couché à 140 kg' : '55 kg de lest aux tractions'}
           value={valeurs.titre}
           onChange={(e) => champ('titre', e.target.value)}
         />
@@ -54,11 +57,13 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: Props)
       <label>
         <span>Mouvement</span>
         <select value={valeurs.exercice_id} onChange={(e) => champ('exercice_id', Number(e.target.value))}>
-          {exercices.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.nom}
-            </option>
-          ))}
+          {exercices
+            .filter((e) => e.categorie === 'principal')
+            .map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nom}
+              </option>
+            ))}
         </select>
       </label>
       <label>
@@ -69,11 +74,11 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: Props)
         </select>
       </label>
       <label>
-        <span>Cible (kg de lest)</span>
+        <span>{externe ? 'Cible (kg à la barre)' : 'Cible (kg de lest)'}</span>
         <input
           required
           inputMode="decimal"
-          placeholder="55"
+          placeholder={externe ? '140' : '55'}
           value={cible}
           onChange={(e) => setCible(e.target.value)}
         />

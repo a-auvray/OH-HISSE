@@ -32,7 +32,8 @@ const SEANCE = {
   ],
 }
 
-const point = (id: number, date: string, lest: number, total: number) => ({
+const point = (id: number, date: string, lest: number, total: number, charge_externe = false) => ({
+  charge_externe,
   seance_id: id,
   date,
   e1rm_lest_kg: lest,
@@ -41,7 +42,7 @@ const point = (id: number, date: string, lest: number, total: number) => ({
   series: 4,
   reps: 12,
   rpe_moyen: 8,
-  poids_du_corps_kg: 74.2,
+  poids_du_corps_kg: charge_externe ? null : 74.2,
 })
 
 const EVOLUTIONS: Record<string, unknown[]> = {
@@ -236,5 +237,74 @@ describe('Séance du jour, « Ligne de charge »', () => {
     rendre(<SeanceDuJourLigneDeCharge />)
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
+  })
+
+  describe('exercice à charge externe (développé couché)', () => {
+    const SEANCE_BARRE = {
+      ...SEANCE,
+      // Aucune pesée : la barre seule suffit à situer la charge.
+      poids: null,
+      propositions: [
+        {
+          exercice_id: 4,
+          exercice: 'Développé couché',
+          series: 4,
+          reps: 3,
+          rpe_cible: 8,
+          lest_kg: 105,
+          charge_externe: true,
+          justifications: [],
+        },
+      ],
+    }
+    const OBJECTIF_BARRE = {
+      ...OBJECTIFS[0],
+      titre: 'Développé couché à 140 kg',
+      exercice_id: 4,
+      exercice: 'Développé couché',
+      valeur_cible_kg: 140,
+      charge_externe: true,
+      progression: { e1rm_lest_kg: 130, le: '2026-11-21', pourcentage: 93, cible_atteinte: false },
+    }
+    function servirBarre() {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+        const url = requete instanceof Request ? requete.url : String(requete)
+        if (url.includes('/seance-du-jour')) return Response.json(SEANCE_BARRE)
+        if (url.includes('/api/objectifs')) return Response.json([OBJECTIF_BARRE])
+        if (url.includes('/evolution/4'))
+          return Response.json([
+            point(1, '2026-11-04', 125, 125, true),
+            point(2, '2026-11-21', 130, 130, true),
+          ])
+        return Response.json({ detail: 'Introuvable.' }, { status: 404 })
+      })
+    }
+
+    it('met « 105 kg à la barre » en héros et sur la plaque, sans « + » ni lest', async () => {
+      servirBarre()
+      rendre(<SeanceDuJourLigneDeCharge />)
+
+      expect(await screen.findByText('105 kg à la barre')).toBeInTheDocument()
+      expect(document.querySelector('p[class*="charge"] span[aria-hidden]')?.textContent).toBe('105')
+      const liste = screen.getByRole('list', { name: /dans l’ordre d’exécution/ })
+      expect(within(liste).getByText('105 kg')).toBeInTheDocument()
+      // La charge totale est la barre seule : 105 / 130 = 81 %, même sans pesée.
+      expect(
+        await screen.findByText('Développé couché : charge totale 105 kg, 81 % de ton record estimé.'),
+      ).toBeInTheDocument()
+      expect(await within(liste).findByText('81 % de l’e1RM')).toBeInTheDocument()
+    })
+
+    it('écrit la cible et l’e1RM en charge à la barre', async () => {
+      servirBarre()
+      rendre(<SeanceDuJourLigneDeCharge />)
+
+      const lien = await screen.findByRole('link', {
+        name: /Objectifs : Développé couché, cible 140 kg, 108 %/,
+      })
+      expect(lien).toHaveTextContent('Cible 140 kg · 108 %')
+      expect(await screen.findByText('130 kg', { selector: 'dd' })).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/lest|\+105|\+130|\+140/)
+    })
   })
 })

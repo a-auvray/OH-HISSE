@@ -36,6 +36,14 @@ avertissement_visible_h = 24
 [global]
 alerte_petit_muscle_h = 24
 
+# Montée rapide du volume sur un muscle : alerte d'information, qui ne prédit pas une blessure
+# (Impellizzeri 2020 : aucun ratio de charge n'est validé pour cela ; Gabbett 2016 : les hausses
+# brutales sont suspectes). Seuils : hypothèses à ajuster.
+[montee_volume]
+facteur = 1.5            # 7 derniers jours au moins 1,5 fois la semaine habituelle
+dose_min = 8.0           # et au moins 8 séries-équivalentes sur ces 7 jours
+semaines_d_historique = 3  # parmi les 4 précédentes, semaines où le muscle a travaillé
+
 [muscles]
 pectoraux = { nom = "Pectoraux", gros = true }
 deltoide_anterieur = { nom = "Deltoïde antérieur", gros = false }

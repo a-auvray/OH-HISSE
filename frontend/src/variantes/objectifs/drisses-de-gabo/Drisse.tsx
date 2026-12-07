@@ -10,13 +10,14 @@ import styles from './Drisse.module.css'
 import {
   amplitudePincement,
   avancement,
+  chargeAxe,
+  cibleKg,
   DUREE_PINCEMENT,
   hautDePince,
   hautDeProjection,
   phraseBulle,
   type Rythme,
   semaines,
-  signe,
   statut,
   texteDrisse,
   trajetHisse,
@@ -64,7 +65,7 @@ function usePincement(animation: NiveauAnimation, enRetard: boolean) {
 export function EnteteDrisse({ objectif: o }: { objectif: ObjectifLu }) {
   return (
     <header className={styles.entete}>
-      <p className={styles.cible}>+{nombre(o.valeur_cible_kg)} kg</p>
+      <p className={styles.cible}>{cibleKg(o)}</p>
       <p className={styles.echeance}>
         {dateCourte(o.date_cible)}
         {o.statut === 'en_cours' && (
@@ -90,7 +91,7 @@ interface Props {
 }
 
 /**
- * Un objectif est une drisse verticale : la base est 0 kg de lest, la tête de mât la cible. La pince serre le fil à
+ * Un objectif est une drisse verticale : la base est 0 kg (sans lest, ou rien à la barre), la tête de mât la cible. La pince serre le fil à
  * l'e1RM actuel ; dessous le fil est hissé, au-dessus il ne reste que le tracé du mât en pointillé. Ce qui se lit
  * sur la forme est aussi écrit : la valeur de la pince, l'échéance, le statut et le pourcentage.
  */
@@ -104,6 +105,7 @@ export function Drisse({ objectif: o, rythme, chargement, animation, rang, onCho
   const hautTrace = o.statut === 'abandonne' ? 100 - avancement(o) * 100 : haut
   const trajet = trajetHisse(hautTrace, amplitude)
   const e1rm = o.progression?.e1rm_lest_kg ?? null
+  const externe = !!o.charge_externe
 
   function surTouche(e: KeyboardEvent) {
     if (e.key === 'Enter') onChoisir()
@@ -142,7 +144,7 @@ export function Drisse({ objectif: o, rythme, chargement, animation, rang, onCho
         </svg>
         <span className={styles.pince} style={{ top: `${haut}%` }} aria-hidden="true" />
         <span className={styles.valeur} style={{ top: `${haut}%` }} aria-hidden="true">
-          {e1rm === null ? '—' : signe(e1rm, 1)}
+          {e1rm === null ? '—' : chargeAxe(e1rm, externe, 1)}
         </span>
         {projection !== null && rythme?.projection != null && (
           <span
@@ -151,7 +153,7 @@ export function Drisse({ objectif: o, rythme, chargement, animation, rang, onCho
             style={{ top: `${projection}%` }}
             aria-hidden="true"
           >
-            {signe(rythme.projection, 1)}
+            {chargeAxe(rythme.projection, externe, 1)}
             <i />
           </span>
         )}
@@ -167,7 +169,8 @@ export function Drisse({ objectif: o, rythme, chargement, animation, rang, onCho
         <p className={styles.chiffres}>
           {o.progression ? `${Math.round(avancement(o) * 100)} %` : '—'}
           {' · '}
-          {o.progression ? signe(o.progression.e1rm_lest_kg, 1) : '—'} / {nombre(o.valeur_cible_kg)} kg
+          {o.progression ? chargeAxe(o.progression.e1rm_lest_kg, externe, 1) : '—'} /{' '}
+          {nombre(o.valeur_cible_kg)} kg
         </p>
         {etat && <Badge statut={etat} />}
       </footer>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { dateCourte, nombre } from '../../../commun/format'
+import { chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
 import { METRIQUES, PERIODES } from '../../../espaces/streetlifting/metriques'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
@@ -56,6 +56,11 @@ export function AnalyseLigneDeCharge() {
   const [lecture, setLecture] = useState<{ cle: string; indice: number } | null>(null)
 
   const { definition, points } = a
+  // Développé couché, soulevé de terre : la charge est la barre seule, pas un lest.
+  const externe =
+    (a.exercices.etat === 'pret' && a.exercices.valeur.find((e) => e.id === a.exerciceId)?.charge_externe) ||
+    false
+  const unite = a.metrique === 'e1rm_lest_kg' && externe ? 'kg à la barre' : definition.unite
   const cle = `${a.exerciceId}-${a.metrique}-${a.periode}`
   const dernier = points.length - 1
   // Un point lu appartient à une courbe : quand l'exercice, la grandeur ou la période changent, on l'oublie.
@@ -77,11 +82,7 @@ export function AnalyseLigneDeCharge() {
             teinte="var(--texte)"
             amplitude={amplitudeFleche(r)}
             position={position}
-            etiquette={
-              lu && r !== null
-                ? etiquetteCourbe(lu.valeur, definition.unite, pourcentage(r), estRecord)
-                : null
-            }
+            etiquette={lu && r !== null ? etiquetteCourbe(lu.valeur, unite, pourcentage(r), estRecord) : null}
           />
         </div>
 
@@ -116,14 +117,18 @@ export function AnalyseLigneDeCharge() {
         <dl className={styles.chiffres}>
           <div>
             <dt>1RM actuel</dt>
-            <dd className={styles.valeur}>{a.dernier ? `+${nombre(a.dernier.valeur)} kg` : '—'}</dd>
+            <dd className={styles.valeur}>
+              {a.dernier ? `${chargeSansUnite(a.dernier.valeur, externe)} kg` : '—'}
+            </dd>
             <dd className={styles.detail}>
               {a.dernier ? `le ${dateCourte(a.dernier.date)}` : 'pas encore estimé'}
             </dd>
           </div>
           <div>
             <dt>Meilleur</dt>
-            <dd className={styles.valeur}>{a.meilleur ? `+${nombre(a.meilleur.valeur)} kg` : '—'}</dd>
+            <dd className={styles.valeur}>
+              {a.meilleur ? `${chargeSansUnite(a.meilleur.valeur, externe)} kg` : '—'}
+            </dd>
             <dd className={styles.detail}>{a.meilleur ? `le ${dateCourte(a.meilleur.date)}` : ''}</dd>
           </div>
           <div>
@@ -137,7 +142,7 @@ export function AnalyseLigneDeCharge() {
 
         <figure className={styles.planche}>
           <figcaption>
-            {definition.libelle} · {definition.unite}
+            {definition.libelle} · {unite}
           </figcaption>
           {a.evolution.etat === 'chargement' && (
             <p className={styles.vide} role="status">
@@ -151,7 +156,8 @@ export function AnalyseLigneDeCharge() {
           )}
           {a.evolution.etat === 'pret' && points.length === 0 && (
             <p className={styles.vide}>
-              Pas encore de données pour ce choix. Le 1RM demande un RPE sur au moins une série et une pesée.
+              Pas encore de données pour ce choix. Le 1RM demande un RPE sur au moins une série
+              {externe ? '' : ' et une pesée'}.
             </p>
           )}
           {points.length > 0 && largeur > 0 && (
@@ -160,7 +166,7 @@ export function AnalyseLigneDeCharge() {
               points={points}
               largeur={largeur}
               hauteur={HAUTEUR_COURBE}
-              unite={definition.unite}
+              unite={unite}
               libelle={definition.libelle}
               actif={actif}
               onActif={(indice) => setLecture(indice === null ? null : { cle, indice })}
@@ -169,7 +175,7 @@ export function AnalyseLigneDeCharge() {
           {points.length > 0 && (
             <p className={styles.lecture} aria-live="polite">
               {actif !== null && lu
-                ? `${dateCourte(lu.date)} · ${nombre(lu.valeur)} ${definition.unite}${lu.seances > 1 ? ` · ${lu.seances} séances` : ''}`
+                ? `${dateCourte(lu.date)} · ${nombre(lu.valeur)} ${unite}${lu.seances > 1 ? ` · ${lu.seances} séances` : ''}`
                 : 'Survole la courbe, ou parcours-la avec les flèches, pour lire un point.'}
             </p>
           )}

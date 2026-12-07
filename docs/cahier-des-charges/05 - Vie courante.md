@@ -66,18 +66,16 @@ statut: brouillon
 ### Règles validées (18/11/2026)
 Heuristiques à calibrer à l'usage ; toutes les valeurs vivent dans `backend/app/moteurs/regles/vie_courante.toml`.
 
-**Récupération** (une séance est placée à 18 h le jour où elle a eu lieu) :
+**Récupération par muscle** (décision du 07/12/2026, remplace la durée unique par type de séance). Sources et limites : `docs/recuperation-par-muscle.md` ; réglages : `moteurs/regles/muscles.toml`.
 
-| Séance | Récupération |
-|---|---|
-| Tentative de max (single ou double, RPE ≥ 9) | 96 h |
-| Force (≤ 5 reps, RPE 8 à 9) | 72 h |
-| Volume (≥ 6 reps) | 48 h |
-| Légère (RPE moyen ≤ 7) | 24 h |
-
-- Ressenti ≤ 4 : +24 h ; nuit de moins de 6 h après la séance : +12 h
-- Nage de plus de 30 min ou eau sous 12 °C : +12 h de fatigue ; baignade de 20 min ou moins dans une eau ≥ 12 °C : récupération active, −12 h
-- Plus de 24 h restantes : séance du jour allégée (RPE cible −0,5, séries en bas de la plage) ; plus de 48 h : pas de tentative de max (RPE plafonné à 8) et baignade de récupération suggérée
+- Chaque série (travail ou back-off) et chaque série de renfo ajoute de la fatigue aux muscles qu'elle engage : plus de séries, un RPE plus haut ou plus de répétitions fatiguent plus. Les séances s'additionnent. Une séance est placée à 18 h le jour où elle a eu lieu.
+- Durées tirées de la littérature (environ 1 à 3 jours) ; seule ancre : 4 × 8 tractions + 4 × 6 dips à RPE 7,5 laissent le grand dorsal à 48 h. Un muscle habitué à son volume récupère un peu plus vite (15 % au plus).
+- **État global** : le pire des gros muscles (pectoraux, grand dorsal, trapèzes, tronc, fessiers, ischios, quadriceps). Un petit muscle fatigué (biceps, triceps, deltoïdes, avant-bras) est seulement signalé.
+- Ressenti ≤ 4 : +24 h ; nuit de moins de 6 h après la séance : +12 h ; nage de plus de 30 min : +12 h ; baignade de 20 min ou moins dans une eau ≥ 12 °C : −12 h.
+- L'eau froide n'ajoute plus de fatigue ; moins de 6 h après une séance, elle est signalée (elle peut freiner la prise de muscle).
+- Volume d'un muscle en forte hausse sur 7 jours : alerte d'information, qui ne prédit pas une blessure.
+- **Séance du jour** : chaque exercice est allégé selon ses propres muscles. Plus de 24 h restantes : RPE cible −0,5, séries en bas de la plage ; plus de 48 h : pas de tentative de max (RPE plafonné à 8). Une baignade de récupération est suggérée quand l'état global dépasse 48 h.
+- Un exercice ajouté à la main, sans répartition connue, garde l'ancien barème (max 96 h, force 72 h, volume 48 h, légère 24 h).
 
 **Cheat meal** (points sur les dernières 48 h) : séance lourde (RPE ≥ 8,5) +2, autre séance +1, nage ≥ 30 min +1, eau < 12 °C +1, dernier écart il y a moins de 4 jours −2. Verdict : ≥ 3 « ce soir, t'as le droit », 2 « un petit écart, oui », ≤ 1 « pas cette fois », toujours avec sa raison.
 
