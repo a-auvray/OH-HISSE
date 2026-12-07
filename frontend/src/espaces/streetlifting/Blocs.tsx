@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import { type BlocLu, messageErreur, type ObjectifLu } from '../../api/types'
 import { aujourdhui, dateCourte } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
+import { lireBlocJson } from './blocJson'
 import styles from './Blocs.module.css'
 import { TYPES_BLOC } from './chronologie'
 import ui from './ui.module.css'
@@ -13,6 +14,11 @@ const EXEMPLE = `{
   "nom": "Force — cap 55 kg",
   "type": "force",
   "cycles": 6,
+  "objectif": {
+    "exercice": "traction",
+    "valeur_cible_kg": 55,
+    "date_cible": "2027-02-15"
+  },
   "seances": [
     { "nom": "A — Tirage lourd",
       "exercices": [
@@ -22,43 +28,79 @@ const EXEMPLE = `{
   ]
 }`
 
-/** Les blocs d'entraînement : import d'un fichier JSON, suivi, rattachement à un objectif. */
+/** Les blocs d'entraînement : import (JSON collé ou fichier), suivi, rattachement à un objectif. */
 export function Blocs() {
   const [blocs, rechargerBlocs] = useDonnees(
     async () => exiger(await api.GET('/api/streetlifting/blocs'), (e) => messageErreur(e)),
     [],
   )
-  const [objectifs] = useDonnees(
+  const [objectifs, rechargerObjectifs] = useDonnees(
     async () => exiger(await api.GET('/api/objectifs'), (e) => messageErreur(e)),
     [],
   )
   const fichier = useRef<HTMLInputElement>(null)
+  const [colle, setColle] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [succes, setSucces] = useState<string | null>(null)
+  const [enCours, setEnCours] = useState(false)
 
-  async function importer(evenement: ChangeEvent<HTMLInputElement>) {
-    const choisi = evenement.target.files?.[0]
-    evenement.target.value = '' // permet de réimporter le même fichier après correction
-    if (!choisi) return
+  /** Lit le texte (collé ou venu d'un fichier), l'envoie au serveur, et dit ce qui s'est passé. */
+  async function importer(texte: string, origine: string): Promise<boolean> {
     setErreur(null)
     setSucces(null)
-    let contenu: unknown
+    const lecture = lireBlocJson(texte)
+    if (!lecture.ok) {
+      setErreur(`${origine} : ${lecture.message}`)
+      return false
+    }
+    setEnCours(true)
     try {
-      contenu = JSON.parse(await choisi.text())
+      const { data, error } = await api.POST('/api/streetlifting/blocs', {
+        // Le serveur valide le contenu en détail et renvoie des messages précis.
+        body: lecture.valeur as never,
+      })
+      if (!data) {
+        setErreur(messageErreur(error, 'Import impossible.'))
+        return false
+      }
+      const objectif = data.objectif_titre
+        ? data.objectif_cree
+          ? ` Objectif « ${data.objectif_titre} » créé et rattaché.`
+          : ` Rattaché à l’objectif existant « ${data.objectif_titre} ».`
+        : ''
+      setSucces(`« ${data.nom} » importé : ${data.seances_total} séances.${objectif}`)
+      rechargerBlocs()
+      rechargerObjectifs()
+      return true
     } catch {
-      setErreur(`« ${choisi.name} » n’est pas un JSON valide.`)
+      setErreur('Le serveur ne répond pas. Réessaie dans un instant.')
+      return false
+    } finally {
+      setEnCours(false)
+    }
+  }
+
+  async function importerLeFichier(evenement: ChangeEvent<HTMLInputElement>) {
+    const choisi = evenement.target.files?.[0]
+    evenement.target.value = '' // permet de réimporter le même fichier après correction
+    if (choisi) await importer(await choisi.text(), `« ${choisi.name} »`)
+  }
+
+  async function importerLeTexte() {
+    if (await importer(colle, 'Le texte collé')) setColle('')
+  }
+
+  /** Un clic : lit le presse-papiers et importe, sans zone de saisie ni fichier. */
+  async function collerEtImporter() {
+    let texte: string
+    try {
+      texte = await navigator.clipboard.readText()
+    } catch {
+      setSucces(null)
+      setErreur('Le navigateur refuse de lire le presse-papiers : colle le texte dans la zone ci-dessous.')
       return
     }
-    const { data, error } = await api.POST('/api/streetlifting/blocs', {
-      // Le serveur valide le contenu en détail et renvoie des messages précis.
-      body: contenu as never,
-    })
-    if (!data) {
-      setErreur(messageErreur(error, 'Import impossible.'))
-      return
-    }
-    setSucces(`« ${data.nom} » importé : ${data.seances_total} séances.`)
-    rechargerBlocs()
+    if (await importer(texte, 'Le presse-papiers')) setColle('')
   }
 
   const listeObjectifs: ObjectifLu[] = objectifs.etat === 'pret' ? objectifs.valeur : []
@@ -74,21 +116,68 @@ export function Blocs() {
           </p>
         </div>
         <div className={styles.actionsImport}>
-          <input ref={fichier} type="file" accept="application/json,.json" hidden onChange={importer} />
-          <button type="button" className={ui.principal} onClick={() => fichier.current?.click()}>
-            Importer un bloc (.json)
+          <button
+            type="button"
+            className={ui.principal}
+            onClick={() => void collerEtImporter()}
+            disabled={enCours}
+          >
+            Coller et importer
           </button>
-          <details className={styles.format}>
-            <summary>Format attendu</summary>
-            <pre>{EXEMPLE}</pre>
-            <p>
-              <code>series</code> : un nombre, ou une plage <code>[min, max]</code> dans laquelle l’algorithme
-              choisit.
-              <code>rpe_cible</code> est facultatif. Exercices : <code>traction</code>, <code>dips</code>,{' '}
-              <code>muscle-up</code>.
-            </p>
-          </details>
+          <input
+            ref={fichier}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            onChange={importerLeFichier}
+          />
+          <button
+            type="button"
+            className={ui.bouton}
+            onClick={() => fichier.current?.click()}
+            disabled={enCours}
+          >
+            Importer un fichier (.json)
+          </button>
         </div>
+        <label className={styles.zone}>
+          <span className={ui.etiquette}>Ou colle le JSON ici</span>
+          <textarea
+            className={`${ui.champ} ${styles.texte}`}
+            value={colle}
+            rows={5}
+            spellCheck={false}
+            placeholder={'{ "nom": "…", "type": "force", "cycles": 6, "objectif": { … }, "seances": [ … ] }'}
+            onChange={(e) => setColle(e.target.value)}
+          />
+        </label>
+        <div className={styles.actionsTexte}>
+          <button
+            type="button"
+            className={ui.principal}
+            onClick={() => void importerLeTexte()}
+            disabled={enCours || !colle.trim()}
+          >
+            Importer ce texte
+          </button>
+        </div>
+        <details className={styles.format}>
+          <summary>Format attendu</summary>
+          <pre>{EXEMPLE}</pre>
+          <p>
+            <code>series</code> : un nombre, ou une plage <code>[min, max]</code> (ou « 3-5 ») dans laquelle
+            l’algorithme choisit. <code>rpe_cible</code> est facultatif. Exercices : <code>traction</code>,{' '}
+            <code>dips</code>, <code>muscle-up</code> (le nom au pluriel ou avec des majuscules passe aussi).
+          </p>
+          <p>
+            <code>objectif</code> est facultatif : l’objectif visé est créé dans la section Objectifs et
+            rattaché au bloc. S’il existe déjà (même cible ou même titre), il est simplement retrouvé. Champs
+            : <code>exercice</code>, <code>valeur_cible_kg</code> (en lest, 0 pour le poids du corps),{' '}
+            <code>date_cible</code> ; facultatifs : <code>titre</code>, <code>type</code> (<code>max</code> ou{' '}
+            <code>competition</code>), <code>principal</code> (par défaut, principal s’il n’y en a pas déjà
+            un).
+          </p>
+        </details>
         {erreur && (
           <p className={ui.erreur} role="alert">
             {erreur}

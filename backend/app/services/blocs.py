@@ -1,11 +1,13 @@
 """Blocs d'entraînement et séance du jour."""
 
 import datetime as dt
+import re
+import unicodedata
 
 from fastapi import HTTPException, status
 from sqlmodel import Session, col, func, select
 
-from app.models import Bloc, Seance, Utilisateur
+from app.models import Bloc, Objectif, Seance, Utilisateur
 from app.moteurs import poids, recuperation, sommeil
 from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, index_prochaine_seance, proposer
 from app.schemas.blocs import (
@@ -13,11 +15,13 @@ from app.schemas.blocs import (
     BlocImporte,
     BlocLu,
     FormeDuJour,
+    ObjectifDuBloc,
     PoidsUtilise,
     Proposition,
     SeanceDuJour,
     SeanceDuProgramme,
 )
+from app.services import objectifs as service_objectifs
 from app.services import streetlifting as service
 from app.services import vie_courante
 
@@ -29,14 +33,94 @@ def slugs_vers_ids(session: Session, utilisateur: Utilisateur) -> dict[str, tupl
     }
 
 
-def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImporte) -> None:
+def _cle(texte: str) -> str:
+    """Forme comparable d'un nom d'exercice : sans accents, majuscules, tirets ni pluriel."""
+    sans_accents = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode()
+    lettres = re.sub(r"[^a-z0-9]", "", sans_accents.lower())
+    return lettres.removesuffix("s")
+
+
+def resoudre_exercice(texte: str, connus: dict[str, tuple[int, str]]) -> str | None:
+    """L'identifiant (slug) de l'exercice désigné par `texte` : « traction », « Tractions », « Muscle up »…"""
+    if texte in connus:
+        return texte
+    cle = _cle(texte)
+    for slug, (_, nom) in connus.items():
+        if cle in (_cle(slug), _cle(nom)):
+            return slug
+    return None
+
+
+def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImporte) -> BlocImporte:
+    """Le bloc avec chaque exercice ramené à son identifiant ; refuse ceux qu'on ne connaît pas."""
     connus = slugs_vers_ids(session, utilisateur)
-    inconnus = sorted({ex.exercice for s in bloc.seances for ex in s.exercices} - connus.keys())
+    inconnus: set[str] = set()
+    seances: list[SeanceDuProgramme] = []
+    for seance in bloc.seances:
+        exercices = []
+        for ex in seance.exercices:
+            slug = resoudre_exercice(ex.exercice, connus)
+            if slug is None:
+                inconnus.add(ex.exercice)
+            else:
+                exercices.append(ex.model_copy(update={"exercice": slug}))
+        seances.append(seance.model_copy(update={"exercices": exercices}))
     if inconnus:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Exercice inconnu dans le bloc : {', '.join(inconnus)}. Connus : {', '.join(sorted(connus))}.",
+            f"Exercice inconnu dans le bloc : {', '.join(sorted(inconnus))}. "
+            f"Connus : {', '.join(sorted(connus))}.",
         )
+    return bloc.model_copy(update={"seances": seances})
+
+
+def titre_par_defaut(kg: float, nom_exercice: str) -> str:
+    if kg == 0:
+        return f"{nom_exercice} au poids du corps"
+    return f"{kg:g} kg de lest aux {nom_exercice.lower()}"
+
+
+def objectif_du_bloc(
+    session: Session, utilisateur: Utilisateur, voulu: ObjectifDuBloc
+) -> tuple[Objectif, bool]:
+    """L'objectif visé par le bloc : celui qui existe déjà avec la même cible, sinon un nouveau (créé ici)."""
+    connus = slugs_vers_ids(session, utilisateur)
+    slug = resoudre_exercice(voulu.exercice, connus)
+    if slug is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Exercice inconnu dans l'objectif : {voulu.exercice}. Connus : {', '.join(sorted(connus))}.",
+        )
+    exercice_id, nom = connus[slug]
+    titre = voulu.titre or titre_par_defaut(voulu.valeur_cible_kg, nom)
+
+    en_cours = session.exec(
+        select(Objectif).where(Objectif.utilisateur_id == utilisateur.id, Objectif.statut == "en_cours")
+    ).all()
+    for existant in en_cours:
+        meme_cible = (
+            existant.exercice_id == exercice_id
+            and existant.valeur_cible_kg == voulu.valeur_cible_kg
+            and existant.date_cible == voulu.date_cible
+        )
+        if meme_cible or existant.titre.casefold() == titre.casefold():
+            return existant, False
+
+    principal = voulu.principal if voulu.principal is not None else not any(o.principal for o in en_cours)
+    assert utilisateur.id is not None  # noqa: S101
+    objectif = Objectif(
+        utilisateur_id=utilisateur.id,
+        titre=titre,
+        type=voulu.type,
+        exercice_id=exercice_id,
+        valeur_cible_kg=voulu.valeur_cible_kg,
+        date_cible=voulu.date_cible,
+        principal=principal,
+    )
+    session.add(objectif)
+    session.flush()
+    service_objectifs.un_seul_principal(session, utilisateur, objectif)
+    return objectif, True
 
 
 def nb_realisees(session: Session, bloc: Bloc) -> int:

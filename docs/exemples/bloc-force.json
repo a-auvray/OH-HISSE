@@ -2,6 +2,7 @@
   "nom": "Force — cap 55 kg",
   "type": "force",
   "cycles": 6,
+  "objectif": { "exercice": "traction", "valeur_cible_kg": 55, "date_cible": "2027-02-15" },
   "seances": [
     {
       "nom": "A — Tirage lourd",

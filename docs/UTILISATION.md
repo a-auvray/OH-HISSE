@@ -69,6 +69,10 @@ uv run python scripts/creer_compte.py
 ```
 
 Puis, dans **Streetlifting → Blocs**, importe un bloc (un exemple : `docs/exemples/bloc-force.json`).
+Le JSON se **colle directement** (bouton « Coller et importer », ou zone de texte) : pas besoin de fichier. Les balises
+```json d'une conversation, les commentaires, une virgule en trop ou des guillemets typographiques sont pardonnés, et un
+JSON cassé est signalé avec sa ligne. Un bloc peut porter son `objectif` (`exercice`, `valeur_cible_kg`, `date_cible`) :
+il est alors créé dans **Objectifs** et rattaché au bloc, ou simplement retrouvé s'il existe déjà.
 Enregistre ton poids dans la séance du jour : sans pesée, les charges ne peuvent pas être calculées.
 
 ## Noter une séance

@@ -173,6 +173,8 @@ export interface paths {
     /**
      * Importer Bloc
      * @description Importe le contenu d'un fichier JSON de bloc (format de la note 03 du CDC).
+     *
+     *     Si le JSON porte un `objectif`, il est créé (ou retrouvé s'il existe déjà) et rattaché au bloc.
      */
     post: operations['importer_bloc_api_streetlifting_blocs_post']
     delete?: never
@@ -674,6 +676,8 @@ export interface components {
       debut?: string | null
       /** Objectif Id */
       objectif_id?: number | null
+      /** @description Objectif visé, à créer (ou retrouver s'il existe déjà) à l'import */
+      objectif?: components['schemas']['ObjectifDuBloc'] | null
     }
     /** BlocLu */
     BlocLu: {
@@ -705,6 +709,13 @@ export interface components {
       seances_total: number
       /** Actif */
       actif: boolean
+      /**
+       * Objectif Cree
+       * @default false
+       */
+      objectif_cree: boolean
+      /** Objectif Titre */
+      objectif_titre?: string | null
     }
     /** BlocModifie */
     BlocModifie: {
@@ -1008,6 +1019,43 @@ export interface components {
        * Format: date
        */
       date: string
+    }
+    /**
+     * ObjectifDuBloc
+     * @description L'objectif que vise le bloc : créé à l'import s'il n'existe pas déjà, puis rattaché au bloc.
+     */
+    ObjectifDuBloc: {
+      /**
+       * Titre
+       * @description Par défaut : « 55 kg de lest aux tractions »
+       */
+      titre?: string | null
+      /**
+       * Exercice
+       * @description Identifiant ou nom de l'exercice : traction, dips, muscle-up…
+       */
+      exercice: string
+      /**
+       * Valeur Cible Kg
+       * @description Cible en lest (0 : poids du corps)
+       */
+      valeur_cible_kg: number
+      /**
+       * Date Cible
+       * Format: date
+       */
+      date_cible: string
+      /**
+       * Type
+       * @default max
+       * @enum {string}
+       */
+      type: 'max' | 'competition'
+      /**
+       * Principal
+       * @description Par défaut : principal s'il n'y a pas déjà d'objectif principal en cours
+       */
+      principal?: boolean | null
     }
     /** ObjectifEcrit */
     ObjectifEcrit: {

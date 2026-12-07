@@ -1,6 +1,7 @@
 """Format d'un bloc importé (note 03 du CDC) et séance du jour."""
 
 import datetime as dt
+import re
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -16,6 +17,18 @@ class ExerciceDuProgramme(BaseModel):
     series: int | Annotated[list[int], Field(min_length=2, max_length=2)]
     reps: int = Field(ge=1, le=12, description="De 1 à 12 : la limite de la table RPE")
     rpe_cible: Rpe | None = None
+
+    @field_validator("series", mode="before")
+    @classmethod
+    def _series_ecrites_en_texte(cls, valeur: object) -> object:
+        """Accepte « 4 », « 3-5 » ou « 3 à 5 », comme on les écrit à la main."""
+        if isinstance(valeur, str):
+            nombres = [int(n) for n in re.findall(r"\d+", valeur)]
+            if len(nombres) == 1:
+                return nombres[0]
+            if len(nombres) == 2:
+                return nombres
+        return valeur
 
     @field_validator("series")
     @classmethod
@@ -39,6 +52,21 @@ class SeanceDuProgramme(BaseModel):
     exercices: list[ExerciceDuProgramme] = Field(min_length=1, max_length=20)
 
 
+class ObjectifDuBloc(BaseModel):
+    """L'objectif que vise le bloc : créé à l'import s'il n'existe pas déjà, puis rattaché au bloc."""
+
+    titre: str | None = Field(
+        default=None, min_length=1, max_length=120, description="Par défaut : « 55 kg de lest aux tractions »"
+    )
+    exercice: str = Field(description="Identifiant ou nom de l'exercice : traction, dips, muscle-up…")
+    valeur_cible_kg: float = Field(ge=0, le=300, description="Cible en lest (0 : poids du corps)")
+    date_cible: dt.date
+    type: Literal["max", "competition"] = "max"
+    principal: bool | None = Field(
+        default=None, description="Par défaut : principal s'il n'y a pas déjà d'objectif principal en cours"
+    )
+
+
 class BlocImporte(BaseModel):
     """Contenu du fichier JSON d'un bloc."""
 
@@ -48,6 +76,17 @@ class BlocImporte(BaseModel):
     seances: list[SeanceDuProgramme] = Field(min_length=1, max_length=14)
     debut: dt.date | None = Field(default=None, description="Par défaut : aujourd'hui")
     objectif_id: int | None = None
+    objectif: ObjectifDuBloc | None = Field(
+        default=None, description="Objectif visé, à créer (ou retrouver s'il existe déjà) à l'import"
+    )
+
+    @model_validator(mode="after")
+    def _un_seul_objectif(self) -> Self:
+        if self.objectif is not None and self.objectif_id is not None:
+            raise ValueError(
+                "Donne soit « objectif » (à créer), soit « objectif_id » (déjà existant), pas les deux."
+            )
+        return self
 
 
 class BlocModifie(BaseModel):
@@ -69,6 +108,9 @@ class BlocLu(BaseModel):
     seances_realisees: int
     seances_total: int
     actif: bool
+    # Renseignés seulement dans la réponse à l'import : ce que l'import a fait de l'objectif.
+    objectif_cree: bool = False
+    objectif_titre: str | None = None
 
 
 class Proposition(BaseModel):

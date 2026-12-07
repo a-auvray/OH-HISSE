@@ -23,10 +23,19 @@ def lister_blocs(utilisateur: UtilisateurDep, session: SessionDep) -> list[BlocL
 
 @routeur.post("/blocs", status_code=status.HTTP_201_CREATED, responses={404: {}, 422: {}})
 def importer_bloc(donnees: BlocImporte, utilisateur: UtilisateurDep, session: SessionDep) -> BlocLu:
-    """Importe le contenu d'un fichier JSON de bloc (format de la note 03 du CDC)."""
-    service.verifier_programme(session, utilisateur, donnees)
-    if donnees.objectif_id is not None:
-        a_moi(session, Objectif, donnees.objectif_id, utilisateur)
+    """Importe le contenu d'un fichier JSON de bloc (format de la note 03 du CDC).
+
+    Si le JSON porte un `objectif`, il est créé (ou retrouvé s'il existe déjà) et rattaché au bloc.
+    """
+    donnees = service.verifier_programme(session, utilisateur, donnees)
+    objectif_id = donnees.objectif_id
+    if objectif_id is not None:
+        a_moi(session, Objectif, objectif_id, utilisateur)
+    objectif: Objectif | None = None
+    cree = False
+    if donnees.objectif is not None:
+        objectif, cree = service.objectif_du_bloc(session, utilisateur, donnees.objectif)
+        objectif_id = objectif.id
     assert utilisateur.id is not None  # noqa: S101
     bloc = Bloc(
         utilisateur_id=utilisateur.id,
@@ -35,12 +44,16 @@ def importer_bloc(donnees: BlocImporte, utilisateur: UtilisateurDep, session: Se
         cycles=donnees.cycles,
         programme=[s.model_dump(mode="json") for s in donnees.seances],
         debut=donnees.debut or vie_courante.aujourdhui(),
-        objectif_id=donnees.objectif_id,
+        objectif_id=objectif_id,
     )
     session.add(bloc)
     session.commit()
     session.refresh(bloc)
-    return service.vers_lecture(session, bloc, vie_courante.aujourdhui())
+    lu = service.vers_lecture(session, bloc, vie_courante.aujourdhui())
+    if objectif is not None:
+        lu.objectif_cree = cree
+        lu.objectif_titre = objectif.titre
+    return lu
 
 
 @routeur.patch("/blocs/{bloc_id}", responses={404: {}})
