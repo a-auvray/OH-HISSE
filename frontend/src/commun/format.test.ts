@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { couleurRessenti, isoLocal, kg, lest, nombre } from './format'
+import { charge, chargeSansUnite, couleurRessenti, isoLocal, kg, lest, nombre } from './format'
 
 describe('format', () => {
   it('écrit les charges à la française', () => {
@@ -25,5 +25,14 @@ describe('format', () => {
     [10, 'vert'],
   ] as const)('ressenti %i → %s', (ressenti, couleur) => {
     expect(couleurRessenti(ressenti)).toBe(couleur)
+  })
+
+  it('distingue le lest de la charge à la barre', () => {
+    expect(charge(22.5)).toBe('+22,5 kg')
+    expect(charge(0)).toBe('PDC')
+    expect(charge(100, true)).toBe('100 kg')
+    expect(charge(0, true)).toBe('0 kg') // à la barre, 0 n'est pas « poids du corps »
+    expect(chargeSansUnite(42)).toBe('+42')
+    expect(chargeSansUnite(123.3, true)).toBe('123,3')
   })
 })

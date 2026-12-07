@@ -2,6 +2,7 @@
 
 import datetime as dt
 
+from fastapi import HTTPException, status
 from sqlmodel import Session, col, select
 
 from app.models import Bloc, Exercice, Objectif, Utilisateur
@@ -11,6 +12,20 @@ from app.services import vie_courante
 
 # Le 1RM « actuel » : le meilleur estimé sur les quatre dernières semaines.
 FENETRE_PROGRESSION = dt.timedelta(weeks=4)
+
+
+def verifier_cible(exercice: Exercice, valeur_cible_kg: float) -> None:
+    """Un objectif vise le 1RM d'un exercice principal ; en charge externe, la cible est la barre."""
+    if exercice.categorie != "principal":
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"« {exercice.nom} » est un exercice de renfo : on ne vise pas de 1RM dessus.",
+        )
+    if exercice.charge_externe and valeur_cible_kg <= 0:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Pour « {exercice.nom} », la cible est la charge à la barre : elle doit dépasser 0 kg.",
+        )
 
 
 def progression(
@@ -45,6 +60,7 @@ def lecture(session: Session, utilisateur: Utilisateur, objectif: Objectif) -> O
         type=objectif.type,
         exercice_id=objectif.exercice_id,
         exercice=exercice.nom,
+        charge_externe=exercice.charge_externe,
         valeur_cible_kg=objectif.valeur_cible_kg,
         date_cible=objectif.date_cible,
         principal=objectif.principal,

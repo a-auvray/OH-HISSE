@@ -24,6 +24,9 @@ export function Analyse() {
     meilleur,
   } = useAnalyse()
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
+  // Développé couché et soulevé de terre : la charge est la barre seule, pas un lest.
+  const barre = exercices.etat === 'pret' && exercices.valeur.find((e) => e.id === exerciceId)?.charge_externe
+  const unite = metrique === 'e1rm_lest_kg' && barre ? 'kg à la barre' : definition.unite
 
   return (
     <section className={styles.analyse}>
@@ -31,7 +34,11 @@ export function Analyse() {
         <Segments
           libelle="Exercice"
           options={
-            exercices.etat === 'pret' ? exercices.valeur.map((e) => ({ id: e.id, libelle: e.nom })) : []
+            exercices.etat === 'pret'
+              ? exercices.valeur
+                  .filter((e) => e.categorie === 'principal')
+                  .map((e) => ({ id: e.id, libelle: e.nom }))
+              : []
           }
           valeur={exerciceId}
           choisir={choisirExercice}
@@ -74,7 +81,7 @@ export function Analyse() {
 
       <div className={`${ui.carte} ${styles.graphique}`}>
         <p className={ui.etiquette}>
-          {definition.libelle} · {definition.unite}
+          {definition.libelle} · {unite}
         </p>
         {evolution.etat === 'erreur' && <p className={ui.erreur}>{evolution.message}</p>}
         {evolution.etat === 'pret' && points.length === 0 && (
@@ -89,7 +96,7 @@ export function Analyse() {
               points={points}
               largeur={largeur}
               hauteur={380}
-              unite={definition.unite}
+              unite={unite}
             />
           )}
         </div>

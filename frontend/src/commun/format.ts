@@ -13,6 +13,16 @@ export function lest(valeur: number): string {
   return valeur === 0 ? 'PDC' : `+${kg(valeur)}`
 }
 
+/** Charge d'une série : « +22,5 kg » (lest, « PDC » à vide) ou « 100 kg » (barre seule, sans poids du corps). */
+export function charge(valeur: number, externe = false): string {
+  return externe ? kg(valeur) : lest(valeur)
+}
+
+/** Charge sans unité, pour les gros chiffres : « +42 » (lest) ou « 123 » (barre seule). */
+export function chargeSansUnite(valeur: number, externe = false): string {
+  return externe ? nombre(valeur) : `+${nombre(valeur)}`
+}
+
 /** 8.5 → « 8,5 » */
 export function nombre(valeur: number): string {
   return NOMBRE.format(valeur)

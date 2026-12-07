@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { api } from '../../api/client'
 import { type Exercice, messageErreur, type SeanceDuJour, type SeanceLue } from '../../api/types'
-import { couleurRessenti, dateLongue, kg, lest as formatLest, nombre } from '../../commun/format'
+import { charge, chargeSansUnite, couleurRessenti, dateLongue, kg, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import {
   depuisSeance,
@@ -128,6 +128,8 @@ export function Saisie() {
 
         {formulaire.groupes.map((groupe, g) => {
           const prevu = groupe.series.find((s) => s.prevu)?.prevu
+          // Charge à la barre seule (développé, soulevé) : pas de lest, pas de poids du corps.
+          const externe = principaux.find((e) => e.id === groupe.exercice_id)?.charge_externe ?? false
           return (
             <motion.fieldset
               key={groupe.cle}
@@ -155,7 +157,7 @@ export function Saisie() {
                 {prevu && (
                   <p className={styles.prevu}>
                     Prévu : {groupe.series.length} × {prevu.reps} · RPE {nombre(prevu.rpe)} ·{' '}
-                    {prevu.lest === null ? 'charge à choisir' : formatLest(prevu.lest)}
+                    {prevu.lest === null ? 'charge à choisir' : charge(prevu.lest, externe)}
                   </p>
                 )}
                 <button
@@ -173,7 +175,7 @@ export function Saisie() {
                   <tr>
                     <th scope="col">#</th>
                     <th scope="col">Reps</th>
-                    <th scope="col">Lest (kg)</th>
+                    <th scope="col">{externe ? 'Charge (kg)' : 'Lest (kg)'}</th>
                     <th scope="col">RPE</th>
                     <th scope="col">Échec</th>
                     <th scope="col">
@@ -198,7 +200,7 @@ export function Saisie() {
                         <input
                           className={ui.champ}
                           inputMode="decimal"
-                          aria-label={`Lest, série ${i + 1}`}
+                          aria-label={`${externe ? 'Charge' : 'Lest'}, série ${i + 1}`}
                           placeholder="0"
                           value={ligne.lest}
                           onChange={(e) => changerLigne(groupe.cle, ligne.cle, { lest: e.target.value })}
@@ -400,8 +402,10 @@ function Bilan({ seance, exercices }: { seance: SeanceLue; exercices: Exercice[]
               <span className={ui.etiquette}>
                 1RM estimé · {exercices.find((e) => e.id === r.exercice_id)?.nom}
               </span>
-              <span className={ui.chiffre}>+{nombre(r.e1rm_lest_kg)}</span>
-              <span className={styles.total}>soit {kg(r.e1rm_total_kg, 1)} avec le poids du corps</span>
+              <span className={ui.chiffre}>{chargeSansUnite(r.e1rm_lest_kg, r.charge_externe)}</span>
+              {!r.charge_externe && (
+                <span className={styles.total}>soit {kg(r.e1rm_total_kg, 1)} avec le poids du corps</span>
+              )}
             </motion.li>
           ))}
         </ul>

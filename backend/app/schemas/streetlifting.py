@@ -5,6 +5,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
+from app.schemas.commun import champs_facultatifs
+
 
 def _demi_point(rpe: float | None) -> float | None:
     if rpe is not None and (rpe * 2) % 1:
@@ -31,13 +33,13 @@ class ExerciceLu(BaseModel):
 class SerieEcrite(BaseModel):
     exercice_id: int
     reps: int = Field(ge=0, le=100)
-    lest_kg: float = Field(default=0, ge=0, le=300)
+    lest_kg: float = Field(default=0, ge=0, le=600)  # lest, ou charge à la barre
     rpe: Rpe | None = None
     echec: bool = False
     prise: Prise | None = None
     type_serie: TypeSerie = "travail"
     reps_prevues: int | None = Field(default=None, ge=0, le=100)
-    lest_prevu_kg: float | None = Field(default=None, ge=0, le=300)
+    lest_prevu_kg: float | None = Field(default=None, ge=0, le=600)
     rpe_cible: Rpe | None = None
 
 
@@ -77,9 +79,13 @@ class SerieLue(SerieEcrite):
 class Record(BaseModel):
     """1RM estimé d'un exercice sur une séance."""
 
+    model_config = champs_facultatifs("charge_externe")
+
     exercice_id: int
     e1rm_lest_kg: float
     e1rm_total_kg: float
+    # Vrai : la charge est la barre seule (« lest » = total, sans poids du corps).
+    charge_externe: bool = False
 
 
 class SeanceLue(BaseModel):
@@ -100,6 +106,8 @@ class SeanceLue(BaseModel):
 class PointEvolution(BaseModel):
     """Une séance vue par un exercice, pour les graphiques d'évolution."""
 
+    model_config = champs_facultatifs("charge_externe")
+
     seance_id: int
     date: dt.date
     e1rm_lest_kg: float | None
@@ -109,3 +117,4 @@ class PointEvolution(BaseModel):
     reps: int
     rpe_moyen: float | None
     poids_du_corps_kg: float | None
+    charge_externe: bool = False

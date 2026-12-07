@@ -6,12 +6,19 @@ from sqlmodel import col, select
 from app.core.acces import a_moi
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep
-from app.models import Objectif
+from app.models import Exercice, Objectif
 from app.schemas.objectifs import ObjectifEcrit, ObjectifLu, ObjectifStatut
 from app.services import streetlifting as service
-from app.services.objectifs import lecture, un_seul_principal
+from app.services.objectifs import lecture, un_seul_principal, verifier_cible
 
 routeur = APIRouter(prefix="/objectifs", tags=["objectifs"])
+
+
+def _verifier(donnees: ObjectifEcrit, utilisateur: UtilisateurDep, session: SessionDep) -> None:
+    service.verifier_exercices(session, utilisateur, {donnees.exercice_id})
+    exercice = session.get(Exercice, donnees.exercice_id)
+    assert exercice is not None  # noqa: S101  (vérifié juste au-dessus)
+    verifier_cible(exercice, donnees.valeur_cible_kg)
 
 
 @routeur.get("")
@@ -26,7 +33,7 @@ def lister(utilisateur: UtilisateurDep, session: SessionDep) -> list[ObjectifLu]
 
 @routeur.post("", status_code=status.HTTP_201_CREATED, responses={422: {}})
 def creer(donnees: ObjectifEcrit, utilisateur: UtilisateurDep, session: SessionDep) -> ObjectifLu:
-    service.verifier_exercices(session, utilisateur, {donnees.exercice_id})
+    _verifier(donnees, utilisateur, session)
     assert utilisateur.id is not None  # noqa: S101
     objectif = Objectif(utilisateur_id=utilisateur.id, **donnees.model_dump())
     session.add(objectif)
@@ -42,7 +49,7 @@ def modifier(
     objectif_id: int, donnees: ObjectifEcrit, utilisateur: UtilisateurDep, session: SessionDep
 ) -> ObjectifLu:
     objectif = a_moi(session, Objectif, objectif_id, utilisateur)
-    service.verifier_exercices(session, utilisateur, {donnees.exercice_id})
+    _verifier(donnees, utilisateur, session)
     for champ, valeur in donnees.model_dump().items():
         setattr(objectif, champ, valeur)
     un_seul_principal(session, utilisateur, objectif)

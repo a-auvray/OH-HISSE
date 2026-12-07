@@ -4,7 +4,15 @@ import { Link } from 'react-router'
 
 import { api } from '../../api/client'
 import { type Exercice, messageErreur, type SeanceLue } from '../../api/types'
-import { aujourdhui, couleurRessenti, dateLongue, kg, lest, nombre } from '../../commun/format'
+import {
+  aujourdhui,
+  charge,
+  chargeSansUnite,
+  couleurRessenti,
+  dateLongue,
+  kg,
+  nombre,
+} from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import { blocDuJour, grilleDuMois, type PeriodeBloc, TYPES_BLOC } from './chronologie'
 import styles from './Calendrier.module.css'
@@ -166,6 +174,7 @@ function Detail({
   }, [fermer])
 
   const nom = (id: number) => exercices.find((e) => e.id === id)?.nom ?? '?'
+  const externe = (id: number) => exercices.find((e) => e.id === id)?.charge_externe ?? false
   const groupes: { exercice_id: number; series: SeanceLue['series'] }[] = []
   for (const s of seance.series) {
     const dernier = groupes.at(-1)
@@ -208,7 +217,7 @@ function Detail({
             {seance.records.map((r) => (
               <li key={r.exercice_id}>
                 <span className={ui.etiquette}>1RM · {nom(r.exercice_id)}</span>
-                <span className={ui.chiffre}>+{nombre(r.e1rm_lest_kg)}</span>
+                <span className={ui.chiffre}>{chargeSansUnite(r.e1rm_lest_kg, r.charge_externe)}</span>
               </li>
             ))}
           </ul>
@@ -221,13 +230,14 @@ function Detail({
               {g.series.map((s) => (
                 <li key={s.id} data-echec={s.echec || undefined}>
                   <span>
-                    {s.reps} × {lest(s.lest_kg ?? 0)}
+                    {s.reps} × {charge(s.lest_kg ?? 0, externe(g.exercice_id))}
                   </span>
                   <span>{s.rpe ? `RPE ${nombre(s.rpe)}` : '—'}</span>
                   {s.echec && <span className={styles.echec}>échec</span>}
                   {s.reps_prevues !== null && s.reps_prevues !== undefined && (
                     <span className={styles.prevu}>
-                      prévu {s.reps_prevues} × {s.lest_prevu_kg === null ? '?' : lest(s.lest_prevu_kg ?? 0)}
+                      prévu {s.reps_prevues} ×{' '}
+                      {s.lest_prevu_kg === null ? '?' : charge(s.lest_prevu_kg ?? 0, externe(g.exercice_id))}
                     </span>
                   )}
                 </li>

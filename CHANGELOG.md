@@ -12,6 +12,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Streetlifting : séries de back-off, placées où l'on veut dans la séance ; elles n'entrent jamais dans le 1RM estimé, les records, les courbes ni l'auto-régulation.
 - Streetlifting : renfo (curl, extension triceps, élévations latérales et frontales, squat), saisi par son seul nombre de séries.
 - Nouveaux exercices communs : développé couché et soulevé de terre (charge externe seule, sans poids du corps).
+- Développé couché et soulevé de terre à part entière : 1RM, records, courbes, séance du jour, auto-régulation, objectifs et import de bloc se calculent sur la charge à la barre seule, sans pesée requise. La cible d'un objectif y est la charge à la barre (et non un lest) ; elle s'affiche « kg à la barre ».
+- Le plafond de charge passe de 300 à 600 kg.
+- Le renfo ne se programme pas dans un bloc importé, et on ne vise pas de 1RM dessus.
 
 ### Modifié
 - Lancement local environ 3,5 fois plus rapide (5,4 s → 1,6 s mesurés de bout en bout) : l'interface n'est reconstruite que si une source a changé, les migrations ne sont jouées que si la base n'est pas à jour (et elle est sauvegardée avant), la sauvegarde n'est faite que si la base a changé, tout tourne dans un seul processus Python, et `uv sync` ne repasse que si les dépendances ont changé (sans réseau, l'installation existante est gardée).
