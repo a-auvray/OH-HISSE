@@ -31,7 +31,7 @@ export function SeanceDuJourPapier() {
         <h2>Pas de bloc en cours.</h2>
         <p>{seance.message}</p>
         <div className={styles.actions}>
-          <Link className={styles.tampon} to="/streetlifting/blocs">
+          <Link className={styles.tampon} to="/objectifs/blocs">
             Importer un bloc
           </Link>
           <Link className={styles.lien} to="/streetlifting/saisie">

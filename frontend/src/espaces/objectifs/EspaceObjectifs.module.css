@@ -344,3 +344,22 @@
   color: var(--texte-doux);
   font-size: 1.1rem;
 }
+
+/* Objectifs et Blocs : les deux onglets de l'espace. */
+.onglets {
+  display: flex;
+  gap: var(--espace-4);
+}
+
+.onglet {
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--texte-doux);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.actif {
+  border-color: var(--accent);
+  color: var(--texte);
+}

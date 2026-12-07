@@ -247,3 +247,8 @@
 .modeles li[data-type='poids_de_corps'] {
   --couleur-type: var(--type-poids-de-corps);
 }
+
+.vise {
+  grid-column: 1 / -1;
+  color: var(--texte-doux);
+}

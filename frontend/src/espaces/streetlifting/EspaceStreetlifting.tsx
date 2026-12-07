@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes, useLocation } from 'react-router'
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 
 import { Vue } from '../../variantes/Vue'
 import { BoutonRetour } from '../BoutonRetour'
@@ -6,7 +6,6 @@ import { Motif } from '../Motifs'
 import { ONGLETS } from './onglets'
 import styles from './EspaceStreetlifting.module.css'
 import { Analyse } from './Analyse'
-import { Blocs } from './Blocs'
 import { Calendrier } from './Calendrier'
 import { Saisie } from './Saisie'
 import { SeanceDuJour } from './SeanceDuJour'
@@ -44,7 +43,7 @@ export function EspaceStreetlifting() {
           <Route path="saisie/:id" element={<SaisieNeuve />} />
           <Route path="calendrier" element={<Calendrier />} />
           <Route path="analyse" element={<Vue espace="streetlifting" nom="Analyse" parDefaut={Analyse} />} />
-          <Route path="blocs" element={<Blocs />} />
+          <Route path="blocs" element={<Navigate to="/objectifs/blocs" replace />} />
         </Routes>
       </div>
     </main>
