@@ -1,38 +1,57 @@
+/*
+ * Posé en bas, au centre : en haut il recouvrait les titres des espaces. Il ne lit que les jetons
+ * de surface, comme les pages : il suit le thème (papier clair, estampe, nuit…).
+ */
 .bandeau {
   position: fixed;
-  top: var(--espace-4);
+  bottom: var(--espace-4);
   left: 50%;
   translate: -50% 0;
   z-index: 50;
   display: flex;
   align-items: center;
   gap: var(--espace-3);
+  max-width: calc(100vw - 2 * var(--espace-4));
   padding: 6px 6px 6px 8px;
-  border-radius: 999px;
+  border-radius: var(--rayon-pastille);
   font-size: 0.82rem;
   color: var(--texte-doux);
-  background: color-mix(in oklab, var(--fond-eleve) 80%, transparent);
-  border: 1px solid var(--trait);
-  backdrop-filter: blur(12px);
+  background: var(--surface-haute, var(--fond-eleve));
+  border: 1px solid var(--filet, var(--trait));
+  box-shadow: var(--ombre-carte);
 }
 
 .pastille {
+  flex: none;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--rayon-pastille);
   font-weight: 700;
-  color: #0b0d10;
-  background: linear-gradient(90deg, var(--streetlifting), var(--marine));
+  color: var(--sur-accent, #0b0d10);
+  background: var(--accent);
 }
 
 .quitter {
+  flex: none;
   padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--trait);
+  border-radius: var(--rayon-pastille);
+  border: 1px solid var(--filet, var(--trait));
   background: transparent;
+  color: inherit;
   font-size: inherit;
+  cursor: pointer;
 }
 
-.quitter:hover {
+.quitter:hover,
+.quitter:focus-visible {
   border-color: var(--texte-doux);
   color: var(--texte);
+}
+
+/* Sur un petit écran, la phrase passe à la ligne plutôt que de déborder. */
+@media (max-width: 640px) {
+  .bandeau {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: var(--rayon-carte);
+  }
 }

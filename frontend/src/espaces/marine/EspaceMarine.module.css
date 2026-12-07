@@ -79,7 +79,7 @@
 
 .onglet {
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--texte-doux);
@@ -103,7 +103,7 @@
   display: inline-flex;
   padding: 4px;
   gap: 2px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   background: rgb(0 0 0 / 0.25);
   border: 1px solid rgb(176 216 255 / 0.15);
 }
@@ -112,7 +112,7 @@
   position: relative;
   padding: 8px 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   background: transparent;
   font-size: 0.85rem;
   font-weight: 600;
@@ -131,7 +131,7 @@
 .pastille {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   background: var(--marine-clair);
 }
 
@@ -151,7 +151,7 @@
   align-items: center;
   gap: var(--espace-4);
   padding: var(--espace-4) var(--espace-6);
-  border-radius: 16px;
+  border-radius: var(--rayon-carte);
   color: #ffd2a6;
   background: rgb(232 162 58 / 0.12);
   border: 1px solid rgb(232 162 58 / 0.4);
@@ -159,7 +159,7 @@
 
 .erreur button {
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   border: 1px solid currentColor;
   background: transparent;
 }
