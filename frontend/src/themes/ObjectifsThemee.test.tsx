@@ -90,7 +90,13 @@ describe('Objectifs des thèmes à feuille de style (Estampe, Matière)', () => 
     fireEvent.click(screen.getByRole('button', { name: '+ Nouvel objectif' }))
 
     expect(await screen.findByText('Cible (kg de lest)')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('55 kg de lest aux tractions')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('55')).toBeInTheDocument()
+
     fireEvent.change(screen.getByLabelText('Mouvement'), { target: { value: '2' } })
+
     expect(screen.getByText('Cible (kg à la barre)')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Développé couché à 140 kg')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('140')).toBeInTheDocument()
   })
 })
