@@ -111,6 +111,15 @@ avant_bras = 6
 tronc = 6
 deltoide_posterieur = 4
 
+# Proche du développé couché à activation comparable (Calatayud 2015 ; Kikuchi 2017), avec davantage de
+# dentelé antérieur et de gainage. Hypothèse.
+[parts.pompes]
+pectoraux = 34
+triceps = 29
+deltoide_anterieur = 20
+scapulaires = 9
+tronc = 8
+
 [parts."developpe-couche"]
 pectoraux = 38
 triceps = 32

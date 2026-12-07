@@ -30,9 +30,9 @@ def lister_seances(
     fin: dt.date | None = None,
 ) -> list[SeanceLue]:
     pesees = service.pesees(session, utilisateur)
-    externes = service.exercices_externes(session, utilisateur)
+    catalogue = service.exercices_par_id(session, utilisateur)
     return [
-        service.vers_lecture(s, pesees, externes) for s in service.seances(session, utilisateur, debut, fin)
+        service.vers_lecture(s, pesees, catalogue) for s in service.seances(session, utilisateur, debut, fin)
     ]
 
 
@@ -44,7 +44,7 @@ def lire_seance(seance_id: int, utilisateur: UtilisateurDep, session: SessionDep
 
 def _lecture(session: SessionDep, utilisateur: UtilisateurDep, seance: Seance) -> SeanceLue:
     return service.vers_lecture(
-        seance, service.pesees(session, utilisateur), service.exercices_externes(session, utilisateur)
+        seance, service.pesees(session, utilisateur), service.exercices_par_id(session, utilisateur)
     )
 
 

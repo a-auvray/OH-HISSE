@@ -198,3 +198,45 @@
   font-size: 1.4rem;
   color: var(--texte-doux);
 }
+
+.muscles {
+  list-style: none;
+  margin: var(--espace-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.muscles li {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: var(--espace-4);
+  font-size: 0.9rem;
+}
+
+.jauge {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, currentColor 14%, transparent);
+  overflow: hidden;
+}
+
+.jauge span {
+  display: block;
+  height: 100%;
+  background: var(--vie-courante);
+}
+
+.muscles li[data-niveau='alleger'] .jauge span {
+  background: #c9d36a;
+}
+
+.muscles li[data-niveau='repos'] .jauge span {
+  background: var(--danger);
+}
+
+.heures {
+  font-family: var(--police-chiffres);
+  text-align: right;
+}
