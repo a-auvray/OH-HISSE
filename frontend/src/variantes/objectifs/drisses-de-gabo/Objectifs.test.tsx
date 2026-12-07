@@ -37,6 +37,16 @@ const DIPS = objectif({
   valeur_cible_kg: 70,
   progression: { e1rm_lest_kg: 49.7, le: '2026-11-21', pourcentage: 71, cible_atteinte: false },
 })
+/** Le développé couché se compte en charge à la barre : jamais de « + », jamais de lest. */
+const DEVELOPPE = objectif({
+  id: 5,
+  titre: 'Développé couché à 140 kg',
+  exercice_id: 5,
+  exercice: 'Développé couché',
+  charge_externe: true,
+  valeur_cible_kg: 140,
+  progression: { e1rm_lest_kg: 121, le: '2026-11-21', pourcentage: 86, cible_atteinte: false },
+})
 const ATTEINT = objectif({ id: 3, titre: 'Muscle-up +10 kg', statut: 'atteint', valeur_cible_kg: 10 })
 const DETENDU = objectif({ id: 4, titre: 'Squat +80 kg', statut: 'abandonne', valeur_cible_kg: 80 })
 
@@ -102,8 +112,10 @@ function simuler(
     }
     if (r.url.includes('/exercices'))
       return Response.json([
-        { id: 1, nom: 'Tractions' },
-        { id: 2, nom: 'Dips' },
+        { id: 1, slug: 'traction', nom: 'Tractions', categorie: 'principal', charge_externe: false },
+        { id: 2, slug: 'dips', nom: 'Dips', categorie: 'principal', charge_externe: false },
+        { id: 5, slug: 'developpe', nom: 'Développé couché', categorie: 'principal', charge_externe: true },
+        { id: 6, slug: 'gainage', nom: 'Gainage', categorie: 'renfo', charge_externe: false },
       ])
     return Response.json(objectifs)
   })
@@ -111,6 +123,10 @@ function simuler(
 }
 
 const meter = (nom: string) => screen.getByRole('meter', { name: nom })
+
+/** Les deux graduations écrites sur la courbe de la fiche : la base et la cible. */
+const graduations = (fiche: HTMLElement) =>
+  Array.from(fiche.querySelectorAll('figure svg text'), (t) => t.textContent)
 
 beforeEach(() => {
   // jsdom n'a pas de canvas 2D : la sculpture se tait, ce que ces tests n'ont pas à regarder.
@@ -171,6 +187,65 @@ describe('Objectifs, variante Drisses de Gabo', () => {
     expect(drisse).toHaveAttribute('aria-valuetext', expect.stringContaining('+49,7 / 70 kg'))
     expect(drisse).toHaveAttribute('tabindex', '0')
     expect(screen.getByRole('button', { name: 'Dips +70 kg' })).toBeInTheDocument()
+  })
+
+  it('écrit la charge à la barre sans « + » ni « lest » pour un exercice à charge externe', async () => {
+    simuler([
+      { ...TRACTION, principal: false },
+      { ...DEVELOPPE, principal: true },
+    ])
+    rendre(<ObjectifsDrisses />)
+
+    const fiche = await screen.findByRole('region', { name: 'Objectif principal' })
+    expect(
+      within(fiche).getByRole('heading', { level: 2, name: 'Développé couché à 140 kg' }),
+    ).toBeInTheDocument()
+    expect(within(fiche).getByText('140 kg à la barre')).toBeInTheDocument()
+    expect(within(fiche).getByText('140 kg', { selector: 'strong' })).toBeInTheDocument()
+    expect(within(fiche).getByText('121 / 140 kg')).toBeInTheDocument()
+    expect(within(fiche).getByText(/^121 kg \(le /)).toBeInTheDocument()
+    expect(fiche).not.toHaveTextContent(/lest|\+140|\+121/)
+    // La tête de mât et la graduation de la courbe disent la même charge, sans signe.
+    expect(screen.getAllByText('140 kg').length).toBeGreaterThan(0)
+    expect(screen.queryByText('+140 kg')).not.toBeInTheDocument()
+    expect(meter('Développé couché à 140 kg')).toHaveAttribute(
+      'aria-valuetext',
+      expect.stringContaining('121 / 140 kg'),
+    )
+    expect(meter('Développé couché à 140 kg').getAttribute('aria-valuetext')).not.toContain('+121')
+    // Une différence garde son signe, quelle que soit la charge.
+    await waitFor(() => expect(within(fiche).getByText('+0,5')).toBeInTheDocument())
+    expect(graduations(fiche)).toEqual(['0 kg', '140 kg'])
+  })
+
+  it('garde le lest pour un exercice au lest, dans la fiche comme dans la drisse', async () => {
+    simuler([TRACTION, DIPS])
+    rendre(<ObjectifsDrisses />)
+
+    const fiche = await screen.findByRole('region', { name: 'Objectif principal' })
+    expect(within(fiche).getByText('+50 kg de lest')).toBeInTheDocument()
+    expect(within(fiche).getByText('+50 kg', { selector: 'strong' })).toBeInTheDocument()
+    expect(within(fiche).getByText('+41,5 / 50 kg')).toBeInTheDocument()
+    expect(within(fiche).getByText(/^\+41,5 kg \(le /)).toBeInTheDocument()
+    expect(screen.getByText('+70 kg', { selector: 'p' })).toBeInTheDocument()
+    await waitFor(() => expect(graduations(fiche)).toEqual(['0 kg', '+50 kg']))
+  })
+
+  it('écrit la drisse d’un exercice à charge externe sans « + »', async () => {
+    simuler([TRACTION, DEVELOPPE])
+    rendre(<ObjectifsDrisses />)
+    await screen.findByRole('heading', { level: 2, name: 'Traction +50 kg' })
+
+    const drisse = meter('Développé couché à 140 kg')
+    expect(drisse).toHaveAttribute('aria-valuetext', expect.stringContaining('121 / 140 kg'))
+    const colonne = drisse.closest('article')!
+    expect(within(colonne).getByText('140 kg', { selector: 'p' })).toBeInTheDocument()
+    expect(within(colonne).getByText(/86 % · 121 \/ 140 kg/)).toBeInTheDocument()
+    expect(colonne).not.toHaveTextContent(/\+121|\+140|lest/)
+    // La projection au rythme actuel est une charge (121 + 16 × 0,5), pas une différence : sans signe.
+    await waitFor(() => expect(within(drisse).getByText('129')).toBeInTheDocument())
+    expect(within(drisse).getByText('121')).toBeInTheDocument()
+    expect(within(drisse).getByText(/^e1RM 121 kg · .* · pente \+0,5 kg\/sem$/)).toBeInTheDocument()
   })
 
   it('ouvre la fiche d’une drisse au clic', async () => {
@@ -307,6 +382,25 @@ describe('Objectifs, variante Drisses de Gabo', () => {
     await waitFor(() =>
       expect(screen.queryByRole('form', { name: 'Tendre une corde' })).not.toBeInTheDocument(),
     )
+  })
+
+  it('demande une cible en kg à la barre pour un exercice à charge externe, en lest sinon', async () => {
+    simuler([TRACTION])
+    rendre(<ObjectifsDrisses />)
+    await screen.findByRole('heading', { level: 2, name: 'Traction +50 kg' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tendre une corde' }))
+    const intitule = await screen.findByLabelText('Intitulé')
+    // Par défaut le premier mouvement principal, au lest.
+    expect(screen.getByLabelText('Cible (kg de lest)')).toHaveAttribute('placeholder', '55')
+    expect(intitule).toHaveAttribute('placeholder', '55 kg de lest aux tractions')
+    // Un exercice de renfo ne se vise pas : il n'est pas proposé.
+    expect(screen.queryByRole('option', { name: 'Gainage' })).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Mouvement'), { target: { value: '5' } })
+    expect(screen.getByLabelText('Cible (kg à la barre)')).toHaveAttribute('placeholder', '140')
+    expect(screen.queryByLabelText('Cible (kg de lest)')).not.toBeInTheDocument()
+    expect(intitule).toHaveAttribute('placeholder', '140 kg au développé couché')
   })
 
   it('ouvre le formulaire avec la touche N, et ne change pas d’onglet depuis un champ de saisie', async () => {

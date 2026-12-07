@@ -363,7 +363,7 @@ export function Elevation({ planche, complet, visitePrecedente }: Props) {
                       y={dessinPlan.y1 - 10}
                       textAnchor="end"
                     >
-                      {`PLAN · ${niveau(plan.valeurFin)} · ${dateCompacte(isoDe(plan.jourFin))}`}
+                      {`PLAN · ${niveau(plan.valeurFin, a.externe)} · ${dateCompacte(isoDe(plan.jourFin))}`}
                     </text>
                     {dessinPlan.mire && (
                       <Mire x={dessinPlan.mire.x} y={dessinPlan.mire.y} calque pleine={atteint} />
@@ -520,7 +520,7 @@ function Tirage({ a, e, prefixe, graine, texte, survol, surSurvol, xJour, mireTi
       <line className={styles.cible} x1={ZONE.gauche} x2={ZONE.droite} y1={yCible + 0.5} y2={yCible + 0.5} />
       {texte && (
         <text className={styles.annotation} x={ZONE.droite} y={yCible - 10} textAnchor="end">
-          {`CIBLE ${niveau(a.cible).slice(5)}`}
+          {`CIBLE ${niveau(a.cible, a.externe).slice(5)}`}
         </text>
       )}
 

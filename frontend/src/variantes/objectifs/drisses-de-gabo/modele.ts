@@ -1,10 +1,11 @@
 import type { ObjectifLu, PointEvolution } from '../../../api/types'
-import { dateCourte, depuisIso, nombre } from '../../../commun/format'
+import { chargeSansUnite, dateCourte, depuisIso, nombre } from '../../../commun/format'
 import { echeance } from '../../../espaces/objectifs/useObjectifs'
 
 /*
  * Le modèle des Drisses de Gabo : tout ce qui se calcule, sans DOM ni canvas.
- * L'axe d'une drisse va de 0 kg de lest (la base, le poids du corps seul) à la cible (la tête de mât) :
+ * L'axe d'une drisse va de 0 kg (la base : le poids du corps seul au lest, rien à la barre pour un exercice à
+ * charge externe) à la cible (la tête de mât) :
  * c'est exactement ce que mesure `progression.pourcentage` côté API (1RM estimé / cible), la position
  * de la pince ne peut donc pas contredire le pourcentage affiché.
  */
@@ -28,6 +29,20 @@ const NOMBRE_1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 export function signe(valeur: number, decimales: 1 | 2 = 2): string {
   const texte = decimales === 1 ? NOMBRE_1.format(Math.abs(valeur)) : nombre(Math.abs(valeur))
   return `${valeur < 0 ? '−' : '+'}${texte}`
+}
+
+/**
+ * Une charge sur l'axe (e1RM, projection, cible), sans unité : « +38,5 » au lest, « 100,5 » à la barre (charge externe,
+ * sans signe). Les différences (rythme, écart) gardent `signe`.
+ */
+export function chargeAxe(valeur: number, externe: boolean, decimales: 1 | 2 = 2): string {
+  if (!externe) return signe(valeur, decimales)
+  return decimales === 1 ? NOMBRE_1.format(valeur) : nombre(valeur)
+}
+
+/** La cible, avec son unité : « +50 kg » au lest, « 140 kg » à la barre. */
+export function cibleKg(o: Pick<ObjectifLu, 'valeur_cible_kg' | 'charge_externe'>): string {
+  return `${chargeSansUnite(o.valeur_cible_kg, o.charge_externe)} kg`
 }
 
 /** 115 jours → « 16 semaines ». */
@@ -153,7 +168,7 @@ export function texteDrisse(o: ObjectifLu, rythme: Rythme | null, chargement = f
   const parties = [
     o.progression ? `${Math.round(avancement(o) * 100)} %` : 'pas encore estimé',
     o.progression
-      ? `${signe(o.progression.e1rm_lest_kg, 1)} / ${nombre(o.valeur_cible_kg)} kg`
+      ? `${chargeAxe(o.progression.e1rm_lest_kg, !!o.charge_externe, 1)} / ${nombre(o.valeur_cible_kg)} kg`
       : `cible ${nombre(o.valeur_cible_kg)} kg`,
   ]
   if (o.statut === 'en_cours') parties.push(echeance(o.jours_restants))
@@ -308,7 +323,7 @@ export interface Courbe {
 }
 
 /**
- * La courbe de l'e1RM en deux dimensions : le temps en x, le lest en y, et son bord droit est la drisse, posée au jour
+ * La courbe de l'e1RM en deux dimensions : le temps en x, la charge (lest, ou barre) en y, et son bord droit est la drisse, posée au jour
  * de l'échéance. Axes réduits à deux graduations : 0 kg (la base) et la cible.
  */
 export function geometrieCourbe(
@@ -346,6 +361,6 @@ export function geometrieCourbe(
 /** L'infobulle de la pince : ce que dit le e1RM, et à quel rythme il monte. */
 export function phraseBulle(o: ObjectifLu, rythme: Rythme | null): string {
   if (!o.progression) return 'e1RM pas encore estimé'
-  const base = `e1RM ${signe(o.progression.e1rm_lest_kg, 1)} kg · dernière séance ${dateCourte(o.progression.le)}`
+  const base = `e1RM ${chargeAxe(o.progression.e1rm_lest_kg, !!o.charge_externe, 1)} kg · dernière séance ${dateCourte(o.progression.le)}`
   return rythme?.reel != null ? `${base} · pente ${signe(rythme.reel)} kg/sem` : base
 }
