@@ -2,6 +2,7 @@
 
 import hashlib
 import secrets
+from collections.abc import Iterator
 from datetime import timedelta
 from typing import Any, Literal
 
@@ -75,33 +76,29 @@ def changer_mot_de_passe(utilisateur: Utilisateur, mot_de_passe: str) -> None:
     utilisateur.version_session += 1
 
 
-# --- Export ----------------------------------------------------------------------------
+# --- Export et suppression -----------------------------------------------------------------
 
 # Jamais exportées : des secrets, pas des données de la personne.
 TABLES_EXCLUES = {"lienacces"}
 CHAMPS_DU_COMPTE = ("email", "nom_affiche", "cree_le")
 
 
-def exporter(session: Session, utilisateur: Utilisateur) -> dict[str, Any]:
-    """Tout ce que l'application sait d'une personne, table par table.
+def _possessions(session: Session, utilisateur: Utilisateur) -> Iterator[tuple[Table, ColumnElement[bool]]]:
+    """Chaque table qui contient des lignes de cette personne, et comment les reconnaître, parentes d'abord.
 
-    Générique, pour qu'une table ajoutée plus tard soit exportée sans qu'on y pense : les tables qui ont un
-    `utilisateur_id`, puis leurs filles (celles qu'une suppression en cascade emporterait).
+    Générique, pour qu'une table ajoutée plus tard soit prise en compte sans qu'on y pense : les tables qui
+    ont un `utilisateur_id`, puis leurs filles (celles qu'une suppression en cascade emporterait).
     """
-    donnees: dict[str, Any] = {"compte": {champ: getattr(utilisateur, champ) for champ in CHAMPS_DU_COMPTE}}
     identifiants: dict[str, list[int]] = {}
     for table in SQLModel.metadata.sorted_tables:  # les parentes avant les filles
-        if table.name == "utilisateur" or table.name in TABLES_EXCLUES:
+        if table.name == "utilisateur":
             continue
         condition = _appartenance(table, utilisateur, identifiants)
         if condition is None:
             continue
-        lignes = [
-            dict(ligne) for ligne in session.connection().execute(table.select().where(condition)).mappings()
-        ]
-        identifiants[table.name] = [ligne["id"] for ligne in lignes]
-        donnees[table.name] = lignes
-    return donnees
+        resultat = session.connection().execute(table.select().where(condition))
+        identifiants[table.name] = [ligne["id"] for ligne in resultat.mappings()]
+        yield table, condition
 
 
 def _appartenance(
@@ -113,3 +110,24 @@ def _appartenance(
         if cle.ondelete == "CASCADE" and cle.column.table.name in identifiants:
             return cle.parent.in_(identifiants[cle.column.table.name])
     return None
+
+
+def exporter(session: Session, utilisateur: Utilisateur) -> dict[str, Any]:
+    """Tout ce que l'application sait d'une personne, table par table."""
+    donnees: dict[str, Any] = {"compte": {champ: getattr(utilisateur, champ) for champ in CHAMPS_DU_COMPTE}}
+    for table, condition in _possessions(session, utilisateur):
+        if table.name not in TABLES_EXCLUES:
+            resultat = session.connection().execute(table.select().where(condition))
+            donnees[table.name] = [dict(ligne) for ligne in resultat.mappings()]
+    return donnees
+
+
+def supprimer(session: Session, utilisateur: Utilisateur) -> None:
+    """Efface un compte et tout ce qui lui appartient, sans valider la transaction.
+
+    Des filles vers les parentes, à la main : en s'en remettant à la seule cascade, PostgreSQL peut effacer un
+    exercice personnel avant les séries qui le citent, et refuser (SQLite, lui, laisse passer).
+    """
+    for table, condition in reversed(list(_possessions(session, utilisateur))):
+        session.connection().execute(table.delete().where(condition))
+    session.delete(utilisateur)

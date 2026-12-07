@@ -215,6 +215,6 @@ def moi(utilisateur: UtilisateurDep) -> UtilisateurPublic:
 def deconnexion(utilisateur: UtilisateurDep, reponse: Response, session: SessionDep) -> None:
     if utilisateur.est_demo:
         # Quitter la démo efface le bac à sable tout de suite.
-        session.delete(utilisateur)
+        comptes.supprimer(session, utilisateur)
         session.commit()
     reponse.delete_cookie(NOM_COOKIE, path="/", httponly=True, samesite="lax")

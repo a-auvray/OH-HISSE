@@ -64,6 +64,6 @@ def supprimer(demande: Confirmation, utilisateur: CompteDep, reponse: Response, 
             status.HTTP_409_CONFLICT, "Le compte administrateur ne se supprime pas depuis l'application."
         )
     _confirmer(utilisateur, demande.mot_de_passe_actuel)
-    session.delete(utilisateur)  # la base efface en cascade tout ce qui appartient au compte
+    comptes.supprimer(session, utilisateur)
     session.commit()
     reponse.delete_cookie(NOM_COOKIE, path="/", httponly=True, samesite="lax")

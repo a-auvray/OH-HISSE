@@ -5,12 +5,12 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine
+from sqlalchemy import Engine, event
 from sqlmodel import Session, SQLModel, col, select
 
 from app.core.base_de_donnees import maintenant
 from app.models import Exercice, LienAcces, Pesee, Seance, Serie, Utilisateur
-from app.services.comptes import TABLES_EXCLUES, creer_lien, exporter, lien_valide
+from app.services.comptes import TABLES_EXCLUES, creer_lien, exporter, lien_valide, supprimer
 from tests.conftest import MDP, creer_compte
 
 ADMIN = "moi@oh-hisse.fr"
@@ -238,6 +238,33 @@ def test_supprimer_mon_compte_efface_tout_ce_qui_est_a_moi(connecte: TestClient,
         assert [p.poids_kg for p in session.exec(select(Pesee)).all()] == [99]
         assert len(session.exec(select(Serie)).all()) == 1
         assert len(session.exec(select(Exercice).where(col(Exercice.slug) == "perso")).all()) == 1
+
+
+def test_l_effacement_va_des_filles_vers_les_parentes(session: Session, moteur: Engine) -> None:
+    """PostgreSQL refuse d'effacer un exercice encore cité par une série ; SQLite, non. L'ordre des
+    effacements est donc vérifié ici, quelle que soit la base."""
+    compte = Utilisateur(email=POTE, nom_affiche="Pote")
+    session.add(compte)
+    session.commit()
+    assert compte.id is not None
+    remplir(session, compte.id, 70)
+    effaces: list[str] = []
+
+    def noter(_connexion: Any, _curseur: Any, requete: str, *_autres: Any) -> None:
+        mots = requete.split()
+        if mots[:2] == ["DELETE", "FROM"]:
+            effaces.append(mots[2].strip('"'))
+
+    event.listen(moteur, "before_cursor_execute", noter)
+    try:
+        supprimer(session, compte)
+        session.commit()
+    finally:
+        event.remove(moteur, "before_cursor_execute", noter)
+
+    assert effaces.index("serie") < effaces.index("seance")
+    assert effaces.index("serie") < effaces.index("exercice")
+    assert effaces[-1] == "utilisateur"
 
 
 def test_l_administrateur_ne_peut_pas_se_supprimer(admin: TestClient) -> None:
