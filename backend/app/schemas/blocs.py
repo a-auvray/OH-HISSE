@@ -94,6 +94,29 @@ class BlocImporte(BaseModel):
         return self
 
 
+class TexteDeBloc(BaseModel):
+    """Ce que l'utilisateur a collé, tel quel."""
+
+    texte: str = Field(max_length=200_000)
+
+
+class ProblemeImport(BaseModel):
+    message: str
+    champ: str | None = None
+    ligne: int | None = None
+    colonne: int | None = None
+    correction: str | None = None
+
+
+class ApercuBloc(BaseModel):
+    """Ce que l'import comprendrait du texte, avant d'enregistrer quoi que ce soit."""
+
+    bloc: BlocImporte | None
+    noms: dict[str, str]  # identifiant d'exercice -> nom à afficher
+    avertissements: list[str]
+    erreurs: list[ProblemeImport]
+
+
 class BlocModifie(BaseModel):
     nom: str | None = Field(default=None, min_length=1, max_length=120)
     objectif_id: int | None = None
