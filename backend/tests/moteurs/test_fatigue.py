@@ -67,6 +67,17 @@ def test_une_traction_sans_prise_precisee_compte_en_pronation() -> None:
     assert fatigue.parts("traction") == fatigue.parts("traction", "pronation")
 
 
+def test_la_version_au_poids_du_corps_engage_les_memes_muscles() -> None:
+    assert fatigue.parts("traction-pdc", "neutre") == fatigue.parts("traction", "neutre")
+    assert fatigue.parts("squat-pdc") == fatigue.parts("squat")
+
+
+def test_les_pompes_ressemblent_au_developpe_avec_plus_de_gainage() -> None:
+    pompes, developpe = fatigue.parts("pompes"), fatigue.parts("developpe-couche")
+    assert max(pompes, key=pompes.__getitem__) == "pectoraux"
+    assert pompes["tronc"] > developpe["tronc"]
+
+
 def test_un_exercice_inconnu_n_a_pas_de_repartition() -> None:
     assert fatigue.parts("planche") == {}
 

@@ -13,9 +13,18 @@ from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, or_, select
 
 from app.models import Exercice, Pesee, Seance, Serie, Utilisateur
-from app.moteurs import poids, rpe
+from app.moteurs import fatigue, poids, rpe
 from app.moteurs.autoregulation import Performance
-from app.schemas.streetlifting import PointEvolution, Record, RenfoLu, SeanceEcrite, SeanceLue, SerieLue
+from app.moteurs.fatigue import RenfoDose, SeanceDosee, SerieDosee
+from app.schemas.streetlifting import (
+    ImpactMuscle,
+    PointEvolution,
+    Record,
+    RenfoLu,
+    SeanceEcrite,
+    SeanceLue,
+    SerieLue,
+)
 
 TRAVAIL = "travail"
 BACKOFF = "backoff"
@@ -112,6 +121,28 @@ def exercices_externes(session: Session, utilisateur: Utilisateur) -> frozenset[
     return frozenset(e.id for e in exercices_accessibles(session, utilisateur) if e.charge_externe and e.id)
 
 
+def exercices_par_id(session: Session, utilisateur: Utilisateur) -> dict[int, Exercice]:
+    return {e.id: e for e in exercices_accessibles(session, utilisateur) if e.id is not None}
+
+
+def impact(seance: Seance, catalogue: dict[int, Exercice]) -> list[ImpactMuscle]:
+    """Séries-équivalentes reçues par chaque muscle pendant la séance (travail, back-off et renfo)."""
+    dosee = SeanceDosee(
+        seance.date,
+        tuple(
+            SerieDosee(catalogue[s.exercice_id].slug, s.reps, s.rpe, s.echec, s.prise) for s in seance.series
+        ),
+        tuple(RenfoDose(catalogue[r.exercice_id].slug, r.series) for r in seance.renfo),
+    )
+    muscles = fatigue.regles_muscles()["muscles"]
+    doses = sorted(fatigue.doses_seance(dosee).items(), key=lambda d: -d[1])
+    return [
+        ImpactMuscle(code=code, nom=muscles[code]["nom"], series_equivalentes=round(dose, 2))
+        for code, dose in doses
+        if round(dose, 2) > 0
+    ]
+
+
 def poids_pris_en_compte(externe: bool, pdc: poids.PoidsDuCorps | None) -> float | None:
     """Poids du corps à ajouter à la charge : aucun pour une charge externe seule, sans pesée requise."""
     if externe:
@@ -119,12 +150,14 @@ def poids_pris_en_compte(externe: bool, pdc: poids.PoidsDuCorps | None) -> float
     return pdc.kg if pdc else None
 
 
-def vers_lecture(seance: Seance, toutes_pesees: list[poids.Pesee], externes: frozenset[int]) -> SeanceLue:
+def vers_lecture(
+    seance: Seance, toutes_pesees: list[poids.Pesee], catalogue: dict[int, Exercice]
+) -> SeanceLue:
     """Séance telle que l'API la renvoie, avec le poids du jour et les 1RM estimés."""
     pdc = poids.poids_a_la_date(toutes_pesees, seance.date)
     records = []
     for exercice_id, series in _par_exercice(seance).items():
-        externe = exercice_id in externes
+        externe = catalogue[exercice_id].charge_externe
         base = poids_pris_en_compte(externe, pdc)
         if base is None:
             continue
@@ -152,6 +185,7 @@ def vers_lecture(seance: Seance, toutes_pesees: list[poids.Pesee], externes: fro
         poids_du_corps_kg=pdc.kg if pdc else None,
         poids_a_jour=pdc.a_jour if pdc else False,
         records=records,
+        impact=impact(seance, catalogue),
     )
 
 

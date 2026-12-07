@@ -32,6 +32,14 @@ const SEANCE = {
   ],
 }
 
+const CHARGE_EXTERNE = {
+  series: 5,
+  reps: 5,
+  rpe_cible: 8,
+  charge_externe: true,
+  justifications: [],
+}
+
 describe('Séance du jour, thème Papier', () => {
   beforeEach(() => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(SEANCE))
@@ -65,6 +73,26 @@ describe('Séance du jour, thème Papier', () => {
     expect(pourquoi[0]).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(pourquoi[0] as HTMLElement)
     expect(screen.getAllByText('+2,5 kg depuis mardi')[0]).toBeVisible()
+  })
+
+  it('écrit la charge à la barre sans « + » ni lest pour le développé couché', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        ...SEANCE,
+        propositions: [
+          { ...CHARGE_EXTERNE, exercice_id: 4, exercice: 'Développé couché', lest_kg: 140 },
+          { ...CHARGE_EXTERNE, exercice_id: 5, exercice: 'Soulevé de terre', lest_kg: 0 },
+        ],
+      }),
+    )
+    rendre(<SeanceDuJourPapier />)
+
+    const ligne = (await screen.findByRole('heading', { level: 3, name: 'Développé couché' })).closest('li')
+    await waitFor(() => expect(ligne).toHaveTextContent(/140\s*kg/))
+    expect(ligne).not.toHaveTextContent(/\+|lest|PDC/)
+    const terre = screen.getByRole('heading', { level: 3, name: 'Soulevé de terre' }).closest('li')
+    expect(terre).toHaveTextContent(/0\s*kg/)
+    expect(terre).not.toHaveTextContent(/\+|lest|PDC/)
   })
 
   it('rappelle la forme du jour et propose de commencer', async () => {

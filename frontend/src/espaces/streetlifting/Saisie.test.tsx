@@ -56,6 +56,7 @@ describe('Saisie par modules', () => {
         envois.push((await r.json()) as Corps)
         return Response.json(ENREGISTREE, { status: 201 })
       }
+      if (r.url.includes('/vie-courante/poids')) return Response.json({ kg: 75, a_jour: true })
       return Response.json(exercices)
     })
   })
@@ -140,6 +141,25 @@ describe('Saisie par modules', () => {
 
     await waitFor(() => expect(envois).toHaveLength(1))
     expect(envois[0]?.series.map((s) => s.type_serie)).toEqual(['travail', 'travail', 'backoff'])
+  })
+
+  it('monte un top set et ses back-off, calculés sur la charge totale', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
+    await userEvent.type(screen.getByLabelText('Répétitions, série 1'), '3')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Top set + back-off' }))
+    await userEvent.clear(screen.getByLabelText('Lest, série 1'))
+    await userEvent.type(screen.getByLabelText('Lest, série 1'), '40')
+    await valider()
+
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series.map((s) => [s.type_serie, s.reps, s.lest_kg])).toEqual([
+      ['travail', 3, 40],
+      ['backoff', 5, 28.75],
+      ['backoff', 5, 28.75],
+      ['backoff', 5, 28.75],
+    ])
   })
 
   it('pose un modèle en un clic', async () => {

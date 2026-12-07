@@ -269,3 +269,61 @@ export function groupeNeuf(module: Module, exerciceId: number, series = 3, reps 
     series: Array.from({ length: series }, () => ({ ...ligneVide(), reps })),
   }
 }
+
+/**
+ * Top set + back-off : une série lourde, puis des séries plus légères qui ne comptent ni dans le 1RM ni dans
+ * l'auto-régulation. La baisse porte sur la charge totale soulevée (poids du corps compris pour un exercice au
+ * lest) : −10 %, un repère courant en force, modifiable à la main.
+ */
+export const BAISSE_BACKOFF = 0.1
+export const SERIES_BACKOFF = 3
+
+/** Charge d'un back-off déduite du top set ; '' quand on ne peut pas la calculer (poids du corps inconnu). */
+export function chargeBackoff(top: string, externe: boolean, poidsKg: number | null): string {
+  const charge = top.trim() === '' ? NaN : decimal(top)
+  if (!Number.isFinite(charge) || charge < 0) return ''
+  if (externe) return String(Math.round((charge * (1 - BAISSE_BACKOFF)) / 2.5) * 2.5)
+  if (poidsKg === null) return ''
+  const lest = (poidsKg + charge) * (1 - BAISSE_BACKOFF) - poidsKg
+  return String(Math.max(0, Math.round(lest / 1.25) * 1.25))
+}
+
+/** Un groupe « top set » : une série de travail suivie uniquement de back-off. */
+export function estUnTopSet(series: LigneSerie[]): boolean {
+  return (
+    series.length > 1 &&
+    series[0]?.typeSerie === 'travail' &&
+    series.slice(1).every((s) => s.typeSerie === 'backoff')
+  )
+}
+
+/** Transforme les séries en top set + back-off, à partir des répétitions et de la charge de la première. */
+export function topSetEtBackoffs(
+  series: LigneSerie[],
+  externe: boolean,
+  poidsKg: number | null,
+): LigneSerie[] {
+  const premiere = series[0] ?? ligneVide()
+  const reps = premiere.reps || '3'
+  const top: LigneSerie = { ...premiere, reps, typeSerie: 'travail' }
+  const backoffs = Array.from({ length: SERIES_BACKOFF }, (): LigneSerie => ({
+    ...ligneVide(),
+    reps: String(Math.max(Number(reps) || 0, 5)),
+    lest: chargeBackoff(top.lest, externe, poidsKg),
+    prise: top.prise,
+    typeSerie: 'backoff',
+  }))
+  return [top, ...backoffs]
+}
+
+/** La charge du top set change : les back-off pas encore faits suivent. */
+export function ajusterBackoffs(
+  series: LigneSerie[],
+  externe: boolean,
+  poidsKg: number | null,
+): LigneSerie[] {
+  const top = series[0]
+  if (!top || !estUnTopSet(series)) return series
+  const charge = chargeBackoff(top.lest, externe, poidsKg)
+  return series.map((s, i) => (i > 0 && s.rpe === '' && charge !== '' ? { ...s, lest: charge } : s))
+}

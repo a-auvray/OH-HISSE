@@ -8,7 +8,7 @@ from app.core.acces import a_moi
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep
 from app.models import Bloc, Objectif
-from app.schemas.blocs import BlocImporte, BlocLu, BlocModifie, SeanceDuJour
+from app.schemas.blocs import ApercuBloc, BlocImporte, BlocLu, BlocModifie, SeanceDuJour, TexteDeBloc
 from app.services import blocs as service
 from app.services import vie_courante
 
@@ -19,6 +19,12 @@ routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 def lister_blocs(utilisateur: UtilisateurDep, session: SessionDep) -> list[BlocLu]:
     jour = vie_courante.aujourdhui()
     return [service.vers_lecture(session, b, jour) for b in service.blocs(session, utilisateur)]
+
+
+@routeur.post("/blocs/apercu")
+def apercu_bloc(donnees: TexteDeBloc, utilisateur: UtilisateurDep, session: SessionDep) -> ApercuBloc:
+    """Ce que l'import comprendrait du texte collé, sans rien enregistrer."""
+    return service.apercu(session, utilisateur, donnees.texte, vie_courante.aujourdhui())
 
 
 @routeur.post("/blocs", status_code=status.HTTP_201_CREATED, responses={404: {}, 422: {}})

@@ -36,6 +36,8 @@ export function Saisie() {
   const etatNavigation = useLocation().state as { seanceDuJour?: SeanceDuJour } | null
   const naviguer = useNavigate()
   const [exercices] = useDonnees(chargerExercices, [])
+  // Sans pesée, le serveur répond 404 : la saisie marche quand même, sans calcul des back-off au lest.
+  const [pesee] = useDonnees(async () => (await api.GET('/api/vie-courante/poids')).data ?? null, [])
   const [formulaire, setFormulaire] = useState<Formulaire | null>(() => {
     if (id) return null
     return etatNavigation?.seanceDuJour ? depuisSeanceDuJour(etatNavigation.seanceDuJour) : formulaireVierge()
@@ -162,6 +164,7 @@ export function Saisie() {
             renfo={module === 'volume' ? formulaire.renfo : []}
             exercices={choix[module]}
             exercicesRenfo={module === 'volume' ? renfo : []}
+            poidsKg={pesee.etat === 'pret' ? (pesee.valeur?.kg ?? null) : null}
             rang={(cle) => formulaire.groupes.findIndex((g) => g.cle === cle) + 1}
             changerGroupe={changerGroupe}
             retirerGroupe={retirerGroupe}
@@ -355,12 +358,8 @@ function Bilan({ seance, exercices }: { seance: SeanceLue; exercices: Exercice[]
   )
 }
 
-// `impact` arrive côté serveur avec la brique « poids de corps » : déclaré ici en attendant les types.
-type SeanceAvecImpact = SeanceLue & {
-  impact?: { code: string; nom: string; series_equivalentes: number }[]
-}
-
-function Impact({ seance }: { seance: SeanceAvecImpact }) {
+/** Les muscles que la séance a sollicités, du plus au moins. */
+function Impact({ seance }: { seance: SeanceLue }) {
   if (!seance.impact?.length) return null
   return (
     <div className={styles.impact}>

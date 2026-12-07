@@ -48,6 +48,28 @@ describe('phraseDuJour', () => {
     )
   })
 
+  it('dit la charge à la barre, sans signe ni lest, pour un exercice à charge externe', () => {
+    const seance = {
+      nom: 'Poussée · S3',
+      bloc: { numero: 3, total: 4, nom: 'Force', type: 'force' },
+      propositions: [
+        {
+          exercice: 'Développé couché',
+          series: 5,
+          reps: 5,
+          rpe_cible: 8,
+          lest_kg: 140,
+          charge_externe: true,
+        },
+      ],
+    }
+
+    const p = phraseDuJour(donnees({ seance }), MAINTENANT)
+
+    expect(p.lignes[1]).toBe('Développé couché 5×5 à 140 kg')
+    expect(p.lignes[1]).not.toMatch(/\+|lest/)
+  })
+
   it('garde la séance en tête et signale la récupération qui n’est pas finie', () => {
     const vie = { recuperation: { recupere: false, restant_h: 5.6 }, cheat_meal: { verdict: 'non' } }
     const p = phraseDuJour(donnees({ vie, mer: mer({ heures: [h(14, 'vert')] }) }), MAINTENANT)

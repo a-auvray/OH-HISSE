@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import type { SeanceDuJour, SeanceLue } from '../../api/types'
 import {
+  ajusterBackoffs,
+  chargeBackoff,
   depuisSeance,
   depuisSeanceDuJour,
   formulaireVierge,
   ligneVide,
   moduleDe,
   recopier,
+  topSetEtBackoffs,
   versEcriture,
 } from './formulaire'
 
@@ -250,5 +253,40 @@ describe('modules', () => {
 
   it('une séance vide ne s’enregistre pas', () => {
     expect(versEcriture(formulaireVierge())).toEqual(['Ajoute au moins une série.'])
+  })
+})
+
+describe('top set + back-off', () => {
+  it('baisse de 10 % la charge totale, au pas des disques', () => {
+    // Développé : 100 kg à la barre → 90 kg.
+    expect(chargeBackoff('100', true, null)).toBe('90')
+    // Traction : 75 kg de corps + 40 kg de lest = 115 kg → 103,5 kg, soit 28,75 kg de lest.
+    expect(chargeBackoff('40', false, 75)).toBe('28.75')
+    // Un petit lest peut retomber au poids du corps, jamais en dessous.
+    expect(chargeBackoff('5', false, 80)).toBe('0')
+  })
+
+  it('ne devine pas la charge sans pesée ni sans charge au top set', () => {
+    expect(chargeBackoff('40', false, null)).toBe('')
+    expect(chargeBackoff('', true, 75)).toBe('')
+  })
+
+  it('pose une série de travail puis trois back-off', () => {
+    const series = topSetEtBackoffs([{ ...ligneVide(), reps: '1', lest: '100' }], true, null)
+
+    expect(series.map((s) => [s.typeSerie, s.reps, s.lest])).toEqual([
+      ['travail', '1', '100'],
+      ['backoff', '5', '90'],
+      ['backoff', '5', '90'],
+      ['backoff', '5', '90'],
+    ])
+  })
+
+  it('fait suivre les back-off pas encore faits quand le top set change', () => {
+    const series = topSetEtBackoffs([{ ...ligneVide(), reps: '3', lest: '100' }], true, null)
+    series[1]!.rpe = '7'
+    series[0]!.lest = '120'
+
+    expect(ajusterBackoffs(series, true, null).map((s) => s.lest)).toEqual(['120', '90', '107.5', '107.5'])
   })
 })

@@ -1,4 +1,4 @@
-import { dateCourte, nombre } from '../../commun/format'
+import { chargeSansUnite, dateCourte, nombre } from '../../commun/format'
 import { useLargeur } from '../../commun/useLargeur'
 import styles from './Analyse.module.css'
 import { Courbe } from './Courbe'
@@ -60,12 +60,12 @@ export function Analyse() {
       <div className={styles.tuiles}>
         <Tuile
           titre="1RM actuel"
-          valeur={dernier ? `+${nombre(dernier.valeur)}` : '—'}
+          valeur={dernier ? chargeSansUnite(dernier.valeur, barre) : '—'}
           detail={dernier ? `le ${dateCourte(dernier.date)}` : 'pas encore estimé'}
         />
         <Tuile
           titre="Meilleur"
-          valeur={meilleur ? `+${nombre(meilleur.valeur)}` : '—'}
+          valeur={meilleur ? chargeSansUnite(meilleur.valeur, barre) : '—'}
           detail={meilleur ? `le ${dateCourte(meilleur.date)}` : ''}
         />
         <Tuile

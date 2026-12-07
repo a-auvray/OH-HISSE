@@ -598,6 +598,20 @@
 
 ---
 
+---
+
+## 07/12/2026 — Import de bloc indulgent, avec aperçu
+
+**Branche :** `feature/import-bloc-apercu`
+
+- **Pourquoi le collage échouait :** le journal du lanceur ne montrait aucun envoi vers l'import : le texte était rejeté par l'interface avant le serveur. `JSON.parse` refuse les caractères qu'un copier-coller glisse sans qu'on les voie (espaces insécables, apostrophes courbes), que le nettoyage précédent ne traitait pas ; et le message d'erreur pouvait rester hors de l'écran.
+- **Lecture côté serveur** (`moteurs/lecture_json.py`, pur et testé) : espaces invisibles, tous les guillemets, virgules en trop ou oubliées, commentaires, balises ```json, mots de Python, virgule décimale ; sinon la ligne, la colonne et la correction. Un texte coupé n'est jamais refermé à ta place.
+- **Normalisation** (`moteurs/import_bloc.py`, règles dans `regles/import_bloc.toml`) : nombres en texte, « 5x3 RPE 8 » sur une ligne, noms de champs en français ou en anglais, variantes des noms d'exercice (« Traction lestée », « bench », « SDT »), valeurs par défaut annoncées, objectif écrit en phrase. Un exercice inconnu ou de renfo est écarté avec un avertissement, jamais remplacé.
+- **Aperçu avant import** (`POST /api/streetlifting/blocs/apercu`) : rien n'est enregistré avant « Importer ce bloc ». Un Ctrl+V dans la zone suffit à lancer la lecture. La réponse s'affiche sous les boutons et défile jusqu'à l'écran.
+- L'ancien lecteur côté interface (`blocJson.ts`) est supprimé : une seule lecture, testée.
+
+---
+
 ## 07/12/2026 — Saisie de séance en trois modules
 
 **Branche :** `feature/saisie-modules`
@@ -607,4 +621,4 @@
 - **Contrôles de la brique 5 de la récupération par muscle** intégrés : prise par série sur les tractions, back-off coché série par série, isolation comptée en séries seulement.
 - **Anciennes séances :** rangées à l'écran d'après l'exercice, sans module inventé à l'enregistrement.
 - Dépend du serveur pour le module Poids de corps (exercices et champ `module`, session « Récupération par muscle ») : sans eux, ce module n'est pas proposé.
-- « Top 7 » : non fait, en attente de précision.
+- **Top set + back-off** (le « top 7 » du message d'origine, précisé le 07/12) : dans le module Force, un clic transforme l'exercice en une série lourde suivie de trois back-off. La charge des back-off est le top set moins 10 % de la charge totale soulevée (poids du corps compris au lest), au pas des disques, et suit le top set tant qu'ils ne sont pas faits. Le repère de 10 % est un choix, modifiable à la main.

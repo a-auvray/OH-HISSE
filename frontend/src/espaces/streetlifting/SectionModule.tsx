@@ -3,6 +3,8 @@ import { motion } from 'motion/react'
 import type { Exercice } from '../../api/types'
 import { charge, nombre } from '../../commun/format'
 import {
+  ajusterBackoffs,
+  estUnTopSet,
   type Groupe,
   type LigneRenfo,
   type LigneSerie,
@@ -11,6 +13,7 @@ import {
   type Prise,
   recopier,
   RPE_POSSIBLES,
+  topSetEtBackoffs,
 } from './formulaire'
 import { aUnePrise, LIBELLES_MODULES, PRISES } from './modules'
 import styles from './Saisie.module.css'
@@ -26,6 +29,8 @@ interface Props {
   exercices: Exercice[]
   /** Isolation (module Volume) : seul le nombre de séries se saisit. */
   exercicesRenfo: Exercice[]
+  /** Poids du corps du jour, pour calculer les back-off d'un exercice au lest ; null si jamais pesé. */
+  poidsKg: number | null
   /** Numéro d'un exercice dans la séance, pour les libellés lus à voix haute. */
   rang: (cle: string) => number
   changerGroupe: (cle: string, modif: (g: Groupe) => Groupe) => void
@@ -78,6 +83,7 @@ function GroupeExercice({
   changerGroupe,
   retirerGroupe,
   enRenfo,
+  poidsKg,
 }: Props & { groupe: Groupe }) {
   const exercice = exercices.find((e) => e.id === groupe.exercice_id)
   // Charge à la barre seule (développé, soulevé) : pas de lest, pas de poids du corps.
@@ -94,7 +100,13 @@ function GroupeExercice({
       series: g.series.map((s) => (s.cle === cle ? { ...s, ...modif } : s)),
     }))
   const saisir = (cle: string, champ: 'reps' | 'lest', valeur: string) =>
-    changerGroupe(groupe.cle, (g) => ({ ...g, series: recopier(g.series, cle, champ, valeur) }))
+    changerGroupe(groupe.cle, (g) => {
+      const series = recopier(g.series, cle, champ, valeur)
+      const duTop = champ === 'lest' && g.series[0]?.cle === cle
+      return { ...g, series: duTop ? ajusterBackoffs(series, externe, poidsKg) : series }
+    })
+  const topSet = estUnTopSet(groupe.series)
+  const dejaFait = groupe.series.some((s) => s.rpe !== '')
 
   return (
     <motion.fieldset
@@ -262,15 +274,41 @@ function GroupeExercice({
         </tbody>
       </table>
 
-      <button
-        type="button"
-        className={ui.bouton}
-        onClick={() =>
-          changerGroupe(groupe.cle, (g) => ({ ...g, series: [...g.series, ligneVide(g.series.at(-1))] }))
-        }
-      >
-        + Série
-      </button>
+      <div className={styles.suiteModule}>
+        <button
+          type="button"
+          className={ui.bouton}
+          onClick={() =>
+            changerGroupe(groupe.cle, (g) => {
+              const derniere = g.series.at(-1)
+              // Après des back-off, la série ajoutée en est un de plus.
+              const typeSerie = derniere?.typeSerie ?? 'travail'
+              return { ...g, series: [...g.series, { ...ligneVide(derniere), typeSerie }] }
+            })
+          }
+        >
+          + Série
+        </button>
+        {module === 'force' && !topSet && (
+          <button
+            type="button"
+            className={ui.bouton}
+            disabled={dejaFait}
+            title="Une série lourde, puis trois plus légères (−10 %) qui ne comptent pas dans le 1RM"
+            onClick={() =>
+              changerGroupe(groupe.cle, (g) => ({
+                ...g,
+                series: topSetEtBackoffs(g.series, externe, poidsKg),
+              }))
+            }
+          >
+            Top set + back-off
+          </button>
+        )}
+        {topSet && !externe && poidsKg === null && (
+          <span className={styles.prevu}>Charge des back-off à saisir : aucune pesée connue.</span>
+        )}
+      </div>
     </motion.fieldset>
   )
 }

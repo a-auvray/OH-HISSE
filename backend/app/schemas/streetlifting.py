@@ -88,7 +88,17 @@ class Record(BaseModel):
     charge_externe: bool = False
 
 
+class ImpactMuscle(BaseModel):
+    """Ce que la séance a coûté à un muscle, en séries-équivalentes (1 = une série à l'échec de 10 reps)."""
+
+    code: str
+    nom: str
+    series_equivalentes: float
+
+
 class SeanceLue(BaseModel):
+    model_config = champs_facultatifs("impact")
+
     id: int
     date: dt.date
     nom: str | None
@@ -101,6 +111,7 @@ class SeanceLue(BaseModel):
     poids_du_corps_kg: float | None
     poids_a_jour: bool
     records: list[Record]
+    impact: list[ImpactMuscle] = Field(default_factory=list)  # du muscle le plus sollicité au moins sollicité
 
 
 class PointEvolution(BaseModel):

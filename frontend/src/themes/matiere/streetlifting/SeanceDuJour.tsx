@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router'
 
-import { kg, lest, nombre } from '../../../commun/format'
+import { charge, kg, nombre } from '../../../commun/format'
 import { TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
@@ -131,10 +131,8 @@ export function SeanceDuJourMatiere() {
               <p className={styles.charge}>
                 {p.lest_kg === null ? (
                   <span className={styles.aChoisir}>À choisir</span>
-                ) : p.lest_kg === 0 ? (
-                  'PDC'
                 ) : (
-                  lest(p.lest_kg)
+                  charge(p.lest_kg, p.charge_externe)
                 )}
               </p>
             </div>

@@ -1,4 +1,4 @@
-import { dateCourte, nombre } from '../../../commun/format'
+import { chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
 import { PERIODES } from '../../../espaces/streetlifting/metriques'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
@@ -32,6 +32,11 @@ export function AnalysePapier() {
   const a = useAnalyse()
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
   const { definition, points } = a
+  // Développé couché et soulevé de terre : la charge est la barre seule, pas un lest.
+  const externe =
+    a.exercices.etat === 'pret' &&
+    (a.exercices.valeur.find((e) => e.id === a.exerciceId)?.charge_externe ?? false)
+  const unite = a.metrique === 'e1rm_lest_kg' && externe ? 'kg à la barre' : definition.unite
   const progression = a.premier && a.dernier ? a.dernier.valeur - a.premier.valeur : null
 
   return (
@@ -69,14 +74,14 @@ export function AnalysePapier() {
       <dl className={styles.chiffres}>
         <div>
           <dt>1RM actuel</dt>
-          <dd>{a.dernier ? `+${nombre(a.dernier.valeur)} kg` : '—'}</dd>
+          <dd>{a.dernier ? `${chargeSansUnite(a.dernier.valeur, externe)} kg` : '—'}</dd>
           <dd className={styles.detail}>
             {a.dernier ? `le ${dateCourte(a.dernier.date)}` : 'pas encore estimé'}
           </dd>
         </div>
         <div>
           <dt>Meilleur</dt>
-          <dd>{a.meilleur ? `+${nombre(a.meilleur.valeur)} kg` : '—'}</dd>
+          <dd>{a.meilleur ? `${chargeSansUnite(a.meilleur.valeur, externe)} kg` : '—'}</dd>
           <dd className={styles.detail}>{a.meilleur ? `le ${dateCourte(a.meilleur.date)}` : ''}</dd>
         </div>
         <div>
@@ -107,7 +112,7 @@ export function AnalysePapier() {
 
         <figure className={styles.planche}>
           <figcaption>
-            {definition.libelle} · {definition.unite}
+            {definition.libelle} · {unite}
           </figcaption>
           {a.evolution.etat === 'erreur' && <p className={styles.vide}>{a.evolution.message}</p>}
           {a.evolution.etat === 'pret' && points.length === 0 && (
@@ -122,7 +127,7 @@ export function AnalysePapier() {
                 points={points}
                 largeur={largeur}
                 hauteur={400}
-                unite={definition.unite}
+                unite={unite}
               />
             )}
           </div>
