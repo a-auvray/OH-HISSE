@@ -683,3 +683,11 @@ Décidé avec la carte blanche du 07/12/2026 :
 - Un objectif affichait « 53 % » pour un max déjà acquis avant de commencer. La progression se compte maintenant du **max de départ** à la cible.
 - Le départ est celui que tu indiques (à la création, sur la fiche de l'objectif, ou `depart_kg` dans le JSON d'un bloc) ; seules les séances depuis ce jour comptent alors. Sans indication, la première estimation connue sert de départ, et la fiche le dit (« estimé »).
 - Migration `d5a2c9e17f30` : deux colonnes facultatives, aucune donnée touchée.
+---
+
+## 07/12/2026 — Le centre de l'accueil, qu'on lit d'un coup d'œil
+
+**Branche :** `feature/carte-du-jour`
+
+- Le paragraphe central (« À la une… ») ne se lisait pas. Il est remplacé par une carte commune à Papier, Estampe et Matière (`accueil/CarteDuJour`) : la séance du jour encadrée de la couleur de son type, son titre court et sa charge en grand, puis trois lignes à pastille de couleur (récupération, mer avec son niveau de danger, objectif), chacune cliquable. Classique garde son tableau de bord.
+- **Objectif à préciser :** quand l'estimation du max dépasse déjà la cible sans max de départ indiqué, l'appli n'annonce plus « 100 % » : elle demande le max réel.

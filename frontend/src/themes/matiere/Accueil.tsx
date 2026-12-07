@@ -1,6 +1,7 @@
 import { motion } from 'motion/react'
 import { Link } from 'react-router'
 
+import { CarteDuJour } from '../../accueil/CarteDuJour'
 import { useBriefing } from '../../accueil/useBriefing'
 import { chargeSansUnite, nombre } from '../../commun/format'
 import type { IdEspace } from '../../espaces/espaces'
@@ -21,7 +22,7 @@ const DATE = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric',
  */
 export function AccueilMatiere() {
   const { animation } = useTheme()
-  const { maintenant, salutation, nom, donnees, phrase, peutSeDeconnecter, seDeconnecter } = useBriefing()
+  const { maintenant, salutation, nom, donnees, peutSeDeconnecter, seDeconnecter } = useBriefing()
   const [ton, changerTon] = useTon()
 
   const parametres = parametresMatiere(donnees, maintenant)
@@ -149,36 +150,9 @@ export function AccueilMatiere() {
         </motion.div>
       ))}
 
-      <section className={styles.centre} aria-label="Briefing du jour">
-        <p className={styles.salut}>
-          {salutation}, {nom}
-        </p>
-        <h1 className={styles.titre}>
-          {phrase.lignes.map((ligne, i) => (
-            <span key={ligne} className={styles.ligne}>
-              <motion.span
-                initial={animation === 'immobile' ? false : { y: '105%' }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.9, delay: 0.25 + i * 0.08, ease: EXPO }}
-              >
-                {ligne}
-              </motion.span>
-            </span>
-          ))}
-        </h1>
-        <p className={styles.unePar}>
-          <b>
-            À la une :{' '}
-            {phrase.pourquoi.espace === 'marine'
-              ? 'Marine'
-              : phrase.pourquoi.espace === 'vie-courante'
-                ? 'Vie courante'
-                : 'Streetlifting'}
-          </b>{' '}
-          · {phrase.pourquoi.texte}
-        </p>
-        {phrase.resume && <p className={styles.resume}>{phrase.resume}</p>}
-      </section>
+      <div className={styles.centre}>
+        <CarteDuJour donnees={donnees} salut={`${salutation}, ${nom ?? ''}`} />
+      </div>
     </main>
   )
 }
