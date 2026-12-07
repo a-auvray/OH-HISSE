@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router'
 
+import { DepartObjectif } from './DepartObjectif'
 import type { Exercice, ObjectifEcrit } from '../../api/types'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../commun/format'
 import { Vue } from '../../variantes/Vue'
@@ -129,6 +130,7 @@ export function Objectifs() {
                     : `+${nombre(principal.valeur_cible_kg)} kg de lest`}
                 </dd>
               </div>
+              <DepartObjectif objectif={principal} />
               <div>
                 <dt>Échéance</dt>
                 <dd>
@@ -247,11 +249,12 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
     principal: premier,
   })
   const [cible, setCible] = useState('')
+  const [depart, setDepart] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
 
   async function creer(evenement: FormEvent) {
     evenement.preventDefault()
-    const message = await creerObjectif(valeurs, cible)
+    const message = await creerObjectif(valeurs, cible, depart)
     if (message) setErreur(message)
     else apresCreation()
   }
@@ -306,6 +309,15 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
           placeholder={externe ? '140' : '55'}
           value={cible}
           onChange={(e) => setCible(e.target.value)}
+        />
+      </label>
+      <label>
+        <span>Mon max actuel (facultatif)</span>
+        <input
+          inputMode="decimal"
+          placeholder={externe ? '120' : '40'}
+          value={depart}
+          onChange={(e) => setDepart(e.target.value)}
         />
       </label>
       <label>

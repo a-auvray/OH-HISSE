@@ -80,6 +80,7 @@ class ObjectifDuBloc(BaseModel):
     )
     date_cible: dt.date
     type: Literal["max", "competition"] = "max"
+    depart_kg: float | None = Field(default=None, ge=0, le=600, description="Ton max actuel")
     principal: bool | None = Field(
         default=None, description="Par défaut : principal s'il n'y a pas déjà d'objectif principal en cours"
     )

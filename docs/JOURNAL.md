@@ -673,3 +673,13 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Analyse :** « Max estimé » (le meilleur des quatre dernières semaines) et « Record », avec une phrase qui dit ce que veut dire « +20 kg ».
 - **Calendrier :** la pastille de ressenti est retirée des vignettes, son vert se confondait avec « poids de corps ».
 - **Saisie :** les trois modules gardent leur place les uns sous les autres, et chacun se referme (avec confirmation s'il est déjà noté).
+
+---
+
+## 07/12/2026 — La progression part de ton max, pas de zéro
+
+**Branche :** `feature/max-de-depart`
+
+- Un objectif affichait « 53 % » pour un max déjà acquis avant de commencer. La progression se compte maintenant du **max de départ** à la cible.
+- Le départ est celui que tu indiques (à la création, sur la fiche de l'objectif, ou `depart_kg` dans le JSON d'un bloc) ; seules les séances depuis ce jour comptent alors. Sans indication, la première estimation connue sert de départ, et la fiche le dit (« estimé »).
+- Migration `d5a2c9e17f30` : deux colonnes facultatives, aucune donnée touchée.

@@ -159,6 +159,8 @@ def objectif_du_bloc(
         valeur_cible_kg=voulu.valeur_cible_kg,
         date_cible=voulu.date_cible,
         principal=principal,
+        depart_kg=voulu.depart_kg,
+        depart_le=vie_courante.aujourdhui() if voulu.depart_kg is not None else None,
     )
     session.add(objectif)
     session.flush()

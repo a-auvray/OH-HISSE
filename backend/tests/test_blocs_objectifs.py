@@ -156,6 +156,8 @@ def objectif(**extra: Any) -> dict[str, Any]:
 
 def test_progression_vers_la_cible(connecte: TestClient) -> None:
     connecte.post("/api/vie-courante/pesees", json={"date": "2026-11-02", "poids_kg": 75})
+    debut = [{"exercice_id": TRACTION, "reps": 5, "lest_kg": 10, "rpe": 8}]
+    connecte.post("/api/streetlifting/seances", json={"date": "2026-11-09", "series": debut})
     series = [{"exercice_id": TRACTION, "reps": 5, "lest_kg": 20, "rpe": 8}]
     connecte.post("/api/streetlifting/seances", json={"date": "2026-11-16", "series": series})
 
@@ -163,7 +165,9 @@ def test_progression_vers_la_cible(connecte: TestClient) -> None:
 
     assert lu["exercice"] == "Traction lestée"
     assert lu["progression"]["e1rm_lest_kg"] == pytest.approx(42.1, abs=0.1)
-    assert lu["progression"]["pourcentage"] == pytest.approx(76.6, abs=0.2)
+    # Du premier max connu (+29,8 kg) à la cible, et non de zéro.
+    assert lu["progression"]["depart_kg"] == pytest.approx(29.8, abs=0.1)
+    assert lu["progression"]["pourcentage"] == pytest.approx(49, abs=0.5)
     assert lu["progression"]["cible_atteinte"] is False
     assert lu["statut"] == "en_cours"
 
