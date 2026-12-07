@@ -32,5 +32,7 @@ RUN useradd --system --no-create-home oh-hisse
 USER oh-hisse
 
 # Render fournit le port dans $PORT. Les migrations passent avant chaque démarrage.
+# `--proxy-headers` : savoir qu'on est derrière HTTPS. L'adresse du visiteur qu'il en tire peut être inventée par
+# le client : aucune protection ne repose sur elle seule (voir les limiteurs de app/routers/auth.py).
 EXPOSE 8000
 CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

@@ -27,6 +27,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Corrigé
 - Marine : les erreurs passagères du premier affichage sont absorbées. Les trois relevés Open-Meteo partent en parallèle avec un délai court (3 s de connexion, 6 s de lecture), un échec passager est retenté une fois, des demandes simultanées ne font qu'un appel, le cache est réchauffé au démarrage et la page Marine réessaie avant d'afficher une erreur.
 
+### Sécurité
+- Avant la mise en ligne : les essais de connexion sont limités aussi par compte (10 échecs par quart d'heure) et au total (60 par minute), parce que l'adresse du visiteur peut être falsifiée ; en-têtes de sécurité (politique de contenu, anti-cadre, HSTS en production) sur toutes les réponses.
+
 ## [0.5.0] — 2026-11-19 — Démo, production et estran
 
 ### Ajouté
