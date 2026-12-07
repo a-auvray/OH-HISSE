@@ -56,7 +56,8 @@ export function Saisie() {
   }, [id])
 
   // Séance libre : un premier exercice dès que la liste est connue.
-  const premier = exercices.etat === 'pret' ? exercices.valeur[0] : undefined
+  const premier =
+    exercices.etat === 'pret' ? exercices.valeur.find((e) => e.categorie === 'principal') : undefined
   if (!formulaire && !id && premier) setFormulaire(formulaireVierge(premier.id))
 
   if (bilan) return <Bilan seance={bilan} exercices={exercices.etat === 'pret' ? exercices.valeur : []} />
@@ -71,6 +72,8 @@ export function Saisie() {
 
   const liste = exercices.valeur
   const nomExercice = (exerciceId: number) => liste.find((e) => e.id === exerciceId)?.nom ?? '?'
+  // Les séries se saisissent une à une sur les exercices principaux ; le renfo n'a que son nombre de séries.
+  const principaux = liste.filter((e) => e.categorie === 'principal')
 
   // --- Mises à jour immuables du formulaire ---
   const changer = (modif: Partial<Formulaire>) => setFormulaire({ ...formulaire, ...modif })
@@ -143,7 +146,7 @@ export function Saisie() {
                     changerGroupe(groupe.cle, (gr) => ({ ...gr, exercice_id: Number(e.target.value) }))
                   }
                 >
-                  {liste.map((e) => (
+                  {principaux.map((e) => (
                     <option key={e.id} value={e.id}>
                       {e.nom}
                     </option>
@@ -269,7 +272,7 @@ export function Saisie() {
             changer({
               groupes: [
                 ...formulaire.groupes,
-                { cle: nouvelleCle(), exercice_id: liste[0]?.id ?? 1, series: [ligneVide()] },
+                { cle: nouvelleCle(), exercice_id: principaux[0]?.id ?? 1, series: [ligneVide()] },
               ],
             })
           }

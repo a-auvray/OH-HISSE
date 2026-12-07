@@ -29,9 +29,16 @@ def peser(client: TestClient, date: str = "2026-11-16", kg: float = 75) -> None:
 # --- Exercices et séances -----------------------------------------------------------
 
 
-def test_les_trois_exercices_de_base(connecte: TestClient) -> None:
-    noms = [e["nom"] for e in connecte.get("/api/streetlifting/exercices").json()]
-    assert noms == ["Tractions", "Dips", "Muscle-up"]
+def test_exercices_de_base(connecte: TestClient) -> None:
+    exercices = connecte.get("/api/streetlifting/exercices").json()
+    assert [e["nom"] for e in exercices[:5]] == [
+        "Tractions",
+        "Dips",
+        "Muscle-up",
+        "Développé couché",
+        "Soulevé de terre",
+    ]
+    assert {e["slug"]: e["categorie"] for e in exercices}["curl"] == "renfo"
 
 
 def test_creer_puis_relire_une_seance(connecte: TestClient) -> None:

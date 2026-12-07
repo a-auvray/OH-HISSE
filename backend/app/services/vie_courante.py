@@ -35,9 +35,20 @@ class Donnees:
 
 def donnees(session: Session, utilisateur: Utilisateur, instant: dt.datetime) -> Donnees:
     depuis = instant.date() - dt.timedelta(days=JOURS_D_HISTORIQUE)
+    # Le minuteur global actuel lit les séries de travail ; le back-off et le renfo y entreront avec la
+    # récupération par muscle. Une séance sans série de travail n'y laisse pas de trace.
     seances = [
-        SeanceResumee(s.date, tuple(SerieResumee(x.reps, x.rpe, x.echec) for x in s.series), s.ressenti)
+        SeanceResumee(
+            s.date,
+            tuple(
+                SerieResumee(x.reps, x.rpe, x.echec)
+                for x in s.series
+                if x.type_serie == streetlifting.TRAVAIL
+            ),
+            s.ressenti,
+        )
         for s in streetlifting.seances(session, utilisateur, debut=depuis, fin=instant.date())
+        if any(x.type_serie == streetlifting.TRAVAIL for x in s.series)
     ]
     sorties = [
         SortieResumee(s.debut, s.duree_min, s.type, s.eau_c)  # type: ignore[arg-type]

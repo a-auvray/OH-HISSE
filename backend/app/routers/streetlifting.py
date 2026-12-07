@@ -7,7 +7,7 @@ from fastapi import APIRouter, status
 from app.core.acces import a_moi
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep
-from app.models import Bloc, Seance, Serie
+from app.models import Bloc, RenfoSeance, Seance, Serie
 from app.schemas.streetlifting import ExerciceLu, PointEvolution, SeanceEcrite, SeanceLue
 from app.services import streetlifting as service
 
@@ -47,10 +47,11 @@ def _remplir(seance: Seance, donnees: SeanceEcrite) -> None:
     seance.bloc_id = donnees.bloc_id
     seance.rang_modele = donnees.rang_modele
     seance.series = [Serie(ordre=i, **s.model_dump()) for i, s in enumerate(donnees.series)]
+    seance.renfo = [RenfoSeance(**r.model_dump()) for r in donnees.renfo]
 
 
 def _verifier(donnees: SeanceEcrite, utilisateur: UtilisateurDep, session: SessionDep) -> None:
-    service.verifier_exercices(session, utilisateur, {s.exercice_id for s in donnees.series})
+    service.verifier_seance(session, utilisateur, donnees)
     if donnees.bloc_id is not None:
         a_moi(session, Bloc, donnees.bloc_id, utilisateur)
 

@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.services.blocs import resoudre_exercice
+from tests.conftest import EXERCICES_DE_BASE
 
 CONNUS = {"traction": (1, "Tractions"), "dips": (2, "Dips"), "muscle-up": (3, "Muscle-up")}
 
@@ -50,8 +51,33 @@ def test_un_exercice_se_reconnait_a_son_nom(ecrit: str, slug: str) -> None:
     assert resoudre_exercice(ecrit, CONNUS) == slug
 
 
+# Tous les exercices communs, comme la migration les crée.
+COMMUNS = {slug: (i, nom) for i, (slug, nom, _, _) in enumerate(EXERCICES_DE_BASE, start=1)}
+
+
+@pytest.mark.parametrize(
+    ("ecrit", "slug"),
+    [
+        ("developpe-couche", "developpe-couche"),
+        ("Développé couché", "developpe-couche"),
+        ("developpe couche", "developpe-couche"),
+        ("DEVELOPPE_COUCHE", "developpe-couche"),
+        ("souleve-de-terre", "souleve-de-terre"),
+        ("Soulevé de terre", "souleve-de-terre"),
+        ("souleve de terre", "souleve-de-terre"),
+        ("Squats", "squat"),
+        ("Curl", "curl"),
+        ("Élévations latérales", "elevations-laterales"),
+        ("elevations frontales", "elevations-frontales"),
+        ("Extension triceps", "extension-triceps"),
+    ],
+)
+def test_les_nouveaux_exercices_se_reconnaissent_a_leur_nom(ecrit: str, slug: str) -> None:
+    assert resoudre_exercice(ecrit, COMMUNS) == slug
+
+
 def test_un_exercice_inconnu_n_est_pas_devine() -> None:
-    assert resoudre_exercice("squat", CONNUS) is None
+    assert resoudre_exercice("planche", COMMUNS) is None
 
 
 def test_le_programme_garde_les_identifiants_meme_si_le_nom_est_ecrit_autrement(connecte: TestClient) -> None:
@@ -199,12 +225,12 @@ def test_objectif_et_objectif_id_ensemble_sont_refuses(connecte: TestClient) -> 
 
 
 def test_un_exercice_inconnu_dans_l_objectif_est_refuse_sans_rien_creer(connecte: TestClient) -> None:
-    objectif = {"exercice": "squat", "valeur_cible_kg": 100, "date_cible": "2027-03-01"}
+    objectif = {"exercice": "planche", "valeur_cible_kg": 100, "date_cible": "2027-03-01"}
 
     reponse = connecte.post("/api/streetlifting/blocs", json=bloc(objectif=objectif))
 
     assert reponse.status_code == 422
-    assert "squat" in reponse.json()["detail"]
+    assert "planche" in reponse.json()["detail"]
     assert connecte.get("/api/streetlifting/blocs").json() == []
     assert objectifs(connecte) == []
 

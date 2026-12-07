@@ -56,7 +56,10 @@ def test_l_exemple_de_la_documentation_s_importe(connecte: TestClient) -> None:
         ({"type": "endurance"}, None),
         ({"cycles": 0}, None),
         ({"seances": []}, None),
-        ({"seances": [{"nom": "A", "exercices": [{"exercice": "squat", "series": 3, "reps": 5}]}]}, "squat"),
+        (
+            {"seances": [{"nom": "A", "exercices": [{"exercice": "planche", "series": 3, "reps": 5}]}]},
+            "planche",
+        ),
         ({"seances": [{"nom": "A", "exercices": [{"exercice": "dips", "series": [5, 3], "reps": 5}]}]}, None),
         ({"seances": [{"nom": "A", "exercices": [{"exercice": "dips", "series": 3, "reps": 15}]}]}, None),
     ],
