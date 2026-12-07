@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useId, useState } from 'react'
 
-import { lest, nombre } from '../../../commun/format'
+import { charge, chargeSansUnite, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
 import styles from './CourbeCaracteristique.module.css'
 import { chargeSurCourbe, lectureCourbe, miseEnPageCourbe, type PointDeSerie } from './modele'
@@ -11,12 +11,14 @@ interface Props {
   exercice: string
   /** Le 1RM estimé sur la charge totale : le sommet de la courbe. */
   e1rmTotal: number
-  /** Le 1RM en lest, tel qu'on le lit partout ailleurs dans l'application. */
+  /** Le 1RM en lest (ou la charge à la barre), tel qu'on le lit partout ailleurs dans l'application. */
   e1rmLest: number
+  /** Exercice à charge externe (développé couché, soulevé de terre) : la barre seule, ni lest ni « + ». */
+  externe?: boolean
   /** Les séries prévues, déjà regroupées. */
   series: readonly PointDeSerie[]
-  /** La charge totale de la limite visée, et sa valeur en lest, s'il y a un objectif. */
-  limiteVisee: { charge: number; lest: number } | null
+  /** La charge totale de la limite visée, et la cible telle qu'on l'écrit (lest ou barre), s'il y a un objectif. */
+  limiteVisee: { charge: number; cible: number } | null
   /** Nom du drapeau « tracé aujourd'hui » : un par vue, pour que chacune se trace une fois. */
   nomTrace: string
 }
@@ -33,6 +35,7 @@ export function CourbeCaracteristique({
   exercice,
   e1rmTotal,
   e1rmLest,
+  externe = false,
   series,
   limiteVisee,
   nomTrace,
@@ -59,7 +62,9 @@ export function CourbeCaracteristique({
   const lecture =
     effortLu !== null && lu !== null
       ? lectureCourbe(effortLu, serieLue?.charge ?? lu, serieLue)
-      : `Limite : +${nombre(e1rmLest)} kg en lest (${nombre(Math.round(e1rmTotal * 10) / 10)} kg au total).`
+      : externe
+        ? `Limite : ${nombre(e1rmLest)} kg à la barre.`
+        : `Limite : +${nombre(e1rmLest)} kg en lest (${nombre(Math.round(e1rmTotal * 10) / 10)} kg au total).`
 
   function survoler(evenement: PointerEvent<HTMLDivElement>) {
     const cadreSvg = evenement.currentTarget.getBoundingClientRect()
@@ -143,7 +148,7 @@ export function CourbeCaracteristique({
             transform={`translate(14 ${m.marges.haut + m.zone.hauteur / 2}) rotate(-90)`}
             textAnchor="middle"
           >
-            CHARGE TOTALE (kg)
+            {externe ? 'CHARGE À LA BARRE (kg)' : 'CHARGE TOTALE (kg)'}
           </text>
 
           {limiteVisee && (
@@ -155,7 +160,7 @@ export function CourbeCaracteristique({
                 y2={m.y(limiteVisee.charge)}
               />
               <text x={m.marges.gauche + 8} y={m.y(limiteVisee.charge) - 8}>
-                LIMITE VISÉE {lest(limiteVisee.lest)}
+                LIMITE VISÉE {charge(limiteVisee.cible, externe)}
               </text>
             </g>
           )}
@@ -182,7 +187,7 @@ export function CourbeCaracteristique({
           <g className={styles.limite}>
             <circle cx={m.limite.x} cy={m.limite.y} r={7} />
             <text x={m.limite.x - 12} y={m.limite.y - 14} textAnchor="end">
-              +{nombre(e1rmLest)} kg
+              {chargeSansUnite(e1rmLest, externe)} kg
             </text>
           </g>
 

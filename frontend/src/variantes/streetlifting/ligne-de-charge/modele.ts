@@ -221,6 +221,8 @@ export interface EntreeProposition {
   reps: number
   rpe_cible: number
   lest_kg: number | null
+  /** Développé couché, soulevé de terre : la charge est la barre seule, sans poids du corps. */
+  charge_externe?: boolean
   justifications: readonly string[]
 }
 
@@ -231,11 +233,13 @@ export interface Plaque {
   series: number
   reps: number
   rpe: number
-  /** null : à choisir. 0 : poids du corps. */
+  /** null : à choisir. 0 : poids du corps (ou barre vide pour une charge externe). */
   lest: number | null
+  /** Charge externe : `lest` est la charge à la barre, sans « + » ni poids du corps. */
+  externe: boolean
   /** Les raisons de l'auto-régulation pour cette charge, telles que l'API les donne. */
   raisons: readonly string[]
-  /** Charge totale soulevée, si le poids du corps et le lest sont connus. */
+  /** Charge totale soulevée, si le poids du corps et le lest sont connus (la barre seule pour une charge externe). */
   total: number | null
   /** Le record de référence (meilleur e1RM total), s'il existe. */
   record: number | null
@@ -255,7 +259,8 @@ export function plaquesDuJour(
   records: ReadonlyMap<number, number | null>,
 ): Plaque[] {
   return propositions.map((p, i) => {
-    const total = chargeTotale(poids, p.lest_kg)
+    const externe = p.charge_externe ?? false
+    const total = chargeTotale(externe ? 0 : poids, p.lest_kg)
     const record = records.get(p.exercice_id) ?? null
     const r = rapport(total, record)
     return {
@@ -266,6 +271,7 @@ export function plaquesDuJour(
       reps: p.reps,
       rpe: p.rpe_cible,
       lest: p.lest_kg,
+      externe,
       raisons: p.justifications,
       total,
       record,
@@ -287,8 +293,9 @@ export function pourcentageCible(
   poids: number | null,
   cibleLest: number,
   record: number | null,
+  externe = false,
 ): number | null {
-  const r = rapport(chargeTotale(poids, cibleLest), record)
+  const r = rapport(chargeTotale(externe ? 0 : poids, cibleLest), record)
   return r === null ? null : r * 100
 }
 

@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { dateCourte, dateLongue, nombre } from '../../../commun/format'
+import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../../commun/format'
 import { echeance, useObjectifs } from '../../../espaces/objectifs/useObjectifs'
 import { Drisse } from './Drisse'
 import { FormulaireObjectif } from './FormulaireObjectif'
@@ -90,7 +90,11 @@ export function ObjectifsPapier() {
                 </div>
                 <div>
                   <dt>Cible</dt>
-                  <dd>+{nombre(principal.valeur_cible_kg)} kg de lest</dd>
+                  <dd>
+                    {principal.charge_externe
+                      ? `${nombre(principal.valeur_cible_kg)} kg à la barre`
+                      : `+${nombre(principal.valeur_cible_kg)} kg de lest`}
+                  </dd>
                 </div>
                 <div>
                   <dt>Échéance</dt>
@@ -102,7 +106,7 @@ export function ObjectifsPapier() {
                   <dt>1RM estimé</dt>
                   <dd>
                     {principal.progression
-                      ? `+${nombre(principal.progression.e1rm_lest_kg)} kg (le ${dateCourte(principal.progression.le)})`
+                      ? `${chargeSansUnite(principal.progression.e1rm_lest_kg, principal.charge_externe)} kg (le ${dateCourte(principal.progression.le)})`
                       : 'pas encore estimé : saisis des séances avec RPE'}
                   </dd>
                 </div>
@@ -154,7 +158,7 @@ export function ObjectifsPapier() {
                 <Drisse objectif={o} rang={i + 1} />
                 <h3>{o.titre}</h3>
                 <p className={styles.chiffres}>
-                  {o.progression ? `+${nombre(o.progression.e1rm_lest_kg)}` : '—'} /{' '}
+                  {o.progression ? chargeSansUnite(o.progression.e1rm_lest_kg, o.charge_externe) : '—'} /{' '}
                   {nombre(o.valeur_cible_kg)} kg · {o.exercice}
                 </p>
                 <div className={styles.actionsAutre}>

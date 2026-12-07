@@ -6,6 +6,8 @@ import {
   avancement,
   bornesVerticales,
   calculerRythme,
+  chargeAxe,
+  cibleKg,
   deplacement,
   DUREE_PINCEMENT,
   eclairage,
@@ -78,6 +80,15 @@ describe('formats', () => {
     expect(signe(0.52)).toBe('+0,52')
     expect(signe(-3.14, 1)).toBe('−3,1')
     expect(signe(41.5, 1)).toBe('+41,5')
+  })
+
+  it('écrit une charge de l’axe avec son signe de lest, ou sans signe à la barre', () => {
+    expect(chargeAxe(41.5, false, 1)).toBe('+41,5')
+    expect(chargeAxe(41.5, true, 1)).toBe('41,5')
+    expect(chargeAxe(121.25, true)).toBe('121,25')
+    expect(chargeAxe(121.25, false)).toBe('+121,25')
+    expect(cibleKg({ valeur_cible_kg: 50 })).toBe('+50 kg')
+    expect(cibleKg({ valeur_cible_kg: 140, charge_externe: true })).toBe('140 kg')
   })
 
   it('arrondit les jours en semaines, au moins une', () => {
@@ -244,6 +255,28 @@ describe('phrases', () => {
   it('donne la bulle de la pince', () => {
     expect(phraseBulle(objectif(), r)).toBe('e1RM +41,5 kg · dernière séance 21 nov. · pente +0,5 kg/sem')
     expect(phraseBulle(objectif({ progression: null }), null)).toBe('e1RM pas encore estimé')
+  })
+
+  describe('charge externe', () => {
+    const developpe = objectif({
+      titre: 'Développé couché à 140 kg',
+      charge_externe: true,
+      valeur_cible_kg: 140,
+      progression: { e1rm_lest_kg: 121, le: '2026-11-21', pourcentage: 86, cible_atteinte: false },
+    })
+    const rd = calculerRythme(developpe, SEANCES_REGULIERES, AUJOURDHUI)
+
+    it('écrit la charge à la barre sans signe dans le texte lu et dans la bulle', () => {
+      expect(texteDrisse(developpe, rd)).toContain('86 % · 121 / 140 kg')
+      expect(texteDrisse(developpe, rd)).not.toContain('+121')
+      expect(texteDrisse({ ...developpe, progression: null }, null)).toContain('cible 140 kg')
+      expect(phraseBulle(developpe, rd)).toBe('e1RM 121 kg · dernière séance 21 nov. · pente +0,5 kg/sem')
+    })
+
+    it('garde le signe des différences', () => {
+      expect(phrasePente(developpe, rd)).toMatch(/^il faut \+[\d,]+ kg\/sem, tu fais \+0,5 kg\/sem$/)
+      expect(phraseEcart(developpe, rd)).toMatch(/^[+−][\d,]+ kg /)
+    })
   })
 })
 

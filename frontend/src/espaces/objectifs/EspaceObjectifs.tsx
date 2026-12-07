@@ -239,6 +239,9 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
     else apresCreation()
   }
 
+  // Barre seule (développé, soulevé de terre) : la cible est la charge totale, pas un lest.
+  const externe = exercices.find((e) => e.id === valeurs.exercice_id)?.charge_externe ?? false
+
   const champ = <K extends keyof ObjectifEcrit>(cle: K, valeur: ObjectifEcrit[K]) =>
     setValeurs((v) => ({ ...v, [cle]: valeur }))
 
@@ -254,7 +257,7 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
         <span>Intitulé</span>
         <input
           required
-          placeholder="55 kg de lest aux tractions"
+          placeholder={externe ? 'Développé couché à 140 kg' : '55 kg de lest aux tractions'}
           value={valeurs.titre}
           onChange={(e) => champ('titre', e.target.value)}
         />
@@ -279,15 +282,11 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
         </select>
       </label>
       <label>
-        <span>
-          {exercices.find((e) => e.id === valeurs.exercice_id)?.charge_externe
-            ? 'Cible (kg à la barre)'
-            : 'Cible (kg de lest)'}
-        </span>
+        <span>{externe ? 'Cible (kg à la barre)' : 'Cible (kg de lest)'}</span>
         <input
           required
           inputMode="decimal"
-          placeholder="55"
+          placeholder={externe ? '140' : '55'}
           value={cible}
           onChange={(e) => setCible(e.target.value)}
         />

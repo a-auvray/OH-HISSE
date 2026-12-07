@@ -1,5 +1,5 @@
 /*
- * Une drisse : un fil vertical sur un axe en kg, de la base (0 kg de lest) à la tête de mât (la cible).
+ * Une drisse : un fil vertical sur un axe en kg, de la base (0 kg : sans lest, ou rien à la barre) à la tête de mât (la cible).
  * Pas de carte : la structure, ce sont les deux filets (tête et base) que chaque zone prolonge de part et d'autre.
  * Toutes les couleurs viennent des jetons du thème ; la forme (plein, pointillé) porte le sens, jamais la couleur seule.
  */
