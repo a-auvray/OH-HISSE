@@ -525,3 +525,18 @@
 - Les 13 directions du lookbook : trois accueils (les trois thèmes), deux transitions et deux directions par espace. Les directions d'espace deviennent des **variantes** choisissables espace par espace (décidé avec toi : « les autres directions d'espace »).
 - Mécanisme seul dans cette brique, sans variante encore : `variantes/` (registre qui se remplit tout seul, fournisseur, composant `Vue`, choix mémorisé) et une section « Vues des espaces » dans les réglages, invisible tant qu'aucune variante n'existe.
 - Les quatre thèmes passent leurs pages principales par `Vue` : Classique, Papier, et les deux coques communes (Estampe, Matière).
+
+---
+
+## 07/12/2026 — Lancement local rapide
+
+**Branche :** `feature/lancement-rapide`
+
+- **Mesuré avant de corriger** (même protocole, 3 passes chacun, du double-clic à `/api/docs` en 200) : 5,4 s avant, **1,6 s** après. Détail de l'ancien lancement : build de l'interface 1,8 s (dont 0,75 s pour `npx` seul), `alembic upgrade head` 1,1 s *pour ne rien faire*, sauvegarde 0,5 s (presque tout l'import de la configuration), serveur 1,7 s.
+- `lancer.bat` ne fait plus que les vérifications ; tout le reste est dans `backend/scripts/demarrer.py` (un seul processus Python, les imports ne sont payés qu'une fois). Les décisions « faut-il refaire ça ? » sont des fonctions pures dans `app/core/lancement.py`, testées (`tests/test_lancement.py`), dont une qui compare la tête de migrations lue dans les fichiers à celle d'Alembic.
+- **Sauvegarde plus sûre** : avant une migration (et non après), et seulement si la base a changé. Avant, chaque lancement faisait une copie : dix lancements dans la journée chassaient les 30 copies gardées.
+- `uv sync` seulement quand `uv.lock` ou `pyproject.toml` est plus récent qu'un témoin dans `.venv` ; sans réseau on garde l'installation existante au lieu d'afficher « l'installation a échoué ».
+- `lancer.bat` passe en CRLF (`.gitattributes`) : avec des fins de ligne LF, `cmd.exe` peut mal lire les étiquettes `goto`.
+- **Pas fait, volontairement** : ouvrir la fenêtre sur `127.0.0.1` au lieu de `localhost`. Le navigateur range thème, variantes et réglages dans le `localStorage` *par adresse* : changer d'adresse les aurait tous remis à zéro.
+- **Reste** (brique à part, car elle touche au comportement de Marine) : l'erreur passagère la plus probable, les trois appels Open-Meteo successifs de `/api/marine/conditions` sans nouvelle tentative côté interface quand le réseau n'est pas prêt.
+- `Oh Hisse.exe` n'est pas versionné : il faut le reconstruire (`outils\construire-exe.ps1`) pour avoir la fenêtre d'attente. Sans cela, il profite quand même du nouveau `lancer.bat`.

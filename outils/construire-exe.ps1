@@ -87,6 +87,6 @@ $chemin = $racine.Replace('"', '""')
 Set-Content -Path $memo -Encoding UTF8 -Value ("static class RacineDuProjet { public const string Chemin = @`"" + $chemin + "`"; }")
 
 $sortie = if ($Sortie) { $Sortie } else { Join-Path $racine 'Oh Hisse.exe' }
-& $csc /nologo /target:winexe /optimize+ /r:System.Windows.Forms.dll /out:$sortie /win32icon:$ico (Join-Path $racine 'outils\lanceur\Lanceur.cs') $memo
+& $csc /nologo /target:winexe /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:$sortie /win32icon:$ico (Join-Path $racine 'outils\lanceur\Lanceur.cs') $memo
 if ($LASTEXITCODE -ne 0) { throw 'La compilation a échoué.' }
 Write-Host "Construit : $sortie"

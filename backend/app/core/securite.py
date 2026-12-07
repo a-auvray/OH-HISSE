@@ -3,6 +3,7 @@
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta
+from functools import cache
 from threading import Lock
 
 import bcrypt
@@ -27,9 +28,15 @@ def hacher_mot_de_passe(mot_de_passe: str) -> str:
     return bcrypt.hashpw(octets, bcrypt.gensalt()).decode()
 
 
-# Hash factice : vérifié quand l'email est inconnu, pour que la réponse prenne
-# le même temps qu'avec un vrai compte (sinon le délai trahirait les emails existants).
-_HASH_FACTICE = bcrypt.hashpw(b"oh-hisse-factice", bcrypt.gensalt()).decode()
+@cache
+def _hash_factice() -> str:
+    """Hash vérifié quand l'email est inconnu, pour que la réponse prenne le même temps qu'avec un vrai compte
+    (sinon le délai trahirait les emails existants).
+
+    Calculé à la première connexion et non à l'import : le hachage (≈ 0,2 s) retardait chaque démarrage
+    du serveur et chaque lancement des tests.
+    """
+    return bcrypt.hashpw(b"oh-hisse-factice", bcrypt.gensalt()).decode()
 
 
 def verifier_mot_de_passe(mot_de_passe: str, mdp_hash: str | None) -> bool:
@@ -37,7 +44,7 @@ def verifier_mot_de_passe(mot_de_passe: str, mdp_hash: str | None) -> bool:
     if len(octets) > LONGUEUR_MAX_MDP_OCTETS:
         octets = octets[:LONGUEUR_MAX_MDP_OCTETS]  # comparaison à coût constant, toujours fausse ensuite
         mdp_hash = None
-    valide = bcrypt.checkpw(octets, (mdp_hash or _HASH_FACTICE).encode())
+    valide = bcrypt.checkpw(octets, (mdp_hash or _hash_factice()).encode())
     return valide and mdp_hash is not None
 
 
