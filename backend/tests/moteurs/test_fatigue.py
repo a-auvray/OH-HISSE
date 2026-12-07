@@ -1,0 +1,275 @@
+"""Fatigue par muscle : cas concrets et chiffrés.
+
+Repère : la séance de référence (4 × 8 tractions + 4 × 6 dips à RPE 7,5) laisse le grand dorsal,
+son muscle le plus chargé, à 48 h (seule ancre numérique du modèle).
+"""
+
+import datetime as dt
+import math
+
+import pytest
+
+from app.moteurs import fatigue
+from app.moteurs.fatigue import RenfoDose, SeanceDosee, SerieDosee
+from app.moteurs.recuperation import NuitResumee, SortieResumee
+
+FUSEAU = dt.timezone(dt.timedelta(hours=1))
+JOUR = dt.date(2026, 11, 16)
+SOIR = dt.datetime(2026, 11, 16, 18, tzinfo=FUSEAU)  # l'heure d'une séance
+
+
+def series(
+    nombre: int, exercice: str, reps: int, rpe: float | None, **extra: object
+) -> tuple[SerieDosee, ...]:
+    return tuple(SerieDosee(exercice, reps, rpe, **extra) for _ in range(nombre))  # type: ignore[arg-type]
+
+
+def seance(*groupes: tuple[SerieDosee, ...], jour: dt.date = JOUR, **extra: object) -> SeanceDosee:
+    return SeanceDosee(jour, tuple(s for g in groupes for s in g), **extra)  # type: ignore[arg-type]
+
+
+def etat(
+    *seances: SeanceDosee,
+    sorties: list[SortieResumee] | None = None,
+    nuits: list[NuitResumee] | None = None,
+    apres_h: float = 0,
+) -> fatigue.EtatMusculaire:
+    return fatigue.etat(list(seances), sorties or [], nuits or [], SOIR + dt.timedelta(hours=apres_h))
+
+
+REFERENCE = seance(series(4, "traction", 8, 7.5), series(4, "dips", 6, 7.5))
+CHIN_UPS_LOURDS = seance(series(5, "traction", 5, 8.5, prise="supination"))
+TROIS_CURLS = SeanceDosee(JOUR, renfo=(RenfoDose("curl", 3),))
+
+
+# --- Répartitions ---------------------------------------------------------------------------------
+
+
+def test_chaque_repartition_fait_cent_pour_cent_sur_des_muscles_connus() -> None:
+    regles = fatigue.regles_muscles()
+    for exercice, ligne in regles["parts"].items():
+        assert sum(ligne.values()) == 100, exercice
+        assert set(ligne) <= set(regles["muscles"]), exercice
+
+
+def test_le_moteur_principal_vaut_un() -> None:
+    c = fatigue.coefficients("traction", "supination")
+    assert c["dorsaux"] == 1
+    assert c["flechisseurs_coude"] == pytest.approx(27 / 33)
+
+
+def test_les_parts_affichees_des_dips() -> None:
+    p = fatigue.parts("dips")
+    assert (p["pectoraux"], p["triceps"], p["deltoide_anterieur"]) == (0.32, 0.30, 0.23)
+
+
+def test_une_traction_sans_prise_precisee_compte_en_pronation() -> None:
+    assert fatigue.parts("traction") == fatigue.parts("traction", "pronation")
+
+
+def test_un_exercice_inconnu_n_a_pas_de_repartition() -> None:
+    assert fatigue.parts("planche") == {}
+
+
+# --- Dose d'une série -----------------------------------------------------------------------------
+
+
+def test_dose_d_une_serie_de_dips() -> None:
+    # RIR 2,5, 8,5 reps jusqu'à l'échec : exp(−0,25 × 2,5) × √0,85 = 0,4935 sur le pectoral.
+    (dose,) = [fatigue.doses_serie(s) for s in series(1, "dips", 6, 7.5)]
+    assert dose["pectoraux"] == pytest.approx(0.4935, abs=1e-4)
+    assert dose["triceps"] == pytest.approx(0.4935 * 30 / 32, abs=1e-4)
+
+
+def test_l_echec_vaut_zero_rep_en_reserve() -> None:
+    echec = SerieDosee("dips", 10, None, echec=True)
+    assert fatigue.reserve(echec) == 0
+    assert fatigue.doses_serie(echec)["pectoraux"] == pytest.approx(1.0)  # la série de référence
+
+
+def test_sans_rpe_deux_reps_en_reserve() -> None:
+    assert fatigue.reserve(SerieDosee("dips", 8, None)) == 2
+
+
+def test_le_renfo_est_suppose_a_rpe_9_et_10_reps() -> None:
+    assert fatigue.doses_renfo(RenfoDose("curl", 3)) == pytest.approx(
+        {m: 3 * d for m, d in fatigue.doses_serie(SerieDosee("curl", 10, 9)).items()}
+    )
+
+
+# --- Calage et monotonie --------------------------------------------------------------------------
+
+
+def test_la_seance_de_reference_laisse_le_dos_a_48_heures() -> None:
+    e = etat(REFERENCE)
+    assert e.muscle("dorsaux").restant_h == 48
+    assert e.restant_h == 48
+    assert e.raisons == ("Grand dorsal : séance du 16/11",)
+
+
+def test_le_temps_restant_s_ecoule_heure_pour_heure() -> None:
+    assert etat(REFERENCE, apres_h=24).muscle("dorsaux").restant_h == 24
+    assert etat(REFERENCE, apres_h=48).recupere
+
+
+@pytest.mark.parametrize("muscle", ["dorsaux", "flechisseurs_coude", "scapulaires"])
+def test_plus_de_series_fatiguent_plus(muscle: str) -> None:
+    doses = [fatigue.doses_seance(seance(series(n, "traction", 5, 8)))[muscle] for n in (1, 3, 5, 8)]
+    assert doses == sorted(doses)
+    assert len(set(doses)) == 4
+
+
+def test_un_rpe_plus_eleve_fatigue_plus() -> None:
+    restants = [etat(seance(series(5, "traction", 5, rpe))).restant_h for rpe in (7, 8, 9, 10)]
+    assert restants == sorted(restants)
+    assert restants[0] < restants[-1]
+
+
+def test_doubler_la_dose_ajoute_tau_ln_2() -> None:
+    quatre = etat(seance(series(4, "dips", 6, 8))).muscle("pectoraux").restant_h
+    huit = etat(seance(series(8, "dips", 6, 8))).muscle("pectoraux").restant_h
+    assert huit - quatre == pytest.approx(35 * math.log(2), abs=0.1)  # ≈ 24 h
+
+
+def test_cinq_singles_fatiguent_moins_qu_une_seance_de_volume() -> None:
+    singles = etat(seance(series(5, "traction", 1, 9))).restant_h
+    volume = etat(seance(series(5, "traction", 8, 8))).restant_h
+    assert singles < volume
+
+
+def test_deux_seances_rapprochees_s_additionnent() -> None:
+    veille = SeanceDosee(JOUR - dt.timedelta(days=1), REFERENCE.series)
+    assert etat(veille, REFERENCE).restant_h > etat(REFERENCE).restant_h
+
+
+# --- Prise, curl et état global -------------------------------------------------------------------
+
+
+def test_la_supination_charge_plus_les_biceps_la_pronation_plus_les_trapezes() -> None:
+    sup = fatigue.doses_seance(seance(series(5, "traction", 5, 8, prise="supination")))
+    pro = fatigue.doses_seance(seance(series(5, "traction", 5, 8, prise="pronation")))
+    assert sup["flechisseurs_coude"] > pro["flechisseurs_coude"]
+    assert pro["scapulaires"] > sup["scapulaires"]
+
+
+def test_trois_curls_ne_font_pas_bouger_l_etat_global() -> None:
+    e = etat(TROIS_CURLS)
+    assert e.restant_h == 0  # un petit muscle ne fixe pas la jauge…
+    assert e.muscle("flechisseurs_coude").restant_h == pytest.approx(48, abs=1)
+    assert e.petits_fatigues == ("Biceps et fléchisseurs du coude",)  # … mais il est signalé
+
+
+def test_un_curl_pese_moins_que_des_tractions_lourdes_en_supination() -> None:
+    assert etat(TROIS_CURLS).restant_h < etat(CHIN_UPS_LOURDS).restant_h
+    assert etat(CHIN_UPS_LOURDS).restant_h == pytest.approx(52.4, abs=0.2)
+
+
+def test_un_haut_du_corps_ne_fatigue_pas_les_jambes() -> None:
+    assert etat(REFERENCE).muscle("quadriceps").recupere
+
+
+def test_le_squat_de_renfo_fatigue_les_jambes() -> None:
+    e = etat(SeanceDosee(JOUR, renfo=(RenfoDose("squat", 4),)))
+    assert e.muscle("quadriceps").restant_h > 24
+    assert e.restant_h == e.muscle("quadriceps").restant_h
+
+
+# --- Habituation ----------------------------------------------------------------------------------
+
+
+def historique(nombre: int) -> list[SeanceDosee]:
+    """Des séances de référence entre la deuxième et la cinquième semaine passées."""
+    return [SeanceDosee(JOUR - dt.timedelta(days=8 + 3 * i), REFERENCE.series) for i in range(nombre)]
+
+
+def test_un_muscle_habitue_recupere_un_peu_plus_vite() -> None:
+    neuf = etat(REFERENCE).muscle("dorsaux").restant_h
+    habitue = etat(*historique(8), REFERENCE).muscle("dorsaux").restant_h
+    assert habitue < neuf
+    assert habitue >= neuf * 0.80  # effet léger : τ baisse de 15 % au plus
+
+
+def test_la_constante_de_temps_ne_baisse_jamais_de_plus_de_15_pour_cent() -> None:
+    enorme = [SeanceDosee(JOUR - dt.timedelta(days=10), series(60, "traction", 8, 9))]
+    tau = fatigue.constantes_de_temps(enorme, JOUR)
+    assert tau["dorsaux"] == pytest.approx(35 * 0.85)
+    assert tau["quadriceps"] == 35
+
+
+def test_la_semaine_en_cours_ne_compte_pas_pour_l_habituation() -> None:
+    recent = [SeanceDosee(JOUR - dt.timedelta(days=2), series(30, "traction", 8, 9))]
+    assert fatigue.constantes_de_temps(recent, JOUR)["dorsaux"] == 35
+
+
+# --- Ressenti, sommeil, mer -----------------------------------------------------------------------
+
+
+def test_un_ressenti_rouge_ajoute_24_heures() -> None:
+    mauvais = SeanceDosee(JOUR, REFERENCE.series, ressenti=3)
+    e = etat(mauvais)
+    assert e.restant_h == pytest.approx(72, abs=0.1)
+    assert "Ressenti 3/10 : +24 h" in e.raisons
+
+
+def test_une_nuit_courte_ajoute_12_heures() -> None:
+    nuits = [NuitResumee(JOUR + dt.timedelta(days=1), 5)]
+    assert etat(REFERENCE, nuits=nuits, apres_h=20).restant_h == pytest.approx(48 + 12 - 20, abs=0.1)
+
+
+def sortie(
+    heures_apres: float, duree: int = 45, type_: str = "nage", eau: float | None = 18
+) -> SortieResumee:
+    return SortieResumee(SOIR + dt.timedelta(hours=heures_apres), duree, type_, eau)  # type: ignore[arg-type]
+
+
+def test_une_longue_nage_ajoute_12_heures() -> None:
+    e = etat(REFERENCE, sorties=[sortie(14)], apres_h=15)
+    assert e.restant_h == pytest.approx(48 + 12 - 15, abs=0.1)
+
+
+def test_une_longue_nage_sans_seance_fatigue_aussi() -> None:
+    e = etat(sorties=[sortie(0)])
+    assert e.restant_h == 12
+    assert e.raisons == ("45 min de nage : +12 h",)
+
+
+def test_une_baignade_courte_et_douce_enleve_12_heures() -> None:
+    e = etat(REFERENCE, sorties=[sortie(14, duree=15, type_="baignade")], apres_h=15)
+    assert e.restant_h == pytest.approx(48 - 12 - 15, abs=0.1)
+
+
+def test_l_eau_froide_n_allonge_pas_la_fatigue() -> None:
+    froide = sortie(14, duree=15, type_="baignade", eau=9)
+    assert etat(REFERENCE, sorties=[froide], apres_h=15).restant_h == etat(REFERENCE, apres_h=15).restant_h
+
+
+def test_l_eau_froide_juste_apres_la_seance_est_signalee() -> None:
+    e = etat(REFERENCE, sorties=[sortie(2, duree=15, type_="baignade", eau=9)], apres_h=3)
+    assert len(e.avertissements) == 1
+    assert "freiner" in e.avertissements[0]
+
+
+def test_l_eau_froide_le_lendemain_n_est_pas_signalee() -> None:
+    e = etat(REFERENCE, sorties=[sortie(20, duree=15, type_="baignade", eau=9)], apres_h=21)
+    assert e.avertissements == ()
+
+
+# --- Divers ---------------------------------------------------------------------------------------
+
+
+def test_un_exercice_personnel_garde_l_ancien_minuteur() -> None:
+    e = etat(seance(series(4, "planche", 8, 8)))
+    assert e.restant_h == 48  # « séance de volume » de l'ancien système
+    assert all(m.recupere for m in e.muscles)
+
+
+def test_une_seance_a_venir_est_ignoree() -> None:
+    demain = SeanceDosee(JOUR + dt.timedelta(days=1), REFERENCE.series)
+    assert etat(demain).recupere
+
+
+def test_sans_rien_tout_est_recupere() -> None:
+    e = etat()
+    assert e.recupere
+    assert e.raisons == ("Aucun effort récent",)
+    assert len(e.muscles) == 13
