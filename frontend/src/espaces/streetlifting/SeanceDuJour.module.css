@@ -19,7 +19,7 @@
 
 .type {
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--rayon-petit);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -168,7 +168,7 @@
   align-items: center;
   gap: var(--espace-4);
   padding: var(--espace-3) var(--espace-6);
-  border-radius: 14px;
+  border-radius: var(--rayon-carte);
   border: 1px solid color-mix(in oklab, var(--vie-courante) 50%, transparent);
   background: color-mix(in oklab, var(--vie-courante) 9%, transparent);
 }

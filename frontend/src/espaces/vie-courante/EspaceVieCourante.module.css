@@ -46,7 +46,7 @@
 
 .onglet {
   padding: 7px 16px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-family: var(--police-espace);
   font-weight: 600;
   font-size: 0.92rem;

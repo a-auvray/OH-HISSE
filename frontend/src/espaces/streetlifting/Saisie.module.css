@@ -148,7 +148,7 @@
   min-width: 0;
   padding: 0;
   aspect-ratio: 1;
-  border-radius: 6px;
+  border-radius: var(--rayon-petit);
   border: 1px solid color-mix(in oklab, var(--teinte) 35%, transparent);
   background: color-mix(in oklab, var(--teinte) 8%, transparent);
   font-family: var(--police-chiffres);

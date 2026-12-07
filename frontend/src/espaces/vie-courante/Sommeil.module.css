@@ -2,7 +2,7 @@
   display: grid;
   gap: var(--espace-6);
   padding: var(--espace-8);
-  border-radius: 32px;
+  border-radius: var(--rayon-grand);
   background:
     linear-gradient(
       170deg,

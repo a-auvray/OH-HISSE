@@ -48,7 +48,12 @@
   --voile: color-mix(in srgb, var(--encre) 5%, transparent);
   --filet: color-mix(in srgb, var(--encre) 28%, transparent);
   --sur-accent: var(--fond-estampe);
-  --ombre-carte: 0 12px 28px -22px rgb(30 20 10 / 0.5);
+  --ombre-carte: none;
+  /* Angles droits et filets : rien n'est arrondi ni posé en relief dans une estampe. */
+  --rayon-grand: 0;
+  --rayon-carte: 0;
+  --rayon-petit: 0;
+  --rayon-pastille: 0;
   --succes-texte: #2c5e3a;
   --alerte-texte: #7a5008;
   --danger-texte: #9a2a2a;
@@ -85,7 +90,7 @@
   --fume: #b5a2dc;
   --surface: color-mix(in srgb, #fff 6%, var(--fond-estampe));
   --surface-haute: color-mix(in srgb, #fff 10%, var(--fond-estampe));
-  --ombre-carte: 0 12px 28px -22px rgb(0 0 0 / 0.85);
+  --ombre-carte: none;
   --succes-texte: #b8f0c6;
   --alerte-texte: #ffd2a6;
   --danger-texte: #ffb3b5;

@@ -2,7 +2,7 @@
   position: relative;
   height: calc(100vh - 230px);
   min-height: 520px;
-  border-radius: 28px;
+  border-radius: var(--rayon-grand);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--accent-clair) 15%, transparent);
   box-shadow: var(--ombre-carte);
@@ -62,7 +62,7 @@
   display: grid;
   gap: 2px;
   padding: 12px 16px;
-  border-radius: 14px;
+  border-radius: var(--rayon-carte);
   font-family: var(--police-texte);
   font-size: 0.85rem;
   color: var(--texte);
@@ -87,7 +87,7 @@
 
 .temperature {
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-family: var(--police-espace);
   font-style: italic;
   font-size: 1.3rem;
@@ -138,7 +138,7 @@
   display: grid;
   gap: 4px;
   padding: 12px 16px;
-  border-radius: 18px;
+  border-radius: var(--rayon-carte);
   font-size: 0.85rem;
   color: var(--texte-doux);
   background: color-mix(in srgb, var(--surface-haute) 88%, transparent);
@@ -180,7 +180,7 @@
 .bouton,
 .principal {
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;

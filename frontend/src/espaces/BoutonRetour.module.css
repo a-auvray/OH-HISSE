@@ -4,7 +4,7 @@
   position: fixed;
   z-index: 10;
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   text-decoration: none;
   font-weight: 700;
   font-size: 0.9rem;

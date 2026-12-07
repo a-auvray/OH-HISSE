@@ -22,7 +22,7 @@
 .discret,
 .danger {
   padding: 10px 20px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-weight: 700;
   font-size: 0.9rem;
   white-space: nowrap;
@@ -77,7 +77,7 @@
   gap: var(--espace-4);
   align-items: start;
   padding: var(--espace-4) var(--espace-6);
-  border-radius: 20px;
+  border-radius: var(--rayon-grand);
   background:
     linear-gradient(
       160deg,
@@ -109,7 +109,7 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 16px;
+  border-radius: var(--rayon-carte);
   color: var(--marine-clair);
   background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
@@ -155,7 +155,7 @@
 
 .mesures li {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-size: 0.8rem;
   color: var(--marine-clair);
   background: color-mix(in srgb, var(--accent-clair) 8%, transparent);
@@ -180,7 +180,7 @@
 .ressenti {
   --teinte: var(--succes);
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--rayon-grand);
   font-weight: 700;
   font-size: 0.85rem;
   color: var(--sur-accent);
@@ -200,7 +200,7 @@
   display: grid;
   gap: var(--espace-4);
   padding: var(--espace-6);
-  border-radius: 24px;
+  border-radius: var(--rayon-grand);
   background:
     linear-gradient(
       160deg,
@@ -223,7 +223,7 @@
   justify-items: center;
   gap: var(--espace-2);
   padding: var(--espace-4);
-  border-radius: 18px;
+  border-radius: var(--rayon-carte);
   border: 1px solid color-mix(in srgb, var(--accent-clair) 15%, transparent);
   background: var(--creux);
   color: var(--texte-doux);
@@ -262,7 +262,7 @@
   font-size: 0.95rem;
   color: var(--texte);
   padding: 9px 12px;
-  border-radius: 10px;
+  border-radius: var(--rayon-carte);
   border: 1px solid color-mix(in srgb, var(--accent-clair) 18%, transparent);
   background: var(--creux);
   color-scheme: dark;
@@ -298,7 +298,7 @@
 .ressentis button {
   --teinte: var(--succes);
   padding: 6px 0;
-  border-radius: 8px;
+  border-radius: var(--rayon-petit);
   border: 1px solid color-mix(in oklab, var(--teinte) 40%, transparent);
   background: color-mix(in oklab, var(--teinte) 8%, transparent);
   color: var(--texte-doux);

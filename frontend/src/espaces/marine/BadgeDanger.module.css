@@ -29,7 +29,7 @@
   align-items: flex-start;
   gap: var(--espace-4);
   padding: var(--espace-4) var(--espace-6);
-  border-radius: 20px;
+  border-radius: var(--rayon-grand);
   background: color-mix(
     in oklab,
     var(--niveau) 14%,

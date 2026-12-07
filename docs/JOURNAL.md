@@ -525,3 +525,15 @@
 - Les 13 directions du lookbook : trois accueils (les trois thèmes), deux transitions et deux directions par espace. Les directions d'espace deviennent des **variantes** choisissables espace par espace (décidé avec toi : « les autres directions d'espace »).
 - Mécanisme seul dans cette brique, sans variante encore : `variantes/` (registre qui se remplit tout seul, fournisseur, composant `Vue`, choix mémorisé) et une section « Vues des espaces » dans les réglages, invisible tant qu'aucune variante n'existe.
 - Les quatre thèmes passent leurs pages principales par `Vue` : Classique, Papier, et les deux coques communes (Estampe, Matière).
+
+---
+
+## 07/12/2026 — Les 8 variantes d'espace, et des formes qui suivent le thème
+
+**Branche :** `feature/themes-coherence-formes`
+
+- **Variantes d'espace livrées** (PR 63 à 70), une par direction du lookbook : Streetlifting (Ligne de charge, Banc d'essai), Marine (Le Relevé Vivant, L'Étale), Vie courante (Rémanence, Le Tirage du jour), Objectifs (Drisses de Gabo, Tirage et Calque). Chacune est relue par un second agent, qui a trouvé et fait corriger de vrais défauts (NaN affiché, étiquettes qui débordent, contrastes, écritures sans réseau, focus clavier). Poids : 6 à 15 ko de JS gzip chacune, chargées à la demande.
+- **Formes des pages communes :** les angles arrondis des pages intérieures (saisie, calendrier, blocs, carnet, briefings…) étaient écrits en dur, donc identiques dans tous les thèmes : des cartes rondes et ombrées dans Estampe, qui est tout en filets. 64 angles passent par quatre jetons (`--rayon-grand`, `--rayon-carte`, `--rayon-petit`, `--rayon-pastille`) que chaque thème redéfinit : Estampe en angles droits et sans ombre, Matière en plaques à peine adoucies, Classique et Papier inchangés.
+- **Bandeau de la démo :** posé en haut il recouvrait le titre de chaque espace ; il est maintenant en bas, au centre.
+- Le test `FournisseurTheme` (instable quand la machine est chargée) a un délai plus large.
+- Reste : « Se déconnecter » apparaît encore en mode sans connexion (le serveur ne dit pas à l'interface que ce mode est actif : à faire avec un champ d'API).

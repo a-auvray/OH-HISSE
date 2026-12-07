@@ -41,7 +41,7 @@
 .format pre {
   margin: var(--espace-3) 0;
   padding: var(--espace-4);
-  border-radius: 10px;
+  border-radius: var(--rayon-carte);
   overflow-x: auto;
   font-family: var(--police-chiffres);
   font-size: 0.78rem;
@@ -62,7 +62,7 @@
 
 .succes {
   padding: var(--espace-3) var(--espace-4);
-  border-radius: 10px;
+  border-radius: var(--rayon-carte);
   color: var(--succes-texte);
   background: color-mix(in oklab, var(--succes) 12%, transparent);
   border: 1px solid color-mix(in oklab, var(--succes) 40%, transparent);
@@ -104,7 +104,7 @@
 
 .type {
   padding: 3px 9px;
-  border-radius: 6px;
+  border-radius: var(--rayon-petit);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;

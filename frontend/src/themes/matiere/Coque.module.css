@@ -48,6 +48,11 @@
   --filet: color-mix(in srgb, var(--encre) 30%, transparent);
   --sur-accent: #f4f1ea;
   --ombre-carte: 0 10px 24px -18px rgb(0 0 0 / 0.55);
+  /* Des plaques : angles à peine adoucis. */
+  --rayon-grand: 8px;
+  --rayon-carte: 5px;
+  --rayon-petit: 3px;
+  --rayon-pastille: 4px;
   --succes-texte: #2b5e3a;
   --alerte-texte: #7a5008;
   --danger-texte: #9a2a2a;
