@@ -19,7 +19,9 @@ export function useAnalyse() {
   // L'analyse ne porte que sur les exercices principaux. L'isolation et le squat ne comptent que pour la
   // récupération. Filtré ici, une seule fois, pour toutes les vues (thèmes et variantes).
   const exercices =
-    tous.etat === 'pret' ? { ...tous, valeur: tous.valeur.filter((e) => e.categorie !== 'renfo') } : tous
+    tous.etat === 'pret'
+      ? { ...tous, valeur: tous.valeur.filter((e) => (e.categorie ?? 'principal') === 'principal') }
+      : tous
   const [choix, choisirExercice] = useState<number | null>(null)
   const [metrique, choisirMetrique] = useState<Metrique>('e1rm_lest_kg')
   const [periode, choisirPeriode] = useState<Periode>('seance')
