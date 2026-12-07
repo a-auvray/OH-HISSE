@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { api } from '../../api/client'
 import { type Exercice, messageErreur, type SeanceDuJour, type SeanceLue } from '../../api/types'
-import { charge, chargeSansUnite, couleurRessenti, dateLongue, kg, nombre } from '../../commun/format'
+import { chargeSansUnite, couleurRessenti, dateLongue, kg, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import {
   depuisSeance,
@@ -12,12 +12,17 @@ import {
   type Formulaire,
   formulaireVierge,
   type Groupe,
-  type LigneSerie,
-  ligneVide,
+  groupeNeuf,
+  type LigneRenfo,
+  MODELES,
+  type Module,
+  moduleDe,
+  MODULES,
   nouvelleCle,
-  RPE_POSSIBLES,
   versEcriture,
 } from './formulaire'
+import { LIBELLES_MODULES } from './modules'
+import { SectionModule } from './SectionModule'
 import styles from './Saisie.module.css'
 import ui from './ui.module.css'
 
@@ -25,15 +30,16 @@ async function chargerExercices(): Promise<Exercice[]> {
   return exiger(await api.GET('/api/streetlifting/exercices'), (e) => messageErreur(e))
 }
 
-/** Saisie (ou modification) d'une séance : séries, ressenti, récapitulatif avant validation. */
+/** Saisie (ou modification) d'une séance en trois modules facultatifs : Force, Volume, Poids de corps. */
 export function Saisie() {
   const { id } = useParams()
   const etatNavigation = useLocation().state as { seanceDuJour?: SeanceDuJour } | null
   const naviguer = useNavigate()
   const [exercices] = useDonnees(chargerExercices, [])
-  const [formulaire, setFormulaire] = useState<Formulaire | null>(() =>
-    etatNavigation?.seanceDuJour ? depuisSeanceDuJour(etatNavigation.seanceDuJour) : null,
-  )
+  const [formulaire, setFormulaire] = useState<Formulaire | null>(() => {
+    if (id) return null
+    return etatNavigation?.seanceDuJour ? depuisSeanceDuJour(etatNavigation.seanceDuJour) : formulaireVierge()
+  })
   const [problemes, setProblemes] = useState<string[]>([])
   const [enCours, setEnCours] = useState(false)
   const [bilan, setBilan] = useState<SeanceLue | null>(null)
@@ -55,11 +61,6 @@ export function Saisie() {
     }
   }, [id])
 
-  // Séance libre : un premier exercice dès que la liste est connue.
-  const premier =
-    exercices.etat === 'pret' ? exercices.valeur.find((e) => e.categorie === 'principal') : undefined
-  if (!formulaire && !id && premier) setFormulaire(formulaireVierge(premier.id))
-
   if (bilan) return <Bilan seance={bilan} exercices={exercices.etat === 'pret' ? exercices.valeur : []} />
   if (exercices.etat === 'erreur') return <p className={ui.erreur}>{exercices.message}</p>
   if (!formulaire || exercices.etat !== 'pret') {
@@ -71,25 +72,46 @@ export function Saisie() {
   }
 
   const liste = exercices.valeur
-  const nomExercice = (exerciceId: number) => liste.find((e) => e.id === exerciceId)?.nom ?? '?'
-  // Les séries se saisissent une à une sur les exercices principaux ; le renfo n'a que son nombre de séries.
-  const principaux = liste.filter((e) => e.categorie === 'principal')
+  const parId = new Map(liste.map((e) => [e.id, e]))
+  const categorie = (exerciceId: number): string | undefined => parId.get(exerciceId)?.categorie
+  const deCategorie = (...voulues: string[]) => liste.filter((e) => voulues.includes(e.categorie))
+  // Ce que chaque module propose. Le renfo (isolation) se compte en séries seulement : il vit dans Volume.
+  const choix: Record<Module, Exercice[]> = {
+    force: deCategorie('principal'),
+    volume: deCategorie('principal'),
+    poids_de_corps: deCategorie('poids_de_corps'),
+  }
+  const renfo = deCategorie('renfo')
+  const disponibles = MODULES.filter((m) => choix[m].length > 0)
+  const groupesDe = (module: Module) =>
+    formulaire.groupes.filter((g) => moduleDe(g, categorie(g.exercice_id)) === module)
+  const presents = disponibles.filter(
+    (m) => groupesDe(m).length > 0 || (m === 'volume' && formulaire.renfo.length > 0),
+  )
+  const modeles = MODELES.filter((m) => m.lignes.every((l) => liste.some((e) => e.slug === l.slug)))
 
   // --- Mises à jour immuables du formulaire ---
   const changer = (modif: Partial<Formulaire>) => setFormulaire({ ...formulaire, ...modif })
   const changerGroupe = (cle: string, modif: (g: Groupe) => Groupe) =>
     changer({ groupes: formulaire.groupes.map((g) => (g.cle === cle ? modif(g) : g)) })
-  const changerLigne = (groupe: string, ligne: string, modif: Partial<LigneSerie>) =>
-    changerGroupe(groupe, (g) => ({
-      ...g,
-      series: g.series.map((s) => (s.cle === ligne ? { ...s, ...modif } : s)),
-    }))
-
-  const totalSeries = formulaire.groupes.reduce((n, g) => n + g.series.length, 0)
-  const totalReps = formulaire.groupes.reduce(
-    (n, g) => n + g.series.reduce((m, s) => m + (Number(s.reps) || 0), 0),
-    0,
-  )
+  const retirerGroupe = (cle: string) => changer({ groupes: formulaire.groupes.filter((g) => g.cle !== cle) })
+  const ajouter = (module: Module) => {
+    const premier = choix[module][0]
+    if (premier) changer({ groupes: [...formulaire.groupes, groupeNeuf(module, premier.id)] })
+  }
+  const ligneRenfo = (exerciceId: number): LigneRenfo => ({
+    cle: nouvelleCle(),
+    exercice_id: exerciceId,
+    series: 3,
+  })
+  const poserModele = (modele: (typeof MODELES)[number]) =>
+    changer({
+      nom: formulaire.nom || modele.nom,
+      groupes: modele.lignes.flatMap((l) => {
+        const exercice = liste.find((e) => e.slug === l.slug)
+        return exercice ? [groupeNeuf(l.module, exercice.id, l.series, String(l.reps))] : []
+      }),
+    })
 
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
@@ -119,6 +141,8 @@ export function Saisie() {
     naviguer('/streetlifting/calendrier')
   }
 
+  const aAjouter = disponibles.filter((m) => !presents.includes(m))
+
   return (
     <form className={styles.saisie} onSubmit={enregistrer} noValidate>
       <div className={styles.groupes}>
@@ -126,161 +150,63 @@ export function Saisie() {
           {id ? 'Modifier la séance' : formulaire.nom || 'Nouvelle séance'}
         </h1>
 
-        {formulaire.groupes.map((groupe, g) => {
-          const prevu = groupe.series.find((s) => s.prevu)?.prevu
-          // Charge à la barre seule (développé, soulevé) : pas de lest, pas de poids du corps.
-          const externe = principaux.find((e) => e.id === groupe.exercice_id)?.charge_externe ?? false
-          return (
-            <motion.fieldset
-              key={groupe.cle}
-              className={`${ui.carte} ${styles.groupe}`}
-              layout
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <legend className="sr-only">Exercice {g + 1}</legend>
-              <div className={styles.enteteGroupe}>
-                <select
-                  className={`${ui.champ} ${styles.exercice}`}
-                  aria-label={`Exercice ${g + 1}`}
-                  value={groupe.exercice_id}
-                  onChange={(e) =>
-                    changerGroupe(groupe.cle, (gr) => ({ ...gr, exercice_id: Number(e.target.value) }))
-                  }
-                >
-                  {principaux.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.nom}
-                    </option>
-                  ))}
-                </select>
-                {prevu && (
-                  <p className={styles.prevu}>
-                    Prévu : {groupe.series.length} × {prevu.reps} · RPE {nombre(prevu.rpe)} ·{' '}
-                    {prevu.lest === null ? 'charge à choisir' : charge(prevu.lest, externe)}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  className={ui.discret}
-                  onClick={() => changer({ groupes: formulaire.groupes.filter((x) => x.cle !== groupe.cle) })}
-                  disabled={formulaire.groupes.length === 1}
-                >
-                  Retirer
-                </button>
-              </div>
+        {presents.length === 0 && (
+          <p className={styles.invite}>Choisis par quoi commencer. Aucun module n’est obligatoire.</p>
+        )}
 
-              <table className={styles.series}>
-                <thead>
-                  <tr>
-                    <th scope="col">#</th>
-                    <th scope="col">Reps</th>
-                    <th scope="col">{externe ? 'Charge (kg)' : 'Lest (kg)'}</th>
-                    <th scope="col">RPE</th>
-                    <th scope="col">Échec</th>
-                    <th scope="col">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {groupe.series.map((ligne, i) => (
-                    <tr key={ligne.cle} data-echec={ligne.echec || undefined}>
-                      <td className={styles.numero}>{i + 1}</td>
-                      <td>
-                        <input
-                          className={ui.champ}
-                          inputMode="numeric"
-                          aria-label={`Répétitions, série ${i + 1}`}
-                          value={ligne.reps}
-                          onChange={(e) => changerLigne(groupe.cle, ligne.cle, { reps: e.target.value })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          className={ui.champ}
-                          inputMode="decimal"
-                          aria-label={`${externe ? 'Charge' : 'Lest'}, série ${i + 1}`}
-                          placeholder="0"
-                          value={ligne.lest}
-                          onChange={(e) => changerLigne(groupe.cle, ligne.cle, { lest: e.target.value })}
-                        />
-                      </td>
-                      <td>
-                        <select
-                          className={ui.champ}
-                          aria-label={`RPE, série ${i + 1}`}
-                          value={ligne.rpe}
-                          onChange={(e) => changerLigne(groupe.cle, ligne.cle, { rpe: e.target.value })}
-                        >
-                          <option value="">—</option>
-                          {RPE_POSSIBLES.map((r) => (
-                            <option key={r} value={r}>
-                              {nombre(r)}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <input
-                          type="checkbox"
-                          className={styles.echec}
-                          aria-label={`Échec, série ${i + 1}`}
-                          checked={ligne.echec}
-                          onChange={(e) => changerLigne(groupe.cle, ligne.cle, { echec: e.target.checked })}
-                        />
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className={ui.discret}
-                          aria-label={`Supprimer la série ${i + 1}`}
-                          disabled={groupe.series.length === 1}
-                          onClick={() =>
-                            changerGroupe(groupe.cle, (gr) => ({
-                              ...gr,
-                              series: gr.series.filter((s) => s.cle !== ligne.cle),
-                            }))
-                          }
-                        >
-                          ✕
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        {presents.map((module) => (
+          <SectionModule
+            key={module}
+            module={module}
+            groupes={groupesDe(module)}
+            renfo={module === 'volume' ? formulaire.renfo : []}
+            exercices={choix[module]}
+            exercicesRenfo={module === 'volume' ? renfo : []}
+            rang={(cle) => formulaire.groupes.findIndex((g) => g.cle === cle) + 1}
+            changerGroupe={changerGroupe}
+            retirerGroupe={retirerGroupe}
+            ajouterExercice={() => ajouter(module)}
+            enRenfo={(cle, exerciceId) =>
+              changer({
+                groupes: formulaire.groupes.filter((g) => g.cle !== cle),
+                renfo: [...formulaire.renfo, ligneRenfo(exerciceId)],
+              })
+            }
+            changerRenfo={(renfoModifie) => changer({ renfo: renfoModifie(formulaire.renfo) })}
+            ajouterRenfo={() => {
+              const premier = renfo[0]
+              if (premier) changer({ renfo: [...formulaire.renfo, ligneRenfo(premier.id)] })
+            }}
+          />
+        ))}
 
+        {aAjouter.length > 0 && (
+          <div className={styles.ajouts} role="group" aria-label="Ajouter un module">
+            {aAjouter.map((module) => (
               <button
+                key={module}
                 type="button"
-                className={ui.bouton}
-                onClick={() =>
-                  changerGroupe(groupe.cle, (gr) => ({
-                    ...gr,
-                    series: [...gr.series, ligneVide(gr.series.at(-1))],
-                  }))
-                }
+                className={styles.ajout}
+                data-module={module}
+                onClick={() => ajouter(module)}
               >
-                + Série
+                <strong>+ {LIBELLES_MODULES[module].nom}</strong>
+                <span>{LIBELLES_MODULES[module].aide}</span>
               </button>
-            </motion.fieldset>
-          )
-        })}
+            ))}
+          </div>
+        )}
 
-        <button
-          type="button"
-          className={`${ui.bouton} ${styles.ajouterExercice}`}
-          onClick={() =>
-            changer({
-              groupes: [
-                ...formulaire.groupes,
-                { cle: nouvelleCle(), exercice_id: principaux[0]?.id ?? 1, series: [ligneVide()] },
-              ],
-            })
-          }
-        >
-          + Ajouter un exercice
-        </button>
+        {presents.length === 0 && modeles.length > 0 && (
+          <div className={styles.modeles} role="group" aria-label="Modèles de séance">
+            <span className={ui.etiquette}>Ou partir d’un modèle</span>
+            {modeles.map((m) => (
+              <button key={m.nom} type="button" className={ui.bouton} onClick={() => poserModele(m)}>
+                {m.nom}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <aside className={`${ui.carte} ${styles.recap}`} aria-label="Récapitulatif">
@@ -332,27 +258,29 @@ export function Saisie() {
           />
         </label>
 
-        <dl className={styles.totaux}>
-          <div>
-            <dt>Exercices</dt>
-            <dd>{formulaire.groupes.length}</dd>
-          </div>
-          <div>
-            <dt>Séries</dt>
-            <dd>{totalSeries}</dd>
-          </div>
-          <div>
-            <dt>Reps</dt>
-            <dd>{totalReps}</dd>
-          </div>
-        </dl>
-        <ul className={styles.resume}>
-          {formulaire.groupes.map((g) => (
-            <li key={g.cle}>
-              {nomExercice(g.exercice_id)} · {g.series.length} série{g.series.length > 1 ? 's' : ''}
-            </li>
-          ))}
-        </ul>
+        {presents.length > 0 && (
+          <ul className={styles.resume}>
+            {presents.map((module) => {
+              const groupes = groupesDe(module)
+              const isolation = module === 'volume' ? formulaire.renfo : []
+              const series =
+                groupes.reduce((n, g) => n + g.series.length, 0) + isolation.reduce((n, r) => n + r.series, 0)
+              const reps = groupes.reduce(
+                (n, g) => n + g.series.reduce((m, ligne) => m + (Number(ligne.reps) || 0), 0),
+                0,
+              )
+              return (
+                <li key={module} data-module={module}>
+                  <strong>{LIBELLES_MODULES[module].nom}</strong>
+                  <span>
+                    {series} série{series > 1 ? 's' : ''}
+                    {reps > 0 && ` · ${nombre(reps)} reps`}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        )}
 
         {problemes.length > 0 && (
           <div className={ui.erreur} role="alert">
@@ -414,6 +342,7 @@ function Bilan({ seance, exercices }: { seance: SeanceLue; exercices: Exercice[]
           Aucun 1RM estimé : il faut un RPE sur au moins une série, et une pesée.
         </p>
       )}
+      <Impact seance={seance} />
       <div className={styles.suite}>
         <Link className={ui.principal} to="/streetlifting">
           Séance suivante
@@ -423,5 +352,27 @@ function Bilan({ seance, exercices }: { seance: SeanceLue; exercices: Exercice[]
         </Link>
       </div>
     </motion.section>
+  )
+}
+
+// `impact` arrive côté serveur avec la brique « poids de corps » : déclaré ici en attendant les types.
+type SeanceAvecImpact = SeanceLue & {
+  impact?: { code: string; nom: string; series_equivalentes: number }[]
+}
+
+function Impact({ seance }: { seance: SeanceAvecImpact }) {
+  if (!seance.impact?.length) return null
+  return (
+    <div className={styles.impact}>
+      <p className={ui.etiquette}>Muscles sollicités (séries équivalentes)</p>
+      <ul>
+        {seance.impact.map((m) => (
+          <li key={m.code}>
+            <span>{m.nom}</span>
+            <strong>{nombre(Math.round(m.series_equivalentes * 10) / 10)}</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

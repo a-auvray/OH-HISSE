@@ -1,4 +1,8 @@
 .saisie {
+  /* Une couleur par module, mêlée à l'encre du thème : elle reste lisible en clair comme en sombre. */
+  --module-force: color-mix(in oklab, #d2352c 80%, var(--texte));
+  --module-volume: color-mix(in oklab, #1f6fd0 76%, var(--texte));
+  --module-pdc: color-mix(in oklab, #1f8a4c 76%, var(--texte));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   align-items: start;
@@ -89,9 +93,119 @@
   accent-color: var(--danger);
 }
 
-.ajouterExercice {
-  justify-self: start;
-  border-style: dashed;
+/* --- Modules --- */
+
+[data-module='force'] {
+  --teinte-module: var(--module-force);
+}
+
+[data-module='volume'] {
+  --teinte-module: var(--module-volume);
+}
+
+[data-module='poids_de_corps'] {
+  --teinte-module: var(--module-pdc);
+}
+
+.invite {
+  color: var(--texte-doux);
+}
+
+.module {
+  display: grid;
+  gap: var(--espace-3);
+  padding-left: var(--espace-4);
+  border-left: 6px solid var(--teinte-module);
+}
+
+.enteteModule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--espace-3);
+}
+
+.enteteModule h2 {
+  margin: 0;
+  font-size: 1.8rem;
+  color: var(--teinte-module);
+}
+
+.enteteModule p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texte-doux);
+}
+
+.suiteModule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+}
+
+.ajouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--espace-3);
+}
+
+.ajout {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: var(--espace-4);
+  text-align: left;
+  border: 2px solid var(--teinte-module);
+  border-radius: var(--rayon-carte);
+  background: color-mix(in oklab, var(--teinte-module) 10%, transparent);
+  color: var(--texte);
+  cursor: pointer;
+}
+
+.ajout strong {
+  font-size: 1.15rem;
+  color: var(--teinte-module);
+}
+
+.ajout span {
+  font-size: 0.82rem;
+  color: var(--texte-doux);
+}
+
+.ajout:hover,
+.ajout:focus-visible {
+  background: color-mix(in oklab, var(--teinte-module) 20%, transparent);
+}
+
+.modeles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.renfo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-4);
+}
+
+.compteur {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  font-family: var(--police-chiffres);
+}
+
+.coche {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--teinte-module);
+}
+
+.series tr[data-backoff] td {
+  opacity: 0.72;
 }
 
 /* --- Récapitulatif (colonne de droite, toujours visible) --- */
@@ -176,37 +290,38 @@
   font-weight: 700;
 }
 
-.totaux {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--espace-2);
-  padding: var(--espace-3) 0;
-  border-block: 1px dashed var(--filet);
-}
-
-.totaux div {
-  display: grid;
-}
-
-.totaux dt {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--texte-faible);
-}
-
-.totaux dd {
-  margin: 0;
-  font-family: var(--police-espace);
-  font-size: 2rem;
-  color: var(--accent-clair);
-}
-
 .resume {
   list-style: none;
   padding: 0;
+  display: grid;
+  gap: var(--espace-2);
   font-size: 0.85rem;
   color: var(--texte-doux);
+}
+
+.resume li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  padding-left: var(--espace-3);
+  border-left: 4px solid var(--teinte-module);
+}
+
+.resume strong {
+  color: var(--teinte-module);
+}
+
+.impact ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-4);
+}
+
+.impact li {
+  display: flex;
+  gap: var(--espace-2);
 }
 
 /* --- Bilan après enregistrement --- */

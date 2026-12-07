@@ -13,6 +13,12 @@ export interface Prevu {
 
 export type Prise = NonNullable<SerieEcrite['prise']>
 export type TypeSerie = SerieEcrite['type_serie']
+/** Les trois temps d'une séance. Aucun n'est obligatoire. */
+export type Module = 'force' | 'volume' | 'poids_de_corps'
+export const MODULES: readonly Module[] = ['force', 'volume', 'poids_de_corps']
+
+// Le champ `module` arrive côté serveur avec la brique « poids de corps » : déclaré ici en attendant les types.
+type SerieAvecModule = SerieEcrite & { module?: Module | null }
 
 export interface LigneSerie {
   cle: string
@@ -36,6 +42,8 @@ export interface Groupe {
   cle: string
   exercice_id: number
   series: LigneSerie[]
+  /** null (ou absent) : séance enregistrée avant les modules ; l'écran la range d'après l'exercice. */
+  module?: Module | null
 }
 
 export interface Formulaire {
@@ -67,7 +75,7 @@ export function ligneVide(depuis?: LigneSerie): LigneSerie {
   }
 }
 
-export function formulaireVierge(exerciceId: number): Formulaire {
+export function formulaireVierge(exerciceId?: number): Formulaire {
   return {
     date: aujourdhui(),
     nom: '',
@@ -75,7 +83,10 @@ export function formulaireVierge(exerciceId: number): Formulaire {
     note: '',
     bloc_id: null,
     rang_modele: null,
-    groupes: [{ cle: nouvelleCle(), exercice_id: exerciceId, series: [ligneVide()] }],
+    groupes:
+      exerciceId === undefined
+        ? []
+        : [{ cle: nouvelleCle(), exercice_id: exerciceId, series: [ligneVide()] }],
     renfo: [],
   }
 }
@@ -95,6 +106,7 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
       return {
         cle: nouvelleCle(),
         exercice_id: p.exercice_id,
+        module: seance.bloc?.type === 'volume' ? ('volume' as const) : ('force' as const),
         series: Array.from({ length: p.series }, () => ({
           cle: nouvelleCle(),
           reps: String(p.reps),
@@ -128,8 +140,10 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
           ? { reps: s.reps_prevues, lest: s.lest_prevu_kg ?? null, rpe: s.rpe_cible ?? 0 }
           : null,
     }
-    if (dernier && dernier.exercice_id === s.exercice_id) dernier.series.push(ligne)
-    else groupes.push({ cle: nouvelleCle(), exercice_id: s.exercice_id, series: [ligne] })
+    const module = (s as { module?: Module | null }).module ?? null
+    if (dernier && dernier.exercice_id === s.exercice_id && (dernier.module ?? null) === module) {
+      dernier.series.push(ligne)
+    } else groupes.push({ cle: nouvelleCle(), exercice_id: s.exercice_id, module, series: [ligne] })
   }
   return {
     date: seance.date,
@@ -152,7 +166,7 @@ const decimal = (texte: string) => Number(texte.replace(',', '.'))
 /** Formulaire → corps de la requête. Renvoie la liste des problèmes s'il n'est pas complet. */
 export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
   const problemes: string[] = []
-  const series: SeanceEcrite['series'] = []
+  const series: SerieAvecModule[] = []
   formulaire.groupes.forEach((groupe, g) => {
     groupe.series.forEach((ligne, i) => {
       const position = `Exercice ${g + 1}, série ${i + 1}`
@@ -173,6 +187,7 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
         reps_prevues: ligne.prevu?.reps ?? null,
         lest_prevu_kg: ligne.prevu?.lest ?? null,
         rpe_cible: ligne.prevu?.rpe || null,
+        ...(groupe.module ? { module: groupe.module } : {}),
       })
     })
   })
@@ -187,5 +202,70 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
     rang_modele: formulaire.rang_modele,
     series,
     renfo: formulaire.renfo.map((r) => ({ exercice_id: r.exercice_id, series: r.series })),
+  }
+}
+
+/** Où ranger un exercice quand la séance ne le dit pas (séances d'avant les modules). */
+export function moduleDe(groupe: Groupe, categorie: string | undefined): Module {
+  return groupe.module ?? (categorie === 'poids_de_corps' ? 'poids_de_corps' : 'force')
+}
+
+/**
+ * Corriger une valeur la recopie dans les séries suivantes restées identiques et pas encore faites
+ * (sans RPE) : on remplit la première, les autres suivent ; une série déjà faite ne bouge plus.
+ */
+export function recopier(
+  series: LigneSerie[],
+  cle: string,
+  champ: 'reps' | 'lest',
+  valeur: string,
+): LigneSerie[] {
+  const depart = series.findIndex((s) => s.cle === cle)
+  const ancienne = series[depart]?.[champ]
+  if (ancienne === undefined) return series
+  let suit = true
+  return series.map((s, i) => {
+    if (i < depart) return s
+    if (i === depart) return { ...s, [champ]: valeur }
+    suit = suit && s[champ] === ancienne && s.rpe === '' && s.typeSerie === 'travail'
+    return suit ? { ...s, [champ]: valeur } : s
+  })
+}
+
+/** Modèles de séance : un clic pose les modules, on ajuste ensuite. Volontairement peu nombreux. */
+export const MODELES: readonly {
+  nom: string
+  lignes: readonly { module: Module; slug: string; series: number; reps: number }[]
+}[] = [
+  {
+    nom: 'Force haut du corps',
+    lignes: [
+      { module: 'force', slug: 'traction', series: 4, reps: 3 },
+      { module: 'force', slug: 'dips', series: 4, reps: 5 },
+    ],
+  },
+  {
+    nom: 'Développé et soulevé',
+    lignes: [
+      { module: 'force', slug: 'developpe-couche', series: 4, reps: 5 },
+      { module: 'force', slug: 'souleve-de-terre', series: 3, reps: 3 },
+    ],
+  },
+  {
+    nom: 'Poids de corps',
+    lignes: [
+      { module: 'poids_de_corps', slug: 'traction-pdc', series: 5, reps: 5 },
+      { module: 'poids_de_corps', slug: 'pompes', series: 4, reps: 12 },
+      { module: 'poids_de_corps', slug: 'squat-pdc', series: 3, reps: 15 },
+    ],
+  },
+]
+
+export function groupeNeuf(module: Module, exerciceId: number, series = 3, reps = ''): Groupe {
+  return {
+    cle: nouvelleCle(),
+    exercice_id: exerciceId,
+    module,
+    series: Array.from({ length: series }, () => ({ ...ligneVide(), reps })),
   }
 }
