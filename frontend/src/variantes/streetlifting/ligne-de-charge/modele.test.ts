@@ -249,6 +249,26 @@ describe('les plaques du jour', () => {
     expect(traction?.pct).toBeNull()
   })
 
+  it('charge externe : la barre seule est la charge totale, sans pesée ni lest', () => {
+    const developpe = {
+      exercice_id: 4,
+      exercice: 'Développé couché',
+      series: 4,
+      reps: 3,
+      rpe_cible: 8,
+      lest_kg: 105,
+      charge_externe: true,
+      justifications: [],
+    }
+    const recordsBarre = new Map<number, number | null>([[4, 130]])
+    for (const poids of [null, 74.2]) {
+      const [plaque] = plaquesDuJour([developpe], poids, recordsBarre)
+      expect(plaque).toMatchObject({ externe: true, lest: 105, total: 105, pct: 81 })
+    }
+    const [traction] = plaquesDuJour(propositions, 74.2, records)
+    expect(traction?.externe).toBe(false)
+  })
+
   it('met en avant la première plaque dont la charge est connue', () => {
     const plaques = plaquesDuJour(propositions, 74.2, records)
     expect(plaqueInitiale(plaques)).toBe('1-0')
@@ -260,6 +280,9 @@ describe('les plaques du jour', () => {
     expect(pourcentageCible(74.2, 50, 115.7)).toBeCloseTo(107.3, 1)
     expect(pourcentageCible(null, 50, 115.7)).toBeNull()
     expect(pourcentageCible(74.2, 50, null)).toBeNull()
+    // Charge externe : la cible est la charge à la barre, le poids du corps n'entre pas dans le calcul.
+    expect(pourcentageCible(null, 140, 160, true)).toBeCloseTo(87.5, 6)
+    expect(pourcentageCible(74.2, 140, 160, true)).toBeCloseTo(87.5, 6)
   })
 })
 

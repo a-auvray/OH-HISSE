@@ -4,16 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rendre } from '../../../test/rendu'
 import { AnalyseLigneDeCharge } from './Analyse'
 
-const point = (id: number, date: string, e1rm: number, tonnage: number) => ({
+const point = (id: number, date: string, e1rm: number, tonnage: number, charge_externe = false) => ({
+  charge_externe,
   seance_id: id,
   date,
   e1rm_lest_kg: e1rm,
-  e1rm_total_kg: e1rm + 74,
+  e1rm_total_kg: charge_externe ? e1rm : e1rm + 74,
   tonnage_kg: tonnage,
   series: 4,
   reps: 12,
   rpe_moyen: 8,
-  poids_du_corps_kg: 74,
+  poids_du_corps_kg: charge_externe ? null : 74,
 })
 
 function servir(evolution: () => Response) {
@@ -123,7 +124,9 @@ describe('Analyse, « Ligne de charge »', () => {
     servir(() => Response.json([]))
     rendre(<AnalyseLigneDeCharge />)
 
-    expect(await screen.findByText(/Pas encore de données pour ce choix/)).toBeInTheDocument()
+    expect(await screen.findByText(/Pas encore de données pour ce choix/)).toHaveTextContent(
+      'Le 1RM demande un RPE sur au moins une série et une pesée.',
+    )
     expect(screen.getAllByText('—', { selector: 'dd' }).length).toBe(3)
     expect(screen.queryByRole('group', { name: /Courbe/ })).not.toBeInTheDocument()
   })
@@ -140,5 +143,57 @@ describe('Analyse, « Ligne de charge »', () => {
     rendre(<AnalyseLigneDeCharge />)
 
     expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0)
+  })
+
+  describe('exercice à charge externe (développé couché)', () => {
+    function servirBarre() {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+        const url = requete instanceof Request ? requete.url : String(requete)
+        if (url.includes('/evolution/')) {
+          return Response.json([
+            point(1, '2026-11-04', 120, 4000, true),
+            point(2, '2026-11-21', 140, 4200, true),
+          ])
+        }
+        return Response.json([{ id: 1, nom: 'Développé couché', charge_externe: true }])
+      })
+    }
+
+    it('écrit « 140 kg » sans « + » ni « lest », et garde le signe de la progression', async () => {
+      servirBarre()
+      rendre(<AnalyseLigneDeCharge />)
+
+      expect(await screen.findAllByText('140 kg', { selector: 'dd' })).toHaveLength(2)
+      expect(screen.getByText('+20 kg', { selector: 'dd' })).toBeInTheDocument()
+      expect(screen.getByText(/1RM estimé · kg à la barre/, { selector: 'figcaption' })).toBeInTheDocument()
+      expect(await screen.findByText('140 kg à la barre · 100 % du record')).toBeInTheDocument()
+      expect(document.body.textContent).not.toMatch(/lest|\+140/)
+    })
+
+    it('ne réclame aucune pesée quand il n’y a pas encore de données', async () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+        const url = requete instanceof Request ? requete.url : String(requete)
+        if (url.includes('/evolution/')) return Response.json([])
+        return Response.json([{ id: 1, nom: 'Développé couché', charge_externe: true }])
+      })
+      rendre(<AnalyseLigneDeCharge />)
+
+      expect(await screen.findByText(/Pas encore de données pour ce choix/)).toHaveTextContent(
+        /Le 1RM demande un RPE sur au moins une série\.$/,
+      )
+    })
+
+    it('annonce le point lu en kg à la barre', async () => {
+      servirBarre()
+      rendre(<AnalyseLigneDeCharge />)
+      await screen.findAllByText('140 kg', { selector: 'dd' })
+
+      const courbe = screen.getByRole('group', { name: /Courbe : 1RM estimé/ })
+      courbe.focus()
+      fireEvent.keyDown(courbe, { key: 'ArrowLeft' })
+      fireEvent.keyDown(courbe, { key: 'ArrowLeft' })
+
+      expect(screen.getByText(/4 nov\. · 120 kg à la barre/)).toBeInTheDocument()
+    })
   })
 })

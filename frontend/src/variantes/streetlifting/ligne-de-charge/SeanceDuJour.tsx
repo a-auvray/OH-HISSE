@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import type { SeanceDuJour as DonneesSeance } from '../../../api/types'
-import { dateCourte, kg, nombre } from '../../../commun/format'
+import { charge as chargeEcrite, chargeSansUnite, dateCourte, kg, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
 import { echeance } from '../../../espaces/objectifs/useObjectifs'
 import { agreger, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
@@ -40,11 +40,15 @@ const HAUTEUR_PLAQUE = 96
 /** Le survol d'une plaque ne dessine sa flèche qu'après ce délai : la ligne ne tremble pas au passage de la souris. */
 const DELAI_SURVOL_MS = 120
 
-/** Une charge en grand : « +32,5 », « PDC » ou « À choisir ». */
-function texteCharge(lest: number | null, valeur: number): { grand: string; unite: string | null } {
+/** Une charge en grand : « +32,5 », « PDC » ou « À choisir » ; « 140 » pour une charge à la barre. */
+function texteCharge(
+  lest: number | null,
+  valeur: number,
+  externe: boolean,
+): { grand: string; unite: string | null } {
   if (lest === null) return { grand: 'À choisir', unite: null }
-  if (lest === 0) return { grand: 'PDC', unite: null }
-  return { grand: `+${nombre(valeur)}`, unite: 'kg' }
+  if (lest === 0 && !externe) return { grand: 'PDC', unite: null }
+  return { grand: chargeSansUnite(valeur, externe), unite: 'kg' }
 }
 
 /** Les charges défilent par pas de 1,25 kg, la plus petite plaque : jamais de décimale intermédiaire. */
@@ -145,7 +149,9 @@ function SeanceEnCours({
 
   const objectif = references.objectif
   const recordObjectif = objectif ? references.parExercice.get(objectif.exercice_id)?.record : undefined
-  const pctCible = objectif ? pourcentageCible(poids, objectif.valeur_cible_kg, recordObjectif ?? null) : null
+  const pctCible = objectif
+    ? pourcentageCible(poids, objectif.valeur_cible_kg, recordObjectif ?? null, objectif.charge_externe)
+    : null
   // La cible compte dans l'échelle : sinon sa ligne sortirait du cadre au-delà de 110 % ou sous 60 %.
   const echelle = echelleProfondeur([
     ...plaques.flatMap((p) => (p.rapport === null ? [] : [p.rapport * 100])),
@@ -153,6 +159,10 @@ function SeanceEnCours({
     ...(pctCible === null ? [] : [pctCible]),
   ])
   const y = (pct: number) => DECALAGE + profondeur(pct, echelle, HAUTEUR_PLAN)
+  // La cible est un lest (« +50 kg »), ou la charge à la barre (« 140 kg ») pour un exercice à charge externe.
+  const cibleEcrite = objectif
+    ? `${chargeSansUnite(objectif.valeur_cible_kg, objectif.charge_externe)} kg`
+    : ''
   const phraseDeLaCible = objectif
     ? phraseCible(objectif.progression?.pourcentage ?? null, echeance(objectif.jours_restants))
     : ''
@@ -166,7 +176,9 @@ function SeanceEnCours({
     setSurvol(null)
   }
 
-  const charge = actuelle ? texteCharge(actuelle.lest, parPasDePlaque(compteur, actuelle.lest ?? 0)) : null
+  const charge = actuelle
+    ? texteCharge(actuelle.lest, parPasDePlaque(compteur, actuelle.lest ?? 0), actuelle.externe)
+    : null
 
   return (
     <section className={styles.page} aria-label="Séance du jour">
@@ -234,9 +246,11 @@ function SeanceEnCours({
                   <span className="sr-only">
                     {actuelle.lest === null
                       ? 'Charge à choisir'
-                      : actuelle.lest === 0
-                        ? 'Poids du corps'
-                        : `Lest de ${nombre(actuelle.lest)} kg`}
+                      : actuelle.externe
+                        ? `${kg(actuelle.lest)} à la barre`
+                        : actuelle.lest === 0
+                          ? 'Poids du corps'
+                          : `Lest de ${nombre(actuelle.lest)} kg`}
                   </span>
                 </p>
                 <p className={styles.seance}>
@@ -272,7 +286,9 @@ function SeanceEnCours({
             <dl className={styles.secondaire}>
               <div>
                 <dt>e1RM {actuelle?.nom.toLowerCase() ?? ''}</dt>
-                <dd className={styles.e1rm}>{dernierE1rm ? `+${nombre(dernierE1rm.valeur)} kg` : '—'}</dd>
+                <dd className={styles.e1rm}>
+                  {dernierE1rm ? `${chargeSansUnite(dernierE1rm.valeur, actuelle?.externe)} kg` : '—'}
+                </dd>
                 <dd className={styles.detail}>
                   {dernierE1rm ? `le ${dateCourte(dernierE1rm.date)}` : 'pas encore estimé'}
                 </dd>
@@ -344,10 +360,9 @@ function SeanceEnCours({
                 <div className={styles.cible} style={{ top: y(pctCible) }}>
                   <Link
                     to="/objectifs"
-                    aria-label={`Objectifs : ${objectif.exercice}, cible +${nombre(objectif.valeur_cible_kg)} kg, ${Math.round(pctCible)} % de l’e1RM. ${phraseDeLaCible}`}
+                    aria-label={`Objectifs : ${objectif.exercice}, cible ${cibleEcrite}, ${Math.round(pctCible)} % de l’e1RM. ${phraseDeLaCible}`}
                   >
-                    Cible +{nombre(objectif.valeur_cible_kg)} kg · {Math.round(pctCible)} %
-                    <small>{phraseDeLaCible} ↓</small>
+                    Cible {cibleEcrite} · {Math.round(pctCible)} %<small>{phraseDeLaCible} ↓</small>
                   </Link>
                 </div>
               )}
@@ -378,7 +393,7 @@ function SeanceEnCours({
                         >
                           <span className={styles.nomPlaque}>{p.nom}</span>
                           <span className={styles.chargePlaque}>
-                            {p.lest === null ? 'À choisir' : p.lest === 0 ? 'PDC' : `+${nombre(p.lest)} kg`}
+                            {p.lest === null ? 'À choisir' : chargeEcrite(p.lest, p.externe)}
                           </span>
                           <span className={styles.pctPlaque}>{phraseProfondeur(p)}</span>
                         </button>
