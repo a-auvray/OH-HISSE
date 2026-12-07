@@ -33,7 +33,20 @@ const MUSCLE_UP = objectif({
   progression: { e1rm_lest_kg: 10, le: iso(300), pourcentage: 100, cible_atteinte: true },
 })
 
+/* Le développé couché se compte en charge à la barre : jamais de « + », jamais de lest. */
+const DEVELOPPE = objectif({
+  id: 5,
+  titre: 'Développé couché à 140 kg',
+  exercice_id: 5,
+  exercice: 'Développé couché',
+  charge_externe: true,
+  valeur_cible_kg: 140,
+  principal: false,
+  progression: { e1rm_lest_kg: 121, le: iso(324), pourcentage: 86.4, cible_atteinte: false },
+})
+
 const EVOLUTIONS: Record<string, PointEvolution[]> = {
+  '5': [point(131, 100), point(215, 110), point(324, 121)],
   '1': [point(131, 26.4), point(215, 33), point(299, 37.5), point(324, 38.5)],
   '2': [point(140, 45), point(324, 49.7)],
   '3': [],
@@ -124,6 +137,17 @@ describe('Objectifs, variante Tirage et Calque', () => {
       expect(within(paliers).getByText('à +1,5 kg')).toBeInTheDocument()
     })
 
+    it('annonce le palier d’un exercice à charge externe sans « + » (la différence garde le sien)', async () => {
+      simuler({ objectifs: [TRACTION, DEVELOPPE] })
+      rendre(<ObjectifsTirage />)
+      await attendreEnsemble()
+
+      const paliers = screen.getByRole('complementary', { name: 'Prochains paliers' })
+      expect(within(paliers).getByText('NIV. 125,0 kg')).toBeInTheDocument()
+      expect(within(paliers).getByText('à +4,0 kg')).toBeInTheDocument()
+      expect(within(paliers).getByText('NIV. +40,0 kg')).toBeInTheDocument()
+    })
+
     it('met en avant un autre objectif', async () => {
       const appels = simuler()
       rendre(<ObjectifsTirage />)
@@ -181,6 +205,40 @@ describe('Objectifs, variante Tirage et Calque', () => {
       expect(within(cartouche).getByText('J−110', { selector: 'strong' })).toBeInTheDocument()
       expect(within(cartouche).getByText(/^\+26,4 kg · 12\.05\.2026$/)).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'Force' })).toHaveAttribute('href', '/streetlifting/blocs')
+    })
+
+    it('écrit les charges à la barre sans « + » ni « lest » pour un exercice à charge externe', async () => {
+      simuler({ objectifs: [{ ...DEVELOPPE, principal: true }] })
+      rendre(<ObjectifsTirage />)
+      await attendreEnsemble()
+      fireEvent.click(screen.getByRole('button', { name: 'Développé couché à 140 kg' }))
+      await screen.findByRole('heading', { level: 2, name: 'Développé couché à 140 kg' })
+
+      expect(screen.getByText('121,0 / 140,0 kg')).toBeInTheDocument()
+      const cartouche = screen.getByText('Mouvement').closest('dl')!
+      expect(within(cartouche).getByText('140 kg à la barre')).toBeInTheDocument()
+      expect(within(cartouche).getByText(/^100,0 kg · /)).toBeInTheDocument()
+      expect(within(cartouche).getByText(/^121 kg \(le /)).toBeInTheDocument()
+      expect(cartouche).not.toHaveTextContent(/lest|\+\d/)
+      // Le bandeau garde le signe des différences (« à +4,0 kg »), mais le niveau est une charge : sans « + ».
+      const bandeau = screen.getByRole('status')
+      expect(bandeau).toHaveTextContent(/prochain palier NIV\. 125,0 kg, à \+4,0 kg/)
+      expect(bandeau).not.toHaveTextContent('NIV. +')
+      // Les cotes écrites sur l'élévation : la cible et la fin du plan sont des charges à la barre.
+      const elevation = screen.getByRole('group', { name: 'Élévation de l’e1RM, Développé couché à 140 kg' })
+      expect(within(elevation).getByText('CIBLE 140,0')).toBeInTheDocument()
+      expect(within(elevation).getByText(/^PLAN · NIV\. 140,0 · /)).toBeInTheDocument()
+      expect(elevation).not.toHaveTextContent(/lest|NIV\. \+|CIBLE \+/)
+    })
+
+    it('garde « +50 kg de lest » pour un exercice au lest', async () => {
+      await ouvrirFiche()
+      const cartouche = screen.getByText('Mouvement').closest('dl')!
+      expect(within(cartouche).getByText('+50 kg de lest')).toBeInTheDocument()
+      expect(within(cartouche).getByText(/^\+38,5 kg \(le /)).toBeInTheDocument()
+      const elevation = screen.getByRole('group', { name: 'Élévation de l’e1RM, Traction +50 kg' })
+      expect(within(elevation).getByText('CIBLE +50,0')).toBeInTheDocument()
+      expect(within(elevation).getByText(/^PLAN · NIV\. \+50,0 · /)).toBeInTheDocument()
     })
 
     it('dessine le calque comme un curseur vertical, qu’on tire au clavier et qu’on relâche avec Échap', async () => {
@@ -312,6 +370,21 @@ describe('Objectifs, variante Tirage et Calque', () => {
       await waitFor(() => expect(appels.some((a) => a.methode === 'PATCH')).toBe(true))
       fireEvent.click(within(tiroir).getAllByRole('button', { name: 'Supprimer' })[0]!)
       await waitFor(() => expect(appels.some((a) => a.methode === 'DELETE')).toBe(true))
+    })
+
+    it('écrit la charge à la barre d’une planche archivée sans « + », et le lest avec', async () => {
+      simuler({
+        objectifs: [TRACTION, { ...MUSCLE_UP, statut: 'atteint' }, { ...DEVELOPPE, statut: 'abandonne' }],
+      })
+      rendre(<ObjectifsTirage />)
+      await attendreEnsemble()
+
+      fireEvent.click(screen.getByRole('tab', { name: /Archives/ }))
+      const tiroir = await screen.findByRole('list', { name: 'Planches archivées' })
+      expect(
+        within(tiroir).getByText(/^Développé couché · 121,0 \/ 140,0 kg · échéance /),
+      ).toBeInTheDocument()
+      expect(within(tiroir).getByText(/^Muscle-up · \+10,0 \/ 10,0 kg · échéance /)).toBeInTheDocument()
     })
 
     it('annonce un tiroir vide', async () => {

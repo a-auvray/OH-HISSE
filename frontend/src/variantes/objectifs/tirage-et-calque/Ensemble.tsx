@@ -102,7 +102,7 @@ export function Ensemble({ planches, principalId, session, gestes, ouvrir }: Pro
               a.palier ? (
                 <li key={objectif.id}>
                   <span>{objectif.titre}</span>
-                  <span className={styles.palier}>{niveau(a.palier.niveau)} kg</span>
+                  <span className={styles.palier}>{niveau(a.palier.niveau, a.externe)} kg</span>
                   <span className={styles.reste}>à +{decimal(a.palier.reste)} kg</span>
                 </li>
               ) : null,
