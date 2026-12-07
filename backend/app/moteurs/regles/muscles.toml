@@ -1,0 +1,152 @@
+# Fatigue par muscle (récupération par muscle, validée le 02/12/2026).
+# Sources, niveaux de preuve et limites : docs/recuperation-par-muscle.md.
+# « hypothèse » : aucune étude ne donne la valeur ; elle est à calibrer avec les données de l'usage.
+
+[modele]
+lambda_rir = 0.25     # hypothèse : une série à l'échec pèse 1, à 1 rep de l'échec 0,78, à 3 reps 0,47
+gamma_reps = 0.5      # hypothèse : poids selon les répétitions jusqu'à l'échec (reps + réserve)
+reps_reference = 10
+reps_plafond = 20
+tau_h = 35.0          # hypothèse : constante de temps de récupération, chaque dose doublée ajoute ~24 h
+rir_sans_rpe = 2.0    # hypothèse : série saisie sans RPE
+rir_renfo = 1.0       # renfo : toutes les séries sont supposées à RPE 9
+reps_renfo = 10       # hypothèse : le renfo ne saisit pas les répétitions
+
+# Seule ancre numérique : cette séance laisse son muscle le plus chargé à `heures` de récupération.
+[calage]
+heures = 48
+series = [
+  { exercice = "traction", prise = "pronation", reps = 8, rpe = 7.5, nombre = 4 },
+  { exercice = "dips", reps = 6, rpe = 7.5, nombre = 4 },
+]
+
+# Un muscle habitué à son volume récupère un peu plus vite (Damas 2016 ; Hyldahl 2017). Effet léger.
+[habituation]
+reduction_max = 0.15      # la constante de temps baisse au plus de 15 %
+exclus_jours = 7          # la semaine en cours ne compte pas
+fenetre_jours = 28        # volume des 28 jours précédents
+dose_habituee = 24.0      # hypothèse : séries-équivalentes sur la fenêtre pour être « habitué »
+
+# La mer et le froid.
+[mer]
+avertir_froid_apres_seance_h = 6   # hypothèse : eau froide trop tôt après une séance (Roberts 2015 ; Fyfe 2019)
+avertissement_visible_h = 24
+
+# L'état global suit les gros muscles ; un petit muscle fatigué ne donne qu'un avertissement.
+[global]
+alerte_petit_muscle_h = 24
+
+[muscles]
+pectoraux = { nom = "Pectoraux", gros = true }
+deltoide_anterieur = { nom = "Deltoïde antérieur", gros = false }
+deltoide_lateral = { nom = "Deltoïde latéral", gros = false }
+deltoide_posterieur = { nom = "Deltoïde postérieur", gros = false }
+triceps = { nom = "Triceps", gros = false }
+flechisseurs_coude = { nom = "Biceps et fléchisseurs du coude", gros = false }
+dorsaux = { nom = "Grand dorsal", gros = true }
+scapulaires = { nom = "Trapèzes et rhomboïdes", gros = true }
+avant_bras = { nom = "Avant-bras", gros = false }
+tronc = { nom = "Lombaires et abdominaux", gros = true }
+fessiers = { nom = "Fessiers", gros = true }
+ischios = { nom = "Ischio-jambiers", gros = true }
+quadriceps = { nom = "Quadriceps", gros = true }
+
+# Répartition de chaque exercice, en % (somme : 100). Hypothèses tirées d'une hiérarchie EMG qualitative.
+# Le calcul de la fatigue divise chaque part par la plus grande de la ligne (le moteur principal vaut 1).
+[parts."traction.pronation"]
+dorsaux = 38
+flechisseurs_coude = 20
+scapulaires = 14
+deltoide_posterieur = 7
+avant_bras = 7
+pectoraux = 5
+tronc = 5
+triceps = 4
+
+[parts."traction.supination"]
+dorsaux = 33
+flechisseurs_coude = 27
+scapulaires = 12
+deltoide_posterieur = 5
+avant_bras = 7
+pectoraux = 7
+tronc = 5
+triceps = 4
+
+[parts."traction.neutre"]
+dorsaux = 36
+flechisseurs_coude = 24
+scapulaires = 13
+deltoide_posterieur = 6
+avant_bras = 7
+pectoraux = 6
+tronc = 5
+triceps = 3
+
+[parts.dips]
+pectoraux = 32
+triceps = 30
+deltoide_anterieur = 23
+scapulaires = 6
+dorsaux = 4
+tronc = 3
+flechisseurs_coude = 2
+
+[parts."muscle-up"]
+dorsaux = 25
+flechisseurs_coude = 15
+triceps = 14
+scapulaires = 12
+pectoraux = 10
+deltoide_anterieur = 8
+avant_bras = 6
+tronc = 6
+deltoide_posterieur = 4
+
+[parts."developpe-couche"]
+pectoraux = 38
+triceps = 32
+deltoide_anterieur = 22
+scapulaires = 4
+flechisseurs_coude = 2
+tronc = 2
+
+[parts."souleve-de-terre"]
+tronc = 24
+fessiers = 20
+quadriceps = 17
+ischios = 14
+dorsaux = 9
+avant_bras = 8
+scapulaires = 8
+
+[parts.squat]
+quadriceps = 43
+fessiers = 27
+tronc = 16
+ischios = 14
+
+[parts.curl]
+flechisseurs_coude = 90
+avant_bras = 7
+deltoide_anterieur = 3
+
+[parts."extension-triceps"]
+triceps = 95
+avant_bras = 3
+deltoide_anterieur = 2
+
+[parts."elevations-laterales"]
+deltoide_lateral = 55
+scapulaires = 16
+deltoide_posterieur = 15
+deltoide_anterieur = 12
+triceps = 2
+
+[parts."elevations-frontales"]
+deltoide_anterieur = 60
+pectoraux = 12
+deltoide_lateral = 12
+scapulaires = 12
+flechisseurs_coude = 2
+tronc = 2

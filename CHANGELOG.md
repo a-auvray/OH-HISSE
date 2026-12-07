@@ -15,12 +15,16 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Développé couché et soulevé de terre à part entière : 1RM, records, courbes, séance du jour, auto-régulation, objectifs et import de bloc se calculent sur la charge à la barre seule, sans pesée requise. La cible d'un objectif y est la charge à la barre (et non un lest) ; elle s'affiche « kg à la barre ».
 - Le plafond de charge passe de 300 à 600 kg.
 - Le renfo ne se programme pas dans un bloc importé, et on ne vise pas de 1RM dessus.
+- Moteur de fatigue par muscle (13 muscles, prise, back-off, renfo), ses réglages (`muscles.toml`) et leurs sources (`docs/recuperation-par-muscle.md`). Pas encore branché sur les écrans.
 
 ### Modifié
 - Lancement local environ 3,5 fois plus rapide (5,4 s → 1,6 s mesurés de bout en bout) : l'interface n'est reconstruite que si une source a changé, les migrations ne sont jouées que si la base n'est pas à jour (et elle est sauvegardée avant), la sauvegarde n'est faite que si la base a changé, tout tourne dans un seul processus Python, et `uv sync` ne repasse que si les dépendances ont changé (sans réseau, l'installation existante est gardée).
 - Le journal de lancement porte le temps écoulé de chaque étape.
 - `Oh Hisse.exe` (à reconstruire) affiche une fenêtre « démarre… » et sonde le serveur toutes les 150 ms au lieu de 500.
 - Le hachage factice de `core/securite.py` n'est plus calculé à l'import (≈ 0,2 s de moins à chaque démarrage et à chaque lancement des tests).
+
+### Corrigé
+- Marine : les erreurs passagères du premier affichage sont absorbées. Les trois relevés Open-Meteo partent en parallèle avec un délai court (3 s de connexion, 6 s de lecture), un échec passager est retenté une fois, des demandes simultanées ne font qu'un appel, le cache est réchauffé au démarrage et la page Marine réessaie avant d'afficher une erreur.
 
 ## [0.5.0] — 2026-11-19 — Démo, production et estran
 

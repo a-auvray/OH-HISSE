@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { api } from '../../api/client'
 import { messageErreur } from '../../api/types'
+import { avecReprise } from '../../commun/reprise'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 
 /**
@@ -20,8 +21,12 @@ export function useMarine() {
     async () =>
       spotId === null
         ? null
-        : exiger(await api.GET('/api/marine/conditions', { params: { query: { spot_id: spotId } } }), (e) =>
-            messageErreur(e, 'Conditions indisponibles.'),
+        : exiger(
+            // Au démarrage le réseau peut ne pas être prêt : on réessaie avant d'afficher une erreur.
+            await avecReprise(() =>
+              api.GET('/api/marine/conditions', { params: { query: { spot_id: spotId } } }),
+            ),
+            (e) => messageErreur(e, 'Conditions indisponibles.'),
           ),
     [spotId],
   )

@@ -1,6 +1,7 @@
 """Conditions en mer : assemblage des réponses Open-Meteo, et spots."""
 
 import datetime as dt
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -28,6 +29,7 @@ from app.schemas.marine import (
 )
 from app.services import estran
 from app.services.open_meteo import ConditionsIndisponibles, OpenMeteo
+from app.services.open_meteo import rechauffer as open_meteo_rechauffer
 
 # Mes plages (décision du 18/11/2026), créées pour chaque utilisateur à sa première visite.
 SPOTS_PAR_DEFAUT = [
@@ -37,6 +39,16 @@ SPOTS_PAR_DEFAUT = [
 ]
 
 HEURES_DE_PREVISION = 48
+
+
+def rechauffer_open_meteo(service: OpenMeteo) -> None:
+    """Prépare le cache d'Open-Meteo pour les plages par défaut (appelé en tâche de fond au démarrage)."""
+    zone = marees.regles_marine()["zone"]
+    open_meteo_rechauffer(
+        service,
+        [(latitude, longitude) for _, latitude, longitude in SPOTS_PAR_DEFAUT],
+        (float(zone["latitude"]), float(zone["longitude"])),
+    )
 
 
 def spots(session: Session, utilisateur: Utilisateur) -> list[Spot]:
@@ -242,10 +254,14 @@ def instant_present() -> dt.datetime:
 def conditions(service: OpenMeteo, spot: Spot, maintenant: dt.datetime | None = None) -> Conditions:
     """Interroge Open-Meteo (via le cache) pour un spot."""
     zone = marees.regles_marine()["zone"]
-    meteo = service.meteo(spot.latitude, spot.longitude)
-    # Une seule maille marine couvre la zone : on l'interroge au point de référence.
-    marine = service.marine(float(zone["latitude"]), float(zone["longitude"]))
-    brest = service.niveau_brest()
+    # Les trois relevés sont indépendants : en parallèle, la page attend le plus lent et non leur somme
+    # (jusqu'à trois délais à la suite quand le réseau est mauvais). Une seule maille marine couvre la zone :
+    # on l'interroge au point de référence.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futur_meteo = pool.submit(service.meteo, spot.latitude, spot.longitude)
+        futur_marine = pool.submit(service.marine, float(zone["latitude"]), float(zone["longitude"]))
+        futur_brest = pool.submit(service.niveau_brest)
+        meteo, marine, brest = futur_meteo.result(), futur_marine.result(), futur_brest.result()
     assert spot.id is not None  # noqa: S101
     return assembler(
         SpotLu(id=spot.id, nom=spot.nom, latitude=spot.latitude, longitude=spot.longitude),

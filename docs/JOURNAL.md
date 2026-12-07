@@ -567,6 +567,18 @@
 
 ---
 
+## 07/12/2026 — Marine : plus d'erreur au premier affichage
+
+**Branche :** `feature/marine-conditions-fiables`
+
+- **Cause probable** (lue dans le code, pas observée chez toi) : au lancement, l'accueil, la carte et la page Marine demandent les conditions en même temps ; le cache est vide, chaque demande faisait trois appels Open-Meteo **à la suite** (10 s de délai chacun), sans nouvel essai. Un réseau pas encore prêt donnait une erreur qu'un rechargement faisait disparaître.
+- **Serveur :** les trois relevés en parallèle ; délai de 3 s pour se connecter et 6 s pour lire ; un échec passager (réseau, délai, 429, 5xx) est retenté une fois ; des demandes identiques simultanées ne font qu'un appel, et celles qui attendaient pendant un échec reçoivent le même verdict (5 s) ; cache réchauffé en tâche de fond au démarrage.
+- **Interface :** la page Marine et la carte réessaient deux fois (0,8 s puis 1,6 s) avant d'afficher une erreur ; l'écran reste « en chargement » pendant ce temps. Le briefing d'accueil est inchangé : il tolère déjà l'absence de la mer et ne doit pas attendre.
+- **Mesuré** sur le serveur seul : conditions en 0,17 s avec réseau ; réseau bloqué (proxy injoignable), 503 en 4,4 s pour une demande arrivée pendant le réchauffement.
+- Les tests n'appellent jamais le réseau : le réchauffement du démarrage y est neutralisé (`conftest.py`).
+
+---
+
 ## 07/12/2026 — Import de bloc indulgent, avec aperçu
 
 **Branche :** `feature/import-bloc-apercu`

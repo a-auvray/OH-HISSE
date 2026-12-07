@@ -86,6 +86,12 @@ def session(moteur: Engine) -> Iterator[Session]:
         yield session
 
 
+@pytest.fixture(autouse=True)
+def sans_rechauffement(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Le démarrage de l'application réchauffe le cache d'Open-Meteo : jamais de réseau dans les tests."""
+    monkeypatch.setattr("app.main.rechauffer_open_meteo", lambda service: None)
+
+
 @pytest.fixture
 def client(moteur: Engine, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     # Le ménage du démarrage (cycle de vie) doit lui aussi viser la base de test.
