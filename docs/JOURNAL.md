@@ -537,3 +537,30 @@
 - **Bandeau de la démo :** posé en haut il recouvrait le titre de chaque espace ; il est maintenant en bas, au centre.
 - Le test `FournisseurTheme` (instable quand la machine est chargée) a un délai plus large.
 - Reste : « Se déconnecter » apparaît encore en mode sans connexion (le serveur ne dit pas à l'interface que ce mode est actif : à faire avec un champ d'API).
+
+---
+
+## 07/12/2026 — Lancement local rapide
+
+**Branche :** `feature/lancement-rapide`
+
+- **Mesuré avant de corriger** (même protocole, 3 passes chacun, du double-clic à `/api/docs` en 200) : 5,4 s avant, **1,6 s** après. Détail de l'ancien lancement : build de l'interface 1,8 s (dont 0,75 s pour `npx` seul), `alembic upgrade head` 1,1 s *pour ne rien faire*, sauvegarde 0,5 s (presque tout l'import de la configuration), serveur 1,7 s.
+- `lancer.bat` ne fait plus que les vérifications ; tout le reste est dans `backend/scripts/demarrer.py` (un seul processus Python, les imports ne sont payés qu'une fois). Les décisions « faut-il refaire ça ? » sont des fonctions pures dans `app/core/lancement.py`, testées (`tests/test_lancement.py`), dont une qui compare la tête de migrations lue dans les fichiers à celle d'Alembic.
+- **Sauvegarde plus sûre** : avant une migration (et non après), et seulement si la base a changé. Avant, chaque lancement faisait une copie : dix lancements dans la journée chassaient les 30 copies gardées.
+- `uv sync` seulement quand `uv.lock` ou `pyproject.toml` est plus récent qu'un témoin dans `.venv` ; sans réseau on garde l'installation existante au lieu d'afficher « l'installation a échoué ».
+- `lancer.bat` passe en CRLF (`.gitattributes`) : avec des fins de ligne LF, `cmd.exe` peut mal lire les étiquettes `goto`.
+- **Pas fait, volontairement** : ouvrir la fenêtre sur `127.0.0.1` au lieu de `localhost`. Le navigateur range thème, variantes et réglages dans le `localStorage` *par adresse* : changer d'adresse les aurait tous remis à zéro.
+- **Reste** (brique à part, car elle touche au comportement de Marine) : l'erreur passagère la plus probable, les trois appels Open-Meteo successifs de `/api/marine/conditions` sans nouvelle tentative côté interface quand le réseau n'est pas prêt.
+- `Oh Hisse.exe` n'est pas versionné : il faut le reconstruire (`outils\construire-exe.ps1`) pour avoir la fenêtre d'attente. Sans cela, il profite quand même du nouveau `lancer.bat`.
+
+---
+
+## 07/12/2026 — Import de bloc : coller le JSON, objectif créé tout seul
+
+**Branche :** `feature/import-bloc-colle`
+
+- **Coller sans fichier :** bouton « Coller et importer » (lit le presse-papiers) et zone de texte. Le texte collé est lu avec indulgence (balises ```json, phrases autour, commentaires, virgules en trop, guillemets typographiques, BOM) ; un JSON cassé est signalé avec sa ligne et sa colonne.
+- **Objectif dans le JSON :** un champ `objectif` (`exercice`, `valeur_cible_kg`, `date_cible`, et facultativement `titre`, `type`, `principal`) crée l'objectif dans Objectifs et le rattache au bloc. Un objectif en cours de même cible ou de même titre est retrouvé, pas dupliqué. Principal par défaut s'il n'y en a pas déjà un.
+- **Plus tolérant côté serveur :** l'exercice se reconnaît par son nom (« Tractions », « Muscle up »…), le programme enregistré garde l'identifiant ; les séries s'écrivent aussi « 3-5 » ou « 3 à 5 ».
+- L'exemple `docs/exemples/bloc-force.json` porte maintenant son objectif.
+- L'import du fichier d'exemple passait déjà côté serveur (testé avec et sans BOM) : l'échec venait donc du contenu ou du fichier collé. Les messages d'erreur disent maintenant précisément quoi corriger.

@@ -1,3 +1,6 @@
 # Fins de ligne LF partout (Prettier, Ruff et la CI Linux travaillent en LF), même sous Windows.
 * text=auto eol=lf
 *.zip binary
+
+# Les fichiers batch de Windows en CRLF : avec des fins de ligne LF, cmd.exe peut mal lire les etiquettes (goto).
+*.bat text eol=crlf

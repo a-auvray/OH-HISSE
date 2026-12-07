@@ -1,28 +1,17 @@
 """Routes des objectifs."""
 
 from fastapi import APIRouter, status
-from sqlmodel import Session, col, select
+from sqlmodel import col, select
 
 from app.core.acces import a_moi
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep
-from app.models import Objectif, Utilisateur
+from app.models import Objectif
 from app.schemas.objectifs import ObjectifEcrit, ObjectifLu, ObjectifStatut
 from app.services import streetlifting as service
-from app.services.objectifs import lecture
+from app.services.objectifs import lecture, un_seul_principal
 
 routeur = APIRouter(prefix="/objectifs", tags=["objectifs"])
-
-
-def _un_seul_principal(session: Session, utilisateur: Utilisateur, garder: Objectif) -> None:
-    if not garder.principal:
-        return
-    for autre in session.exec(
-        select(Objectif).where(Objectif.utilisateur_id == utilisateur.id, Objectif.id != garder.id)
-    ).all():
-        if autre.principal:
-            autre.principal = False
-            session.add(autre)
 
 
 @routeur.get("")
@@ -42,7 +31,7 @@ def creer(donnees: ObjectifEcrit, utilisateur: UtilisateurDep, session: SessionD
     objectif = Objectif(utilisateur_id=utilisateur.id, **donnees.model_dump())
     session.add(objectif)
     session.flush()
-    _un_seul_principal(session, utilisateur, objectif)
+    un_seul_principal(session, utilisateur, objectif)
     session.commit()
     session.refresh(objectif)
     return lecture(session, utilisateur, objectif)
@@ -56,7 +45,7 @@ def modifier(
     service.verifier_exercices(session, utilisateur, {donnees.exercice_id})
     for champ, valeur in donnees.model_dump().items():
         setattr(objectif, champ, valeur)
-    _un_seul_principal(session, utilisateur, objectif)
+    un_seul_principal(session, utilisateur, objectif)
     session.add(objectif)
     session.commit()
     session.refresh(objectif)

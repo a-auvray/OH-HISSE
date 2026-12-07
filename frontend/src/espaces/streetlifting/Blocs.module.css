@@ -22,20 +22,40 @@
 }
 
 .actionsImport {
-  display: grid;
-  justify-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--espace-3);
 }
 
+.zone {
+  display: grid;
+  gap: var(--espace-2);
+  grid-column: 1 / -1;
+}
+
+.texte {
+  width: 100%;
+  resize: vertical;
+  font-family: var(--police-chiffres);
+  font-size: 0.82rem;
+}
+
+.actionsTexte {
+  display: flex;
+  justify-content: flex-start;
+  grid-column: 1 / -1;
+}
+
 .format {
-  max-width: 460px;
+  grid-column: 1 / -1;
+  max-width: 70ch;
   font-size: 0.85rem;
   color: var(--texte-doux);
 }
 
 .format summary {
   cursor: pointer;
-  text-align: right;
 }
 
 .format pre {

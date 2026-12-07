@@ -4,12 +4,17 @@
 
 Double-clique sur **`Oh Hisse.exe`**. C'est une vraie application : pas de fenêtre noire, Oh Hisse ! s'ouvre dans
 **sa propre fenêtre** (sans onglets ni barre d'adresse), et **fermer cette fenêtre arrête tout**. Au démarrage, en
-arrière-plan, il :
+arrière-plan, il démarre le serveur sur http://localhost:8000, puis ouvre la fenêtre (une petite fenêtre
+« démarre… » s'affiche dans l'intervalle). **Un lancement ordinaire prend environ 1,5 seconde** : chaque étape se
+saute quand rien n'a changé.
 
-1. construit l'interface (une dizaine de secondes) ;
-2. applique les migrations de la base si besoin ;
-3. **sauvegarde ta base** dans `sauvegardes/` (une copie datée, les 30 dernières sont gardées) ;
-4. démarre le serveur sur http://localhost:8000, puis ouvre la fenêtre.
+1. L'**interface** n'est reconstruite (quelques secondes) que si une source a changé depuis la dernière construction.
+2. Les **migrations** ne sont jouées que si la base n'est pas à jour ; elle est alors **sauvegardée d'abord**.
+3. Ta base est **sauvegardée** dans `sauvegardes/` (une copie datée, les 30 dernières sont gardées) quand le serveur
+   est prêt, et seulement si elle a changé depuis la dernière copie : lancer dix fois de suite ne fait donc plus
+   défiler les anciennes sauvegardes.
+4. Les **dépendances** du serveur ne sont mises à jour (`uv sync`) que si `uv.lock` ou `pyproject.toml` a changé ;
+   sans réseau, l'installation existante est gardée.
 
 Il utilise un navigateur de la famille Chromium (Brave, Chrome, Edge ou Opera ; celui par défaut s'il en est un),
 avec un profil à part : tes onglets et ton historique ne sont pas touchés. Si quelque chose ne va pas (un programme
@@ -18,6 +23,9 @@ est dans `journal-lancement.txt`. Prérequis : [uv](https://docs.astral.sh/uv/) 
 
 Pour un lancement avec la fenêtre noire (voir ce qui se passe, arrêter avec `Ctrl+C`), utilise **`lancer.bat`** : il
 ouvre l'application dans ton navigateur habituel. Pour changer de port, définis la variable `OH_HISSE_PORT`.
+`lancer.bat /reconstruire` force la reconstruction de l'interface. Chaque ligne du journal (`journal-lancement.txt`)
+porte le temps écoulé depuis le début du démarrage : `[ 0.49 s] Base a jour…`, `[ 1.00 s] Pret.`. Si un lancement te
+paraît lent, c'est là qu'on voit quelle étape pèse.
 
 **Raccourci sur le Bureau** : `outils\creer-raccourci.ps1` crée « Oh Hisse » sur ton Bureau, avec l'icône (la croix
 des quatre espaces autour d'un « ! »). `Oh Hisse.exe` cherche `lancer.bat` à côté de lui, puis dans le dossier du projet,
@@ -61,6 +69,10 @@ uv run python scripts/creer_compte.py
 ```
 
 Puis, dans **Streetlifting → Blocs**, importe un bloc (un exemple : `docs/exemples/bloc-force.json`).
+Le JSON se **colle directement** (bouton « Coller et importer », ou zone de texte) : pas besoin de fichier. Les balises
+```json d'une conversation, les commentaires, une virgule en trop ou des guillemets typographiques sont pardonnés, et un
+JSON cassé est signalé avec sa ligne. Un bloc peut porter son `objectif` (`exercice`, `valeur_cible_kg`, `date_cible`) :
+il est alors créé dans **Objectifs** et rattaché au bloc, ou simplement retrouvé s'il existe déjà.
 Enregistre ton poids dans la séance du jour : sans pesée, les charges ne peuvent pas être calculées.
 
 ## Noter une séance
