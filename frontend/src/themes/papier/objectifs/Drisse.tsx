@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 
 import type { ObjectifLu } from '../../../api/types'
-import { nombre } from '../../../commun/format'
+import { chargeSansUnite } from '../../../commun/format'
 import { echeance, STATUTS } from '../../../espaces/objectifs/useObjectifs'
 import styles from './Drisse.module.css'
 
@@ -25,7 +25,8 @@ export function Drisse({ objectif: o, grande = false, rang }: Props) {
   return (
     <div className={styles.drisse} data-grande={grande || undefined} data-statut={o.statut}>
       <p className={styles.cible}>
-        <span>cible</span>+{nombre(o.valeur_cible_kg)} kg
+        <span>cible</span>
+        {chargeSansUnite(o.valeur_cible_kg, o.charge_externe)} kg
       </p>
 
       <div
@@ -50,7 +51,7 @@ export function Drisse({ objectif: o, grande = false, rang }: Props) {
           transition={{ ...HISSAGE, delay: delai }}
         >
           <span className={styles.valeur}>
-            {o.progression ? `+${nombre(o.progression.e1rm_lest_kg)}` : '—'}
+            {o.progression ? chargeSansUnite(o.progression.e1rm_lest_kg, o.charge_externe) : '—'}
           </span>
           <span className={styles.pct}>{atteinte ? 'atteint' : `${Math.round(pourcentage)} %`}</span>
         </motion.div>
