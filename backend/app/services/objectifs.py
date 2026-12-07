@@ -54,7 +54,12 @@ def progression(
         actuel, le = meilleur.e1rm_lest_kg, meilleur.date
     else:
         actuel, le = depart, objectif.depart_le or jour
-    if actuel >= cible:
+    # L'estimation de départ dépasse déjà la cible : elle contredit l'objectif (on ne vise pas ce qu'on
+    # a). Sans max indiqué, on ne l'annonce pas « atteint », on le demande.
+    a_preciser = objectif.depart_kg is None and depart >= cible > 0
+    if a_preciser:
+        pourcentage = 0.0
+    elif actuel >= cible:
         pourcentage = 100.0
     elif cible <= depart:
         pourcentage = 0.0
@@ -64,8 +69,9 @@ def progression(
         e1rm_lest_kg=actuel,
         le=le,
         pourcentage=round(pourcentage, 1),
-        cible_atteinte=actuel >= cible,
+        cible_atteinte=actuel >= cible and not a_preciser,
         depart_kg=depart,
+        depart_a_preciser=a_preciser,
     )
 
 

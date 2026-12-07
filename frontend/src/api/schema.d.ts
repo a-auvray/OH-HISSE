@@ -1611,6 +1611,8 @@ export interface components {
       cible_atteinte: boolean
       /** Depart Kg */
       depart_kg?: number | null
+      /** Depart A Preciser */
+      depart_a_preciser?: boolean
     }
     /** Proposition */
     Proposition: {
