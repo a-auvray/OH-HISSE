@@ -1,13 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, NavLink, Route, Routes } from 'react-router'
 
+import { DepartObjectif } from './DepartObjectif'
 import type { Exercice, ObjectifEcrit } from '../../api/types'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../commun/format'
 import { Vue } from '../../variantes/Vue'
+import { Blocs } from '../streetlifting/Blocs'
 import { BoutonRetour } from '../BoutonRetour'
 import styles from './EspaceObjectifs.module.css'
 import { Jauge } from './Jauge'
+import { ONGLETS } from './onglets'
 import { creerObjectif, echeance, STATUTS, useObjectifs } from './useObjectifs'
 
 /** Espace Objectifs : un cap qui structure les blocs (note 06). */
@@ -16,7 +19,22 @@ export function EspaceObjectifs() {
     <main className={styles.espace} data-espace="objectifs">
       <div className={styles.cible} aria-hidden="true" />
       <BoutonRetour espace="objectifs" />
-      <Vue espace="objectifs" nom="Objectifs" parDefaut={Objectifs} />
+      <nav className={styles.onglets} aria-label="Objectifs">
+        {ONGLETS.map((o) => (
+          <NavLink
+            key={o.chemin}
+            to={o.chemin}
+            end={o.fin}
+            className={({ isActive }) => (isActive ? `${styles.onglet} ${styles.actif}` : styles.onglet)}
+          >
+            {o.libelle}
+          </NavLink>
+        ))}
+      </nav>
+      <Routes>
+        <Route index element={<Vue espace="objectifs" nom="Objectifs" parDefaut={Objectifs} />} />
+        <Route path="blocs" element={<Blocs />} />
+      </Routes>
     </main>
   )
 }
@@ -112,6 +130,7 @@ export function Objectifs() {
                     : `+${nombre(principal.valeur_cible_kg)} kg de lest`}
                 </dd>
               </div>
+              <DepartObjectif objectif={principal} />
               <div>
                 <dt>Échéance</dt>
                 <dd>
@@ -123,7 +142,7 @@ export function Objectifs() {
                 <dd>
                   {principal.progression
                     ? `${chargeSansUnite(principal.progression.e1rm_lest_kg, principal.charge_externe)} kg (le ${dateCourte(principal.progression.le)})`
-                    : 'pas encore estimé : saisis des séances avec RPE'}
+                    : 'pas encore estimé : il faut une pesée et une série avec RPE'}
                 </dd>
               </div>
             </dl>
@@ -131,12 +150,12 @@ export function Objectifs() {
               <span className={styles.etiquette}>Blocs</span>
               {principal.blocs.length ? (
                 principal.blocs.map((b) => (
-                  <Link key={b.id} to="/streetlifting/blocs" className={styles.puce}>
+                  <Link key={b.id} to="/objectifs/blocs" className={styles.puce}>
                     {b.nom}
                   </Link>
                 ))
               ) : (
-                <Link to="/streetlifting/blocs" className={styles.lien}>
+                <Link to={`/objectifs/blocs?objectif=${principal.id}`} className={styles.lien}>
                   Rattacher un bloc →
                 </Link>
               )}
@@ -230,11 +249,12 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
     principal: premier,
   })
   const [cible, setCible] = useState('')
+  const [depart, setDepart] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
 
   async function creer(evenement: FormEvent) {
     evenement.preventDefault()
-    const message = await creerObjectif(valeurs, cible)
+    const message = await creerObjectif(valeurs, cible, depart)
     if (message) setErreur(message)
     else apresCreation()
   }
@@ -289,6 +309,15 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
           placeholder={externe ? '140' : '55'}
           value={cible}
           onChange={(e) => setCible(e.target.value)}
+        />
+      </label>
+      <label>
+        <span>Mon max actuel (facultatif)</span>
+        <input
+          inputMode="decimal"
+          placeholder={externe ? '120' : '40'}
+          value={depart}
+          onChange={(e) => setDepart(e.target.value)}
         />
       </label>
       <label>

@@ -30,7 +30,7 @@ export function SeanceDuJour() {
         <h2>Pas de bloc en cours</h2>
         <p>{seance.message}</p>
         <div className={styles.actionsVide}>
-          <Link className={ui.principal} to="/streetlifting/blocs">
+          <Link className={ui.principal} to="/objectifs/blocs">
             Importer un bloc
           </Link>
           <Link className={ui.bouton} to="/streetlifting/saisie">

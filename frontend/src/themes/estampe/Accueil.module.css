@@ -215,12 +215,13 @@
 .reserve {
   position: absolute;
   z-index: 2;
-  inset: 31% 28% 31% 29%;
+  inset: 22% 29%;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  text-align: center;
   min-height: 0;
+  --carte-fond: color-mix(in srgb, #fff 55%, var(--fond-estampe));
+  --carte-rayon: 0;
 }
 
 .salut {
@@ -277,4 +278,8 @@
   margin: clamp(4px, 0.8vh, 10px) 0 0;
   font: 400 12px/1.4 var(--police-chiffres);
   color: var(--doux);
+}
+
+[data-ton='soir'] .reserve {
+  --carte-fond: color-mix(in srgb, #fff 8%, var(--fond-estampe));
 }

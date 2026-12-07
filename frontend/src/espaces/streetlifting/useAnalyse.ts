@@ -11,6 +11,14 @@ import { METRIQUES } from './metriques'
  * points qui en résultent. Commun à tous les thèmes, qui choisissent seulement
  * comment les dessiner.
  */
+const QUATRE_SEMAINES = 28 * 24 * 3600 * 1000
+
+function meilleurRecent<P extends { date: string; valeur: number }>(points: readonly P[]): P | undefined {
+  const limite = Date.now() - QUATRE_SEMAINES
+  const recents = points.filter((p) => new Date(p.date).getTime() > limite)
+  return recents.length ? recents.reduce((m, p) => (p.valeur > m.valeur ? p : m)) : points.at(-1)
+}
+
 export function useAnalyse() {
   const [tous] = useDonnees(
     async () => exiger(await api.GET('/api/streetlifting/exercices'), (e) => messageErreur(e)),
@@ -63,7 +71,9 @@ export function useAnalyse() {
     /** Une courbe par grandeur, pour pouvoir les comparer d'un coup d'œil. */
     parMetrique: METRIQUES.map((m) => ({ ...m, points: agreger(brut, m.id, periode) })),
     premier: records[0],
-    dernier: records.at(-1),
+    // Le max « actuel » : le meilleur des quatre dernières semaines, comme pour les objectifs. Une séance
+    // légère (poids de corps à RPE 6) ne fait donc pas « baisser » ton max.
+    dernier: meilleurRecent(records),
     meilleur,
   }
 }

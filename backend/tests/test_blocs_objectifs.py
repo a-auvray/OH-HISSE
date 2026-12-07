@@ -98,20 +98,21 @@ def test_la_suite_du_bloc_avance_a_chaque_seance_realisee(connecte: TestClient) 
     connecte.post("/api/vie-courante/pesees", json={"date": "2026-11-02", "poids_kg": 75})
 
     premiere = du_jour(connecte)
-    assert (premiere["nom"], premiere["bloc"]["numero"]) == ("A", 1)
+    assert (premiere["consigne"], premiere["bloc"]["numero"]) == ("A", 1)
+    assert premiere["nom"] == "Traction 3–5×5"  # le titre court, calculé
     assert premiere["propositions"][0]["lest_kg"] is None  # pas encore d'historique
 
     realiser(connecte, identifiant, 0, "2026-11-03", rpe=7)
     deuxieme = du_jour(connecte)
-    assert (deuxieme["nom"], deuxieme["bloc"]["numero"]) == ("B", 2)
+    assert (deuxieme["consigne"], deuxieme["bloc"]["numero"]) == ("B", 2)
 
     realiser(connecte, identifiant, 1, "2026-11-05")
     troisieme = du_jour(connecte)
-    assert troisieme["nom"] == "A"  # deuxième cycle
+    assert troisieme["consigne"] == "A"  # deuxième cycle
     traction = troisieme["propositions"][0]
     assert traction["lest_kg"] == 22.5  # RPE 7 la dernière fois : la charge monte
     assert traction["series"] == 5
-    assert traction["justifications"][0] == "+2,5 kg : RPE 7 la dernière fois"
+    assert traction["justifications"][0] == "2,5 kg de plus : la dernière fois était facile (effort 7/10)"
 
 
 def test_un_bloc_termine_n_est_plus_actif(connecte: TestClient) -> None:
@@ -155,6 +156,8 @@ def objectif(**extra: Any) -> dict[str, Any]:
 
 def test_progression_vers_la_cible(connecte: TestClient) -> None:
     connecte.post("/api/vie-courante/pesees", json={"date": "2026-11-02", "poids_kg": 75})
+    debut = [{"exercice_id": TRACTION, "reps": 5, "lest_kg": 10, "rpe": 8}]
+    connecte.post("/api/streetlifting/seances", json={"date": "2026-11-09", "series": debut})
     series = [{"exercice_id": TRACTION, "reps": 5, "lest_kg": 20, "rpe": 8}]
     connecte.post("/api/streetlifting/seances", json={"date": "2026-11-16", "series": series})
 
@@ -162,7 +165,9 @@ def test_progression_vers_la_cible(connecte: TestClient) -> None:
 
     assert lu["exercice"] == "Traction lestée"
     assert lu["progression"]["e1rm_lest_kg"] == pytest.approx(42.1, abs=0.1)
-    assert lu["progression"]["pourcentage"] == pytest.approx(76.6, abs=0.2)
+    # Du premier max connu (+29,8 kg) à la cible, et non de zéro.
+    assert lu["progression"]["depart_kg"] == pytest.approx(29.8, abs=0.1)
+    assert lu["progression"]["pourcentage"] == pytest.approx(49, abs=0.5)
     assert lu["progression"]["cible_atteinte"] is False
     assert lu["statut"] == "en_cours"
 

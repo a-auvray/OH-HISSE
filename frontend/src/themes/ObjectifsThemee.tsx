@@ -1,6 +1,7 @@
 import { type ComponentType, useState } from 'react'
 import { Link } from 'react-router'
 
+import { DepartObjectif } from '../espaces/objectifs/DepartObjectif'
 import type { ObjectifLu } from '../api/types'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../commun/format'
 import { FormulaireObjectif } from '../espaces/objectifs/EspaceObjectifs'
@@ -98,6 +99,7 @@ export function ObjectifsThemee({
                       : `+${nombre(principal.valeur_cible_kg)} kg de lest`}
                   </dd>
                 </div>
+                <DepartObjectif objectif={principal} />
                 <div>
                   <dt>Échéance</dt>
                   <dd>
@@ -109,7 +111,7 @@ export function ObjectifsThemee({
                   <dd>
                     {principal.progression
                       ? `${chargeSansUnite(principal.progression.e1rm_lest_kg, principal.charge_externe)} kg (le ${dateCourte(principal.progression.le)})`
-                      : 'pas encore estimé : saisis des séances avec RPE'}
+                      : 'pas encore estimé : il faut une pesée et une série avec RPE'}
                   </dd>
                 </div>
               </dl>
@@ -117,12 +119,12 @@ export function ObjectifsThemee({
                 <span className={styles.etiquette}>Blocs</span>
                 {principal.blocs.length ? (
                   principal.blocs.map((b) => (
-                    <Link key={b.id} to="/streetlifting/blocs" className={styles.puce}>
+                    <Link key={b.id} to="/objectifs/blocs" className={styles.puce}>
                       {b.nom}
                     </Link>
                   ))
                 ) : (
-                  <Link to="/streetlifting/blocs" className={styles.lien}>
+                  <Link to={`/objectifs/blocs?objectif=${principal.id}`} className={styles.lien}>
                     Rattacher un bloc →
                   </Link>
                 )}

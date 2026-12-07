@@ -204,7 +204,7 @@ describe('Objectifs, variante Tirage et Calque', () => {
       expect(within(cartouche).getByText('+50 kg de lest')).toBeInTheDocument()
       expect(within(cartouche).getByText('J−110', { selector: 'strong' })).toBeInTheDocument()
       expect(within(cartouche).getByText(/^\+26,4 kg · 12\.05\.2026$/)).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Force' })).toHaveAttribute('href', '/streetlifting/blocs')
+      expect(screen.getByRole('link', { name: 'Force' })).toHaveAttribute('href', '/objectifs/blocs')
     })
 
     it('écrit les charges à la barre sans « + » ni « lest » pour un exercice à charge externe', async () => {

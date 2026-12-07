@@ -11,6 +11,8 @@ StatutObjectif = Literal["en_cours", "atteint", "abandonne"]
 
 
 class ObjectifEcrit(BaseModel):
+    model_config = champs_facultatifs("depart_kg", "charge_externe")
+
     titre: str = Field(min_length=1, max_length=120)
     type: Literal["max", "competition"] = "max"
     exercice_id: int
@@ -19,6 +21,13 @@ class ObjectifEcrit(BaseModel):
     )
     date_cible: dt.date
     principal: bool = False
+    depart_kg: float | None = Field(
+        default=None, ge=0, le=600, description="Ton max actuel : la progression part de là"
+    )
+
+
+class ObjectifDepart(BaseModel):
+    depart_kg: float | None = Field(ge=0, le=600)
 
 
 class ObjectifStatut(BaseModel):
@@ -26,10 +35,15 @@ class ObjectifStatut(BaseModel):
 
 
 class Progression(BaseModel):
+    model_config = champs_facultatifs("depart_kg", "depart_a_preciser")
+
     e1rm_lest_kg: float
     le: dt.date
-    pourcentage: float  # 0 à 100 (plafonné), vers la cible
+    pourcentage: float  # 0 à 100 (plafonné), du départ à la cible
     cible_atteinte: bool
+    depart_kg: float | None = None
+    # Vrai : l'estimation contredit la cible, il faut indiquer son max actuel.
+    depart_a_preciser: bool = False
 
 
 class BlocAssocie(BaseModel):
@@ -38,7 +52,7 @@ class BlocAssocie(BaseModel):
 
 
 class ObjectifLu(ObjectifEcrit):
-    model_config = champs_facultatifs("charge_externe")
+    model_config = champs_facultatifs("charge_externe", "depart_kg")
 
     id: int
     statut: StatutObjectif

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 
+import { DepartObjectif } from '../../../espaces/objectifs/DepartObjectif'
 import type { ObjectifLu } from '../../../api/types'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../../commun/format'
 import { echeance } from '../../../espaces/objectifs/useObjectifs'
@@ -97,7 +98,7 @@ export function Fiche({
           </p>
           <p className={styles.reste}>
             {a.reste === null
-              ? 'pas encore estimé : saisis des séances avec RPE'
+              ? 'pas encore estimé : il faut une pesée et une série avec RPE'
               : a.reste > 0
                 ? `reste ${decimal(a.reste)} kg`
                 : 'cible atteinte'}
@@ -146,12 +147,12 @@ export function Fiche({
             <span className={styles.etiquette}>Blocs</span>
             {objectif.blocs.length ? (
               objectif.blocs.map((b) => (
-                <Link key={b.id} to="/streetlifting/blocs" className={styles.puce}>
+                <Link key={b.id} to="/objectifs/blocs" className={styles.puce}>
                   {b.nom}
                 </Link>
               ))
             ) : (
-              <Link to="/streetlifting/blocs" className={styles.lien}>
+              <Link to={`/objectifs/blocs?objectif=${objectif.id}`} className={styles.lien}>
                 Rattacher un bloc →
               </Link>
             )}
@@ -225,6 +226,7 @@ export function Fiche({
                 : `+${nombre(objectif.valeur_cible_kg)} kg de lest`}
             </dd>
           </div>
+          <DepartObjectif objectif={objectif} />
           <div>
             <dt>Échéance</dt>
             <dd>
@@ -236,7 +238,7 @@ export function Fiche({
             <dd>
               {progression
                 ? `${chargeSansUnite(progression.e1rm_lest_kg, a.externe)} kg (le ${dateCourte(progression.le)})`
-                : 'pas encore estimé : saisis des séances avec RPE'}
+                : 'pas encore estimé : il faut une pesée et une série avec RPE'}
             </dd>
           </div>
         </dl>

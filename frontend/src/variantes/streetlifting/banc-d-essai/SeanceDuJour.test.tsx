@@ -227,10 +227,7 @@ describe('Séance du jour, variante Banc d’essai', () => {
 
     expect(await screen.findByRole('heading', { name: 'Pas de bloc en cours' })).toBeInTheDocument()
     expect(screen.getByText('Aucun bloc actif.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Importer un bloc' })).toHaveAttribute(
-      'href',
-      '/streetlifting/blocs',
-    )
+    expect(screen.getByRole('link', { name: 'Importer un bloc' })).toHaveAttribute('href', '/objectifs/blocs')
     expect(screen.getByRole('link', { name: 'Saisir une séance libre' })).toHaveAttribute(
       'href',
       '/streetlifting/saisie',

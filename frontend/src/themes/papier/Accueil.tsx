@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
+import { CarteDuJour } from '../../accueil/CarteDuJour'
 import { useBriefing } from '../../accueil/useBriefing'
 import { charge, chargeSansUnite, kg, nombre } from '../../commun/format'
 import type { Direction, IdEspace } from '../../espaces/espaces'
@@ -73,7 +74,7 @@ export function AccueilPapier() {
     entreeJoueePour = utilisateurId
   }, [utilisateurId])
 
-  const { maintenant, salutation, nom, donnees, phrase, peutSeDeconnecter, seDeconnecter } = useBriefing()
+  const { maintenant, salutation, nom, donnees, peutSeDeconnecter, seDeconnecter } = useBriefing()
   const [ton, changerTon] = useTon()
 
   const seance = donnees?.seance
@@ -228,34 +229,7 @@ export function AccueilPapier() {
         </motion.section>
 
         <motion.div className={styles.phrase} {...arrivee('vie-courante', 2)}>
-          <p className={styles.salut}>
-            {salutation}, {nom}
-          </p>
-          <h1 className={styles.titre}>
-            {phrase.lignes.map((ligne, i) => (
-              <span key={ligne} className={styles.ligne}>
-                <motion.span
-                  initial={entree ? { y: '105%' } : false}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.9, delay: 0.55 + i * 0.07, ease: EXPO }}
-                >
-                  {ligne}
-                </motion.span>
-              </span>
-            ))}
-          </h1>
-          <p className={styles.unePar}>
-            <b>
-              À la une :{' '}
-              {phrase.pourquoi.espace === 'marine'
-                ? 'Marine'
-                : phrase.pourquoi.espace === 'vie-courante'
-                  ? 'Vie courante'
-                  : 'Streetlifting'}
-            </b>{' '}
-            · {phrase.pourquoi.texte}
-          </p>
-          {phrase.resume && <p className={styles.resume}>{phrase.resume}</p>}
+          <CarteDuJour donnees={donnees} salut={`${salutation}, ${nom ?? ''}`} />
         </motion.div>
 
         <motion.section

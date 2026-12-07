@@ -1,7 +1,7 @@
 """succès obtenus et suivi du calcul
 
 Revision ID: d8a3f6c1b259
-Revises: b7e4d2a91c10
+Revises: d5a2c9e17f30
 Create Date: 2026-12-08 10:00:00
 
 Deux tables neuves : rien d'existant n'est modifié.
@@ -14,7 +14,7 @@ import sqlmodel
 
 
 revision: str = 'd8a3f6c1b259'
-down_revision: Union[str, Sequence[str], None] = 'b7e4d2a91c10'
+down_revision: Union[str, Sequence[str], None] = 'd5a2c9e17f30'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

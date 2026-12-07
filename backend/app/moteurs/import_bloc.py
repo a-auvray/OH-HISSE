@@ -196,7 +196,7 @@ def _exercice(
     if not isinstance(brut, dict):
         resultat.avertissements.append(f"{lieu} : ligne illisible, ignorée.")
         return None
-    champs = _champs(brut, ("exercice", "series", "reps", "rpe_cible"), lieu, resultat)
+    champs = _champs(brut, ("exercice", "series", "reps", "rpe_cible", "charge_kg"), lieu, resultat)
     nom = _texte(champs.get("exercice"))
     if not nom:
         resultat.avertissements.append(f"{lieu} : exercice sans nom, ignoré.")
@@ -219,6 +219,9 @@ def _exercice(
     rpe = _rpe(champs.get("rpe_cible"), lieu, resultat)
     if rpe is not None:
         propre["rpe_cible"] = rpe
+    charges = _nombres(champs.get("charge_kg"))
+    if charges and 0 <= charges[0] <= 600:
+        propre["charge_kg"] = charges[0]
     return propre
 
 
@@ -237,7 +240,9 @@ def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> l
         if not isinstance(seance, dict):
             resultat.avertissements.append(f"{nom_defaut} : illisible, ignorée.")
             continue
-        champs = _champs(seance, ("nom", "exercices"), nom_defaut, resultat)
+        champs = _champs(
+            seance, ("nom", "exercices", "date_seance", "type_seance", "consigne"), nom_defaut, resultat
+        )
         nom = _texte(champs.get("nom")) or nom_defaut
         lignes = champs.get("exercices")
         if isinstance(lignes, dict):
@@ -254,7 +259,15 @@ def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> l
             continue
         if len(propres) > limites["exercices_par_seance"]:
             resultat.avertissements.append(f"{nom} : trop d'exercices, les premiers sont gardés.")
-        seances.append({"nom": nom, "exercices": propres[: limites["exercices_par_seance"]]})
+        propre: dict[str, Any] = {"nom": nom, "exercices": propres[: limites["exercices_par_seance"]]}
+        if date := _date(champs.get("date_seance")):
+            propre["date"] = date.isoformat()
+        type_voulu = sans_accents(str(champs.get("type_seance") or "")).replace(" ", "_")
+        if type_voulu in ("force", "volume", "poids_de_corps"):
+            propre["type_seance"] = type_voulu
+        if isinstance(consigne := champs.get("consigne"), str) and consigne.strip():
+            propre["consigne"] = consigne.strip()[:600]
+        seances.append(propre)
     if len(seances) > limites["seances"]:
         resultat.avertissements.append(f"Plus de {limites['seances']} séances : les premières sont gardées.")
     return seances[: limites["seances"]]
@@ -277,7 +290,7 @@ def _objectif(
         return None
     champs = _champs(
         brut,
-        ("titre", "exercice", "valeur_cible_kg", "date_cible", "type", "principal"),
+        ("titre", "exercice", "valeur_cible_kg", "date_cible", "type", "principal", "depart_kg"),
         "Objectif",
         resultat,
     )
@@ -308,6 +321,9 @@ def _objectif(
         "valeur_cible_kg": charges[0],
         "date_cible": date.isoformat(),
     }
+    departs = _nombres(champs.get("depart_kg"))
+    if departs and 0 <= departs[0] <= 600:
+        objectif["depart_kg"] = departs[0]
     if titre := _texte(champs.get("titre")):
         objectif["titre"] = titre
     if sans_accents(str(champs.get("type", ""))).startswith("compet"):

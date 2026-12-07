@@ -1,6 +1,5 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 
-import { Blocs } from '../../../espaces/streetlifting/Blocs'
 import { Calendrier } from '../../../espaces/streetlifting/Calendrier'
 import { SaisieNeuve } from '../../../espaces/streetlifting/EspaceStreetlifting'
 import { ONGLETS } from '../../../espaces/streetlifting/onglets'
@@ -28,7 +27,7 @@ export function EspaceStreetliftingPapier() {
           path="analyse"
           element={<Vue espace="streetlifting" nom="Analyse" parDefaut={AnalysePapier} />}
         />
-        <Route path="blocs" element={<Blocs />} />
+        <Route path="blocs" element={<Navigate to="/objectifs/blocs" replace />} />
       </Routes>
     </Coque>
   )

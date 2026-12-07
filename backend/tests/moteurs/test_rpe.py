@@ -62,3 +62,16 @@ def test_le_1rm_d_une_seance_est_sa_meilleure_serie() -> None:
 @pytest.mark.parametrize(("kg", "attendu"), [(21.9, 22.5), (21.8, 21.25), (0.4, 0.0), (-0.7, -1.25)])
 def test_arrondi_au_pas_de_lest(kg: float, attendu: float) -> None:
     assert arrondir(kg, 1.25) == attendu
+
+
+def test_une_serie_trop_facile_ne_mesure_pas_le_max() -> None:
+    # La séance au poids du corps à RPE 6 ne doit pas « faire baisser » le max.
+    legere = [Serie(5, 0, 6.0), Serie(5, 0, None)]
+    dure = [Serie(5, 22, 9.0)]
+
+    assert meilleur_e1rm(legere, 77) is None
+    assert meilleur_e1rm(legere + dure, 77) == meilleur_e1rm(dure, 77)
+
+
+def test_un_echec_compte_meme_sans_rpe() -> None:
+    assert meilleur_e1rm([Serie(3, 20, None, echec=True)], 77) is not None

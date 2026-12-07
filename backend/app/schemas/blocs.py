@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.moteurs.seances import TypeSeance
 from app.schemas.commun import champs_facultatifs
 from app.schemas.streetlifting import Rpe
 
@@ -13,11 +14,16 @@ TypeBloc = Literal["force", "volume", "deload", "specifique"]
 
 
 class ExerciceDuProgramme(BaseModel):
+    model_config = champs_facultatifs("charge_kg")
+
     exercice: str = Field(description="Identifiant de l'exercice : traction, dips, muscle-up…")
     # Un nombre fixe, ou une plage [min, max] dans laquelle l'algorithme choisit.
     series: int | Annotated[list[int], Field(min_length=2, max_length=2)]
     reps: int = Field(ge=1, le=12, description="De 1 à 12 : la limite de la table RPE")
     rpe_cible: Rpe | None = None
+    charge_kg: float | None = Field(
+        default=None, ge=0, le=600, description="Charge prévue (lest, ou barre) ; sinon l'appli la calcule"
+    )
 
     @field_validator("series", mode="before")
     @classmethod
@@ -49,8 +55,15 @@ class ExerciceDuProgramme(BaseModel):
 
 
 class SeanceDuProgramme(BaseModel):
+    model_config = champs_facultatifs("date", "date_fin", "type_seance", "consigne", "titre")
+
     nom: str = Field(min_length=1, max_length=120)
     exercices: list[ExerciceDuProgramme] = Field(min_length=1, max_length=20)
+    date: dt.date | None = Field(default=None, description="Jour prévu ; sinon lu dans le nom s'il y est")
+    date_fin: dt.date | None = Field(default=None, description="Dernier jour possible (« 14-20 déc. »)")
+    type_seance: TypeSeance | None = None
+    consigne: str | None = Field(default=None, max_length=600)
+    titre: str | None = Field(default=None, description="Calculé à la lecture : « Traction 4×3 »")
 
 
 class ObjectifDuBloc(BaseModel):
@@ -67,6 +80,7 @@ class ObjectifDuBloc(BaseModel):
     )
     date_cible: dt.date
     type: Literal["max", "competition"] = "max"
+    depart_kg: float | None = Field(default=None, ge=0, le=600, description="Ton max actuel")
     principal: bool | None = Field(
         default=None, description="Par défaut : principal s'il n'y a pas déjà d'objectif principal en cours"
     )
@@ -122,6 +136,7 @@ class BlocModifie(BaseModel):
     objectif_id: int | None = None
     fin: dt.date | None = None
     detacher_objectif: bool = False
+    rouvrir: bool = Field(default=False, description="Annule la clôture du bloc")
 
 
 class BlocLu(BaseModel):
@@ -176,9 +191,35 @@ class FormeDuJour(BaseModel):
     consignes: list[str]
 
 
+class ExercicePrevuLu(BaseModel):
+    exercice_id: int
+    series: int
+    reps: int
+    rpe_cible: float | None
+    charge_kg: float | None
+
+
+class SeancePrevue(BaseModel):
+    """Une séance programmée, datée, pas encore faite."""
+
+    bloc_id: int
+    bloc_nom: str
+    rang_modele: int
+    date: dt.date  # le jour où la montrer : jamais dans le passé
+    date_fin: dt.date | None
+    titre: str
+    type_seance: TypeSeance
+    consigne: str | None
+    exercices: list[ExercicePrevuLu]
+
+
 class SeanceDuJour(BaseModel):
+    model_config = champs_facultatifs("consigne", "type_seance")
+
     bloc: AvancementBloc | None
     nom: str | None
+    consigne: str | None = None
+    type_seance: TypeSeance | None = None
     poids: PoidsUtilise | None
     propositions: list[Proposition]
     message: str | None = None

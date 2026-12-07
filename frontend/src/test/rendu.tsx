@@ -12,8 +12,9 @@ export function rendre(
   ui: ReactNode,
   {
     etat = { statut: 'connecte', utilisateur: MOI },
+    adresse = '/',
     ...actions
-  }: Partial<Session> & { etat?: EtatSession } = {},
+  }: Partial<Session> & { etat?: EtatSession; adresse?: string } = {},
 ) {
   const session: Session = {
     etat,
@@ -23,7 +24,7 @@ export function rendre(
     ...actions,
   }
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[adresse]}>
       <ContexteSession value={session}>{ui}</ContexteSession>
     </MemoryRouter>,
   )

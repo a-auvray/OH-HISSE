@@ -380,6 +380,26 @@ export interface paths {
     patch: operations['modifier_bloc_api_streetlifting_blocs__bloc_id__patch']
     trace?: never
   }
+  '/api/streetlifting/planning': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Planning
+     * @description Les séances programmées à venir, pour le calendrier.
+     */
+    get: operations['planning_api_streetlifting_planning_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/streetlifting/seance-du-jour': {
     parameters: {
       query?: never
@@ -431,6 +451,26 @@ export interface paths {
     options?: never
     head?: never
     patch?: never
+    trace?: never
+  }
+  '/api/objectifs/{objectif_id}/depart': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Changer Depart
+     * @description Indique (ou efface) le max d'où part la progression.
+     */
+    patch: operations['changer_depart_api_objectifs__objectif_id__depart_patch']
     trace?: never
   }
   '/api/objectifs/{objectif_id}/statut': {
@@ -955,6 +995,12 @@ export interface components {
        * @default false
        */
       detacher_objectif: boolean
+      /**
+       * Rouvrir
+       * @description Annule la clôture du bloc
+       * @default false
+       */
+      rouvrir: boolean
     }
     /** BriefingLu */
     BriefingLu: {
@@ -1115,6 +1161,11 @@ export interface components {
       reps: number
       /** Rpe Cible */
       rpe_cible?: number | null
+      /**
+       * Charge Kg
+       * @description Charge prévue (lest, ou barre) ; sinon l'appli la calcule
+       */
+      charge_kg?: number | null
     }
     /** ExerciceLu */
     ExerciceLu: {
@@ -1135,6 +1186,19 @@ export interface components {
        * @default false
        */
       charge_externe: boolean
+    }
+    /** ExercicePrevuLu */
+    ExercicePrevuLu: {
+      /** Exercice Id */
+      exercice_id: number
+      /** Series */
+      series: number
+      /** Reps */
+      reps: number
+      /** Rpe Cible */
+      rpe_cible: number | null
+      /** Charge Kg */
+      charge_kg: number | null
     }
     /**
      * FormeDuJour
@@ -1343,6 +1407,11 @@ export interface components {
        */
       date: string
     }
+    /** ObjectifDepart */
+    ObjectifDepart: {
+      /** Depart Kg */
+      depart_kg: number | null
+    }
     /**
      * ObjectifDuBloc
      * @description L'objectif que vise le bloc : créé à l'import s'il n'existe pas déjà, puis rattaché au bloc.
@@ -1374,6 +1443,11 @@ export interface components {
        * @enum {string}
        */
       type: 'max' | 'competition'
+      /**
+       * Depart Kg
+       * @description Ton max actuel
+       */
+      depart_kg?: number | null
       /**
        * Principal
        * @description Par défaut : principal s'il n'y a pas déjà d'objectif principal en cours
@@ -1407,6 +1481,11 @@ export interface components {
        * @default false
        */
       principal: boolean
+      /**
+       * Depart Kg
+       * @description Ton max actuel : la progression part de là
+       */
+      depart_kg?: number | null
     }
     /** ObjectifLu */
     ObjectifLu: {
@@ -1435,6 +1514,11 @@ export interface components {
        * @default false
        */
       principal: boolean
+      /**
+       * Depart Kg
+       * @description Ton max actuel : la progression part de là
+       */
+      depart_kg?: number | null
       /** Id */
       id: number
       /**
@@ -1559,6 +1643,10 @@ export interface components {
       pourcentage: number
       /** Cible Atteinte */
       cible_atteinte: boolean
+      /** Depart Kg */
+      depart_kg?: number | null
+      /** Depart A Preciser */
+      depart_a_preciser?: boolean
     }
     /** Proposition */
     Proposition: {
@@ -1657,6 +1745,10 @@ export interface components {
       bloc: components['schemas']['AvancementBloc'] | null
       /** Nom */
       nom: string | null
+      /** Consigne */
+      consigne?: string | null
+      /** Type Seance */
+      type_seance?: ('force' | 'volume' | 'poids_de_corps') | null
       poids: components['schemas']['PoidsUtilise'] | null
       /** Propositions */
       propositions: components['schemas']['Proposition'][]
@@ -1670,6 +1762,25 @@ export interface components {
       nom: string
       /** Exercices */
       exercices: components['schemas']['ExerciceDuProgramme'][]
+      /**
+       * Date
+       * @description Jour prévu ; sinon lu dans le nom s'il y est
+       */
+      date?: string | null
+      /**
+       * Date Fin
+       * @description Dernier jour possible (« 14-20 déc. »)
+       */
+      date_fin?: string | null
+      /** Type Seance */
+      type_seance?: ('force' | 'volume' | 'poids_de_corps') | null
+      /** Consigne */
+      consigne?: string | null
+      /**
+       * Titre
+       * @description Calculé à la lecture : « Traction 4×3 »
+       */
+      titre?: string | null
     }
     /** SeanceEcrite */
     SeanceEcrite: {
@@ -1722,8 +1833,45 @@ export interface components {
       poids_a_jour: boolean
       /** Records */
       records: components['schemas']['Record'][]
+      /** Titre */
+      titre?: string
+      /**
+       * Type Seance
+       * @enum {string}
+       */
+      type_seance?: 'force' | 'volume' | 'poids_de_corps'
       /** Impact */
       impact?: components['schemas']['ImpactMuscle'][]
+    }
+    /**
+     * SeancePrevue
+     * @description Une séance programmée, datée, pas encore faite.
+     */
+    SeancePrevue: {
+      /** Bloc Id */
+      bloc_id: number
+      /** Bloc Nom */
+      bloc_nom: string
+      /** Rang Modele */
+      rang_modele: number
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /** Date Fin */
+      date_fin: string | null
+      /** Titre */
+      titre: string
+      /**
+       * Type Seance
+       * @enum {string}
+       */
+      type_seance: 'force' | 'volume' | 'poids_de_corps'
+      /** Consigne */
+      consigne: string | null
+      /** Exercices */
+      exercices: components['schemas']['ExercicePrevuLu'][]
     }
     /** SectionLue */
     SectionLue: {
@@ -3084,6 +3232,40 @@ export interface operations {
       }
     }
   }
+  planning_api_streetlifting_planning_get: {
+    parameters: {
+      query: {
+        debut: string
+        fin: string
+      }
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SeancePrevue'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
   seance_du_jour_api_streetlifting_seance_du_jour_get: {
     parameters: {
       query?: {
@@ -3242,6 +3424,50 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  changer_depart_api_objectifs__objectif_id__depart_patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        objectif_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ObjectifDepart']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ObjectifLu']
+        }
       }
       /** @description Not Found */
       404: {

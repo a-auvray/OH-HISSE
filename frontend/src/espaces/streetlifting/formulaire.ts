@@ -2,7 +2,7 @@
  * Logique du formulaire de séance, sans React : passage depuis la séance du
  * jour ou une séance enregistrée, et vers ce que l'API attend.
  */
-import type { SeanceDuJour, SeanceEcrite, SeanceLue, SerieEcrite } from '../../api/types'
+import type { SeanceDuJour, SeanceEcrite, SeanceLue, SeancePrevue, SerieEcrite } from '../../api/types'
 import { aujourdhui } from '../../commun/format'
 
 export interface Prevu {
@@ -116,6 +116,27 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
         })),
       }
     }),
+  }
+}
+
+/** Pré-remplit avec une séance programmée choisie au calendrier, rattachée à son bloc. */
+export function depuisPrevue(prevue: SeancePrevue): Formulaire {
+  return {
+    ...formulaireVierge(),
+    nom: '',
+    bloc_id: prevue.bloc_id,
+    rang_modele: prevue.rang_modele,
+    groupes: prevue.exercices.map((e) => ({
+      cle: nouvelleCle(),
+      exercice_id: e.exercice_id,
+      module: prevue.type_seance,
+      series: Array.from({ length: e.series }, () => ({
+        ...ligneVide(),
+        reps: String(e.reps),
+        lest: e.charge_kg == null ? '' : String(e.charge_kg),
+        prevu: e.rpe_cible == null ? null : { reps: e.reps, lest: e.charge_kg ?? null, rpe: e.rpe_cible },
+      })),
+    })),
   }
 }
 

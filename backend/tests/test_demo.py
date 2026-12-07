@@ -45,7 +45,7 @@ def test_les_objectifs_progressent_sans_etre_atteints(demo: TestClient) -> None:
     principal = next(o for o in objectifs if o["principal"])
     assert principal["blocs"]
     for objectif in objectifs:
-        assert 50 < objectif["progression"]["pourcentage"] < 100
+        assert 0 < objectif["progression"]["pourcentage"] < 100
 
 
 def test_vie_courante_et_briefings_sont_remplis(demo: TestClient) -> None:

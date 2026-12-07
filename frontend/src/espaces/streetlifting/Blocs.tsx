@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 
 import { api } from '../../api/client'
 import { type BlocLu, messageErreur, type ObjectifLu } from '../../api/types'
@@ -21,6 +22,9 @@ export function Blocs() {
     [],
   )
   const listeObjectifs: ObjectifLu[] = objectifs.etat === 'pret' ? objectifs.valeur : []
+  // « Rattacher un bloc » depuis un objectif : le bloc importé ira avec lui.
+  const [recherche] = useSearchParams()
+  const vise = listeObjectifs.find((o) => o.id === Number(recherche.get('objectif'))) ?? null
 
   return (
     <section className={styles.page}>
@@ -28,11 +32,12 @@ export function Blocs() {
         <div>
           <h1 className={`${ui.titre} ${styles.titre}`}>Blocs</h1>
           <p className={styles.explication}>
-            Un bloc est une suite de séances types, répétée plusieurs fois, sans jour fixe : la séance du jour
-            avance à chaque séance réalisée.
+            Les programmes qui mènent à tes objectifs : une suite de séances, répétée une ou plusieurs fois.
+            La séance du jour avance à chaque séance réalisée ; les séances datées vont au calendrier.
           </p>
         </div>
         <ImportBloc
+          objectif={vise}
           apresImport={() => {
             rechargerBlocs()
             rechargerObjectifs()
@@ -73,10 +78,15 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
   const chemin = { params: { path: { bloc_id: bloc.id } } }
   const avancement = bloc.seances_total ? bloc.seances_realisees / bloc.seances_total : 0
 
-  async function modifier(corps: { objectif_id?: number; detacher_objectif?: boolean; fin?: string }) {
+  async function modifier(corps: {
+    objectif_id?: number
+    detacher_objectif?: boolean
+    fin?: string
+    rouvrir?: boolean
+  }) {
     await api.PATCH('/api/streetlifting/blocs/{bloc_id}', {
       ...chemin,
-      body: { detacher_objectif: false, ...corps },
+      body: { detacher_objectif: false, rouvrir: false, ...corps },
     })
     apresModification()
   }
@@ -119,16 +129,12 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
       </div>
 
       <ol className={styles.modeles}>
-        {bloc.seances.map((s) => (
-          <li key={s.nom}>
-            <strong>{s.nom}</strong>
+        {bloc.seances.map((s, i) => (
+          <li key={i} data-type={s.type_seance}>
+            <strong>{s.titre ?? s.nom}</strong>
             <span>
-              {s.exercices
-                .map((e) => {
-                  const series = Array.isArray(e.series) ? `${e.series[0]}–${e.series[1]}` : e.series
-                  return `${e.exercice} ${series}×${e.reps}`
-                })
-                .join(' · ')}
+              {s.date ? `${dateCourte(s.date)} · ` : ''}
+              {s.consigne ?? s.nom}
             </span>
           </li>
         ))}
@@ -154,9 +160,14 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
             ))}
           </select>
         </label>
-        {bloc.actif && (
+        {bloc.actif && !bloc.fin && (
           <button type="button" className={ui.bouton} onClick={() => void modifier({ fin: aujourdhui() })}>
             Clore aujourd’hui
+          </button>
+        )}
+        {bloc.fin && (
+          <button type="button" className={ui.bouton} onClick={() => void modifier({ rouvrir: true })}>
+            Rouvrir le bloc
           </button>
         )}
         {confirmer ? (

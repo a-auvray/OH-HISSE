@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { useState } from 'react'
 
 import type { Exercice } from '../../api/types'
 import { charge, nombre } from '../../commun/format'
@@ -39,17 +40,29 @@ interface Props {
   enRenfo: (cle: string, exerciceId: number) => void
   changerRenfo: (modif: (renfo: LigneRenfo[]) => LigneRenfo[]) => void
   ajouterRenfo: () => void
+  /** Enlève le module entier (un clic de plus s'il y a déjà quelque chose de saisi). */
+  retirer: () => void
 }
 
 export function SectionModule(props: Props) {
   const { module, groupes, renfo, exercicesRenfo } = props
   const { nom, aide } = LIBELLES_MODULES[module]
+  const [confirmer, setConfirmer] = useState(false)
+  const saisi = groupes.some((g) => g.series.some((s) => s.rpe !== '' || s.echec))
 
   return (
     <section className={styles.module} data-module={module} aria-label={nom}>
       <header className={styles.enteteModule}>
         <h2 className={ui.titre}>{nom}</h2>
         <p>{aide}</p>
+        <button
+          type="button"
+          className={ui.discret}
+          aria-label={confirmer ? `Confirmer : retirer ${nom}` : `Retirer le module ${nom}`}
+          onClick={() => (saisi && !confirmer ? setConfirmer(true) : props.retirer())}
+        >
+          {confirmer ? 'Confirmer : retirer' : '✕ Fermer'}
+        </button>
       </header>
 
       {groupes.map((groupe) => (

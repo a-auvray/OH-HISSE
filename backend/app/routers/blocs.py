@@ -8,7 +8,15 @@ from app.core.acces import a_moi
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep
 from app.models import Bloc, Objectif
-from app.schemas.blocs import ApercuBloc, BlocImporte, BlocLu, BlocModifie, SeanceDuJour, TexteDeBloc
+from app.schemas.blocs import (
+    ApercuBloc,
+    BlocImporte,
+    BlocLu,
+    BlocModifie,
+    SeanceDuJour,
+    SeancePrevue,
+    TexteDeBloc,
+)
 from app.services import blocs as service
 from app.services import vie_courante
 
@@ -73,7 +81,9 @@ def modifier_bloc(
         bloc.objectif_id = None
     elif donnees.objectif_id is not None:
         bloc.objectif_id = a_moi(session, Objectif, donnees.objectif_id, utilisateur).id
-    if donnees.fin is not None:
+    if donnees.rouvrir:
+        bloc.fin = None
+    elif donnees.fin is not None:
         bloc.fin = donnees.fin
     session.add(bloc)
     session.commit()
@@ -86,6 +96,14 @@ def supprimer_bloc(bloc_id: int, utilisateur: UtilisateurDep, session: SessionDe
     """Supprime le bloc ; ses séances réalisées sont conservées (détachées du bloc)."""
     session.delete(a_moi(session, Bloc, bloc_id, utilisateur))
     session.commit()
+
+
+@routeur.get("/planning")
+def planning(
+    utilisateur: UtilisateurDep, session: SessionDep, debut: dt.date, fin: dt.date
+) -> list[SeancePrevue]:
+    """Les séances programmées à venir, pour le calendrier."""
+    return service.planning(session, utilisateur, debut, fin, vie_courante.aujourdhui())
 
 
 @routeur.get("/seance-du-jour")

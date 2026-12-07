@@ -67,3 +67,37 @@ button {
   white-space: nowrap;
   border: 0;
 }
+
+/* Explication des chiffres de l'analyse, commune à tous les thèmes. */
+.explication-max {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
+/* Le max de départ d'un objectif, modifiable sur place dans tous les thèmes. */
+.lien-depart {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid currentcolor;
+  background: none;
+  color: var(--texte-doux);
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.depart-objectif {
+  display: flex;
+  gap: 6px;
+}
+
+.depart-objectif input {
+  width: 6rem;
+  padding: 2px 8px;
+  border: 1px solid var(--filet);
+  background: var(--creux);
+  color: var(--texte);
+  font: inherit;
+}

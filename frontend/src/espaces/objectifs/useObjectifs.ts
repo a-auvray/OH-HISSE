@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 import { api } from '../../api/client'
 import { messageErreur, type ObjectifEcrit, type ObjectifLu } from '../../api/types'
 import { exiger, useDonnees } from '../../commun/useDonnees'
@@ -23,10 +25,23 @@ export function echeance(jours: number): string {
   return `J−${jours}`
 }
 
+/** Émis quand un objectif change hors de la liste (son max de départ) : la liste se relit. */
+export const OBJECTIFS_MODIFIES = 'oh-hisse.objectifs'
+
+const kgSaisis = (texte: string) => Number(texte.replace(',', '.'))
+
 /** Crée un objectif. Renvoie un message d'erreur à afficher, ou null si c'est créé. */
-export async function creerObjectif(valeurs: ObjectifEcrit, cible: string): Promise<string | null> {
+export async function creerObjectif(
+  valeurs: ObjectifEcrit,
+  cible: string,
+  depart = '',
+): Promise<string | null> {
   const { error } = await api.POST('/api/objectifs', {
-    body: { ...valeurs, valeur_cible_kg: Number(cible.replace(',', '.')) },
+    body: {
+      ...valeurs,
+      valeur_cible_kg: kgSaisis(cible),
+      ...(depart.trim() ? { depart_kg: kgSaisis(depart) } : {}),
+    },
   })
   return error ? messageErreur(error, 'Création impossible.') : null
 }
@@ -40,6 +55,10 @@ export function useObjectifs() {
     async () => exiger(await api.GET('/api/objectifs'), (e) => messageErreur(e)),
     [],
   )
+  useEffect(() => {
+    window.addEventListener(OBJECTIFS_MODIFIES, recharger)
+    return () => window.removeEventListener(OBJECTIFS_MODIFIES, recharger)
+  }, [recharger])
   const [exercices] = useDonnees(
     async () => exiger(await api.GET('/api/streetlifting/exercices'), (e) => messageErreur(e)),
     [],

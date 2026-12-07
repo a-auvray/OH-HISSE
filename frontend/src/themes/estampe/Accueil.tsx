@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { CarteDuJour } from '../../accueil/CarteDuJour'
 import { useBriefing } from '../../accueil/useBriefing'
 import { chargeSansUnite, nombre } from '../../commun/format'
 import type { IdEspace } from '../../espaces/espaces'
@@ -15,11 +16,6 @@ const EXPO = [0.16, 1, 0.3, 1] as const
 const DATE = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const NOM_DANGER = { vert: 'vert', rouge: 'rouge', noir: 'noir' } as const
 
-function heuresMinutes(heures: number): string {
-  const total = Math.round(heures * 60)
-  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, '0')}`
-}
-
 /**
  * Accueil du thème Estampe : quatre faisceaux de fils d'encre partent des quatre
  * bords, chacun dit une donnée par son comportement, et au centre, dans la
@@ -27,7 +23,7 @@ function heuresMinutes(heures: number): string {
  */
 export function AccueilEstampe() {
   const { animation } = useTheme()
-  const { maintenant, salutation, nom, donnees, phrase, peutSeDeconnecter, seDeconnecter } = useBriefing()
+  const { maintenant, salutation, nom, donnees, peutSeDeconnecter, seDeconnecter } = useBriefing()
   const [ton, changerTon] = useTon()
   const [survol, setSurvol] = useState<IdEspace | null>(null)
 
@@ -166,41 +162,9 @@ export function AccueilEstampe() {
         </motion.div>
       ))}
 
-      <section className={styles.reserve} aria-label="Briefing du jour">
-        <p className={styles.salut}>
-          {salutation}, {nom}
-        </p>
-        <h1 className={styles.titre}>
-          {phrase.lignes.map((ligne, i) => (
-            <span key={ligne} className={styles.ligne}>
-              <motion.span
-                initial={animation === 'immobile' ? false : { y: '105%' }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.9, delay: 0.25 + i * 0.08, ease: EXPO }}
-              >
-                {ligne}
-              </motion.span>
-            </span>
-          ))}
-        </h1>
-        <p className={styles.unePar}>
-          <b>
-            À la une :{' '}
-            {phrase.pourquoi.espace === 'marine'
-              ? 'Marine'
-              : phrase.pourquoi.espace === 'vie-courante'
-                ? 'Vie courante'
-                : 'Streetlifting'}
-          </b>{' '}
-          · {phrase.pourquoi.texte}
-        </p>
-        {phrase.resume && <p className={styles.resume}>{phrase.resume}</p>}
-        {vie && (
-          <p className={styles.chiffres}>
-            Sommeil {vie.sommeil.derniere_nuit_h == null ? '—' : heuresMinutes(vie.sommeil.derniere_nuit_h)}
-          </p>
-        )}
-      </section>
+      <div className={styles.reserve}>
+        <CarteDuJour donnees={donnees} salut={`${salutation}, ${nom ?? ''}`} />
+      </div>
     </main>
   )
 }

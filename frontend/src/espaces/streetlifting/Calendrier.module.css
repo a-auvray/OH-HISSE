@@ -49,22 +49,6 @@
   overflow: hidden;
 }
 
-/* Bande du bloc en bas de la case. */
-.case[data-bloc]::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
-  background: var(--bloc);
-  opacity: 0.85;
-}
-
-.case[data-bloc] {
-  background: color-mix(in oklab, var(--bloc) 6%, color-mix(in srgb, var(--texte) 2%, transparent));
-}
-
 .case[data-hors-mois] {
   opacity: 0.35;
 }
@@ -103,14 +87,17 @@
 }
 
 .seance:hover {
-  border-color: var(--accent);
   transform: translateY(-1px);
+  filter: brightness(1.05);
 }
 
+/* Le titre est court : il tient sur deux lignes plutôt que d'être coupé. */
 .nomSeance {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .pastille,
@@ -138,23 +125,68 @@
   list-style: none;
   padding: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--espace-6);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--texte-doux);
+}
+
+.legende li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .legende li::before {
   content: '';
-  display: inline-block;
-  width: 18px;
-  height: 4px;
-  margin-right: var(--espace-2);
-  vertical-align: middle;
-  border-radius: 2px;
-  background: var(--bloc);
+  width: 16px;
+  height: 12px;
+  border: 2px solid var(--couleur-type, var(--texte-doux));
+  border-radius: 3px;
+  background: var(--couleur-type, transparent);
 }
 
-/* --- Panneau de détail --- */
+.legende li[data-etat='faite']::before {
+  background: var(--texte-doux);
+}
+
+.legende li[data-etat='prevue']::before {
+  border-style: dashed;
+}
+
+/* Une couleur par type de séance, mêlée à l'encre du thème pour rester lisible. */
+[data-type='force'] {
+  --couleur-type: color-mix(in oklab, var(--type-force) 82%, var(--texte));
+}
+
+[data-type='volume'] {
+  --couleur-type: color-mix(in oklab, var(--type-volume) 80%, var(--texte));
+}
+
+[data-type='poids_de_corps'] {
+  --couleur-type: color-mix(in oklab, var(--type-poids-de-corps) 80%, var(--texte));
+}
+
+/* Faite : pleine. */
+.seance[data-etat='faite'] {
+  border-color: var(--couleur-type);
+  border-left-width: 5px;
+  background: color-mix(in oklab, var(--couleur-type) 24%, var(--surface));
+  color: var(--texte);
+}
+
+/* Prévue : seulement un contour en pointillé. */
+.seance[data-etat='prevue'] {
+  border: 2px dashed var(--couleur-type);
+  background: transparent;
+  color: var(--couleur-type);
+}
+
+.type {
+  margin: 0;
+  font-weight: 700;
+  color: var(--couleur-type);
+}
 
 .voile {
   position: fixed;

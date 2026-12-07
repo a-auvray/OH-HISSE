@@ -1,5 +1,5 @@
 import { type ComponentType, type ReactNode, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 
 import type { Conditions as DonneesConditions } from '../api/types'
 import { Aujourdhui } from '../espaces/vie-courante/Aujourdhui'
@@ -16,6 +16,7 @@ import { ONGLETS as ONGLETS_MARINE } from '../espaces/marine/onglets'
 import { ONGLETS as ONGLETS_STREET } from '../espaces/streetlifting/onglets'
 import { ONGLETS as ONGLETS_VIE } from '../espaces/vie-courante/onglets'
 import { Objectifs } from '../espaces/objectifs/EspaceObjectifs'
+import { ONGLETS as ONGLETS_OBJECTIFS } from '../espaces/objectifs/onglets'
 import { SaisieNeuve } from '../espaces/streetlifting/EspaceStreetlifting'
 import { SeanceDuJour } from '../espaces/streetlifting/SeanceDuJour'
 import { Sommeil } from '../espaces/vie-courante/Sommeil'
@@ -76,7 +77,7 @@ export function EspaceStreetliftingCommun({
           path="analyse"
           element={<Vue espace="streetlifting" nom="Analyse" parDefaut={vues.Analyse ?? Analyse} />}
         />
-        <Route path="blocs" element={<Blocs />} />
+        <Route path="blocs" element={<Navigate to="/objectifs/blocs" replace />} />
       </Routes>
     </Coque>
   )
@@ -107,8 +108,14 @@ export interface VuesObjectifs {
 
 export function EspaceObjectifsCommun({ Coque, vues = {} }: { Coque: CoqueTheme; vues?: VuesObjectifs }) {
   return (
-    <Coque espace="objectifs" titre="Objectifs" onglets={[]}>
-      <Vue espace="objectifs" nom="Objectifs" parDefaut={vues.Objectifs ?? Objectifs} />
+    <Coque espace="objectifs" titre="Objectifs" onglets={ONGLETS_OBJECTIFS}>
+      <Routes>
+        <Route
+          index
+          element={<Vue espace="objectifs" nom="Objectifs" parDefaut={vues.Objectifs ?? Objectifs} />}
+        />
+        <Route path="blocs" element={<Blocs />} />
+      </Routes>
     </Coque>
   )
 }

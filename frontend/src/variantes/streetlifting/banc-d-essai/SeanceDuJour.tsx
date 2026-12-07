@@ -71,7 +71,7 @@ export function SeanceDuJourBanc() {
           <h1 className={styles.titreVide}>Pas de bloc en cours</h1>
           <p>{donneesSeance.message}</p>
           <div className={styles.actions}>
-            <Link className={styles.principal} to="/streetlifting/blocs">
+            <Link className={styles.principal} to="/objectifs/blocs">
               Importer un bloc
             </Link>
             <Link className={styles.secondaire} to="/streetlifting/saisie">

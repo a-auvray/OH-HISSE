@@ -1,5 +1,6 @@
 import { charge, chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
 import { PERIODES } from '../../../espaces/streetlifting/metriques'
+import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
 import { Etincelle } from '../../../themes/Etincelle'
 import styles from './Analyse.module.css'
@@ -111,9 +112,10 @@ export function AnalyseBanc() {
 
         <div className={styles.haut}>
           <div className={styles.resultats}>
+            <ExplicationMax externe={externe} />
             <dl className={`${styles.reserve} ${styles.chiffres}`}>
               <div>
-                <dt>1RM actuel</dt>
+                <dt>Max estimé</dt>
                 <dd className={styles.limite}>
                   {a.dernier ? `${chargeSansUnite(a.dernier.valeur, externe)} kg` : '—'}
                 </dd>
@@ -122,7 +124,7 @@ export function AnalyseBanc() {
                 </dd>
               </div>
               <div>
-                <dt>Meilleur</dt>
+                <dt>Record</dt>
                 <dd>{a.meilleur ? `${chargeSansUnite(a.meilleur.valeur, externe)} kg` : '—'}</dd>
                 <dd className={styles.detail}>{a.meilleur ? `le ${dateCourte(a.meilleur.date)}` : ''}</dd>
               </div>
