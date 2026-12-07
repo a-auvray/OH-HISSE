@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Drawing;
 using System.Net;
 using System.Threading;
 using System.Windows.Forms;
@@ -9,7 +10,8 @@ using Microsoft.Win32;
 /// Oh Hisse ! comme une application : pas de fenêtre noire, le serveur démarre en arrière-plan,
 /// l'interface s'ouvre dans sa propre fenêtre (sans onglets ni barre d'adresse), et le serveur
 /// s'arrête quand on la ferme. Tout le travail (interface, migrations, sauvegarde, serveur) est
-/// dans lancer.bat, lancé ici en mode « /app ». Compilé avec le compilateur C# fourni par Windows.
+/// dans lancer.bat (qui saute ce qui n'a pas changé), lancé ici en mode « /app ». Une petite fenêtre « démarre… »
+/// s'affiche tout de suite, le temps que le serveur réponde. Compilé avec le compilateur C# fourni par Windows.
 static class Lanceur
 {
     // Le port 8000, ou celui de la variable OH_HISSE_PORT (comme dans lancer.bat).
@@ -32,28 +34,39 @@ static class Lanceur
 
         string journal = Path.Combine(dossier, "journal-lancement.txt");
         Process serveur = null;
+        Form attente = null;
         if (!Repond())
         {
+            attente = Attente();
             serveur = Demarrer(dossier, journal);
             DateTime limite = DateTime.Now.AddSeconds(240);
-            while (!Repond())
+            DateTime prochainSondage = DateTime.MinValue;
+            while (true)
             {
+                Application.DoEvents();
+                if (DateTime.Now >= prochainSondage)
+                {
+                    if (Repond()) break;
+                    prochainSondage = DateTime.Now.AddMilliseconds(150);
+                }
                 if (serveur.HasExited)
                 {
+                    attente.Close();
                     Erreur("Oh Hisse ! n'a pas pu démarrer.\n\n" + Fin(journal) + "\n\n(Détail : " + journal + ")");
                     return 1;
                 }
                 if (DateTime.Now > limite)
                 {
+                    attente.Close();
                     Arreter(serveur);
                     Erreur("Oh Hisse ! met trop de temps à démarrer.\n\n" + Fin(journal) + "\n\n(Détail : " + journal + ")");
                     return 1;
                 }
-                Thread.Sleep(500);
+                Thread.Sleep(30);
             }
         }
 
-        OuvrirFenetre();
+        OuvrirFenetre(attente);
         if (serveur != null) Arreter(serveur);
         return 0;
     }
@@ -131,6 +144,28 @@ static class Lanceur
         }
     }
 
+    /// La fenêtre « démarre… » : sans elle, rien ne s'affiche pendant les premières secondes et on relance par erreur.
+    static Form Attente()
+    {
+        Form fenetre = new Form();
+        fenetre.FormBorderStyle = FormBorderStyle.None;
+        fenetre.StartPosition = FormStartPosition.CenterScreen;
+        fenetre.ClientSize = new Size(380, 96);
+        fenetre.BackColor = Color.FromArgb(20, 20, 24);
+        fenetre.ShowInTaskbar = false;
+        fenetre.TopMost = true;
+        Label texte = new Label();
+        texte.Dock = DockStyle.Fill;
+        texte.TextAlign = ContentAlignment.MiddleCenter;
+        texte.ForeColor = Color.FromArgb(239, 233, 221);
+        texte.Font = new Font("Segoe UI", 15f, FontStyle.Bold);
+        texte.Text = "Oh Hisse ! démarre…";
+        fenetre.Controls.Add(texte);
+        fenetre.Show();
+        Application.DoEvents();
+        return fenetre;
+    }
+
     static void Erreur(string texte)
     {
         MessageBox.Show(texte, "Oh Hisse !", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -138,11 +173,12 @@ static class Lanceur
 
     /// Ouvre l'interface dans une fenêtre d'application et attend qu'on la ferme.
     /// Un profil à part garantit que ce processus dure aussi longtemps que la fenêtre.
-    static void OuvrirFenetre()
+    static void OuvrirFenetre(Form attente)
     {
         string navigateur = TrouverNavigateur();
         if (navigateur == null)
         {
+            if (attente != null) attente.Close();
             Process.Start(Adresse);
             MessageBox.Show("Oh Hisse ! tourne sur " + Adresse + ".\n\nClique sur OK pour l'arrêter quand tu as fini.",
                 "Oh Hisse !", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -155,6 +191,12 @@ static class Lanceur
         info.UseShellExecute = false;
         using (Process fenetre = Process.Start(info))
         {
+            if (attente != null)
+            {
+                // Le navigateur met un instant à dessiner sa fenêtre : on garde la nôtre jusque-là.
+                for (int i = 0; i < 20; i++) { Application.DoEvents(); Thread.Sleep(50); }
+                attente.Close();
+            }
             fenetre.WaitForExit();
         }
     }
