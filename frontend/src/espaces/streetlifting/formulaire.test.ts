@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import type { SeanceDuJour, SeanceLue } from '../../api/types'
-import { depuisSeance, depuisSeanceDuJour, formulaireVierge, versEcriture } from './formulaire'
+import {
+  depuisSeance,
+  depuisSeanceDuJour,
+  formulaireVierge,
+  ligneVide,
+  moduleDe,
+  recopier,
+  versEcriture,
+} from './formulaire'
 
 const SEANCE_DU_JOUR: SeanceDuJour = {
   bloc: { id: 4, nom: 'Force', type: 'force', numero: 3, total: 18, rang_modele: 2 },
@@ -196,5 +204,51 @@ describe('formulaire de séance', () => {
     const corps = versEcriture(f)
 
     expect(Array.isArray(corps)).toBe(false)
+  })
+})
+
+describe('modules', () => {
+  const ligne = (reps: string, rpe = '') => ({ ...ligneVide(), reps, rpe })
+
+  it('recopie une correction vers les séries suivantes restées identiques et pas encore faites', () => {
+    const series = [ligne('5'), ligne('5'), ligne('5', '8'), ligne('5')]
+
+    const apres = recopier(series, series[0]!.cle, 'reps', '3')
+
+    expect(apres.map((s) => s.reps)).toEqual(['3', '3', '5', '5'])
+  })
+
+  it('ne remonte jamais vers les séries précédentes', () => {
+    const series = [ligne('5'), ligne('5')]
+
+    expect(recopier(series, series[1]!.cle, 'reps', '8').map((s) => s.reps)).toEqual(['5', '8'])
+  })
+
+  it('range une ancienne séance d’après l’exercice, sans lui inventer de module à l’envoi', () => {
+    const f = formulaireVierge(1)
+    f.groupes[0]!.series[0]!.reps = '5'
+
+    expect(moduleDe(f.groupes[0]!, 'principal')).toBe('force')
+    expect(moduleDe(f.groupes[0]!, 'poids_de_corps')).toBe('poids_de_corps')
+    const corps = versEcriture(f)
+    if (Array.isArray(corps)) throw new Error(corps.join(' '))
+    expect(corps.series?.[0]).not.toHaveProperty('module')
+  })
+
+  it('garde deux groupes quand le même exercice sert en force puis en volume', () => {
+    const base = { exercice_id: 1, lest_kg: 0, rpe: null, echec: false, type_serie: 'travail' }
+    const f = depuisSeance({
+      date: '2026-12-07',
+      series: [
+        { ...base, id: 1, reps: 3, module: 'force' },
+        { ...base, id: 2, reps: 10, module: 'volume' },
+      ],
+    } as unknown as SeanceLue)
+
+    expect(f.groupes.map((g) => g.module)).toEqual(['force', 'volume'])
+  })
+
+  it('une séance vide ne s’enregistre pas', () => {
+    expect(versEcriture(formulaireVierge())).toEqual(['Ajoute au moins une série.'])
   })
 })

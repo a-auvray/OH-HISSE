@@ -368,3 +368,19 @@
   display: flex;
   gap: var(--espace-3);
 }
+
+/* Fenêtre étroite : le récapitulatif passe sous la séance, et le tableau des séries peut défiler. */
+@media (max-width: 1000px) {
+  .saisie {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recap {
+    position: static;
+  }
+}
+
+.groupe {
+  min-width: 0;
+  overflow-x: auto;
+}

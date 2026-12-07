@@ -595,3 +595,16 @@
 **Branche :** `feature/analyse-principaux`
 
 - La page commune filtrait déjà les principaux, mais les analyses de Papier, d'Estampe, de Matière et des variantes proposaient aussi l'isolation et le squat. Le filtre est passé dans le hook commun (`useAnalyse`) : une seule règle pour toutes les vues. Ces exercices ne comptent que pour la récupération.
+
+---
+
+## 07/12/2026 — Saisie de séance en trois modules
+
+**Branche :** `feature/saisie-modules`
+
+- **Trois modules, aucun obligatoire**, chacun avec sa couleur (mêlée à l'encre du thème pour rester lisible) : Force (rouge, exercices principaux), Volume (bleu, principaux plus légers et isolation), Poids de corps (vert). Un module s'ajoute d'un clic ; trois modèles de séance posent les modules d'un coup. Résumé par module dans le récapitulatif.
+- **Séries copiées :** corriger les répétitions ou la charge d'une série la recopie dans les suivantes restées identiques et pas encore faites (sans RPE).
+- **Contrôles de la brique 5 de la récupération par muscle** intégrés : prise par série sur les tractions, back-off coché série par série, isolation comptée en séries seulement.
+- **Anciennes séances :** rangées à l'écran d'après l'exercice, sans module inventé à l'enregistrement.
+- Dépend du serveur pour le module Poids de corps (exercices et champ `module`, session « Récupération par muscle ») : sans eux, ce module n'est pas proposé.
+- « Top 7 » : non fait, en attente de précision.

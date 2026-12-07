@@ -1,0 +1,173 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { rendre } from '../../test/rendu'
+import { Saisie } from './Saisie'
+
+const exercice = (id: number, slug: string, nom: string, categorie: string, charge_externe = false) => ({
+  id,
+  slug,
+  nom,
+  categorie,
+  charge_externe,
+})
+
+const EXERCICES = [
+  exercice(1, 'traction', 'Traction lestée', 'principal'),
+  exercice(2, 'dips', 'Dips lestés', 'principal'),
+  exercice(4, 'developpe-couche', 'Développé couché', 'principal', true),
+  exercice(5, 'souleve-de-terre', 'Soulevé de terre', 'principal', true),
+  exercice(6, 'curl', 'Curl', 'renfo', true),
+  exercice(11, 'traction-pdc', 'Traction poids de corps', 'poids_de_corps'),
+  exercice(12, 'pompes', 'Pompes', 'poids_de_corps'),
+  exercice(13, 'squat-pdc', 'Squat poids de corps', 'poids_de_corps'),
+]
+
+const ENREGISTREE = {
+  id: 9,
+  date: '2026-12-07',
+  nom: 'Test',
+  ressenti: null,
+  note: null,
+  bloc_id: null,
+  rang_modele: null,
+  series: [],
+  renfo: [],
+  poids_du_corps_kg: 75,
+  poids_a_jour: true,
+  records: [],
+  impact: [{ code: 'dos', nom: 'Dos', series_equivalentes: 4.25 }],
+}
+
+type Corps = { series: Record<string, unknown>[]; renfo: unknown[]; nom: string | null }
+
+describe('Saisie par modules', () => {
+  let envois: Corps[]
+  let exercices = EXERCICES
+
+  beforeEach(() => {
+    envois = []
+    exercices = EXERCICES
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const r = requete instanceof Request ? requete : new Request(String(requete))
+      if (r.method === 'POST') {
+        envois.push((await r.json()) as Corps)
+        return Response.json(ENREGISTREE, { status: 201 })
+      }
+      return Response.json(exercices)
+    })
+  })
+
+  const ouvrir = async () => {
+    rendre(
+      <Routes>
+        <Route path="*" element={<Saisie />} />
+      </Routes>,
+    )
+    await screen.findByRole('group', { name: 'Ajouter un module' })
+  }
+  const module = (nom: string) => screen.getByRole('region', { name: nom })
+  const valider = () => userEvent.click(screen.getByRole('button', { name: 'Valider la séance' }))
+
+  it('commence vide, avec les trois modules à un clic et des modèles', async () => {
+    await ouvrir()
+
+    const ajouts = screen.getByRole('group', { name: 'Ajouter un module' })
+    expect(within(ajouts).getAllByRole('button')).toHaveLength(3)
+    expect(screen.getByRole('group', { name: 'Modèles de séance' })).toHaveTextContent('Poids de corps')
+    expect(screen.queryByRole('region', { name: 'Force' })).not.toBeInTheDocument()
+  })
+
+  it('recopie la première série dans les suivantes et envoie le module', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
+
+    await userEvent.type(within(module('Force')).getByLabelText('Répétitions, série 1'), '5')
+    await userEvent.clear(within(module('Force')).getByLabelText('Lest, série 1'))
+    await userEvent.type(within(module('Force')).getByLabelText('Lest, série 1'), '20')
+    await valider()
+
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series.map((s) => [s.reps, s.lest_kg, s.module])).toEqual([
+      [5, 20, 'force'],
+      [5, 20, 'force'],
+      [5, 20, 'force'],
+    ])
+  })
+
+  it('permet une séance au poids de corps seul, sans colonne de charge', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Poids de corps/ }))
+
+    const pdc = module('Poids de corps')
+    expect(within(pdc).queryByLabelText('Lest, série 1')).not.toBeInTheDocument()
+    await userEvent.selectOptions(within(pdc).getByLabelText('Prise, série 1'), 'neutre')
+    await userEvent.type(within(pdc).getByLabelText('Répétitions, série 1'), '8')
+    await valider()
+
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series[0]).toMatchObject({
+      exercice_id: 11,
+      lest_kg: 0,
+      prise: 'neutre',
+      module: 'poids_de_corps',
+    })
+  })
+
+  it('compte l’isolation en séries seulement, dans le module Volume', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Volume/ }))
+    const volume = module('Volume')
+
+    await userEvent.selectOptions(within(volume).getByLabelText('Exercice 1'), 'Curl')
+    await userEvent.click(within(module('Volume')).getByRole('button', { name: 'Une série de plus' }))
+    await valider()
+
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series).toEqual([])
+    expect(envois[0]?.renfo).toEqual([{ exercice_id: 6, series: 4 }])
+  })
+
+  it('marque un back-off sur la série voulue', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
+    await userEvent.type(screen.getByLabelText('Répétitions, série 1'), '3')
+
+    await userEvent.click(screen.getByLabelText('Back-off, série 3'))
+    await valider()
+
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series.map((s) => s.type_serie)).toEqual(['travail', 'travail', 'backoff'])
+  })
+
+  it('pose un modèle en un clic', async () => {
+    await ouvrir()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Poids de corps' }))
+    await valider()
+
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.nom).toBe('Poids de corps')
+    expect(envois[0]?.series).toHaveLength(12)
+    expect(new Set(envois[0]?.series.map((s) => s.module))).toEqual(new Set(['poids_de_corps']))
+  })
+
+  it('montre les muscles sollicités quand le serveur les donne', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: 'Poids de corps' }))
+    await valider()
+
+    expect(await screen.findByText('Muscles sollicités (séries équivalentes)')).toBeInTheDocument()
+    expect(screen.getByText('4,3')).toBeInTheDocument()
+  })
+
+  it('ne propose pas un module sans exercice (poids de corps absent du serveur)', async () => {
+    exercices = EXERCICES.filter((e) => e.categorie !== 'poids_de_corps')
+    await ouvrir()
+
+    expect(screen.queryByRole('button', { name: /\+ Poids de corps/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /\+ Force/ })).toBeInTheDocument()
+  })
+})
