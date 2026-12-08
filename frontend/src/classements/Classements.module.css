@@ -1,0 +1,137 @@
+/* Mêmes jetons que « Mes succès » : la page prend les habits du thème. */
+
+.ecran {
+  min-height: 100vh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--espace-6);
+  padding: var(--espace-12) var(--espace-4);
+  background: var(--fond);
+  color: var(--texte);
+}
+
+.page {
+  width: min(1040px, 100%);
+  justify-self: center;
+  display: grid;
+  gap: var(--espace-4);
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-4);
+}
+
+.entete h1 {
+  font-family: var(--police-titre);
+  font-size: 2rem;
+}
+
+.barre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  align-items: center;
+}
+
+.bouton {
+  padding: var(--espace-2) var(--espace-4);
+  border-radius: var(--rayon-pastille);
+  border: 1px solid var(--filet);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bouton[aria-pressed='true'] {
+  background: var(--texte);
+  color: var(--fond);
+  border-color: var(--texte);
+}
+
+.carte {
+  display: grid;
+  align-content: start;
+  gap: var(--espace-3);
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--surface);
+  border: 1px solid var(--filet);
+}
+
+.carte h2 {
+  font-size: 1.05rem;
+}
+
+.tableaux {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--espace-4);
+}
+
+.doux {
+  color: var(--texte-doux);
+}
+
+.lignes {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--espace-1);
+}
+
+.lignes li {
+  display: grid;
+  grid-template-columns: 2.2em 1fr auto;
+  gap: var(--espace-3);
+  align-items: baseline;
+  padding: var(--espace-2);
+  border-bottom: 1px solid var(--filet);
+}
+
+.lignes li[data-moi='true'] {
+  background: var(--voile);
+  font-weight: 700;
+}
+
+.valeur {
+  font-family: var(--police-chiffres);
+}
+
+.champ {
+  display: grid;
+  gap: var(--espace-1);
+}
+
+.champ input {
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  border: 1px solid var(--filet);
+  background: var(--creux);
+  color: inherit;
+  font: inherit;
+}
+
+.code {
+  font-family: var(--police-chiffres);
+  font-size: 1.2rem;
+  letter-spacing: 0.12em;
+  user-select: all;
+}
+
+.erreur {
+  color: var(--danger-texte);
+}
+
+.calcul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--espace-2);
+}

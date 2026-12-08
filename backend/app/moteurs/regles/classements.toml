@@ -1,0 +1,19 @@
+# Classements entre amis, par saison (un trimestre). Choix de jeu (hypothèses) sauf mention.
+
+[force]
+# Points d'un mouvement = 100 × (charge ÷ poids^exposant) ÷ (seuil Élite × poids_de_référence^(1 − exposant)).
+# L'exposant 0,67 corrige le poids du corps : la force croît moins vite que la masse (Jaric, 2002, Sports
+# Medicine 32:615-631, revue sur la normalisation de la force). L'appliquer au lest des tractions et des dips
+# est une extrapolation. 100 points = le seuil du rang Élite pour quelqu'un au poids de référence.
+exposant = 0.67
+poids_reference_kg = 75.0
+poids_reference_femmes_kg = 63.0
+# Le score de force additionne les deux meilleurs mouvements : on n'est pas pénalisé de ne pas tous les faire.
+mouvements_comptes = 2
+
+[progression]
+# Gain en pourcentage du score de force par rapport à la base : le meilleur des `jours_de_base` jours avant la
+# saison, ou la première mesure de la saison pour un nouveau venu.
+jours_de_base = 90
+seances_minimum = 3      # en dessous, pas de classement : trop peu pour parler de progrès
+gain_maximum = 50        # au-delà, c'est une base sous-estimée plus qu'un progrès

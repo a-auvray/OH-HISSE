@@ -110,6 +110,10 @@ class Rang:
     rapport: float | None  # charge ÷ poids du corps, le meilleur
     prochain: str | None
     manque_kg: float | None  # à ajouter à la meilleure charge, au poids actuel
+    # De quoi refaire le calcul : cible = seuil du rang suivant × poids actuel.
+    meilleur_kg: float | None = None
+    seuil: float | None = None
+    poids_kg: float | None = None
 
 
 def rangs(statistiques: dict[str, float], *, reperes_femmes: bool = False) -> list[Rang]:
@@ -132,6 +136,17 @@ def rangs(statistiques: dict[str, float], *, reperes_femmes: bool = False) -> li
             if ecart > 0:  # nul ou négatif : seul le poids du corps a changé depuis ce record
                 manque = math.ceil(ecart / PAS_DE_CHARGE_KG - 1e-9) * PAS_DE_CHARGE_KG
         resultat.append(
-            Rang(mouvement["id"], mouvement["nom"], r["noms"][marche], marche, rapport, prochain, manque)
+            Rang(
+                mouvement["id"],
+                mouvement["nom"],
+                r["noms"][marche],
+                marche,
+                rapport,
+                prochain,
+                manque,
+                meilleur_kg=statistiques.get(f"{cle}_kg"),
+                seuil=round(seuils[marche], 3) if prochain else None,
+                poids_kg=poids,
+            )
         )
     return resultat

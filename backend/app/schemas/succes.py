@@ -43,6 +43,9 @@ class RangLu(BaseModel):
     rapport: float | None
     prochain: str | None
     manque_kg: float | None
+    meilleur_kg: float | None
+    seuil: float | None  # rapport charge ÷ poids qui ouvre le rang suivant
+    poids_kg: float | None
 
 
 class Vitrine(BaseModel):

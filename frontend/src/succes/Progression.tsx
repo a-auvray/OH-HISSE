@@ -40,6 +40,12 @@ export function Rangs({ rangs }: { rangs: Vitrine['rangs'] }) {
               <i key={m} data-gravie={r.marche >= m} />
             ))}
           </span>
+          {r.rang !== null && r.prochain !== null && r.seuil !== null && r.poids_kg !== null && (
+            <p className={styles.doux}>
+              Ton mieux : {nombre(r.meilleur_kg ?? 0)} kg. {r.prochain} à {nombre(r.seuil ?? 0)} ×{' '}
+              {nombre(r.poids_kg ?? 0)} kg = {nombre((r.seuil ?? 0) * (r.poids_kg ?? 0))} kg.
+            </p>
+          )}
           <p className={styles.doux}>
             {r.rang === null
               ? 'Une série lourde et une pesée suffisent.'

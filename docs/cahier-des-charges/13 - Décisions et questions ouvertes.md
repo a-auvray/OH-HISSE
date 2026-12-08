@@ -53,6 +53,7 @@ statut: brouillon
 | Mise en ligne avec Marine limitée à la Côte de Nacre (07/12/2026) | Les marées sont calibrées à Ouistreham |
 | Succès et badges avancés de « V+ » à maintenant (08/12/2026) ; en mer, uniquement au vert et dans les temps conseillés | Donner envie aux amis sans pousser personne à sortir par mauvais temps |
 | Niveau d'assiduité et rangs de force séparés ; points plafonnés par semaine (08/12/2026) | Ne pas pousser au volume ni faire passer l'assiduité pour de la force |
+| Classements en cercles d'amis, par trimestre, sans classement public (08/12/2026) | Entre amis seulement ; ne montrer que des scores, et rien qui récompense le danger |
 
 ## Questions ouvertes
 

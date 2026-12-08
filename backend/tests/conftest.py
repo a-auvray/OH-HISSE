@@ -41,8 +41,9 @@ MDP = "une-phrase-de-passe-solide"
 def limiteurs_neufs() -> Iterator[None]:
     """Chaque test part de limiteurs vides : sinon les bacs à sable démo s'accumulent d'un test à l'autre."""
     from app.routers.auth import LIMITEURS
+    from app.routers.cercles import limiteur_codes
 
-    for limiteur in LIMITEURS:
+    for limiteur in (*LIMITEURS, limiteur_codes):
         limiteur.reinitialiser()
     yield
 

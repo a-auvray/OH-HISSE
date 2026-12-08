@@ -729,3 +729,16 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Développé couché :** pourcentages propres, tirés de la méta-analyse de Nuzzo et al. 2023.
 - **Moins optimiste :** une séance est mesurée par sa série la plus lourde (la première à ce poids), et non par la plus flatteuse. Sur les données du 01/12, le max passe de +45,1 à +41,3 kg.
 - Méthode, sources et hypothèses : [`docs/recherche/max-estime.md`](recherche/max-estime.md).
+
+---
+
+## 08/12/2026 — Classements entre amis
+
+**Branche :** `feature/classements`
+
+- La « version sociale » était rangée à part dans la note 02 du CDC : demandée avec la mise en ligne, elle commence ici par des **cercles** (pas de classement public, pas de demandes d'amis à gérer).
+- **Ce que les autres voient** : le nom, le titre et le score. Jamais le poids, les séances ni les notes ; le détail du calcul, qui contient le poids, n'est envoyé qu'à la personne concernée (test dédié). Le partage se coupe espace par espace. La démo n'a pas de cercle.
+- **En mer, rien ne récompense le danger** : sorties au vert seulement, distance seulement dans les temps conseillés.
+- **Équité** : force corrigée du poids du corps, repères femmes, et un tableau de progression pour les débutants. Calculs, source et hypothèses : `docs/recherche/classements.md`.
+- Les scores sont gardés avec les statistiques des succès : pas de recalcul tant que personne n'a rien saisi.
+
