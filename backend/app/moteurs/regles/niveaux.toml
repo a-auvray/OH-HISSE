@@ -1,0 +1,74 @@
+# Niveaux d'assiduité et rangs de force. Tous les nombres de ce fichier sont des choix de jeu (hypothèses),
+# à ajuster à l'usage : aucun n'est une norme publiée.
+#
+# Deux choses séparées, exprès :
+#  - le NIVEAU récompense la régularité (points d'expérience, plafonnés par semaine : s'entraîner trois fois
+#    plus ne fait pas monter trois fois plus vite, et sortir par mauvais temps ne rapporte rien) ;
+#  - les RANGS disent la force, par exercice, rapportée au poids du corps. Un rang acquis ne se perd pas.
+
+[experience]
+seance = 40              # une fois par jour
+serie_notee = 2          # par série avec un RPE...
+serie_notee_max = 20     # ... dans cette limite par jour
+sortie_vert = 30         # une fois par jour, la meilleure
+sortie_rouge = 10        # au noir : rien
+pesee_semaine = 10       # une fois par semaine
+nuit = 5                 # une fois par jour
+record = 25
+semaine_active = 20
+plafond_semaine = 300
+
+# Les succès secrets ne rapportent rien.
+[experience.succes]
+commun = 20
+rare = 50
+epique = 120
+mythique = 300
+
+# Points à cumuler pour atteindre le niveau n : base × (n − 1) ^ exposant.
+[niveaux]
+base = 50
+exposant = 1.7
+# [à partir du niveau, titre]
+titres = [
+  [1, "Mousse"],
+  [5, "Matelot"],
+  [10, "Gabier"],
+  [15, "Timonier"],
+  [20, "Maître d'équipage"],
+  [30, "Second"],
+  [40, "Capitaine"],
+]
+
+[rangs]
+noms = ["Novice", "Initié", "Confirmé", "Avancé", "Élite"]
+# Repères femmes : les seuils sont multipliés par ce facteur. Il vient du rapport entre les références femmes et
+# hommes de la formule IPF GL (mai 2020) à 63 kg : 0,70 au développé couché, 0,73 au total. L'appliquer à tous
+# les mouvements est une simplification.
+facteur_femmes = 0.72
+
+# Pour chaque mouvement, les quatre rapports (charge ÷ poids du corps) qui ouvrent Initié, Confirmé, Avancé,
+# Élite. Tractions et dips : le lest seul ; développé et soulevé : la barre.
+[[rangs.mouvements]]
+id = "traction"
+nom = "Traction lestée"
+stat = "lest_traction"
+seuils = [0.10, 0.25, 0.50, 0.75]
+
+[[rangs.mouvements]]
+id = "dips"
+nom = "Dips lestés"
+stat = "lest_dips"
+seuils = [0.20, 0.50, 0.90, 1.25]
+
+[[rangs.mouvements]]
+id = "developpe"
+nom = "Développé couché"
+stat = "developpe"
+seuils = [0.75, 1.00, 1.35, 1.70]
+
+[[rangs.mouvements]]
+id = "souleve"
+nom = "Soulevé de terre"
+stat = "souleve"
+seuils = [1.00, 1.50, 2.00, 2.50]

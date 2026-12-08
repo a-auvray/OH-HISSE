@@ -22,6 +22,10 @@ class Changement(Confirmation):
     nouveau: str = Field(max_length=256)
 
 
+class Preferences(BaseModel):
+    reperes_femmes: bool
+
+
 def _confirmer(utilisateur: CompteDep, mot_de_passe: str) -> None:
     """Redemande le mot de passe : une session laissée ouverte ne suffit pas pour prendre le compte."""
     if echecs_par_compte.depasse(utilisateur.email):
@@ -47,6 +51,13 @@ def changer_mot_de_passe(
     session.commit()
     session.refresh(utilisateur)
     ouvrir_session(reponse, utilisateur)  # cette session-ci continue, les autres sont fermées
+
+
+@routeur.put("/preferences", status_code=status.HTTP_204_NO_CONTENT, responses={403: {}})
+def regler(preferences: Preferences, utilisateur: CompteDep, session: SessionDep) -> None:
+    utilisateur.reperes_femmes = preferences.reperes_femmes
+    session.add(utilisateur)
+    session.commit()
 
 
 @routeur.get("/export", responses={403: {}})

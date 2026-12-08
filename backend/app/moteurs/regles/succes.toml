@@ -1,0 +1,598 @@
+# Catalogue des succès. Un succès est obtenu quand la statistique `stat` atteint `seuil`.
+# Les statistiques sont calculées par app/moteurs/succes.py. Un succès obtenu n'est jamais retiré.
+#
+#   categorie : streetlifting, marine, vie_courante, objectifs, secret
+#   rarete    : commun, rare, epique, mythique
+#   affichage : visible (condition et progression), masque (« ??? »), secret (aucun emplacement)
+#   marque    : le texte court gravé sur l'insigne
+#
+# Règle de sécurité (note 07 du CDC) : rien ne récompense le danger. Les succès de mer exigent un niveau vert,
+# aucun n'est atteignable sous 10 °C ni au-delà du temps conseillé. La tempête est un clin d'œil secret.
+
+# --- Streetlifting ------------------------------------------------------------------------------
+[[succes]]
+id = "sl_premiere"
+nom = "Première séance"
+description = "Enregistrer une première séance."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "visible"
+marque = "1"
+stat = "seances"
+seuil = 1
+
+[[succes]]
+id = "sl_premier_lest"
+nom = "Premier lest"
+description = "Faire une série lestée."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "visible"
+marque = "+"
+stat = "series_lestees"
+seuil = 1
+
+[[succes]]
+id = "sl_traction_10"
+nom = "Traction +10"
+description = "10 kg de lest aux tractions (soulevés, ou 1RM estimé)."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "visible"
+marque = "+10"
+stat = "lest_traction_kg"
+seuil = 10
+
+[[succes]]
+id = "sl_traction_25"
+nom = "Traction +25"
+description = "25 kg de lest aux tractions."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "+25"
+stat = "lest_traction_kg"
+seuil = 25
+
+[[succes]]
+id = "sl_traction_40"
+nom = "Traction +40"
+description = "40 kg de lest aux tractions."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "+40"
+stat = "lest_traction_kg"
+seuil = 40
+
+[[succes]]
+id = "sl_traction_60"
+nom = "Soixante au crochet"
+description = "60 kg de lest aux tractions."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "+60"
+stat = "lest_traction_kg"
+seuil = 60
+
+[[succes]]
+id = "sl_dips_20"
+nom = "Dips +20"
+description = "20 kg de lest aux dips."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "visible"
+marque = "+20"
+stat = "lest_dips_kg"
+seuil = 20
+
+[[succes]]
+id = "sl_dips_45"
+nom = "Dips +45"
+description = "45 kg de lest aux dips."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "+45"
+stat = "lest_dips_kg"
+seuil = 45
+
+[[succes]]
+id = "sl_dips_70"
+nom = "Dips +70"
+description = "70 kg de lest aux dips."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "+70"
+stat = "lest_dips_kg"
+seuil = 70
+
+[[succes]]
+id = "sl_dips_100"
+nom = "Le centurion"
+description = "100 kg de lest aux dips."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "+100"
+stat = "lest_dips_kg"
+seuil = 100
+
+[[succes]]
+id = "sl_developpe_60"
+nom = "Développé 60"
+description = "60 kg au développé couché."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "visible"
+marque = "60"
+stat = "developpe_kg"
+seuil = 60
+
+[[succes]]
+id = "sl_developpe_80"
+nom = "Développé 80"
+description = "80 kg au développé couché."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "80"
+stat = "developpe_kg"
+seuil = 80
+
+[[succes]]
+id = "sl_developpe_100"
+nom = "Les cent kilos"
+description = "100 kg au développé couché."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "100"
+stat = "developpe_kg"
+seuil = 100
+
+[[succes]]
+id = "sl_souleve_100"
+nom = "Terre 100"
+description = "100 kg au soulevé de terre."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "visible"
+marque = "100"
+stat = "souleve_kg"
+seuil = 100
+
+[[succes]]
+id = "sl_souleve_150"
+nom = "Terre 150"
+description = "150 kg au soulevé de terre."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "150"
+stat = "souleve_kg"
+seuil = 150
+
+[[succes]]
+id = "sl_souleve_200"
+nom = "Terre 200"
+description = "200 kg au soulevé de terre."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "200"
+stat = "souleve_kg"
+seuil = 200
+
+[[succes]]
+id = "sl_developpe_poids"
+nom = "Le poids du corps"
+description = "Développer au moins son poids du corps."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "×1"
+stat = "developpe_sur_poids"
+seuil = 1.0
+
+[[succes]]
+id = "sl_souleve_double"
+nom = "Double poids"
+description = "Soulever de terre au moins deux fois son poids du corps."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "×2"
+stat = "souleve_sur_poids"
+seuil = 2.0
+
+[[succes]]
+id = "sl_muscle_up"
+nom = "Premier muscle-up"
+description = "Réussir un muscle-up."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "MU"
+stat = "muscle_ups"
+seuil = 1
+
+[[succes]]
+id = "sl_record"
+nom = "Nouveau sommet"
+description = "Battre un record de 1RM estimé."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "visible"
+marque = "PR"
+stat = "records"
+seuil = 1
+
+[[succes]]
+id = "sl_triple"
+nom = "Triplé"
+description = "Des records sur trois exercices différents en 30 jours."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "masque"
+marque = "3×"
+stat = "exercices_en_record_30j"
+seuil = 3
+
+[[succes]]
+id = "sl_4_semaines"
+nom = "Quatre semaines de suite"
+description = "Au moins deux séances par semaine pendant quatre semaines."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "4s"
+stat = "semaines_assidues"
+seuil = 4
+
+[[succes]]
+id = "sl_12_semaines"
+nom = "Un trimestre"
+description = "Au moins deux séances par semaine pendant douze semaines."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "12s"
+stat = "semaines_assidues"
+seuil = 12
+
+[[succes]]
+id = "sl_centieme"
+nom = "Centième"
+description = "Cent séances."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "100"
+stat = "seances"
+seuil = 100
+
+[[succes]]
+id = "sl_retour"
+nom = "Le retour"
+description = "Reprendre après au moins quatre semaines d'arrêt."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "masque"
+marque = "↺"
+stat = "retours"
+seuil = 1
+
+[[succes]]
+id = "sl_dans_le_mille"
+nom = "Dans le mille"
+description = "Une séance où chaque série prévue (quatre au moins) est réussie au RPE visé, à un demi-point près."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "masque"
+marque = "◎"
+stat = "seances_dans_le_mille"
+seuil = 1
+
+# --- Marine : jamais de récompense pour le danger ----------------------------------------------
+[[succes]]
+id = "ma_premiere"
+nom = "Premier bain"
+description = "Noter une première sortie."
+categorie = "marine"
+rarete = "commun"
+affichage = "visible"
+marque = "1"
+stat = "sorties"
+seuil = 1
+
+[[succes]]
+id = "ma_habitue"
+nom = "Habitué"
+description = "Quatre sorties en 30 jours."
+categorie = "marine"
+rarete = "commun"
+affichage = "visible"
+marque = "4"
+stat = "sorties_30j"
+seuil = 4
+
+[[succes]]
+id = "ma_cinquante"
+nom = "Cinquante sorties"
+description = "Cinquante sorties en mer."
+categorie = "marine"
+rarete = "rare"
+affichage = "visible"
+marque = "50"
+stat = "sorties"
+seuil = 50
+
+[[succes]]
+id = "ma_trois_plages"
+nom = "Trois plages"
+description = "Sortir sur trois plages différentes."
+categorie = "marine"
+rarete = "commun"
+affichage = "visible"
+marque = "3"
+stat = "plages"
+seuil = 3
+
+[[succes]]
+id = "ma_nage_1km"
+nom = "Premier kilomètre"
+description = "Un kilomètre nagé au total, par mer au vert."
+categorie = "marine"
+rarete = "commun"
+affichage = "visible"
+marque = "1km"
+stat = "km_nages"
+seuil = 1
+
+[[succes]]
+id = "ma_nage_10km"
+nom = "Dix bornes"
+description = "Dix kilomètres nagés au total, par mer au vert."
+categorie = "marine"
+rarete = "rare"
+affichage = "visible"
+marque = "10km"
+stat = "km_nages"
+seuil = 10
+
+[[succes]]
+id = "ma_longue"
+nom = "La longue"
+description = "Une nage d'au moins deux kilomètres, par mer au vert."
+categorie = "marine"
+rarete = "epique"
+affichage = "visible"
+marque = "2km"
+stat = "plus_longue_nage_km"
+seuil = 2
+
+[[succes]]
+id = "ma_brise"
+nom = "Brise soutenue"
+description = "Sortir par un vent de 20 à 29 km/h, au vert."
+categorie = "marine"
+rarete = "rare"
+affichage = "masque"
+marque = "≋"
+stat = "sorties_brise"
+seuil = 1
+
+[[succes]]
+id = "ma_houle"
+nom = "Ça remue"
+description = "Sortir dans des vagues de 0,5 à 0,9 m, au vert."
+categorie = "marine"
+rarete = "rare"
+affichage = "masque"
+marque = "〜"
+stat = "sorties_houle"
+seuil = 1
+
+[[succes]]
+id = "ma_eau_fraiche"
+nom = "Eau fraîche"
+description = "Une sortie dans une eau de 10 à 15 °C, sans dépasser le temps conseillé."
+categorie = "marine"
+rarete = "rare"
+affichage = "visible"
+marque = "<15°"
+stat = "sorties_eau_fraiche"
+seuil = 1
+
+[[succes]]
+id = "ma_quatre_saisons"
+nom = "Quatre saisons"
+description = "Une sortie au vert dans chacune des quatre saisons."
+categorie = "marine"
+rarete = "epique"
+affichage = "masque"
+marque = "4S"
+stat = "saisons"
+seuil = 4
+
+[[succes]]
+id = "ma_a_l_heure"
+nom = "Rentré à l'heure"
+description = "Dix sorties de suite sans dépasser le temps conseillé pour la température de l'eau."
+categorie = "marine"
+rarete = "rare"
+affichage = "visible"
+marque = "⏱"
+stat = "sorties_a_l_heure_de_suite"
+seuil = 10
+
+# --- Vie courante -------------------------------------------------------------------------------
+[[succes]]
+id = "vc_balance"
+nom = "Sur la balance"
+description = "Une première pesée."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "kg"
+stat = "pesees"
+seuil = 1
+
+[[succes]]
+id = "vc_pesee_hebdo"
+nom = "Pesée du lundi"
+description = "Au moins une pesée par semaine pendant huit semaines."
+categorie = "vie_courante"
+rarete = "rare"
+affichage = "visible"
+marque = "8s"
+stat = "semaines_pesees"
+seuil = 8
+
+[[succes]]
+id = "vc_sept_nuits"
+nom = "Sept bonnes nuits"
+description = "Sept nuits de suite d'au moins 7 heures."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "7"
+stat = "bonnes_nuits_de_suite"
+seuil = 7
+
+[[succes]]
+id = "vc_sommeil_de_plomb"
+nom = "Sommeil de plomb"
+description = "30 nuits d'au moins 7 heures sur 40 jours."
+categorie = "vie_courante"
+rarete = "rare"
+affichage = "visible"
+marque = "Zz"
+stat = "bonnes_nuits_sur_40j"
+seuil = 30
+
+[[succes]]
+id = "vc_grasse_mat"
+nom = "La grasse mat'"
+description = "Une nuit d'au moins 9 heures."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "masque"
+marque = "9h"
+stat = "plus_longue_nuit_h"
+seuil = 9
+
+[[succes]]
+id = "vc_terre_et_mer"
+nom = "Terre et mer"
+description = "Une séance et une sortie en mer le même jour."
+categorie = "vie_courante"
+rarete = "rare"
+affichage = "masque"
+marque = "+≈"
+stat = "jours_terre_et_mer"
+seuil = 1
+
+[[succes]]
+id = "vc_semaine_complete"
+nom = "Semaine complète"
+description = "Dans la même semaine : deux séances, une sortie, une pesée et cinq nuits notées."
+categorie = "vie_courante"
+rarete = "epique"
+affichage = "masque"
+marque = "7/7"
+stat = "semaines_completes"
+seuil = 1
+
+# --- Objectifs ----------------------------------------------------------------------------------
+[[succes]]
+id = "ob_cap_fixe"
+nom = "Cap fixé"
+description = "Se donner un premier objectif."
+categorie = "objectifs"
+rarete = "commun"
+affichage = "visible"
+marque = "◇"
+stat = "objectifs"
+seuil = 1
+
+[[succes]]
+id = "ob_cap_atteint"
+nom = "Cap atteint"
+description = "Atteindre un objectif."
+categorie = "objectifs"
+rarete = "rare"
+affichage = "visible"
+marque = "◆"
+stat = "objectifs_atteints"
+seuil = 1
+
+[[succes]]
+id = "ob_trois_caps"
+nom = "Trois caps"
+description = "Atteindre trois objectifs."
+categorie = "objectifs"
+rarete = "epique"
+affichage = "visible"
+marque = "3◆"
+stat = "objectifs_atteints"
+seuil = 3
+
+[[succes]]
+id = "ob_bloc"
+nom = "Bloc bouclé"
+description = "Terminer un bloc d'entraînement."
+categorie = "objectifs"
+rarete = "rare"
+affichage = "visible"
+marque = "▣"
+stat = "blocs_termines"
+seuil = 1
+
+# --- Au long cours et secrets -------------------------------------------------------------------
+[[succes]]
+id = "tr_fidele"
+nom = "Fidèle au poste"
+description = "30 jours avec au moins une séance, une sortie, une nuit ou une pesée."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "30j"
+stat = "jours_actifs"
+seuil = 30
+
+[[succes]]
+id = "tr_un_an"
+nom = "Un an à bord"
+description = "Un an depuis la création du compte."
+categorie = "objectifs"
+rarete = "epique"
+affichage = "visible"
+marque = "1an"
+stat = "jours_depuis_inscription"
+seuil = 365
+
+[[succes]]
+id = "tr_pionnier"
+nom = "Pionnier"
+description = "Faire partie des vingt premiers comptes."
+categorie = "objectifs"
+rarete = "mythique"
+affichage = "visible"
+marque = "I"
+stat = "pionnier"
+seuil = 1
+
+[[succes]]
+id = "tr_tempete"
+nom = "Essuyer une tempête !"
+description = "Tu es rentré. On n'en parle plus."
+categorie = "secret"
+rarete = "mythique"
+affichage = "secret"
+marque = "⛈"
+stat = "tempetes"
+seuil = 1

@@ -18,3 +18,15 @@ export const api = createClient<paths>({
   // Résolu à chaque appel (et non à la création) : les tests peuvent simuler le réseau.
   fetch: (requete) => globalThis.fetch(requete),
 })
+
+/** Émis après chaque enregistrement réussi : de quoi aller voir s'il a débloqué un succès. */
+export const ECRITURE = 'oh-hisse:ecriture'
+
+api.use({
+  onResponse({ request, response }) {
+    const chemin = new URL(request.url).pathname
+    if (request.method !== 'GET' && response.ok && !/^\/api\/(succes|auth)\b/.test(chemin)) {
+      window.dispatchEvent(new Event(ECRITURE))
+    }
+  },
+})

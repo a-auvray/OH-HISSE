@@ -5,26 +5,21 @@ import { api, API_URL } from '../api/client'
 import { messageErreur } from '../api/types'
 import { exiger, useDonnees } from '../commun/useDonnees'
 import { useSession, type Utilisateur } from '../session/contexte'
+import type { CoqueTheme } from '../themes/espacesCommuns'
 import styles from './Compte.module.css'
 
 const INJOIGNABLE = 'Le serveur ne répond pas. Réessaie dans un instant.'
 const quitter = () => window.location.assign('/')
 
 /** « Mon compte » : mot de passe, données, invitations (administrateur), suppression. Commun à tous les thèmes. */
-export function PageCompte({ utilisateur }: { utilisateur: Utilisateur }) {
+export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; Coque?: CoqueTheme }) {
   const { seDeconnecter } = useSession()
 
-  return (
-    <main className={styles.ecran}>
-      <header className={styles.entete}>
-        <h1>Mon compte</h1>
-        <Link className={styles.discret} to="/">
-          Retour à l’accueil
-        </Link>
-      </header>
-
+  const sections = (
+    <>
       {utilisateur.est_admin && <Invitations />}
       <MotDePasse />
+      <Reperes femmes={utilisateur.reperes_femmes} />
 
       <section className={styles.carte}>
         <h2>Mes données</h2>
@@ -42,7 +37,64 @@ export function PageCompte({ utilisateur }: { utilisateur: Utilisateur }) {
       </section>
 
       {!utilisateur.est_admin && <Suppression />}
+    </>
+  )
+
+  if (Coque) {
+    return (
+      <Coque espace="objectifs" titre="Mon compte" onglets={[]}>
+        <div className={styles.colonne}>{sections}</div>
+      </Coque>
+    )
+  }
+  return (
+    <main className={styles.ecran}>
+      <header className={styles.entete}>
+        <h1>Mon compte</h1>
+        <Link className={styles.discret} to="/">
+          Retour à l’accueil
+        </Link>
+      </header>
+      {sections}
     </main>
+  )
+}
+
+function Reperes({ femmes }: { femmes: boolean }) {
+  const [coche, setCoche] = useState(femmes)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  async function regler(valeur: boolean) {
+    setCoche(valeur)
+    setErreur(null)
+    try {
+      const { error, response } = await api.PUT('/api/compte/preferences', {
+        body: { reperes_femmes: valeur },
+      })
+      if (response.ok) return
+      setErreur(messageErreur(error))
+    } catch {
+      setErreur(INJOIGNABLE)
+    }
+    setCoche(!valeur)
+  }
+
+  return (
+    <section className={styles.carte}>
+      <h2>Rangs de force</h2>
+      <label>
+        <input type="checkbox" checked={coche} onChange={(e) => void regler(e.target.checked)} /> Utiliser les
+        repères femmes
+      </label>
+      <p className={styles.aide}>
+        Les rangs rapportent la charge au poids du corps. Ce sont des repères de jeu, pas des normes.
+      </p>
+      {erreur && (
+        <p className={styles.erreur} role="alert">
+          {erreur}
+        </p>
+      )}
+    </section>
   )
 }
 

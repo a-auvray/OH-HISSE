@@ -642,6 +642,20 @@ Décidé avec la carte blanche du 07/12/2026 :
 
 ---
 
+## 08/12/2026 — Succès et badges
+
+**Branche :** `feature/succes`
+
+- Les badges étaient rangés en « V+ » (notes 02 et 07 du CDC) : demandés le 07/12/2026, ils sont construits.
+- **53 succès** dans `regles/succes.toml`, calculés par des fonctions pures (`moteurs/succes.py`) sur tout l'historique.
+- **Pas de recalcul à chaque affichage** : toute écriture d'une donnée personnelle marque son propriétaire « à recalculer » (un écouteur sur la session, aucune route à modifier) ; le calcul a lieu à la consultation suivante, et une fois par jour pour les succès liés à la durée. Il relit tout l'historique du compte : peu de chose à cette échelle, et toujours juste après une correction (au lieu de compteurs incrémentaux, plus fragiles).
+- **Sécurité en mer** : tout succès de mer exige un niveau vert, aucun sous 10 °C ni au-delà du temps conseillé. La tempête reste le clin d'œil secret de la note 07 : pas d'emplacement avant, pas d'annonce.
+- Les insignes disent la rareté par leur forme (anneaux, hachures, rayons), pas par la seule couleur.
+- La vitrine et « Mon compte » prennent la **coque du thème** (feuille Papier, relevé Estampe, plaque Matière, jour ou sombre) ; Classique garde son fond sombre. Aucune couleur de surface en dur. L'annonce et l'étoile, qui flottent au-dessus de tout, restent sombres comme le panneau des réglages.
+- Pas dedans : XP et niveaux, classements entre amis.
+
+---
+
 ## 07/12/2026 — Séances lisibles : titres courts, une couleur par type, planning au calendrier
 
 **Branche :** `feature/seances-lisibles`
@@ -691,6 +705,18 @@ Décidé avec la carte blanche du 07/12/2026 :
 
 - Le paragraphe central (« À la une… ») ne se lisait pas. Il est remplacé par une carte commune à Papier, Estampe et Matière (`accueil/CarteDuJour`) : la séance du jour encadrée de la couleur de son type, son titre court et sa charge en grand, puis trois lignes à pastille de couleur (récupération, mer avec son niveau de danger, objectif), chacune cliquable. Classique garde son tableau de bord.
 - **Objectif à préciser :** quand l'estimation du max dépasse déjà la cible sans max de départ indiqué, l'appli n'annonce plus « 100 % » : elle demande le max réel.
+
+---
+
+## 08/12/2026 — Niveaux et rangs de force
+
+**Branche :** `feature/niveaux`
+
+- **Deux choses séparées** : le niveau récompense la régularité (points déduits de l'historique, plafonnés à 300 par semaine ; une sortie au noir ne rapporte rien de plus que d'avoir été actif), les rangs disent la force. S'entraîner plus ne fait donc pas passer pour plus fort, et pousser le volume ou sortir par mauvais temps ne paie pas.
+- **Tous les nombres sont des choix de jeu** (`regles/niveaux.toml`), pas des normes publiées : barème, courbe (`50 × (n−1)^1,7`), seuils des rangs.
+- **Repères femmes** (réglage facultatif) : les seuils sont multipliés par 0,72, le rapport entre les références femmes et hommes de l'IPF GL à 63 kg (0,70 au développé, 0,73 au total). L'appliquer à tous les mouvements est une simplification.
+- Écart avec le dossier de recherche : le développé couché a un rang par rapport au poids du corps, comme les autres, plutôt qu'en points IPF GL (validité échue fin 2023, et il faudrait le sexe de chacun). L'IPF GL reste candidate pour les classements entre amis.
+- Aucun registre de points : tout se recalcule avec les succès, donc une séance corrigée corrige les points.
 
 ---
 

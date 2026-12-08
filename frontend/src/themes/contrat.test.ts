@@ -24,6 +24,8 @@ describe('contrat des thèmes', () => {
       const { default: theme } = await meta.charger()
       expect(theme.Accueil).toBeTruthy()
       expect(theme.Scene).toBeTruthy()
+      // Les thèmes clairs habillent aussi les pages hors espace ; sans coque, elles seraient noires chez eux.
+      expect(Boolean(theme.Coque), 'coque').toBe(meta.id !== 'classique')
       for (const espace of ESPACES) {
         expect(theme.Espaces[espace.id], `espace « ${espace.id} » manquant`).toBeTruthy()
       }

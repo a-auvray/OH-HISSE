@@ -26,6 +26,7 @@ const theme: Theme = {
     objectifs: lazy(() => import('./espaces').then((m) => ({ default: m.EspaceObjectifsMatiere }))),
   },
   Scene: SceneMatiere,
+  Coque: lazy(() => import('./Coque').then((m) => ({ default: m.Coque }))),
 }
 
 export default theme

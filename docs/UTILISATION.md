@@ -98,3 +98,14 @@ alors déconnectés), télécharger ses données, se déconnecter. L'administrat
 de passe oublié (voir [DEPLOIEMENT.md](DEPLOIEMENT.md)). En local sans écran de connexion, ces liens ne servent à
 personne d'autre : le serveur n'écoute que cet ordinateur.
 
+## Mes succès
+
+L'étoile en bas à droite ouvre la vitrine : les succès obtenus, la progression vers les autres, et des « ??? » à
+découvrir. Une petite annonce apparaît en bas à gauche quand on en débloque. Les succès de force comptent ce qui a
+été réellement soulevé, ou le 1RM estimé d'une série lourde (RPE 8 au moins, 6 répétitions au plus). Un succès
+obtenu n'est jamais retiré. Les seuils sont dans `backend/app/moteurs/regles/succes.toml`.
+
+En tête de la vitrine, le **niveau** monte avec la régularité (séances, sorties au vert, nuits, pesées, records), et
+les **rangs de force** comparent ta meilleure charge à ton poids du corps, avec les kilos qui manquent pour le rang
+suivant. Les barèmes sont dans `backend/app/moteurs/regles/niveaux.toml` ; « Mon compte » propose des repères femmes.
+
