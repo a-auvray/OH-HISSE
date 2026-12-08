@@ -72,7 +72,7 @@ export function AnalysePapier() {
         </div>
       </header>
 
-      <ExplicationMax externe={externe} />
+      <ExplicationMax exerciceId={a.exerciceId} />
       <dl className={styles.chiffres}>
         <div>
           <dt>Max estimé</dt>

@@ -1,6 +1,15 @@
 import pytest
 
-from app.moteurs.rpe import Serie, arrondir, e1rm_total, en_lest, meilleur_e1rm, pourcentage_1rm
+from app.moteurs.rpe import (
+    Serie,
+    arrondir,
+    e1rm_total,
+    en_lest,
+    expliquer,
+    meilleur_e1rm,
+    pourcentage_1rm,
+    serie_de_reference,
+)
 
 
 @pytest.mark.parametrize(
@@ -75,3 +84,52 @@ def test_une_serie_trop_facile_ne_mesure_pas_le_max() -> None:
 
 def test_un_echec_compte_meme_sans_rpe() -> None:
     assert meilleur_e1rm([Serie(3, 20, None, echec=True)], 77) is not None
+
+
+def test_le_developpe_a_sa_propre_courbe() -> None:
+    # Nuzzo 2023 : environ 4 répétitions à 90 % et 8,8 à 80 %.
+    assert pourcentage_1rm(4, 10, "developpe-couche") == pytest.approx(0.90)
+    assert pourcentage_1rm(7, 10, "developpe-couche") == pytest.approx(0.8375)
+    assert pourcentage_1rm(7, 10) == pytest.approx(0.811)  # les autres gardent la table
+
+
+def test_le_max_se_mesure_sur_la_serie_la_plus_lourde_pas_la_plus_flatteuse() -> None:
+    # La séance réelle : 3 × 5 à +22 kg, RPE 9 puis 8 puis 8. La première série fait foi.
+    series = [Serie(5, 22, 9.0), Serie(5, 22, 8.0), Serie(5, 22, 8.0)]
+
+    reference = serie_de_reference(series, 77)
+
+    assert reference is not None
+    assert reference[0].rpe == 9.0
+    assert en_lest(reference[1], 77) == pytest.approx(41.3, abs=0.05)
+
+
+def test_une_serie_lourde_apres_l_echauffement_fait_foi() -> None:
+    series = [Serie(5, 10, 8.0), Serie(1, 40, 9.0)]
+
+    reference = serie_de_reference(series, 77)
+
+    assert reference is not None
+    assert reference[0].lest_kg == 40
+
+
+def test_le_calcul_s_explique_etape_par_etape() -> None:
+    e = expliquer(Serie(5, 22, 9.0), 77)
+
+    assert e is not None
+    assert (e.charge_soulevee_kg, e.en_reserve, e.effort) == (99, 1, 6)
+    assert e.pourcentage == pytest.approx(0.837)
+    assert e.e1rm_total_kg == pytest.approx(118.3, abs=0.05)
+    # Un ressenti faux d'une répétition donne la fourchette.
+    assert e.bas_total_kg == pytest.approx(99 / 0.863)
+    assert e.haut_total_kg == pytest.approx(99 / 0.811)
+    assert e.fiabilite == "bonne"
+
+
+@pytest.mark.parametrize(("reps", "rpe", "attendu"), [(3, 9, "bonne"), (6, 8, "moyenne"), (10, 7, "faible")])
+def test_la_fiabilite_baisse_loin_de_l_echec_et_en_longues_series(
+    reps: int, rpe: float, attendu: str
+) -> None:
+    e = expliquer(Serie(reps, 20, rpe), 77)
+
+    assert e is not None and e.fiabilite == attendu

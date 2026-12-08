@@ -8,7 +8,7 @@ import { Selecteur } from './Selecteur'
 import type { MetaTheme, Theme } from './types'
 
 // Sous charge (CI, machine occupée), le premier rendu peut dépasser la seconde par défaut.
-configure({ asyncUtilTimeout: 4000 })
+configure({ asyncUtilTimeout: 15_000 })
 // Idem pour le test lui-même : la suite compte maintenant des dizaines de fichiers jsdom en parallèle.
 vi.setConfig({ testTimeout: 20_000 })
 

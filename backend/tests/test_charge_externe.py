@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.services import vie_courante
 from tests.conftest import CURL, DEVELOPPE_COUCHE, SOULEVE_DE_TERRE, TRACTION
 
-# 5 reps à RPE 8 : effort équivalent 7, soit 81,1 % du 1RM (table RPE) → 100 ÷ 0,811 = 123,3 kg.
+# 5 reps à RPE 8 : effort 7, soit 83,75 % sur la courbe du développé (Nuzzo 2023) → 100 ÷ 0,8375 = 119,4 kg.
 DEVELOPPE = {"exercice_id": DEVELOPPE_COUCHE, "reps": 5, "lest_kg": 100, "rpe": 8}
 # 3 reps à RPE 8,5 : effort 4,5, entre 89,2 et 86,3 % → 87,75 % → 160 ÷ 0,8775 = 182,3 kg.
 SOULEVE = {"exercice_id": SOULEVE_DE_TERRE, "reps": 3, "lest_kg": 160, "rpe": 8.5}
@@ -35,7 +35,7 @@ def test_le_1rm_du_developpe_se_calcule_sans_pesee(connecte: TestClient) -> None
 
     (record,) = relue["records"]
     assert record["exercice_id"] == DEVELOPPE_COUCHE
-    assert record["e1rm_total_kg"] == pytest.approx(123.3, abs=0.05)
+    assert record["e1rm_total_kg"] == pytest.approx(119.4, abs=0.05)
     assert record["e1rm_lest_kg"] == record["e1rm_total_kg"]  # rien à retrancher : pas de poids du corps
     assert record["charge_externe"] is True
 
@@ -91,7 +91,7 @@ def test_la_courbe_du_developpe_n_ajoute_pas_le_poids_du_corps(connecte: TestCli
 def test_la_courbe_du_developpe_existe_sans_aucune_pesee(connecte: TestClient) -> None:
     poster(connecte, [DEVELOPPE])
     (point,) = connecte.get(f"/api/streetlifting/evolution/{DEVELOPPE_COUCHE}").json()
-    assert point["e1rm_total_kg"] == pytest.approx(123.3, abs=0.05)
+    assert point["e1rm_total_kg"] == pytest.approx(119.4, abs=0.05)
 
 
 def test_le_tonnage_de_la_semaine_ne_compte_pas_le_poids_du_corps_au_developpe(connecte: TestClient) -> None:
@@ -124,9 +124,9 @@ def test_l_objectif_au_developpe_est_une_charge_a_la_barre(connecte: TestClient)
     assert reponse.status_code == 201
     lu = reponse.json()
     assert lu["charge_externe"] is True
-    assert lu["progression"]["e1rm_lest_kg"] == pytest.approx(123.3, abs=0.05)
+    assert lu["progression"]["e1rm_lest_kg"] == pytest.approx(119.4, abs=0.05)
     # Une seule estimation : c'est le départ, rien n'est encore parcouru.
-    assert lu["progression"]["depart_kg"] == pytest.approx(123.3, abs=0.05)
+    assert lu["progression"]["depart_kg"] == pytest.approx(119.4, abs=0.05)
     assert lu["progression"]["pourcentage"] == 0
     assert lu["progression"]["cible_atteinte"] is False
 
@@ -231,3 +231,29 @@ def test_la_seance_du_jour_demande_toujours_la_pesee_pour_les_tractions(connecte
 
     assert any("pesée" in j for j in proposition["justifications"])
     assert proposition["charge_externe"] is False
+
+
+def test_le_max_du_developpe_s_explique_sans_poids_du_corps(connecte: TestClient) -> None:
+    poster(connecte, [DEVELOPPE], vie_courante.aujourdhui().isoformat())
+
+    lu = connecte.get(f"/api/streetlifting/max/{DEVELOPPE_COUCHE}").json()
+
+    assert lu["charge_externe"] is True
+    assert lu["poids_du_corps_kg"] is None
+    assert (lu["charge_soulevee_kg"], lu["effort"], lu["courbe"]) == (100, 7, "developpe")
+    assert lu["max_kg"] == pytest.approx(119.4, abs=0.05)
+    assert lu["bas_kg"] < lu["max_kg"] < lu["haut_kg"]
+
+
+def test_le_max_aux_tractions_ajoute_le_poids_du_corps(connecte: TestClient) -> None:
+    peser(connecte, 75)
+    poster(connecte, [TRACTION_LESTEE], vie_courante.aujourdhui().isoformat())
+
+    lu = connecte.get(f"/api/streetlifting/max/{TRACTION}").json()
+
+    assert (lu["poids_du_corps_kg"], lu["charge_soulevee_kg"], lu["courbe"]) == (75, 95, "generale")
+    assert lu["max_kg"] == pytest.approx(95 / 0.811 - 75, abs=0.05)
+
+
+def test_sans_serie_dure_il_n_y_a_pas_de_max_a_expliquer(connecte: TestClient) -> None:
+    assert connecte.get(f"/api/streetlifting/max/{DEVELOPPE_COUCHE}").json() is None

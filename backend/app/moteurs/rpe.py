@@ -9,7 +9,9 @@ pourcentage du 1RM. Elle ne dépend en fait que de l'**effort équivalent** :
 """
 
 from dataclasses import dataclass
+from itertools import pairwise
 from math import floor
+from typing import Literal
 
 # % du 1RM pour un effort équivalent de 1 à 16 (ligne « RPE 10 » de la table, prolongée).
 POURCENTAGES = (
@@ -39,18 +41,39 @@ RPE_MIN_ESTIMATION = 7.0
 REPS_MAX = 12
 
 
-def pourcentage_1rm(reps: int, rpe: float) -> float | None:
-    """Fraction du 1RM (0 à 1) que représente une série, ou None hors de la table.
+# Développé couché : répétitions maximales observées en moyenne à chaque % du 1RM, d'après la méta-régression
+# de Nuzzo, Pinto, Nosaka et Steele (2023, Sports Medicine, doi:10.1007/s40279-023-01937-7) : environ 4
+# répétitions à 90 %, 8,8 à 80 %, 14,1 à 70 %. Les autres exercices gardent la table ci-dessus.
+COURBE_DEVELOPPE = ((1.0, 100.0), (4.0, 90.0), (8.8, 80.0), (14.1, 70.0))
+EXERCICE_DEVELOPPE = "developpe-couche"
 
-    Les RPE en demi-points tombent entre deux lignes : on interpole.
-    """
-    if not (1 <= reps <= REPS_MAX) or not (RPE_MIN <= rpe <= RPE_MAX) or (rpe * 2) % 1:
-        return None
-    effort = reps + (10 - rpe)
+
+def _selon_la_courbe(effort: float) -> float:
+    """% du 1RM sur la courbe du développé (droite entre deux points, prolongée après le dernier)."""
+    dernier = COURBE_DEVELOPPE[-1][0]
+    for (bas, pct_bas), (haut, pct_haut) in pairwise(COURBE_DEVELOPPE):
+        if effort <= haut or haut == dernier:
+            return pct_bas - (effort - bas) / (haut - bas) * (pct_bas - pct_haut)
+    raise AssertionError("courbe vide")  # pragma: no cover
+
+
+def pourcentage_effort(effort: float, exercice: str | None = None) -> float:
+    """Fraction du 1RM pour un effort équivalent (répétitions faites + répétitions encore possibles)."""
+    effort = min(max(effort, 1.0), float(len(POURCENTAGES)))
+    if exercice == EXERCICE_DEVELOPPE:
+        return _selon_la_courbe(effort) / 100
     bas = floor(effort)
     if effort == bas:
         return POURCENTAGES[bas - 1] / 100
+    # Les RPE en demi-points tombent entre deux lignes : on interpole.
     return (POURCENTAGES[bas - 1] + POURCENTAGES[bas]) / 200
+
+
+def pourcentage_1rm(reps: int, rpe: float, exercice: str | None = None) -> float | None:
+    """Fraction du 1RM (0 à 1) que représente une série, ou None hors de la table."""
+    if not (1 <= reps <= REPS_MAX) or not (RPE_MIN <= rpe <= RPE_MAX) or (rpe * 2) % 1:
+        return None
+    return pourcentage_effort(reps + (10 - rpe), exercice)
 
 
 @dataclass(frozen=True)
@@ -63,7 +86,7 @@ class Serie:
     echec: bool = False
 
 
-def e1rm_total(serie: Serie, poids_du_corps_kg: float) -> float | None:
+def e1rm_total(serie: Serie, poids_du_corps_kg: float, exercice: str | None = None) -> float | None:
     """1RM estimé sur la charge totale, ou None si la série ne permet pas de l'estimer.
 
     - Sans RPE : pas d'estimation (décision du CDC : formule RPE seule).
@@ -72,19 +95,95 @@ def e1rm_total(serie: Serie, poids_du_corps_kg: float) -> float | None:
     rpe = 10.0 if serie.echec else serie.rpe
     if rpe is None or serie.reps < 1:
         return None
-    pourcentage = pourcentage_1rm(serie.reps, rpe)
+    pourcentage = pourcentage_1rm(serie.reps, rpe, exercice)
     if pourcentage is None:
         return None
     return (poids_du_corps_kg + serie.lest_kg) / pourcentage
 
 
+def serie_de_reference(
+    series: list[Serie],
+    poids_du_corps_kg: float,
+    rpe_min: float = RPE_MIN_ESTIMATION,
+    exercice: str | None = None,
+) -> tuple[Serie, float] | None:
+    """La série qui mesure le max d'une séance, et ce max : la plus lourde, la première à ce poids.
+
+    Pas la plus flatteuse : prendre le meilleur résultat de toutes les séries gonfle le max, car le RPE des
+    séries suivantes est souvent sous-évalué. Les charges lourdes et la première série, faite fraîche, sont
+    les plus informatives. Seules les séries assez dures comptent (RPE ≥ `rpe_min`, ou échec).
+    """
+    candidates = [
+        (s, e)
+        for s in series
+        if (s.echec or (s.rpe is not None and s.rpe >= rpe_min))
+        and (e := e1rm_total(s, poids_du_corps_kg, exercice)) is not None
+    ]
+    if not candidates:
+        return None
+    # `max` garde le premier des ex aequo : la première série à la charge la plus lourde.
+    return max(candidates, key=lambda c: c[0].lest_kg)
+
+
 def meilleur_e1rm(
-    series: list[Serie], poids_du_corps_kg: float, rpe_min: float = RPE_MIN_ESTIMATION
+    series: list[Serie],
+    poids_du_corps_kg: float,
+    rpe_min: float = RPE_MIN_ESTIMATION,
+    exercice: str | None = None,
 ) -> float | None:
-    """1RM estimé d'une séance : le meilleur de ses séries assez dures pour en dire quelque chose."""
-    dures = [s for s in series if s.echec or (s.rpe is not None and s.rpe >= rpe_min)]
-    estimations = [e for s in dures if (e := e1rm_total(s, poids_du_corps_kg)) is not None]
-    return max(estimations, default=None)
+    """1RM estimé d'une séance, d'après sa série de référence."""
+    reference = serie_de_reference(series, poids_du_corps_kg, rpe_min, exercice)
+    return reference[1] if reference else None
+
+
+@dataclass(frozen=True)
+class Explication:
+    """Le calcul d'un max, étape par étape, tel qu'on peut le montrer."""
+
+    reps: int
+    lest_kg: float
+    rpe: float  # 10 pour un échec
+    en_reserve: float
+    effort: float  # répétitions faites + en réserve
+    charge_soulevee_kg: float  # poids du corps compris pour un exercice au lest
+    pourcentage: float  # 0 à 1
+    e1rm_total_kg: float
+    # Fourchette si le ressenti est faux d'une répétition, dans un sens ou dans l'autre.
+    bas_total_kg: float
+    haut_total_kg: float
+    fiabilite: Literal["bonne", "moyenne", "faible"]
+
+
+def expliquer(serie: Serie, poids_du_corps_kg: float, exercice: str | None = None) -> Explication | None:
+    """Pourquoi ce max : les nombres du calcul, la fourchette et la confiance qu'on peut lui accorder."""
+    total = e1rm_total(serie, poids_du_corps_kg, exercice)
+    if total is None:
+        return None
+    rpe = 10.0 if serie.echec else serie.rpe
+    assert rpe is not None  # noqa: S101  (garanti par e1rm_total)
+    effort = serie.reps + (10 - rpe)
+    charge = poids_du_corps_kg + serie.lest_kg
+    # Près de l'échec et en peu de répétitions, le ressenti est plus juste (Halperin 2022 ; Zourdos 2021).
+    fiabilite: Literal["bonne", "moyenne", "faible"]
+    if serie.reps <= 5 and rpe >= 9:
+        fiabilite = "bonne"
+    elif serie.reps <= 8 and rpe >= 8:
+        fiabilite = "moyenne"
+    else:
+        fiabilite = "faible"
+    return Explication(
+        reps=serie.reps,
+        lest_kg=serie.lest_kg,
+        rpe=rpe,
+        en_reserve=10 - rpe,
+        effort=effort,
+        charge_soulevee_kg=charge,
+        pourcentage=charge / total,
+        e1rm_total_kg=total,
+        bas_total_kg=charge / pourcentage_effort(effort - 1, exercice),
+        haut_total_kg=charge / pourcentage_effort(effort + 1, exercice),
+        fiabilite=fiabilite,
+    )
 
 
 def en_lest(e1rm_total_kg: float, poids_du_corps_kg: float) -> float:

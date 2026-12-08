@@ -115,7 +115,7 @@ export function AnalyseLigneDeCharge() {
           />
         </header>
 
-        <ExplicationMax externe={externe} />
+        <ExplicationMax exerciceId={a.exerciceId} />
         <dl className={styles.chiffres}>
           <div>
             <dt>Max estimé</dt>

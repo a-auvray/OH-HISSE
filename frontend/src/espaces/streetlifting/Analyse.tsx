@@ -58,7 +58,7 @@ export function Analyse() {
         />
       </div>
 
-      <ExplicationMax externe={Boolean(barre)} />
+      <ExplicationMax exerciceId={exerciceId} />
       <div className={styles.tuiles}>
         <Tuile
           titre="Max estimé"

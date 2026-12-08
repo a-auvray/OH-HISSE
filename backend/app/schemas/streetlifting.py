@@ -134,3 +134,26 @@ class PointEvolution(BaseModel):
     rpe_moyen: float | None
     poids_du_corps_kg: float | None
     charge_externe: bool = False
+
+
+class MaxExplique(BaseModel):
+    """Le max estimé actuel d'un exercice, avec le calcul qui y mène."""
+
+    date: dt.date
+    charge_externe: bool  # vrai : barre seule ; faux : poids du corps + lest
+    poids_du_corps_kg: float | None
+    reps: int
+    lest_kg: float  # lest accroché, ou charge sur la barre
+    rpe: float
+    en_reserve: float
+    effort: float
+    charge_soulevee_kg: float
+    pourcentage: float  # 0 à 100
+    total_kg: float  # 1RM sur la charge soulevée
+    max_kg: float  # tel qu'affiché : lest, ou barre
+    bas_kg: float
+    haut_kg: float
+    fiabilite: Literal["bonne", "moyenne", "faible"]
+    courbe: Literal["developpe", "generale"]
+    # Vrai pour le soulevé de terre : les formules à répétitions le sous-estiment en général.
+    sous_estime: bool

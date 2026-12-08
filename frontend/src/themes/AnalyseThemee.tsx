@@ -57,7 +57,7 @@ export function AnalyseThemee({ styles }: { styles: StylesAnalyse }) {
         </div>
       </header>
 
-      <ExplicationMax externe={externe} />
+      <ExplicationMax exerciceId={a.exerciceId} />
       <dl className={styles.chiffres}>
         <div>
           <dt>Max estimé</dt>

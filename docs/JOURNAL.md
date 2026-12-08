@@ -691,3 +691,15 @@ Décidé avec la carte blanche du 07/12/2026 :
 
 - Le paragraphe central (« À la une… ») ne se lisait pas. Il est remplacé par une carte commune à Papier, Estampe et Matière (`accueil/CarteDuJour`) : la séance du jour encadrée de la couleur de son type, son titre court et sa charge en grand, puis trois lignes à pastille de couleur (récupération, mer avec son niveau de danger, objectif), chacune cliquable. Classique garde son tableau de bord.
 - **Objectif à préciser :** quand l'estimation du max dépasse déjà la cible sans max de départ indiqué, l'appli n'annonce plus « 100 % » : elle demande le max réel.
+
+---
+
+## 08/12/2026 — Le max estimé, justifié
+
+**Branche :** `feature/max-explique`
+
+- L'analyse montre le calcul du max avec les nombres de la série retenue, sa fourchette et sa fiabilité (`GET /api/streetlifting/max/{exercice_id}`).
+- **Au lest** (traction, dips, muscle-up), le poids du corps compte dans la charge ; **à la barre** (développé, soulevé de terre), non.
+- **Développé couché :** pourcentages propres, tirés de la méta-analyse de Nuzzo et al. 2023.
+- **Moins optimiste :** une séance est mesurée par sa série la plus lourde (la première à ce poids), et non par la plus flatteuse. Sur les données du 01/12, le max passe de +45,1 à +41,3 kg.
+- Méthode, sources et hypothèses : [`docs/recherche/max-estime.md`](recherche/max-estime.md).
