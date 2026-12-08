@@ -196,7 +196,9 @@ def _exercice(
     if not isinstance(brut, dict):
         resultat.avertissements.append(f"{lieu} : ligne illisible, ignorée.")
         return None
-    champs = _champs(brut, ("exercice", "series", "reps", "rpe_cible", "charge_kg"), lieu, resultat)
+    champs = _champs(
+        brut, ("exercice", "series", "reps", "rpe_cible", "charge_kg", "methode"), lieu, resultat
+    )
     nom = _texte(champs.get("exercice"))
     if not nom:
         resultat.avertissements.append(f"{lieu} : exercice sans nom, ignoré.")
@@ -222,7 +224,18 @@ def _exercice(
     charges = _nombres(champs.get("charge_kg"))
     if charges and 0 <= charges[0] <= 600:
         propre["charge_kg"] = charges[0]
+    if ecrite := _texte(champs.get("methode")):
+        if methode := _methode(ecrite):
+            propre["methode"] = methode
+        else:
+            resultat.avertissements.append(f"{lieu} : méthode « {ecrite} » inconnue, série normale.")
     return propre
+
+
+def _methode(texte: str) -> str | None:
+    cle = re.sub(r"[^a-z]+", "", sans_accents(texte))
+    methodes: dict[str, list[str]] = regles_import()["methodes"]
+    return next((m for m, noms in methodes.items() if cle in noms), None)
 
 
 def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> list[dict[str, Any]]:

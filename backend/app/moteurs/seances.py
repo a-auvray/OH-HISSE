@@ -17,6 +17,27 @@ from dataclasses import dataclass
 from typing import Literal
 
 TypeSeance = Literal["force", "volume", "poids_de_corps"]
+# Ce qui change la nature d'une série : elle ne se lit plus comme des répétitions enchaînées.
+Methode = Literal["cluster", "echelle", "degressive", "rest_pause", "myo_reps", "pause", "tempo", "negative"]
+NOMS_METHODES: dict[Methode, str] = {
+    "cluster": "cluster",
+    "echelle": "échelle",
+    "degressive": "dégressive",
+    "rest_pause": "rest-pause",
+    "myo_reps": "myo-reps",
+    "pause": "pause",
+    "tempo": "tempo",
+    "negative": "négatives",
+}
+# Reconnues dans la consigne écrite. « pause » et « tempo » décrivent souvent un simple détail
+# d'exécution (« descente 2 s ») : elles ne sont prises que si le programme les déclare.
+_METHODES_ECRITES: tuple[tuple[Methode, str], ...] = (
+    ("cluster", r"\bclusters?\b"),
+    ("echelle", r"\bechelles?\b|\bladders?\b"),
+    ("degressive", r"\bdegressi(f|ve)s?\b|\bdrop[ -]?sets?\b"),
+    ("rest_pause", r"\brest[ -]?pause\b"),
+    ("myo_reps", r"\bmyo[ -]?reps?\b"),
+)
 
 REPS_VOLUME = 6
 NOMS_COURTS = {
@@ -49,6 +70,7 @@ class Ligne:
     charge: float | None = None  # lest, ou charge à la barre ; None : pas encore choisie
     module: str | None = None
     backoff: bool = False
+    methode: str | None = None
 
 
 @dataclass(frozen=True)
@@ -71,15 +93,18 @@ def type_de_ligne(ligne: Ligne) -> TypeSeance:
 
 
 def _format(lignes: Sequence[Ligne]) -> str:
-    """« 3×5 », « 3×3 + 1×1 », « 4–5×1 » : les séries groupées par nombre de répétitions."""
-    groupes: dict[int, list[int]] = {}
+    """« 3×5 », « 3×3 cluster + 1×1 », « 4–5×1 » : les séries groupées par répétitions et méthode."""
+    groupes: dict[tuple[int, str | None], list[int]] = {}
     for ligne in lignes:
-        mini, maxi = groupes.get(ligne.reps, [0, 0])
-        groupes[ligne.reps] = [mini + ligne.series, maxi + (ligne.series_max or ligne.series)]
-    return " + ".join(
-        f"{mini}×{reps}" if mini == maxi else f"{mini}–{maxi}×{reps}"
-        for reps, (mini, maxi) in groupes.items()
-    )
+        cle = (ligne.reps, ligne.methode)
+        mini, maxi = groupes.get(cle, [0, 0])
+        groupes[cle] = [mini + ligne.series, maxi + (ligne.series_max or ligne.series)]
+    morceaux = []
+    for (reps, methode), (mini, maxi) in groupes.items():
+        nombre = f"{mini}×{reps}" if mini == maxi else f"{mini}–{maxi}×{reps}"
+        nom = NOMS_METHODES.get(methode) if methode else None  # type: ignore[call-overload]
+        morceaux.append(f"{nombre} {nom}" if nom else nombre)
+    return " + ".join(morceaux)
 
 
 def resumer(
@@ -131,6 +156,7 @@ class Consigne:
     charge: float | None = None
     # Toutes les charges écrites, dans l'ordre : une par ligne du programme.
     charges: tuple[float, ...] = ()
+    methode: Methode | None = None
 
 
 MOIS = {
@@ -188,4 +214,5 @@ def lire_consigne(texte: str, reference: dt.date) -> Consigne:
 
     charges = tuple(float(c.replace(",", ".")) for c in _CHARGE.findall(simple))
     charge = charges[0] if charges else (0.0 if type_seance == "poids_de_corps" else None)
-    return Consigne(date, date_fin, type_seance, charge, charges)
+    methode = next((m for m, motif in _METHODES_ECRITES if re.search(motif, simple)), None)
+    return Consigne(date, date_fin, type_seance, charge, charges, methode)

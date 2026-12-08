@@ -6,7 +6,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.moteurs.seances import TypeSeance
+from app.moteurs.seances import Methode, TypeSeance
 from app.schemas.commun import champs_facultatifs
 from app.schemas.streetlifting import Rpe
 
@@ -14,7 +14,7 @@ TypeBloc = Literal["force", "volume", "deload", "specifique"]
 
 
 class ExerciceDuProgramme(BaseModel):
-    model_config = champs_facultatifs("charge_kg")
+    model_config = champs_facultatifs("charge_kg", "methode")
 
     exercice: str = Field(description="Identifiant de l'exercice : traction, dips, muscle-up…")
     # Un nombre fixe, ou une plage [min, max] dans laquelle l'algorithme choisit.
@@ -24,6 +24,7 @@ class ExerciceDuProgramme(BaseModel):
     charge_kg: float | None = Field(
         default=None, ge=0, le=600, description="Charge prévue (lest, ou barre) ; sinon l'appli la calcule"
     )
+    methode: Methode | None = Field(default=None, description="cluster, echelle, degressive… sinon vide")
 
     @field_validator("series", mode="before")
     @classmethod
@@ -157,7 +158,7 @@ class BlocLu(BaseModel):
 
 
 class Proposition(BaseModel):
-    model_config = champs_facultatifs("charge_externe")
+    model_config = champs_facultatifs("charge_externe", "methode")
 
     exercice_id: int
     exercice: str
@@ -166,6 +167,7 @@ class Proposition(BaseModel):
     rpe_cible: float
     lest_kg: float | None  # lest, ou charge à la barre si `charge_externe`
     charge_externe: bool = False
+    methode: Methode | None = None
     justifications: list[str]
 
 
@@ -192,6 +194,9 @@ class FormeDuJour(BaseModel):
 
 
 class ExercicePrevuLu(BaseModel):
+    model_config = champs_facultatifs("methode")
+
+    methode: Methode | None = None
     exercice_id: int
     series: int
     reps: int

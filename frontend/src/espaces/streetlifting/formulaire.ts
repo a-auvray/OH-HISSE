@@ -13,6 +13,8 @@ export interface Prevu {
 
 export type Prise = NonNullable<SerieEcrite['prise']>
 export type TypeSerie = SerieEcrite['type_serie']
+/** Ce qui change la nature d'une série ; null : série normale. */
+export type Methode = NonNullable<SerieEcrite['methode']>
 /** Les trois temps d'une séance. Aucun n'est obligatoire. */
 export type Module = NonNullable<SerieEcrite['module']>
 export const MODULES: readonly Module[] = ['force', 'volume', 'poids_de_corps']
@@ -41,6 +43,8 @@ export interface Groupe {
   series: LigneSerie[]
   /** null (ou absent) : séance enregistrée avant les modules ; l'écran la range d'après l'exercice. */
   module?: Module | null
+  /** Cluster, échelle… : vaut pour toutes les séries de travail de l'exercice. */
+  methode?: Methode | null
 }
 
 export interface Formulaire {
@@ -103,6 +107,7 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
       return {
         cle: nouvelleCle(),
         exercice_id: p.exercice_id,
+        methode: p.methode ?? null,
         module: seance.bloc?.type === 'volume' ? ('volume' as const) : ('force' as const),
         series: Array.from({ length: p.series }, () => ({
           cle: nouvelleCle(),
@@ -130,6 +135,7 @@ export function depuisPrevue(prevue: SeancePrevue): Formulaire {
       cle: nouvelleCle(),
       exercice_id: e.exercice_id,
       module: prevue.type_seance,
+      methode: e.methode ?? null,
       series: Array.from({ length: e.series }, () => ({
         ...ligneVide(),
         reps: String(e.reps),
@@ -159,9 +165,15 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
           : null,
     }
     const module = s.module ?? null
-    if (dernier && dernier.exercice_id === s.exercice_id && (dernier.module ?? null) === module) {
-      dernier.series.push(ligne)
-    } else groupes.push({ cle: nouvelleCle(), exercice_id: s.exercice_id, module, series: [ligne] })
+    // Un back-off n'a pas de méthode : il reste avec l'exercice qui le précède.
+    const methode = s.methode ?? null
+    const meme =
+      dernier &&
+      dernier.exercice_id === s.exercice_id &&
+      (dernier.module ?? null) === module &&
+      (ligne.typeSerie === 'backoff' || (dernier.methode ?? null) === methode)
+    if (meme) dernier.series.push(ligne)
+    else groupes.push({ cle: nouvelleCle(), exercice_id: s.exercice_id, module, methode, series: [ligne] })
   }
   return {
     date: seance.date,
@@ -206,6 +218,7 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
         lest_prevu_kg: ligne.prevu?.lest ?? null,
         rpe_cible: ligne.prevu?.rpe || null,
         ...(groupe.module ? { module: groupe.module } : {}),
+        ...(groupe.methode && ligne.typeSerie === 'travail' ? { methode: groupe.methode } : {}),
       })
     })
   })
