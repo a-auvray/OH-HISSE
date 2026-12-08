@@ -3,14 +3,21 @@
 # « hypothèse » : aucune étude ne donne la valeur ; elle est à calibrer avec les données de l'usage.
 
 [modele]
-lambda_rir = 0.25     # hypothèse : une série à l'échec pèse 1, à 1 rep de l'échec 0,78, à 3 reps 0,47
+lambda_rir = 0.4      # hypothèse : une série à l'échec pèse 1, à 1 rep de l'échec 0,67, à 4 reps 0,20
 gamma_reps = 0.5      # hypothèse : poids selon les répétitions jusqu'à l'échec (reps + réserve)
 reps_reference = 10
 reps_plafond = 20
 tau_h = 35.0          # hypothèse : constante de temps de récupération, chaque dose doublée ajoute ~24 h
 rir_sans_rpe = 2.0    # hypothèse : série saisie sans RPE
-rir_renfo = 1.0       # renfo : toutes les séries sont supposées à RPE 9
+rir_renfo = 2.0       # hypothèse : renfo proche de l'échec, compté à RPE 8
 reps_renfo = 10       # hypothèse : le renfo ne saisit pas les répétitions
+
+# La charge, en plus de la proximité de l'échec (hypothèses demandées le 08/12/2026).
+[charge]
+lourd = 1.3            # lestée ou à la barre, `reps_lourd` répétitions au plus
+reps_lourd = 5
+poids_du_corps = 0.7   # sans lest, avec au moins `reserve_facile` répétitions en réserve
+reserve_facile = 2.0
 
 # Seule ancre numérique : cette séance laisse son muscle le plus chargé à `heures` de récupération.
 [calage]
@@ -25,7 +32,7 @@ series = [
 reduction_max = 0.15      # la constante de temps baisse au plus de 15 %
 exclus_jours = 7          # la semaine en cours ne compte pas
 fenetre_jours = 28        # volume des 28 jours précédents
-dose_habituee = 24.0      # hypothèse : séries-équivalentes sur la fenêtre pour être « habitué »
+dose_habituee = 18.0      # hypothèse : séries-équivalentes sur la fenêtre pour être « habitué »
 
 # La mer et le froid.
 [mer]
@@ -41,7 +48,7 @@ alerte_petit_muscle_h = 24
 # brutales sont suspectes). Seuils : hypothèses à ajuster.
 [montee_volume]
 facteur = 1.5            # 7 derniers jours au moins 1,5 fois la semaine habituelle
-dose_min = 8.0           # et au moins 8 séries-équivalentes sur ces 7 jours
+dose_min = 6.0           # et au moins 6 séries-équivalentes sur ces 7 jours
 semaines_d_historique = 3  # parmi les 4 précédentes, semaines où le muscle a travaillé
 
 # Fraction du poids du corps soulevée (tonnage) ; 1 par défaut (tractions, dips, muscle-up).

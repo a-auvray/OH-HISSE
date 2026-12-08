@@ -132,7 +132,8 @@ def impact(seance: Seance, catalogue: dict[int, Exercice]) -> list[ImpactMuscle]
     dosee = SeanceDosee(
         seance.date,
         tuple(
-            SerieDosee(catalogue[s.exercice_id].slug, s.reps, s.rpe, s.echec, s.prise) for s in seance.series
+            SerieDosee(catalogue[s.exercice_id].slug, s.reps, s.rpe, s.echec, s.prise, s.lest_kg)
+            for s in seance.series
         ),
         tuple(RenfoDose(catalogue[r.exercice_id].slug, r.series) for r in seance.renfo),
     )

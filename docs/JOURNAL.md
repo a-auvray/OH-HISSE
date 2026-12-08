@@ -742,3 +742,11 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Équité** : force corrigée du poids du corps, repères femmes, et un tableau de progression pour les débutants. Calculs, source et hypothèses : `docs/recherche/classements.md`.
 - Les scores sont gardés avec les statistiques des succès : pas de recalcul tant que personne n'a rien saisi.
 
+
+---
+
+## 08/12/2026 — Récupération : une séance facile ne bloque plus deux jours
+
+**Branche :** `fix/recuperation-seance-facile`
+
+- Les séries sans RPE suivent celles notées ; la charge compte (lourd et court ×1,3, poids du corps sans forcer ×0,7). Détail et sources : [`recuperation-par-muscle.md`](recuperation-par-muscle.md).

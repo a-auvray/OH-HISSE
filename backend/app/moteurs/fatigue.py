@@ -2,7 +2,7 @@
 
 Chaque série ajoute une **dose** à chacun des muscles qu'elle engage :
 
-    dose = coefficient(exercice, prise, muscle) × exp(−λ · RIR) × (N / 10)^γ
+    dose = coefficient(exercice, prise, muscle) × exp(−λ · RIR) × (N / 10)^γ × facteur de charge
 
 avec RIR = 10 − RPE (0 à l'échec) et N = répétitions + réserve. La fatigue d'un muscle est la somme
 des doses, chacune décroissant avec le temps : les séances s'additionnent. Le muscle est prêt quand sa
@@ -21,9 +21,10 @@ import datetime as dt
 import math
 import tomllib
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from app.moteurs.recuperation import (
@@ -56,6 +57,7 @@ class SerieDosee:
     rpe: float | None
     echec: bool = False
     prise: str | None = None
+    lest_kg: float | None = None  # lest ou charge à la barre ; None : inconnu (aucune correction)
 
 
 @dataclass(frozen=True)
@@ -154,9 +156,37 @@ def reserve(serie: SerieDosee, regles: dict[str, Any] | None = None) -> float:
     return 10 - serie.rpe
 
 
+def facteur_charge(serie: SerieDosee, rir: float, regles: dict[str, Any] | None = None) -> float:
+    """Lourd et court fatigue davantage ; au poids du corps sans forcer, nettement moins."""
+    c = (regles or regles_muscles())["charge"]
+    if serie.lest_kg is None:
+        return 1.0
+    if serie.lest_kg > 0:
+        return float(c["lourd"]) if serie.reps <= int(c["reps_lourd"]) else 1.0
+    return float(c["poids_du_corps"]) if rir >= float(c["reserve_facile"]) else 1.0
+
+
+def completer_rpe(series: tuple[SerieDosee, ...]) -> list[SerieDosee]:
+    """Une série sans RPE prend celui des séries notées du même exercice à la même charge.
+
+    Noter la première série d'un 5×5 vaut pour les cinq : sans cela les autres seraient comptées dures.
+    """
+    notes: dict[tuple[str, float | None], list[float]] = {}
+    for s in series:
+        if s.rpe is not None:
+            notes.setdefault((s.exercice, s.lest_kg), []).append(s.rpe)
+    return [
+        replace(s, rpe=median(connus))
+        if s.rpe is None and not s.echec and (connus := notes.get((s.exercice, s.lest_kg)))
+        else s
+        for s in series
+    ]
+
+
 def doses_serie(serie: SerieDosee, regles: dict[str, Any] | None = None) -> dict[str, float]:
     r = regles or regles_muscles()
-    poids = facteur(serie.reps, reserve(serie, r), r)
+    rir = reserve(serie, r)
+    poids = facteur(serie.reps, rir, r) * facteur_charge(serie, rir, r)
     return {muscle: c * poids for muscle, c in coefficients(serie.exercice, serie.prise, r).items()}
 
 
@@ -179,7 +209,7 @@ def doses_seance(seance: SeanceDosee, regles: dict[str, Any] | None = None) -> d
     """Séries-équivalentes reçues par chaque muscle pendant la séance."""
     r = regles or regles_muscles()
     return _additionner(
-        [doses_serie(s, r) for s in seance.series] + [doses_renfo(x, r) for x in seance.renfo]
+        [doses_serie(s, r) for s in completer_rpe(seance.series)] + [doses_renfo(x, r) for x in seance.renfo]
     )
 
 
