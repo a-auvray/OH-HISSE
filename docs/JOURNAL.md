@@ -745,6 +745,17 @@ Décidé avec la carte blanche du 07/12/2026 :
 
 ---
 
+## 08/12/2026 — Clusters et méthodes d'intensification
+
+**Branche :** `feature/methodes-intensification`
+
+- Une série peut porter une méthode : cluster, échelle, dégressive, rest-pause, myo-reps, pause, tempo, négatives (champ `methode` du JSON, liste dans la saisie). Le titre la dit : « Traction 4×3 cluster ».
+- Cluster, échelle, dégressive, rest-pause et myo-reps écrits dans le nom d'une séance sont reconnus : un bloc déjà importé n'a pas à être refait. Une ligne à 1 répétition n'est jamais prise pour un cluster.
+- **Choix de modélisation :** une série avec méthode ne sert pas au max estimé (la table suppose des répétitions enchaînées). La charge réellement soulevée compte toujours.
+- Migration `a3e8d1f5c640` : une colonne facultative.
+
+---
+
 ## 08/12/2026 — Récupération : une séance facile ne bloque plus deux jours
 
 **Branche :** `fix/recuperation-seance-facile`

@@ -84,6 +84,8 @@ class Serie:
     lest_kg: float
     rpe: float | None
     echec: bool = False
+    # Cluster, échelle, tempo… : la série ne se compare plus à des répétitions enchaînées.
+    methode: str | None = None
 
 
 def e1rm_total(serie: Serie, poids_du_corps_kg: float, exercice: str | None = None) -> float | None:
@@ -91,9 +93,11 @@ def e1rm_total(serie: Serie, poids_du_corps_kg: float, exercice: str | None = No
 
     - Sans RPE : pas d'estimation (décision du CDC : formule RPE seule).
     - En échec : les répétitions réussies comptent à RPE 10.
+    - Avec une méthode (cluster, échelle…) : pas d'estimation. La table suppose des répétitions
+      enchaînées ; un cluster (repos entre les répétitions) la gonflerait. Choix de modélisation.
     """
     rpe = 10.0 if serie.echec else serie.rpe
-    if rpe is None or serie.reps < 1:
+    if serie.methode or rpe is None or serie.reps < 1:
         return None
     pourcentage = pourcentage_1rm(serie.reps, rpe, exercice)
     if pourcentage is None:

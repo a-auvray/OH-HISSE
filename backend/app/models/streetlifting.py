@@ -96,6 +96,8 @@ class Serie(SQLModel, table=True):
     # « backoff » : série plus légère, placée où l'on veut dans la séance. Elle compte dans la fatigue,
     # jamais dans le 1RM estimé, les records ni l'auto-régulation.
     type_serie: str = Field(default="travail", max_length=10)
+    # Cluster, échelle… (NULL : série normale). Validée par le schéma, sans contrainte en base.
+    methode: str | None = Field(default=None, max_length=12)
     # Module de saisie d'où vient la série (NULL : séance libre ou antérieure).
     module: str | None = Field(default=None, max_length=16)
     # Prévu par l'auto-régulation (pour afficher prévu / réalisé)

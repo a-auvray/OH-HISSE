@@ -10,13 +10,14 @@ import {
   type LigneRenfo,
   type LigneSerie,
   ligneVide,
+  type Methode,
   type Module,
   type Prise,
   recopier,
   RPE_POSSIBLES,
   topSetEtBackoffs,
 } from './formulaire'
-import { aUnePrise, LIBELLES_MODULES, PRISES } from './modules'
+import { aUnePrise, LIBELLES_MODULES, METHODES, PRISES } from './modules'
 import styles from './Saisie.module.css'
 import ui from './ui.module.css'
 
@@ -155,10 +156,30 @@ function GroupeExercice({
             </optgroup>
           )}
         </select>
+        <select
+          className={ui.champ}
+          aria-label={`Méthode, exercice ${numero}`}
+          value={groupe.methode ?? ''}
+          onChange={(e) =>
+            changerGroupe(groupe.cle, (g) => ({ ...g, methode: (e.target.value || null) as Methode | null }))
+          }
+        >
+          <option value="">Séries normales</option>
+          {METHODES.map((m) => (
+            <option key={m.valeur} value={m.valeur}>
+              {m.nom}
+            </option>
+          ))}
+        </select>
         {prevu && (
           <p className={styles.prevu}>
             Prévu : {groupe.series.length} × {prevu.reps} · RPE {nombre(prevu.rpe)} ·{' '}
             {prevu.lest === null ? 'charge à choisir' : charge(prevu.lest, externe)}
+          </p>
+        )}
+        {groupe.methode && (
+          <p className={styles.prevu}>
+            {METHODES.find((m) => m.valeur === groupe.methode)?.aide} Ne compte pas dans le max estimé.
           </p>
         )}
         <button type="button" className={ui.discret} onClick={() => retirerGroupe(groupe.cle)}>

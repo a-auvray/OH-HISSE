@@ -74,6 +74,14 @@ def apercu(session: Session, utilisateur: Utilisateur, texte: str, jour: dt.date
                 ProblemeImport(champ=" › ".join(str(x) for x in d["loc"]), message=d["msg"])
                 for d in e.errors()
             ]
+    if bloc is not None:
+        # L'aperçu montre les méthodes comprises, y compris celles seulement écrites dans le nom.
+        for seance in bloc.seances:
+            lue = enrichir(seance.model_dump(mode="json"), jour, noms)
+            seance.exercices = [
+                e.model_copy(update={"methode": comprise.methode})
+                for e, comprise in zip(seance.exercices, lue.exercices, strict=True)
+            ]
     return ApercuBloc(bloc=bloc, noms=noms, avertissements=avertissements, erreurs=erreurs)
 
 
@@ -198,7 +206,9 @@ def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProg
                 charge = lue.charges[rang]
             elif lue.charge == 0:
                 charge = 0.0
-        exercices.append(ligne.model_copy(update={"charge_kg": charge}))
+        # « 3 clusters de 3×1, puis 1 single » : la méthode écrite ne touche pas les lignes à 1 répétition.
+        methode = ligne.methode or (lue.methode if ligne.reps > 1 else None)
+        exercices.append(ligne.model_copy(update={"charge_kg": charge, "methode": methode}))
     resume = titres.resumer(
         [
             titres.Ligne(
@@ -208,6 +218,7 @@ def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProg
                 series=e.series_min,
                 series_max=e.series_max,
                 charge=e.charge_kg,
+                methode=e.methode,
             )
             for e in exercices
         ],
@@ -274,6 +285,7 @@ def planning(
                             reps=e.reps,
                             rpe_cible=e.rpe_cible,
                             charge_kg=e.charge_kg,
+                            methode=e.methode,
                         )
                         for e in modele.exercices
                         if e.exercice in connus
@@ -388,6 +400,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
             souple = proposer(prevu, bloc.type, [], 0.0, forme, regles)  # type: ignore[arg-type]
             propositions.append(
                 Proposition(
+                    methode=ligne.methode,
                     exercice_id=exercice_id,
                     exercice=nom,
                     series=souple.series,
@@ -402,6 +415,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
             # Le programme donne la charge : c'est elle, l'appli n'en calcule pas une autre.
             propositions.append(
                 Proposition(
+                    methode=ligne.methode,
                     exercice_id=exercice_id,
                     exercice=nom,
                     series=ligne.series_min,
@@ -417,6 +431,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         if base is None:
             propositions.append(
                 Proposition(
+                    methode=ligne.methode,
                     exercice_id=exercice_id,
                     exercice=nom,
                     series=ligne.series_min,
@@ -434,6 +449,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         resultat = proposer(prevu, bloc.type, historique, base, forme, regles)  # type: ignore[arg-type]
         propositions.append(
             Proposition(
+                methode=ligne.methode,
                 exercice_id=exercice_id,
                 exercice=nom,
                 series=resultat.series,

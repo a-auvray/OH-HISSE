@@ -3,6 +3,7 @@ import { type ChangeEvent, type ClipboardEvent, useEffect, useRef, useState } fr
 import { api } from '../../api/client'
 import { type ApercuBloc, messageErreur, type ObjectifLu } from '../../api/types'
 import { dateCourte, nombre } from '../../commun/format'
+import { METHODES } from './modules'
 import styles from './Blocs.module.css'
 import { TYPES_BLOC } from './chronologie'
 import ui from './ui.module.css'
@@ -16,7 +17,7 @@ const EXEMPLE = `{
     { "nom": "A — Tirage lourd",
       "exercices": [
         { "exercice": "traction", "series": [3, 5], "reps": 3, "rpe_cible": 8 },
-        { "exercice": "dips", "series": 4, "reps": 5, "rpe_cible": 7.5 }
+        { "exercice": "dips", "series": 4, "reps": 3, "rpe_cible": 7.5, "methode": "cluster" }
       ] }
   ]
 }`
@@ -279,7 +280,8 @@ function Apercu({ apercu, enCours, importer, annuler }: PropsApercu) {
                     .map((e) => {
                       const series = Array.isArray(e.series) ? `${e.series[0]}–${e.series[1]}` : e.series
                       const rpe = e.rpe_cible != null ? ` RPE ${nombre(e.rpe_cible)}` : ''
-                      return `${nomDe(e.exercice)} ${series}×${e.reps}${rpe}`
+                      const methode = METHODES.find((m) => m.valeur === e.methode)?.nom.toLowerCase()
+                      return `${nomDe(e.exercice)} ${series}×${e.reps}${methode ? ` ${methode}` : ''}${rpe}`
                     })
                     .join(' · ')}
                 </span>

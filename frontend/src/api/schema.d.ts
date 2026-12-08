@@ -1340,6 +1340,13 @@ export interface components {
        * @description Charge prévue (lest, ou barre) ; sinon l'appli la calcule
        */
       charge_kg?: number | null
+      /**
+       * Methode
+       * @description cluster, echelle, degressive… sinon vide
+       */
+      methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
     }
     /** ExerciceLu */
     ExerciceLu: {
@@ -1363,6 +1370,10 @@ export interface components {
     }
     /** ExercicePrevuLu */
     ExercicePrevuLu: {
+      /** Methode */
+      methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
       /** Exercice Id */
       exercice_id: number
       /** Series */
@@ -1951,6 +1962,10 @@ export interface components {
       lest_kg: number | null
       /** Charge Externe */
       charge_externe?: boolean
+      /** Methode */
+      methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
       /** Justifications */
       justifications: string[]
     }
@@ -2235,6 +2250,10 @@ export interface components {
       type_serie: 'travail' | 'backoff'
       /** Module */
       module?: ('force' | 'volume' | 'poids_de_corps') | null
+      /** Methode */
+      methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
       /** Reps Prevues */
       reps_prevues?: number | null
       /** Lest Prevu Kg */
@@ -2270,6 +2289,10 @@ export interface components {
       type_serie: 'travail' | 'backoff'
       /** Module */
       module?: ('force' | 'volume' | 'poids_de_corps') | null
+      /** Methode */
+      methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
       /** Reps Prevues */
       reps_prevues?: number | null
       /** Lest Prevu Kg */
