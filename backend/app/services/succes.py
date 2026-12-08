@@ -74,6 +74,7 @@ def _seances(session: Session, utilisateur: Utilisateur) -> tuple[moteur.SeanceF
                 rpe=s.rpe,
                 echec=s.echec,
                 type_serie=s.type_serie,
+                methode=s.methode,
                 reps_prevues=s.reps_prevues,
                 rpe_cible=s.rpe_cible,
             )

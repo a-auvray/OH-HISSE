@@ -102,7 +102,7 @@ def seances(
 
 
 def _series_moteur(series: list[Serie]) -> list[rpe.Serie]:
-    return [rpe.Serie(s.reps, s.lest_kg, s.rpe, s.echec) for s in series]
+    return [rpe.Serie(s.reps, s.lest_kg, s.rpe, s.echec, s.methode) for s in series]
 
 
 def _par_exercice(seance: Seance) -> dict[int, list[Serie]]:
@@ -155,6 +155,7 @@ def resume(seance: Seance, catalogue: dict[int, Exercice]) -> titres.Resume:
             charge=s.lest_kg,
             module=s.module,
             backoff=s.type_serie == BACKOFF,
+            methode=s.methode,
         )
         for s in seance.series
     ]

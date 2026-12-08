@@ -4,6 +4,7 @@ import type { SeanceDuJour, SeanceLue } from '../../api/types'
 import {
   ajusterBackoffs,
   chargeBackoff,
+  depuisPrevue,
   depuisSeance,
   depuisSeanceDuJour,
   formulaireVierge,
@@ -288,5 +289,30 @@ describe('top set + back-off', () => {
     series[0]!.lest = '120'
 
     expect(ajusterBackoffs(series, true, null).map((s) => s.lest)).toEqual(['120', '90', '107.5', '107.5'])
+  })
+})
+
+describe('Méthodes', () => {
+  it('suit le cluster prévu jusqu’à l’enregistrement, sans le mettre sur le single', () => {
+    const formulaire = depuisPrevue({
+      bloc_id: 1,
+      bloc_nom: 'Pic',
+      rang_modele: 0,
+      date: '2026-12-09',
+      date_fin: null,
+      titre: 'Traction 3×3 cluster + 1×1',
+      type_seance: 'force',
+      consigne: null,
+      exercices: [
+        { exercice_id: 1, series: 3, reps: 3, rpe_cible: 7, charge_kg: 30, methode: 'cluster' },
+        { exercice_id: 1, series: 1, reps: 1, rpe_cible: 8, charge_kg: 37.5 },
+      ],
+    })
+    const corps = versEcriture(formulaire)
+
+    expect(Array.isArray(corps)).toBe(false)
+    if (!Array.isArray(corps)) {
+      expect(corps.series?.map((s) => s.methode)).toEqual(['cluster', 'cluster', 'cluster', undefined])
+    }
   })
 })

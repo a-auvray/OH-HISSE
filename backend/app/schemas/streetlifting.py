@@ -5,7 +5,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
-from app.moteurs.seances import TypeSeance
+from app.moteurs.seances import Methode, TypeSeance
 from app.schemas.commun import champs_facultatifs
 
 
@@ -41,6 +41,7 @@ class SerieEcrite(BaseModel):
     prise: Prise | None = None
     type_serie: TypeSerie = "travail"
     module: Module | None = None  # module de saisie ; vide : séance libre ou antérieure
+    methode: Methode | None = None  # cluster, échelle… ; vide : série normale
     reps_prevues: int | None = Field(default=None, ge=0, le=100)
     lest_prevu_kg: float | None = Field(default=None, ge=0, le=600)
     rpe_cible: Rpe | None = None

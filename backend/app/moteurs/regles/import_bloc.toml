@@ -39,6 +39,18 @@ date_seance = ["date", "jour", "le"]
 type_seance = ["type_seance", "type"]
 consigne = ["consigne", "note", "notes", "description", "details"]
 charge_kg = ["charge_kg", "charge", "lest_kg", "lest", "poids"]
+methode = ["methode", "technique", "intensification"]
+
+# Les méthodes qui changent la nature d'une série (comparées sans accents, espaces ni tirets).
+[methodes]
+cluster = ["cluster", "clusters", "clusterset", "clustersets"]
+echelle = ["echelle", "echelles", "ladder", "ladders", "pyramide"]
+degressive = ["degressive", "degressif", "dropset", "dropsets"]
+rest_pause = ["restpause"]
+myo_reps = ["myoreps", "myorep", "myo"]
+pause = ["pause", "pauses", "pausee", "pausees", "isometrie"]
+tempo = ["tempo", "lente", "lent"]
+negative = ["negative", "negatives", "excentrique", "excentriques"]
 
 [types_de_bloc]
 force = ["force", "strength", "puissance", "intensification", "pic", "peaking"]
