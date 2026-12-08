@@ -22,6 +22,7 @@ from app.routers import (
     admin,
     auth,
     blocs,
+    cercles,
     compte,
     marine,
     objectifs,
@@ -79,6 +80,7 @@ def creer_application() -> FastAPI:
     application.include_router(marine.routeur, prefix="/api")
     application.include_router(vie_courante.routeur, prefix="/api")
     application.include_router(succes.routeur, prefix="/api")
+    application.include_router(cercles.routeur, prefix="/api")
     if (config.dossier_interface / "index.html").is_file():
         servir_interface(application, config.dossier_interface)
     return application

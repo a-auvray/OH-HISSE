@@ -886,6 +886,92 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/cercles': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Mes Cercles */
+    get: operations['mes_cercles_api_cercles_get']
+    put?: never
+    /** Creer */
+    post: operations['creer_api_cercles_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/cercles/rejoindre': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Rejoindre */
+    post: operations['rejoindre_api_cercles_rejoindre_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/cercles/{cercle_id}/partage': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Partager */
+    put: operations['partager_api_cercles__cercle_id__partage_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/cercles/{cercle_id}/moi': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    /** Quitter */
+    delete: operations['quitter_api_cercles__cercle_id__moi_delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/cercles/{cercle_id}/classements': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Classements */
+    get: operations['classements_api_cercles__cercle_id__classements_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
 }
 export type webhooks = Record<string, never>
 export interface components {
@@ -1053,6 +1139,38 @@ export interface components {
       /** Sections */
       sections: components['schemas']['SectionLue'][]
     }
+    /**
+     * Calcul
+     * @description Mon propre score, avec de quoi le refaire. Contient mon poids : jamais celui d'un autre.
+     */
+    Calcul: {
+      /** Exposant */
+      exposant: number
+      /** Poids Reference Kg */
+      poids_reference_kg: number
+      /** Mouvements Comptes */
+      mouvements_comptes: number
+      /** Mouvements */
+      mouvements: components['schemas']['MouvementCalcule'][]
+      /** Base */
+      base: number | null
+      /** Seances */
+      seances: number
+      /** Seances Minimum */
+      seances_minimum: number
+    }
+    /** CercleLu */
+    CercleLu: {
+      /** Id */
+      id: number
+      /** Nom */
+      nom: string
+      /** Code */
+      code: string
+      /** Membres */
+      membres: number
+      partage: components['schemas']['Partage']
+    }
     /** Changement */
     Changement: {
       /** Mot De Passe Actuel */
@@ -1081,6 +1199,25 @@ export interface components {
       note?: string | null
       /** Id */
       id: number
+    }
+    /** Classements */
+    Classements: {
+      /** Saison */
+      saison: string
+      mon_calcul: components['schemas']['Calcul'] | null
+      /** Force */
+      force: components['schemas']['Ligne'][]
+      /** Progression */
+      progression: components['schemas']['Ligne'][]
+      /** Semaines En Mer */
+      semaines_en_mer: components['schemas']['Ligne'][]
+      /** Km */
+      km: components['schemas']['Ligne'][]
+    }
+    /** CodeDeCercle */
+    CodeDeCercle: {
+      /** Code */
+      code: string
     }
     /** CompteLu */
     CompteLu: {
@@ -1388,6 +1525,22 @@ export interface components {
        */
       expire_le: string
     }
+    /**
+     * Ligne
+     * @description Une personne dans un tableau : son nom, son score, son titre. Rien d'autre.
+     */
+    Ligne: {
+      /** Rang */
+      rang: number
+      /** Nom */
+      nom: string
+      /** Titre */
+      titre: string
+      /** Valeur */
+      valeur: number
+      /** Moi */
+      moi: boolean
+    }
     /** Maree */
     Maree: {
       /**
@@ -1454,6 +1607,21 @@ export interface components {
       /** Sous Estime */
       sous_estime: boolean
     }
+    /** MouvementCalcule */
+    MouvementCalcule: {
+      /** Nom */
+      nom: string
+      /** Charge Kg */
+      charge_kg: number
+      /** Poids Kg */
+      poids_kg: number
+      /** Seuil Elite */
+      seuil_elite: number
+      /** Points */
+      points: number
+      /** Compte */
+      compte: boolean
+    }
     /** MuscleRecupere */
     MuscleRecupere: {
       /** Code */
@@ -1480,6 +1648,11 @@ export interface components {
       debut: number
       /** Suivant */
       suivant: number
+    }
+    /** NomDeCercle */
+    NomDeCercle: {
+      /** Nom */
+      nom: string
     }
     /** NouveauMotDePasse */
     NouveauMotDePasse: {
@@ -1646,6 +1819,13 @@ export interface components {
        */
       statut: 'en_cours' | 'atteint' | 'abandonne'
     }
+    /** Partage */
+    Partage: {
+      /** Streetlifting */
+      streetlifting: boolean
+      /** Marine */
+      marine: boolean
+    }
     /** PeseeEcrite */
     PeseeEcrite: {
       /**
@@ -1803,6 +1983,12 @@ export interface components {
       prochain: string | null
       /** Manque Kg */
       manque_kg: number | null
+      /** Meilleur Kg */
+      meilleur_kg: number | null
+      /** Seuil */
+      seuil: number | null
+      /** Poids Kg */
+      poids_kg: number | null
     }
     /** RecommandationsLues */
     RecommandationsLues: {
@@ -4599,6 +4785,299 @@ export interface operations {
     responses: {
       /** @description Successful Response */
       204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  mes_cercles_api_cercles_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CercleLu'][]
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  creer_api_cercles_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NomDeCercle']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CercleLu']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  rejoindre_api_cercles_rejoindre_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CodeDeCercle']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CercleLu']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  partager_api_cercles__cercle_id__partage_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cercle_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Partage']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CercleLu']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  quitter_api_cercles__cercle_id__moi_delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        cercle_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  classements_api_cercles__cercle_id__classements_get: {
+    parameters: {
+      query?: {
+        saison?: 'actuelle' | 'precedente'
+      }
+      header?: never
+      path: {
+        cercle_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Classements']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown
         }

@@ -15,6 +15,9 @@ const PageCompte = lazy(() => import('./compte/PageCompte').then((m) => ({ defau
 const PageSucces = lazy(() => import('./succes/PageSucces').then((m) => ({ default: m.PageSucces })))
 const Annonce = lazy(() => import('./succes/Annonce').then((m) => ({ default: m.Annonce })))
 const Trophee = lazy(() => import('./succes/Trophee').then((m) => ({ default: m.Trophee })))
+const PageClassements = lazy(() =>
+  import('./classements/PageClassements').then((m) => ({ default: m.PageClassements })),
+)
 
 /** Les adresses ouvertes par un lien à usage unique, avec ou sans session. */
 const LIENS = { '/invitation': 'invitation', '/mot-de-passe': 'reinitialisation' } as const
@@ -46,11 +49,17 @@ export function App() {
       )}
       {etat.statut === 'connecte' && pathname === '/succes' && (
         <Suspense fallback={null}>
-          <PageSucces Coque={theme?.Coque} />
+          <PageSucces Coque={theme?.Coque} amis={!etat.utilisateur.est_demo} />
+        </Suspense>
+      )}
+      {etat.statut === 'connecte' && pathname === '/classements' && !etat.utilisateur.est_demo && (
+        <Suspense fallback={null}>
+          <PageClassements Coque={theme?.Coque} />
         </Suspense>
       )}
       {etat.statut === 'connecte' &&
         pathname !== '/succes' &&
+        (pathname !== '/classements' || etat.utilisateur.est_demo) &&
         (pathname !== '/compte' || etat.utilisateur.est_demo) && (
           <>
             <Navigation />

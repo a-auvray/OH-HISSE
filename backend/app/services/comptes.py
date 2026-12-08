@@ -11,7 +11,7 @@ from sqlmodel import Session, SQLModel, col, delete, select, update
 
 from app.core.base_de_donnees import en_utc, maintenant
 from app.core.securite import LONGUEUR_MAX_MDP_OCTETS, LONGUEUR_MIN_MDP, hacher_mot_de_passe
-from app.models import LienAcces, Utilisateur
+from app.models import Cercle, LienAcces, MembreCercle, Utilisateur
 
 Usage = Literal["invitation", "reinitialisation"]
 VALIDITE: dict[Usage, timedelta] = {"invitation": timedelta(days=7), "reinitialisation": timedelta(hours=24)}
@@ -78,8 +78,8 @@ def changer_mot_de_passe(utilisateur: Utilisateur, mot_de_passe: str) -> None:
 
 # --- Export et suppression -----------------------------------------------------------------
 
-# Jamais exportées : des secrets, pas des données de la personne.
-TABLES_EXCLUES = {"lienacces"}
+# Jamais exportées : des secrets, ou ce qui est partagé avec d'autres (l'appartenance, elle, est exportée).
+TABLES_EXCLUES = {"lienacces", "cercle"}
 CHAMPS_DU_COMPTE = ("email", "nom_affiche", "cree_le")
 
 
@@ -131,3 +131,5 @@ def supprimer(session: Session, utilisateur: Utilisateur) -> None:
     for table, condition in reversed(list(_possessions(session, utilisateur))):
         session.connection().execute(table.delete().where(condition))
     session.delete(utilisateur)
+    # Un cercle que plus personne n'occupe ne sert plus à rien.
+    session.exec(delete(Cercle).where(col(Cercle.id).not_in(select(col(MembreCercle.cercle_id)))))

@@ -264,7 +264,7 @@ def test_l_effacement_va_des_filles_vers_les_parentes(session: Session, moteur: 
 
     assert effaces.index("serie") < effaces.index("seance")
     assert effaces.index("serie") < effaces.index("exercice")
-    assert effaces[-1] == "utilisateur"
+    assert effaces[-2:] == ["utilisateur", "cercle"]  # le compte, puis les cercles restés vides
 
 
 def test_l_administrateur_ne_peut_pas_se_supprimer(admin: TestClient) -> None:

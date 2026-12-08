@@ -147,7 +147,7 @@ def _estimation(serie: SerieFaite, poids_kg: float) -> float | None:
     return rpe.e1rm_total(rpe.Serie(serie.reps, serie.lest_kg, serie.rpe, serie.echec), poids_kg, serie.slug)
 
 
-def _force(serie: SerieFaite, poids_kg: float | None) -> float | None:
+def force_prouvee(serie: SerieFaite, poids_kg: float | None) -> float | None:
     """Ce que la série prouve, en charge ajoutée ou à la barre : ce qui a été soulevé, ou le 1RM estimé."""
     if serie.reps < 1:
         return None
@@ -212,7 +212,7 @@ def _streetlifting(seances: tuple[SeanceFaite, ...]) -> dict[str, float]:
                 stats["series_lestees"] += 1
             if serie.reps >= 1 and serie.slug in ("muscle-up", "muscle-up-pdc"):
                 stats["muscle_ups"] += serie.reps
-            force = _force(serie, seance.poids_kg)
+            force = force_prouvee(serie, seance.poids_kg)
             if force is not None and serie.slug in familles:
                 cle = familles[serie.slug]
                 stats[cle] = max(stats[cle], force)
@@ -240,7 +240,7 @@ def _streetlifting(seances: tuple[SeanceFaite, ...]) -> dict[str, float]:
 # --- Marine --------------------------------------------------------------------------------------
 
 
-def _a_l_heure(sortie: SortieFaite) -> bool:
+def dans_les_temps(sortie: SortieFaite) -> bool:
     return sortie.eau_c is not None and (
         sortie.conseille_min is None or sortie.duree_min <= sortie.conseille_min
     )
@@ -252,7 +252,7 @@ def _marine(sorties: tuple[SortieFaite, ...]) -> dict[str, float]:
     nages = [(s.distance_m or 0) / 1000 for s in vertes if s.type == "nage"]
     suite = meilleure_suite = 0
     for sortie in ordre:
-        suite = suite + 1 if _a_l_heure(sortie) else 0
+        suite = suite + 1 if dans_les_temps(sortie) else 0
         meilleure_suite = max(meilleure_suite, suite)
     return {
         "sorties": len(ordre),
@@ -263,7 +263,7 @@ def _marine(sorties: tuple[SortieFaite, ...]) -> dict[str, float]:
         "sorties_brise": sum(1 for s in vertes if s.vent_kmh is not None and 20 <= s.vent_kmh < 30),
         "sorties_houle": sum(1 for s in vertes if s.vagues_m is not None and 0.5 <= s.vagues_m < 1.0),
         "sorties_eau_fraiche": sum(
-            1 for s in vertes if s.eau_c is not None and 10 <= s.eau_c < 15 and _a_l_heure(s)
+            1 for s in vertes if s.eau_c is not None and 10 <= s.eau_c < 15 and dans_les_temps(s)
         ),
         # Hiver de décembre à février, printemps de mars à mai, etc.
         "saisons": len({s.jour.month % 12 // 3 for s in vertes}),

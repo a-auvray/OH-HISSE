@@ -23,7 +23,7 @@ type Onglet = (typeof ONGLETS)[number]['id']
 const nombre = (valeur: number) => valeur.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 
 /** La vitrine. Dans un thème clair, elle prend sa coque ; en Classique, son propre fond sombre. */
-export function PageSucces({ Coque }: { Coque?: CoqueTheme }) {
+export function PageSucces({ Coque, amis = false }: { Coque?: CoqueTheme; amis?: boolean }) {
   const [vitrine] = useDonnees(async () => exiger(await api.GET('/api/succes'), (e) => messageErreur(e)), [])
   const [onglet, setOnglet] = useState<Onglet>('tout')
 
@@ -31,6 +31,11 @@ export function PageSucces({ Coque }: { Coque?: CoqueTheme }) {
     <p className={styles.doux}>
       {vitrine.valeur.obtenus} sur {vitrine.valeur.total}
     </p>
+  )
+  const versLesAmis = amis && (
+    <Link className={styles.bouton} to="/classements">
+      Classements entre amis
+    </Link>
   )
   const onglets: ReactNode = (
     <nav className={styles.onglets} aria-label="Catégorie">
@@ -98,6 +103,7 @@ export function PageSucces({ Coque }: { Coque?: CoqueTheme }) {
           <div className={styles.entete}>
             {onglets}
             {compte}
+            {versLesAmis}
           </div>
         }
       >
@@ -110,6 +116,7 @@ export function PageSucces({ Coque }: { Coque?: CoqueTheme }) {
       <header className={styles.entete}>
         <h1>Mes succès</h1>
         {compte}
+        {versLesAmis}
         <Link className={styles.bouton} to="/">
           Retour à l’accueil
         </Link>

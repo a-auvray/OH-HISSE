@@ -109,3 +109,10 @@ En tête de la vitrine, le **niveau** monte avec la régularité (séances, sort
 les **rangs de force** comparent ta meilleure charge à ton poids du corps, avec les kilos qui manquent pour le rang
 suivant. Les barèmes sont dans `backend/app/moteurs/regles/niveaux.toml` ; « Mon compte » propose des repères femmes.
 
+## Entre amis
+
+Depuis « Mes succès », **Classements entre amis** : crée un cercle et donne son code à un ami déjà inscrit (ou entre le
+sien). Quatre tableaux par trimestre : force, progression, semaines en mer, kilomètres nagés. En bas de page, ton
+calcul de force est détaillé, et tu choisis ce que tu montres. Le détail des formules est dans
+[recherche/classements.md](recherche/classements.md).
+

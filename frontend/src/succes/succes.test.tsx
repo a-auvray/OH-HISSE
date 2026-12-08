@@ -33,8 +33,22 @@ const RANGS = [
     rapport: 0.25,
     prochain: 'Avancé',
     manque_kg: 20,
+    meilleur_kg: 20,
+    seuil: 0.5,
+    poids_kg: 80,
   },
-  { id: 'dips', nom: 'Dips lestés', rang: null, marche: 0, rapport: null, prochain: null, manque_kg: null },
+  {
+    id: 'dips',
+    nom: 'Dips lestés',
+    rang: null,
+    marche: 0,
+    rapport: null,
+    prochain: null,
+    manque_kg: null,
+    meilleur_kg: null,
+    seuil: null,
+    poids_kg: null,
+  },
 ]
 
 const json = (corps: unknown, status = 200) =>
@@ -116,6 +130,7 @@ describe('niveau et rangs', () => {
 
     expect(await screen.findByText(/encore 128 pour le niveau 5/)).toBeInTheDocument()
     expect(screen.getByText('Encore 20 kg pour Avancé.')).toBeInTheDocument()
+    expect(screen.getByText(/Avancé à 0,5 × 80 kg = 40 kg/)).toBeInTheDocument()
     expect(screen.getByText('Pas encore mesuré')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Marine' }))
