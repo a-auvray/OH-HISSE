@@ -86,7 +86,8 @@ class Niveau:
 def seuil_du_niveau(niveau: int) -> int:
     r = regles()["niveaux"]
     base, exposant = float(r["base"]), float(r["exposant"])
-    return int(round(base * float(niveau - 1) ** exposant))
+    points: float = base * float(niveau - 1) ** exposant
+    return round(points)
 
 
 def niveau_de(experience: int) -> Niveau:
