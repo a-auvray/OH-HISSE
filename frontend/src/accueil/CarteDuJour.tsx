@@ -40,75 +40,77 @@ export function CarteDuJour({
 
   return (
     <section className={`${styles.carte} ${className}`} aria-label="Aujourd’hui">
-      <p className={styles.salut}>{salut}</p>
+      <div className={styles.interieur}>
+        <p className={styles.salut}>{salut}</p>
 
-      {seance?.bloc ? (
-        <Link to="/streetlifting" className={styles.seance} data-type={type}>
-          <span className={styles.type}>
-            {TYPES_SEANCE[type]} · séance {seance.bloc.numero} sur {seance.bloc.total}
-          </span>
-          <h1 className={styles.titre}>{seance.nom}</h1>
-          {premiere && (
-            <span className={styles.charge}>
-              {premiere.lest_kg == null
-                ? 'charge à choisir'
-                : charge(premiere.lest_kg, premiere.charge_externe)}
-              <small>effort visé {nombre(premiere.rpe_cible)}/10</small>
+        {seance?.bloc ? (
+          <Link to="/streetlifting" className={styles.seance} data-type={type}>
+            <span className={styles.type}>
+              {TYPES_SEANCE[type]} · séance {seance.bloc.numero} sur {seance.bloc.total}
             </span>
-          )}
-          <span className={styles.aller}>Voir la séance →</span>
-        </Link>
-      ) : (
-        <Link to="/streetlifting/saisie" className={styles.seance}>
-          <h1 className={styles.titre}>Pas de séance prévue</h1>
-          <span className={styles.aller}>Saisir une séance libre →</span>
-        </Link>
-      )}
+            <h1 className={styles.titre}>{seance.nom}</h1>
+            {premiere && (
+              <span className={styles.charge}>
+                {premiere.lest_kg == null
+                  ? 'charge à choisir'
+                  : charge(premiere.lest_kg, premiere.charge_externe)}
+                <small>effort visé {nombre(premiere.rpe_cible)}/10</small>
+              </span>
+            )}
+            <span className={styles.aller}>Voir la séance →</span>
+          </Link>
+        ) : (
+          <Link to="/streetlifting/saisie" className={styles.seance}>
+            <h1 className={styles.titre}>Pas de séance prévue</h1>
+            <span className={styles.aller}>Saisir une séance libre →</span>
+          </Link>
+        )}
 
-      <ul className={styles.etats}>
-        <li>
-          <Link to="/vie-courante">
-            <span
-              className={styles.pastille}
-              data-niveau={vie ? (vie.recuperation.recupere ? 'vert' : 'orange') : 'inconnu'}
-            >
-              {vie ? (vie.recuperation.recupere ? 'En forme' : 'Repos') : '—'}
-            </span>
-            <span className={styles.quoi}>Récupération</span>
-            <b>
-              {vie
-                ? vie.recuperation.recupere
-                  ? 'complète'
-                  : `encore ${Math.round(vie.recuperation.restant_h)} h`
-                : '—'}
-            </b>
-          </Link>
-        </li>
-        <li>
-          <Link to="/marine">
-            <span className={styles.pastille} data-niveau={mer?.danger.niveau ?? 'inconnu'}>
-              {mer ? DANGER[mer.danger.niveau] : '—'}
-            </span>
-            <span className={styles.quoi}>Mer</span>
-            <b>{mer ? CONSEIL_MER[mer.danger.niveau] : 'indisponible'}</b>
-          </Link>
-        </li>
-        <li>
-          <Link to="/objectifs">
-            <span className={styles.pastille} data-niveau="objectif">
-              {pourcentage === null ? '—' : `${pourcentage} %`}
-            </span>
-            <span className={styles.quoi}>{objectif?.titre ?? 'Aucun objectif'}</span>
-            <b>
-              {!objectif
-                ? 'à fixer'
-                : aPreciser
-                  ? 'indique ton max actuel'
-                  : echeance(objectif.jours_restants)}
-            </b>
-          </Link>
-        </li>
-      </ul>
+        <ul className={styles.etats}>
+          <li>
+            <Link to="/vie-courante">
+              <span
+                className={styles.pastille}
+                data-niveau={vie ? (vie.recuperation.recupere ? 'vert' : 'orange') : 'inconnu'}
+              >
+                {vie ? (vie.recuperation.recupere ? 'En forme' : 'Repos') : '—'}
+              </span>
+              <span className={styles.quoi}>Récupération</span>
+              <b>
+                {vie
+                  ? vie.recuperation.recupere
+                    ? 'complète'
+                    : `encore ${Math.round(vie.recuperation.restant_h)} h`
+                  : '—'}
+              </b>
+            </Link>
+          </li>
+          <li>
+            <Link to="/marine">
+              <span className={styles.pastille} data-niveau={mer?.danger.niveau ?? 'inconnu'}>
+                {mer ? DANGER[mer.danger.niveau] : '—'}
+              </span>
+              <span className={styles.quoi}>Mer</span>
+              <b>{mer ? CONSEIL_MER[mer.danger.niveau] : 'indisponible'}</b>
+            </Link>
+          </li>
+          <li>
+            <Link to="/objectifs">
+              <span className={styles.pastille} data-niveau="objectif">
+                {pourcentage === null ? '—' : `${pourcentage} %`}
+              </span>
+              <span className={styles.quoi}>{objectif?.titre ?? 'Aucun objectif'}</span>
+              <b>
+                {!objectif
+                  ? 'à fixer'
+                  : aPreciser
+                    ? 'indique ton max actuel'
+                    : echeance(objectif.jours_restants)}
+              </b>
+            </Link>
+          </li>
+        </ul>
+      </div>
     </section>
   )
 }

@@ -27,6 +27,7 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
         <a className={styles.discret} href={`${API_URL}/api/compte/export`} download>
           Télécharger mes données
         </a>
+        <Restauration />
       </section>
 
       <section className={styles.carte}>
@@ -57,6 +58,49 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
       </header>
       {sections}
     </main>
+  )
+}
+
+/** Le chemin retour de l'export, sur un compte vide seulement : rien n'est jamais écrasé. */
+function Restauration() {
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
+
+  async function restaurer(fichier: File) {
+    let donnees: Record<string, unknown>
+    try {
+      donnees = JSON.parse(await fichier.text()) as Record<string, unknown>
+    } catch {
+      setMessage({ ok: false, texte: 'Ce fichier n’est pas du JSON.' })
+      return
+    }
+    try {
+      const { error, response } = await api.POST('/api/compte/restauration', { body: donnees })
+      if (response.ok) setMessage({ ok: true, texte: 'Données restaurées.' })
+      else setMessage({ ok: false, texte: messageErreur(error) })
+    } catch {
+      setMessage({ ok: false, texte: INJOIGNABLE })
+    }
+  }
+
+  return (
+    <>
+      <label className={styles.aide}>
+        Restaurer un fichier (sur un compte vide){' '}
+        <input
+          type="file"
+          accept="application/json,.json"
+          onChange={(e) => {
+            const fichier = e.target.files?.[0]
+            if (fichier) void restaurer(fichier)
+          }}
+        />
+      </label>
+      {message && (
+        <p className={message.ok ? styles.aide : styles.erreur} role={message.ok ? 'status' : 'alert'}>
+          {message.texte}
+        </p>
+      )}
+    </>
   )
 }
 
