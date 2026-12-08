@@ -123,7 +123,7 @@ class SeanceLue(BaseModel):
 class PointEvolution(BaseModel):
     """Une séance vue par un exercice, pour les graphiques d'évolution."""
 
-    model_config = champs_facultatifs("charge_externe")
+    model_config = champs_facultatifs("charge_externe", "charge_max_kg")
 
     seance_id: int
     date: dt.date
@@ -134,6 +134,7 @@ class PointEvolution(BaseModel):
     reps: int
     rpe_moyen: float | None
     poids_du_corps_kg: float | None
+    charge_max_kg: float | None = None  # la plus lourde réellement soulevée (lest, ou barre)
     charge_externe: bool = False
 
 
@@ -158,3 +159,9 @@ class MaxExplique(BaseModel):
     courbe: Literal["developpe", "generale"]
     # Vrai pour le soulevé de terre : les formules à répétitions le sous-estiment en général.
     sous_estime: bool
+    # Ce qui a réellement été fait, à côté de l'estimation.
+    seances_mesurees: int  # séances qui ont permis une estimation
+    reel_kg: float  # la charge la plus lourde réellement soulevée
+    reel_reps: int
+    reel_date: dt.date
+    single_kg: float | None  # meilleure répétition unique, la seule vraie mesure d'un max

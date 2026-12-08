@@ -132,7 +132,8 @@ def impact(seance: Seance, catalogue: dict[int, Exercice]) -> list[ImpactMuscle]
     dosee = SeanceDosee(
         seance.date,
         tuple(
-            SerieDosee(catalogue[s.exercice_id].slug, s.reps, s.rpe, s.echec, s.prise) for s in seance.series
+            SerieDosee(catalogue[s.exercice_id].slug, s.reps, s.rpe, s.echec, s.prise, s.lest_kg)
+            for s in seance.series
         ),
         tuple(RenfoDose(catalogue[r.exercice_id].slug, r.series) for r in seance.renfo),
     )
@@ -263,6 +264,7 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
                 reps=sum(s.reps for s in series),
                 rpe_moyen=round(mean(r for r in rpes if r is not None), 1) if rpes else None,
                 poids_du_corps_kg=base if base else None,
+                charge_max_kg=max((s.lest_kg for s in series if s.reps >= 1), default=None),
                 charge_externe=externe,
             )
         )
@@ -288,7 +290,20 @@ def max_explique(
     e = rpe.expliquer(serie, performance.poids_du_corps_kg, cible.slug)
     assert e is not None  # noqa: S101  (la série de référence est estimable)
     base = performance.poids_du_corps_kg
+    faites = [
+        (s, seance.date)
+        for seance in seances(session, utilisateur)
+        for s in seance.series
+        if s.exercice_id == exercice_id and s.reps >= 1
+    ]
+    # La plus lourde ; à charge égale, le plus de répétitions.
+    lourde, le = max(faites, key=lambda f: (f[0].lest_kg, f[0].reps))
     return MaxExplique(
+        seances_mesurees=len(mesures),
+        reel_kg=lourde.lest_kg,
+        reel_reps=lourde.reps,
+        reel_date=le,
+        single_kg=max((s.lest_kg for s, _ in faites if s.reps == 1), default=None),
         date=performance.date,
         charge_externe=cible.charge_externe,
         poids_du_corps_kg=None if cible.charge_externe else round(base, 1),

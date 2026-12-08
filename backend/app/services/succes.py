@@ -50,7 +50,7 @@ def _marquer_a_recalculer(session: SessionSql, _contexte: Any) -> None:
 
 
 # À augmenter quand les statistiques calculées changent : les suivis gardés sont alors refaits.
-VERSION_CALCUL = 4
+VERSION_CALCUL = 5
 
 
 def version_catalogue() -> int:
@@ -133,6 +133,7 @@ def histoire(session: Session, utilisateur: Utilisateur, jour: dt.date) -> moteu
         objectifs_atteints=sum(1 for o in objectifs if o.statut == "atteint"),
         blocs_termines=sum(1 for b in mes_blocs if blocs.nb_realisees(session, b) >= blocs.total(b)),
         poids_actuel_kg=actuel.kg if actuel else None,
+        poids_max_kg=max((p.poids_kg for p in streetlifting.pesees(session, utilisateur)), default=None),
     )
 
 

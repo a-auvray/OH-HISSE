@@ -6,8 +6,10 @@
 #   affichage : visible (condition et progression), masque (« ??? »), secret (aucun emplacement)
 #   marque    : le texte court gravé sur l'insigne
 #
-# Règle de sécurité (note 07 du CDC) : rien ne récompense le danger. Les succès de mer exigent un niveau vert,
-# aucun n'est atteignable sous 10 °C ni au-delà du temps conseillé. La tempête est un clin d'œil secret.
+# Les paliers de force ne se valident qu'avec une charge réellement soulevée, jamais avec une estimation.
+# Sécurité (note 07 du CDC) : les succès de mer exigent un niveau vert. Seuls les paliers d'eau froide,
+# demandés le 08/12/2026, comptent une eau de 5 à 8 °C (classée rouge), et jamais au-delà du temps conseillé
+# ni par vent ou vagues forts. La tempête est un clin d'œil secret.
 
 # --- Streetlifting ------------------------------------------------------------------------------
 [[succes]]
@@ -33,75 +35,97 @@ stat = "series_lestees"
 seuil = 1
 
 [[succes]]
-id = "sl_traction_10"
-nom = "Traction +10"
-description = "10 kg de lest aux tractions (soulevés, ou 1RM estimé)."
-categorie = "streetlifting"
-rarete = "commun"
-affichage = "visible"
-marque = "+10"
-stat = "lest_traction_kg"
-seuil = 10
-
-[[succes]]
-id = "sl_traction_25"
-nom = "Traction +25"
-description = "25 kg de lest aux tractions."
-categorie = "streetlifting"
-rarete = "rare"
-affichage = "visible"
-marque = "+25"
-stat = "lest_traction_kg"
-seuil = 25
-
-[[succes]]
-id = "sl_traction_40"
-nom = "Traction +40"
-description = "40 kg de lest aux tractions."
-categorie = "streetlifting"
-rarete = "epique"
-affichage = "visible"
-marque = "+40"
-stat = "lest_traction_kg"
-seuil = 40
-
-[[succes]]
-id = "sl_traction_60"
-nom = "Soixante au crochet"
-description = "60 kg de lest aux tractions."
-categorie = "streetlifting"
-rarete = "mythique"
-affichage = "visible"
-marque = "+60"
-stat = "lest_traction_kg"
-seuil = 60
-
-[[succes]]
-id = "sl_dips_20"
-nom = "Dips +20"
-description = "20 kg de lest aux dips."
+id = "sl_traction_20"
+nom = "Traction +20"
+description = "Une traction réussie avec 20 kg de lest."
 categorie = "streetlifting"
 rarete = "commun"
 affichage = "visible"
 marque = "+20"
-stat = "lest_dips_kg"
+stat = "lest_traction_kg"
 seuil = 20
 
 [[succes]]
-id = "sl_dips_45"
-nom = "Dips +45"
-description = "45 kg de lest aux dips."
+id = "sl_traction_35"
+nom = "Traction +35"
+description = "Une traction réussie avec 35 kg de lest."
 categorie = "streetlifting"
 rarete = "rare"
 affichage = "visible"
-marque = "+45"
+marque = "+35"
+stat = "lest_traction_kg"
+seuil = 35
+
+[[succes]]
+id = "sl_traction_50"
+nom = "Traction +50"
+description = "Une traction réussie avec 50 kg de lest."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "+50"
+stat = "lest_traction_kg"
+seuil = 50
+
+[[succes]]
+id = "sl_traction_65"
+nom = "Traction +65"
+description = "Une traction réussie avec 65 kg de lest."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "+65"
+stat = "lest_traction_kg"
+seuil = 65
+
+[[succes]]
+id = "sl_traction_80"
+nom = "Plus que soi"
+description = "Une traction réussie avec 80 kg de lest."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "+80"
+stat = "lest_traction_kg"
+seuil = 80
+
+[[succes]]
+id = "sl_traction_100"
+nom = "Le quintal pendu"
+description = "Une traction réussie avec 100 kg de lest."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "+100"
+stat = "lest_traction_kg"
+seuil = 100
+
+[[succes]]
+id = "sl_dips_30"
+nom = "Dips +30"
+description = "Un dips réussi avec 30 kg de lest."
+categorie = "streetlifting"
+rarete = "commun"
+affichage = "visible"
+marque = "+30"
 stat = "lest_dips_kg"
-seuil = 45
+seuil = 30
+
+[[succes]]
+id = "sl_dips_50"
+nom = "Dips +50"
+description = "Un dips réussi avec 50 kg de lest."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "+50"
+stat = "lest_dips_kg"
+seuil = 50
 
 [[succes]]
 id = "sl_dips_70"
 nom = "Dips +70"
-description = "70 kg de lest aux dips."
+description = "Un dips réussi avec 70 kg de lest."
 categorie = "streetlifting"
 rarete = "epique"
 affichage = "visible"
@@ -112,7 +136,7 @@ seuil = 70
 [[succes]]
 id = "sl_dips_100"
 nom = "Le centurion"
-description = "100 kg de lest aux dips."
+description = "Un dips réussi avec 100 kg de lest."
 categorie = "streetlifting"
 rarete = "mythique"
 affichage = "visible"
@@ -121,22 +145,22 @@ stat = "lest_dips_kg"
 seuil = 100
 
 [[succes]]
-id = "sl_developpe_60"
-nom = "Développé 60"
-description = "60 kg au développé couché."
+id = "sl_dips_125"
+nom = "Hors normes"
+description = "Un dips réussi avec 125 kg de lest."
 categorie = "streetlifting"
-rarete = "commun"
+rarete = "mythique"
 affichage = "visible"
-marque = "60"
-stat = "developpe_kg"
-seuil = 60
+marque = "+125"
+stat = "lest_dips_kg"
+seuil = 125
 
 [[succes]]
 id = "sl_developpe_80"
 nom = "Développé 80"
-description = "80 kg au développé couché."
+description = "80 kg réellement soulevés au développé couché."
 categorie = "streetlifting"
-rarete = "rare"
+rarete = "commun"
 affichage = "visible"
 marque = "80"
 stat = "developpe_kg"
@@ -145,46 +169,123 @@ seuil = 80
 [[succes]]
 id = "sl_developpe_100"
 nom = "Les cent kilos"
-description = "100 kg au développé couché."
+description = "100 kg réellement soulevés au développé couché."
 categorie = "streetlifting"
-rarete = "mythique"
+rarete = "rare"
 affichage = "visible"
 marque = "100"
 stat = "developpe_kg"
 seuil = 100
 
 [[succes]]
-id = "sl_souleve_100"
-nom = "Terre 100"
-description = "100 kg au soulevé de terre."
+id = "sl_developpe_120"
+nom = "Développé 120"
+description = "120 kg réellement soulevés au développé couché."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "120"
+stat = "developpe_kg"
+seuil = 120
+
+[[succes]]
+id = "sl_developpe_140"
+nom = "Trois disques"
+description = "140 kg réellement soulevés au développé couché."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "140"
+stat = "developpe_kg"
+seuil = 140
+
+[[succes]]
+id = "sl_developpe_160"
+nom = "Développé 160"
+description = "160 kg réellement soulevés au développé couché."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "160"
+stat = "developpe_kg"
+seuil = 160
+
+[[succes]]
+id = "sl_souleve_120"
+nom = "Terre 120"
+description = "120 kg réellement soulevés de terre."
 categorie = "streetlifting"
 rarete = "commun"
 affichage = "visible"
-marque = "100"
+marque = "120"
 stat = "souleve_kg"
-seuil = 100
+seuil = 120
 
 [[succes]]
-id = "sl_souleve_150"
-nom = "Terre 150"
-description = "150 kg au soulevé de terre."
+id = "sl_souleve_160"
+nom = "Terre 160"
+description = "160 kg réellement soulevés de terre."
 categorie = "streetlifting"
 rarete = "rare"
 affichage = "visible"
-marque = "150"
+marque = "160"
 stat = "souleve_kg"
-seuil = 150
+seuil = 160
 
 [[succes]]
 id = "sl_souleve_200"
 nom = "Terre 200"
-description = "200 kg au soulevé de terre."
+description = "200 kg réellement soulevés de terre."
 categorie = "streetlifting"
 rarete = "epique"
 affichage = "visible"
 marque = "200"
 stat = "souleve_kg"
 seuil = 200
+
+[[succes]]
+id = "sl_souleve_240"
+nom = "Terre 240"
+description = "240 kg réellement soulevés de terre."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "240"
+stat = "souleve_kg"
+seuil = 240
+
+[[succes]]
+id = "sl_souleve_280"
+nom = "La grue"
+description = "280 kg réellement soulevés de terre."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "280"
+stat = "souleve_kg"
+seuil = 280
+
+[[succes]]
+id = "sl_traction_moitie"
+nom = "La moitié de soi"
+description = "Une traction lestée de la moitié de ton poids."
+categorie = "streetlifting"
+rarete = "rare"
+affichage = "visible"
+marque = "×½"
+stat = "lest_traction_sur_poids"
+seuil = 0.5
+
+[[succes]]
+id = "sl_traction_double"
+nom = "Double charge"
+description = "Une traction lestée de ton propre poids."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "×1"
+stat = "lest_traction_sur_poids"
+seuil = 1.0
 
 [[succes]]
 id = "sl_developpe_poids"
@@ -198,15 +299,59 @@ stat = "developpe_sur_poids"
 seuil = 1.0
 
 [[succes]]
+id = "sl_developpe_une_et_demie"
+nom = "Une fois et demie"
+description = "Développer une fois et demie son poids."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "×1,5"
+stat = "developpe_sur_poids"
+seuil = 1.5
+
+[[succes]]
+id = "sl_developpe_deux"
+nom = "Deux fois soi"
+description = "Développer deux fois son poids."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "×2"
+stat = "developpe_sur_poids"
+seuil = 2.0
+
+[[succes]]
 id = "sl_souleve_double"
 nom = "Double poids"
 description = "Soulever de terre au moins deux fois son poids du corps."
 categorie = "streetlifting"
-rarete = "epique"
+rarete = "rare"
 affichage = "visible"
 marque = "×2"
 stat = "souleve_sur_poids"
 seuil = 2.0
+
+[[succes]]
+id = "sl_souleve_deux_et_demi"
+nom = "Deux et demi"
+description = "Soulever de terre deux fois et demie son poids."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "×2,5"
+stat = "souleve_sur_poids"
+seuil = 2.5
+
+[[succes]]
+id = "sl_souleve_triple"
+nom = "Triple poids"
+description = "Soulever de terre trois fois son poids."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "×3"
+stat = "souleve_sur_poids"
+seuil = 3.0
 
 [[succes]]
 id = "sl_muscle_up"
@@ -218,6 +363,28 @@ affichage = "visible"
 marque = "MU"
 stat = "muscle_ups"
 seuil = 1
+
+[[succes]]
+id = "sl_muscle_up_100"
+nom = "Cent muscle-ups"
+description = "Cent muscle-ups réussis en tout."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "100"
+stat = "muscle_ups"
+seuil = 100
+
+[[succes]]
+id = "sl_muscle_up_500"
+nom = "Cinq cents muscle-ups"
+description = "Cinq cents muscle-ups réussis en tout."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "500"
+stat = "muscle_ups"
+seuil = 500
 
 [[succes]]
 id = "sl_record"
@@ -273,6 +440,39 @@ affichage = "visible"
 marque = "100"
 stat = "seances"
 seuil = 100
+
+[[succes]]
+id = "sl_26_semaines"
+nom = "Un semestre"
+description = "Au moins deux séances par semaine pendant vingt-six semaines."
+categorie = "streetlifting"
+rarete = "epique"
+affichage = "visible"
+marque = "26s"
+stat = "semaines_assidues"
+seuil = 26
+
+[[succes]]
+id = "sl_52_semaines"
+nom = "Une année pleine"
+description = "Au moins deux séances par semaine pendant un an."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "52s"
+stat = "semaines_assidues"
+seuil = 52
+
+[[succes]]
+id = "sl_trois_cents"
+nom = "Trois cents"
+description = "Trois cents séances."
+categorie = "streetlifting"
+rarete = "mythique"
+affichage = "visible"
+marque = "300"
+stat = "seances"
+seuil = 300
 
 [[succes]]
 id = "sl_retour"
@@ -408,6 +608,50 @@ stat = "sorties_eau_fraiche"
 seuil = 1
 
 [[succes]]
+id = "ma_sous_14"
+nom = "Sous les 14"
+description = "Une sortie dans une eau sous 14 °C, sans dépasser le temps conseillé, par temps calme."
+categorie = "marine"
+rarete = "commun"
+affichage = "visible"
+marque = "<14°"
+stat = "sorties_sous_14"
+seuil = 1
+
+[[succes]]
+id = "ma_sous_12"
+nom = "Sous les 12"
+description = "Une sortie dans une eau sous 12 °C, sans dépasser le temps conseillé, par temps calme."
+categorie = "marine"
+rarete = "rare"
+affichage = "visible"
+marque = "<12°"
+stat = "sorties_sous_12"
+seuil = 1
+
+[[succes]]
+id = "ma_sous_10"
+nom = "Sous les 10"
+description = "Une sortie dans une eau sous 10 °C, sans dépasser le temps conseillé, par temps calme."
+categorie = "marine"
+rarete = "epique"
+affichage = "visible"
+marque = "<10°"
+stat = "sorties_sous_10"
+seuil = 1
+
+[[succes]]
+id = "ma_sous_8"
+nom = "Sous les 8"
+description = "Une sortie dans une eau sous 8 °C, sans dépasser le temps conseillé, par temps calme."
+categorie = "marine"
+rarete = "mythique"
+affichage = "visible"
+marque = "<8°"
+stat = "sorties_sous_8"
+seuil = 1
+
+[[succes]]
 id = "ma_quatre_saisons"
 nom = "Quatre saisons"
 description = "Une sortie au vert dans chacune des quatre saisons."
@@ -451,6 +695,127 @@ affichage = "visible"
 marque = "8s"
 stat = "semaines_pesees"
 seuil = 8
+
+[[succes]]
+id = "vc_poids_60"
+nom = "La barre des 60"
+description = "Peser 60 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "60"
+stat = "poids_max_kg"
+seuil = 60
+
+[[succes]]
+id = "vc_poids_65"
+nom = "La barre des 65"
+description = "Peser 65 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "65"
+stat = "poids_max_kg"
+seuil = 65
+
+[[succes]]
+id = "vc_poids_70"
+nom = "La barre des 70"
+description = "Peser 70 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "70"
+stat = "poids_max_kg"
+seuil = 70
+
+[[succes]]
+id = "vc_poids_75"
+nom = "La barre des 75"
+description = "Peser 75 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "75"
+stat = "poids_max_kg"
+seuil = 75
+
+[[succes]]
+id = "vc_poids_80"
+nom = "La barre des 80"
+description = "Peser 80 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "80"
+stat = "poids_max_kg"
+seuil = 80
+
+[[succes]]
+id = "vc_poids_85"
+nom = "La barre des 85"
+description = "Peser 85 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "85"
+stat = "poids_max_kg"
+seuil = 85
+
+[[succes]]
+id = "vc_poids_90"
+nom = "La barre des 90"
+description = "Peser 90 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "90"
+stat = "poids_max_kg"
+seuil = 90
+
+[[succes]]
+id = "vc_poids_95"
+nom = "La barre des 95"
+description = "Peser 95 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "95"
+stat = "poids_max_kg"
+seuil = 95
+
+[[succes]]
+id = "vc_poids_100"
+nom = "La barre des 100"
+description = "Peser 100 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "100"
+stat = "poids_max_kg"
+seuil = 100
+
+[[succes]]
+id = "vc_poids_105"
+nom = "La barre des 105"
+description = "Peser 105 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "105"
+stat = "poids_max_kg"
+seuil = 105
+
+[[succes]]
+id = "vc_poids_110"
+nom = "La barre des 110"
+description = "Peser 110 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "110"
+stat = "poids_max_kg"
+seuil = 110
 
 [[succes]]
 id = "vc_sept_nuits"
@@ -551,6 +916,61 @@ affichage = "visible"
 marque = "▣"
 stat = "blocs_termines"
 seuil = 1
+
+[[succes]]
+id = "ob_cinq_caps"
+nom = "Cinq caps"
+description = "Atteindre cinq objectifs."
+categorie = "objectifs"
+rarete = "epique"
+affichage = "visible"
+marque = "5◆"
+stat = "objectifs_atteints"
+seuil = 5
+
+[[succes]]
+id = "ob_dix_caps"
+nom = "Tour du monde"
+description = "Atteindre dix objectifs."
+categorie = "objectifs"
+rarete = "mythique"
+affichage = "visible"
+marque = "10◆"
+stat = "objectifs_atteints"
+seuil = 10
+
+[[succes]]
+id = "ob_trois_blocs"
+nom = "Trois blocs"
+description = "Terminer trois blocs."
+categorie = "objectifs"
+rarete = "rare"
+affichage = "visible"
+marque = "3▣"
+stat = "blocs_termines"
+seuil = 3
+
+[[succes]]
+id = "ob_six_blocs"
+nom = "Six blocs"
+description = "Terminer six blocs."
+categorie = "objectifs"
+rarete = "epique"
+affichage = "visible"
+marque = "6▣"
+stat = "blocs_termines"
+seuil = 6
+
+[[succes]]
+id = "ob_douze_blocs"
+nom = "Douze blocs"
+description = "Terminer douze blocs."
+categorie = "objectifs"
+rarete = "mythique"
+affichage = "visible"
+marque = "12▣"
+stat = "blocs_termines"
+seuil = 12
 
 # --- Au long cours et secrets -------------------------------------------------------------------
 [[succes]]

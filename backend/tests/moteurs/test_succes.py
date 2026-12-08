@@ -80,28 +80,33 @@ def test_rien_en_mer_ne_recompense_le_danger() -> None:
 # --- Force -------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("lest", "attendu"), [(59.75, False), (60, True)])
-def test_soixante_kilos_de_lest_souleves(lest: float, attendu: bool) -> None:
+@pytest.mark.parametrize(("lest", "attendu"), [(64.75, False), (65, True)])
+def test_soixante_cinq_kilos_de_lest_souleves(lest: float, attendu: bool) -> None:
     faits = stats(seances=(seance(0, serie(reps=1, lest=lest, rpe=None)),))
-    assert ("sl_traction_60" in obtenus(faits)) is attendu
+    assert ("sl_traction_65" in obtenus(faits)) is attendu
 
 
-def test_un_1rm_estime_compte_s_il_vient_d_une_serie_lourde() -> None:
-    # 80 kg de corps + 40 kg, 5 reps à RPE 8 : 1RM total 148 kg, soit +68 kg de lest.
-    lourde = stats(seances=(seance(0, serie(reps=5, lest=40, rpe=8)),))
-    facile = stats(seances=(seance(0, serie(reps=5, lest=40, rpe=7)),))
-    longue = stats(seances=(seance(0, serie(reps=8, lest=40, rpe=9)),))
+def test_un_1rm_estime_ne_valide_aucun_palier() -> None:
+    # 80 kg de corps + 40 kg, 5 reps à RPE 8 : 1RM estimé +68 kg, mais seuls 40 kg ont été soulevés.
+    faits = stats(seances=(seance(0, serie(reps=5, lest=40, rpe=8)),))
 
-    assert lourde["lest_traction_kg"] == pytest.approx(67.97, abs=0.01)
-    assert facile["lest_traction_kg"] == 40
-    assert longue["lest_traction_kg"] == 40
+    assert faits["lest_traction_kg"] == 40
+    assert "sl_traction_35" in obtenus(faits)
+    assert "sl_traction_50" not in obtenus(faits)
 
 
-def test_le_developpe_couche_suit_sa_propre_courbe() -> None:
-    # 100 kg, 5 reps à RPE 9 : 116,5 kg sur la courbe du développé (119,5 avec la table générale),
-    # le même chiffre que l'analyse.
-    faits = stats(seances=(seance(0, serie("developpe-couche", reps=5, lest=100, rpe=9)),))
-    assert faits["developpe_kg"] == pytest.approx(116.5, abs=0.01)
+@pytest.mark.parametrize(
+    ("champs", "obtenu"),
+    [
+        ({"eau_c": 7.5, "niveau": "rouge", "duree_min": 5, "conseille_min": 5}, True),
+        ({"eau_c": 7.5, "niveau": "rouge", "duree_min": 6, "conseille_min": 5}, False),  # trop long
+        ({"eau_c": 7.5, "niveau": "rouge", "duree_min": 5, "conseille_min": 5, "vent_kmh": 35}, False),
+        ({"eau_c": 4.5, "niveau": "noir", "duree_min": 1, "conseille_min": 1}, False),
+        ({"eau_c": 7.5, "niveau": "noir", "duree_min": 5, "conseille_min": 5}, False),
+    ],
+)
+def test_sous_les_8_degres_seulement_dans_le_temps_conseille(champs: dict[str, object], obtenu: bool) -> None:
+    assert ("ma_sous_8" in obtenus(stats(sorties=(sortie(0, **champs),)))) is obtenu
 
 
 def test_une_serie_de_back_off_ne_donne_pas_de_1rm() -> None:

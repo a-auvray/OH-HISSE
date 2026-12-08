@@ -45,7 +45,7 @@ export function blocDuJour<B extends PeriodeBloc>(
 }
 
 export type Periode = 'seance' | 'semaine' | 'mois'
-export type Metrique = 'e1rm_lest_kg' | 'tonnage_kg' | 'series' | 'reps' | 'rpe_moyen'
+export type Metrique = 'e1rm_lest_kg' | 'charge_max_kg' | 'tonnage_kg' | 'series' | 'reps' | 'rpe_moyen'
 
 export interface Point {
   /** Date représentative (séance, lundi de la semaine, 1er du mois). */
@@ -78,7 +78,7 @@ export function agreger(points: PointEvolution[], metrique: Metrique, periode: P
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, valeurs]) => {
       let valeur: number
-      if (metrique === 'e1rm_lest_kg') valeur = Math.max(...valeurs)
+      if (metrique === 'e1rm_lest_kg' || metrique === 'charge_max_kg') valeur = Math.max(...valeurs)
       else if (metrique === 'rpe_moyen') valeur = valeurs.reduce((s, v) => s + v, 0) / valeurs.length
       else valeur = valeurs.reduce((s, v) => s + v, 0)
       return { date, valeur: Math.round(valeur * 10) / 10, seances: valeurs.length }

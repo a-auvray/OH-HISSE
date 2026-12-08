@@ -194,6 +194,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/compte/restauration': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Restaurer
+     * @description Remet un fichier « Mes données » dans un compte vide.
+     */
+    post: operations['restaurer_api_compte_restauration_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/compte/suppression': {
     parameters: {
       query?: never
@@ -1397,6 +1417,19 @@ export interface components {
       /** Consignes */
       consignes: string[]
     }
+    /** GabaritLu */
+    GabaritLu: {
+      /** Titre */
+      titre: string
+      /** Imc */
+      imc: number
+      /** Repere Oms */
+      repere_oms: string
+      /** Prochain */
+      prochain: string | null
+      /** Prochain Kg */
+      prochain_kg: number | null
+    }
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -1617,6 +1650,19 @@ export interface components {
       courbe: 'developpe' | 'generale'
       /** Sous Estime */
       sous_estime: boolean
+      /** Seances Mesurees */
+      seances_mesurees: number
+      /** Reel Kg */
+      reel_kg: number
+      /** Reel Reps */
+      reel_reps: number
+      /**
+       * Reel Date
+       * Format: date
+       */
+      reel_date: string
+      /** Single Kg */
+      single_kg: number | null
     }
     /** MouvementCalcule */
     MouvementCalcule: {
@@ -1907,6 +1953,8 @@ export interface components {
       rpe_moyen: number | null
       /** Poids Du Corps Kg */
       poids_du_corps_kg: number | null
+      /** Charge Max Kg */
+      charge_max_kg?: number | null
       /** Charge Externe */
       charge_externe?: boolean
     }
@@ -1914,6 +1962,8 @@ export interface components {
     Preferences: {
       /** Reperes Femmes */
       reperes_femmes: boolean
+      /** Taille Cm */
+      taille_cm?: number | null
     }
     /** ProblemeImport */
     ProblemeImport: {
@@ -2503,6 +2553,8 @@ export interface components {
       est_admin: boolean
       /** Reperes Femmes */
       reperes_femmes: boolean
+      /** Taille Cm */
+      taille_cm?: number | null
       /** Expire Le */
       expire_le: string | null
     }
@@ -2544,6 +2596,7 @@ export interface components {
       niveau: components['schemas']['NiveauLu']
       /** Rangs */
       rangs: components['schemas']['RangLu'][]
+      gabarit?: components['schemas']['GabaritLu'] | null
     }
     /** Vus */
     Vus: {
@@ -2976,6 +3029,59 @@ export interface operations {
       }
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  restaurer_api_compte_restauration_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          [key: string]: unknown
+        }
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            [key: string]: number
+          }
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }

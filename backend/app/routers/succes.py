@@ -6,9 +6,9 @@ from sqlmodel import col, select
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep, en_utc
 from app.models import SuccesObtenu
-from app.moteurs import niveaux
+from app.moteurs import gabarit, niveaux
 from app.moteurs import succes as moteur
-from app.schemas.succes import NiveauLu, RangLu, SuccesLu, Vitrine, Vus
+from app.schemas.succes import GabaritLu, NiveauLu, RangLu, SuccesLu, Vitrine, Vus
 from app.services import succes as service
 
 routeur = APIRouter(prefix="/succes", tags=["succes"])
@@ -43,7 +43,10 @@ def vitrine(utilisateur: UtilisateurDep, session: SessionDep) -> Vitrine:
     experience = int(statistiques.get("xp_activite", 0)) + niveaux.experience_des_succes(
         s for s in moteur.catalogue() if s.id in acquis
     )
+    poids = statistiques.get("poids_actuel_kg")
+    corps = gabarit.gabarit(poids, utilisateur.taille_cm) if poids and utilisateur.taille_cm else None
     return Vitrine(
+        gabarit=GabaritLu.model_validate(corps, from_attributes=True) if corps else None,
         succes=lus,
         obtenus=sum(1 for s in lus if s.obtenu_le),
         total=len(lus),

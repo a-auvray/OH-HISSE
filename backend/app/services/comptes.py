@@ -80,7 +80,7 @@ def changer_mot_de_passe(utilisateur: Utilisateur, mot_de_passe: str) -> None:
 
 # Jamais exportées : des secrets, ou ce qui est partagé avec d'autres (l'appartenance, elle, est exportée).
 TABLES_EXCLUES = {"lienacces", "cercle"}
-CHAMPS_DU_COMPTE = ("email", "nom_affiche", "cree_le")
+CHAMPS_DU_COMPTE = ("email", "nom_affiche", "cree_le", "taille_cm")
 
 
 def _possessions(session: Session, utilisateur: Utilisateur) -> Iterator[tuple[Table, ColumnElement[bool]]]:

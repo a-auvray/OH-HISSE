@@ -86,10 +86,10 @@ def test_un_exercice_inconnu_n_a_pas_de_repartition() -> None:
 
 
 def test_dose_d_une_serie_de_dips() -> None:
-    # RIR 2,5, 8,5 reps jusqu'à l'échec : exp(−0,25 × 2,5) × √0,85 = 0,4935 sur le pectoral.
+    # RIR 2,5, 8,5 reps jusqu'à l'échec : exp(−0,4 × 2,5) × √0,85 = 0,3392 sur le pectoral.
     (dose,) = [fatigue.doses_serie(s) for s in series(1, "dips", 6, 7.5)]
-    assert dose["pectoraux"] == pytest.approx(0.4935, abs=1e-4)
-    assert dose["triceps"] == pytest.approx(0.4935 * 30 / 32, abs=1e-4)
+    assert dose["pectoraux"] == pytest.approx(0.3392, abs=1e-4)
+    assert dose["triceps"] == pytest.approx(0.3392 * 30 / 32, abs=1e-4)
 
 
 def test_l_echec_vaut_zero_rep_en_reserve() -> None:
@@ -102,9 +102,9 @@ def test_sans_rpe_deux_reps_en_reserve() -> None:
     assert fatigue.reserve(SerieDosee("dips", 8, None)) == 2
 
 
-def test_le_renfo_est_suppose_a_rpe_9_et_10_reps() -> None:
+def test_le_renfo_est_suppose_a_rpe_8_et_10_reps() -> None:
     assert fatigue.doses_renfo(RenfoDose("curl", 3)) == pytest.approx(
-        {m: 3 * d for m, d in fatigue.doses_serie(SerieDosee("curl", 10, 9)).items()}
+        {m: 3 * d for m, d in fatigue.doses_serie(SerieDosee("curl", 10, 8)).items()}
     )
 
 
@@ -166,13 +166,13 @@ def test_la_supination_charge_plus_les_biceps_la_pronation_plus_les_trapezes() -
 def test_trois_curls_ne_font_pas_bouger_l_etat_global() -> None:
     e = etat(TROIS_CURLS)
     assert e.restant_h == 0  # un petit muscle ne fixe pas la jauge…
-    assert e.muscle("flechisseurs_coude").restant_h == pytest.approx(48, abs=1)
+    assert e.muscle("flechisseurs_coude").restant_h == pytest.approx(43.5, abs=1)
     assert e.petits_fatigues == ("Biceps et fléchisseurs du coude",)  # … mais il est signalé
 
 
 def test_un_curl_pese_moins_que_des_tractions_lourdes_en_supination() -> None:
     assert etat(TROIS_CURLS).restant_h < etat(CHIN_UPS_LOURDS).restant_h
-    assert etat(CHIN_UPS_LOURDS).restant_h == pytest.approx(52.4, abs=0.2)
+    assert etat(CHIN_UPS_LOURDS).restant_h == pytest.approx(57.7, abs=0.2)
 
 
 def test_un_haut_du_corps_ne_fatigue_pas_les_jambes() -> None:
@@ -334,3 +334,20 @@ def test_sans_rien_tout_est_recupere() -> None:
     assert e.recupere
     assert e.raisons == ("Aucun effort récent",)
     assert len(e.muscles) == 13
+
+
+# --- La charge et les séries sans RPE (retour du 08/12/2026) ---------------------------------------
+
+
+def test_un_5x5_facile_au_poids_du_corps_est_recupere_en_moins_d_un_jour() -> None:
+    # Seule la première série est notée (RPE 6) : les quatre autres la suivent.
+    facile = seance(series(1, "traction", 5, 6, lest_kg=0), series(4, "traction", 5, None, lest_kg=0))
+    assert 0 < etat(facile).restant_h < 24
+
+
+def test_lourd_fatigue_plus_que_volume_qui_fatigue_plus_que_poids_du_corps() -> None:
+    force = etat(seance(series(3, "traction", 5, 8.5, lest_kg=22))).restant_h
+    volume = etat(seance(series(4, "traction", 6, 7.5, lest_kg=12.5))).restant_h
+    corps = etat(seance(series(5, "traction", 5, 6, lest_kg=0))).restant_h
+    assert force > volume > corps
+    assert force > 2 * corps

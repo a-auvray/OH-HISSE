@@ -47,8 +47,8 @@ def test_la_saison_precedente_traverse_l_annee() -> None:
 
 
 def test_cent_points_au_seuil_elite_du_poids_de_reference() -> None:
-    # Élite aux tractions : +0,75 × 75 kg = 56,25 kg.
-    faits = stats(seances=(seance(T4.debut, lest=56.25),))
+    # Élite aux tractions : +1,00 × 75 kg = 75 kg.
+    faits = stats(seances=(seance(T4.debut, lest=75),))
     assert scores(faits, T4.nom).force == pytest.approx(100, abs=0.1)
 
 
@@ -119,8 +119,8 @@ def test_le_score_se_refait_a_la_main() -> None:
 
     detail = lu.detail[0]
     assert (detail.mouvement, detail.charge_kg, detail.poids_kg, detail.compte) == ("traction", 40, 80, True)
-    # 100 × (40 ÷ 80^0,67) ÷ (0,75 × 75^0,33)
-    a_la_main = 100 * (40 / 80**0.67) / (0.75 * 75**0.33)
+    # 100 × (40 ÷ 80^0,67) ÷ (1,00 × 75^0,33)
+    a_la_main = 100 * (40 / 80**0.67) / (1.0 * 75**0.33)
     assert detail.points == pytest.approx(a_la_main, abs=0.05)
     assert lu.force == pytest.approx(a_la_main, abs=0.05)
 

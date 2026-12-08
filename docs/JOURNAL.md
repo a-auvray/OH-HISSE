@@ -753,3 +753,38 @@ Décidé avec la carte blanche du 07/12/2026 :
 - Cluster, échelle, dégressive, rest-pause et myo-reps écrits dans le nom d'une séance sont reconnus : un bloc déjà importé n'a pas à être refait. Une ligne à 1 répétition n'est jamais prise pour un cluster.
 - **Choix de modélisation :** une série avec méthode ne sert pas au max estimé (la table suppose des répétitions enchaînées). La charge réellement soulevée compte toujours.
 - Migration `a3e8d1f5c640` : une colonne facultative.
+
+---
+
+## 08/12/2026 — Récupération : une séance facile ne bloque plus deux jours
+
+**Branche :** `fix/recuperation-seance-facile`
+
+- Les séries sans RPE suivent celles notées ; la charge compte (lourd et court ×1,3, poids du corps sans forcer ×0,7). Détail et sources : [`recuperation-par-muscle.md`](recuperation-par-muscle.md).
+
+---
+
+## 08/12/2026 — Succès : il faut avoir fait la répétition
+
+**Branche :** `feature/succes-reels`
+
+- Paliers, rangs et classements ne comptent plus que les charges **réellement soulevées**.
+- Seuils de force relevés et prolongés (traction jusqu'à +100 kg), rang « Légende » ; Élite reste la référence des classements. Choix de jeu.
+- Eau froide : paliers sous 14, 12, 10 et 8 °C, seulement dans le temps conseillé, par vent et vagues faibles ; rien sous 5 °C.
+- Migration `b4f9e2a6d751` : les paliers de force déjà obtenus sont recalculés.
+
+---
+
+## 08/12/2026 — Analyse : le réel à côté de l'estimation
+
+- L'analyse montre la charge la plus lourde réellement soulevée, le max réel sur une répétition (ou « jamais essayé »), et dit « estimation provisoire » sous trois séances mesurées (hypothèse).
+- Nouvelle courbe « Charge réelle ».
+
+---
+
+## 08/12/2026 — Sauvegarde, carte centrale et gabarit
+
+- « Mon compte » sait restaurer un fichier exporté, sur un compte vide seulement, en tout ou rien.
+- La carte centrale de l'accueil a un cadre en cordage et quatre œillets de laiton.
+- Taille facultative dans « Mon compte » ; avec la dernière pesée elle donne un titre (Roseau … Titan) d'après l'IMC. Les catégories sont celles de l'OMS ; les titres et leurs bornes sont un choix de jeu.
+- Paliers de poids de corps tous les 5 kg, de 60 à 110 kg. Migration `c5a1f3b7e862`.

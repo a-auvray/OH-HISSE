@@ -7,7 +7,7 @@ import { exiger, useDonnees } from '../commun/useDonnees'
 import type { CoqueTheme } from '../themes/espacesCommuns'
 import { Insigne } from './Insigne'
 import { RARETES, trier } from './outils'
-import { Niveau, Rangs } from './Progression'
+import { Gabarit, Niveau, Rangs } from './Progression'
 import styles from './Succes.module.css'
 
 const ONGLETS = [
@@ -59,6 +59,9 @@ export function PageSucces({ Coque, amis = false }: { Coque?: CoqueTheme; amis?:
       {vitrine.etat === 'pret' && onglet === 'tout' && <Niveau niveau={vitrine.valeur.niveau} />}
       {vitrine.etat === 'pret' && (onglet === 'tout' || onglet === 'streetlifting') && (
         <Rangs rangs={vitrine.valeur.rangs} />
+      )}
+      {vitrine.etat === 'pret' && (onglet === 'tout' || onglet === 'vie_courante') && (
+        <Gabarit gabarit={vitrine.valeur.gabarit} />
       )}
       {vitrine.etat === 'pret' && (
         <ul className={styles.grille}>

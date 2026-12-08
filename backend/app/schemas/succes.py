@@ -48,12 +48,21 @@ class RangLu(BaseModel):
     poids_kg: float | None
 
 
+class GabaritLu(BaseModel):
+    titre: str
+    imc: float
+    repere_oms: str
+    prochain: str | None
+    prochain_kg: float | None
+
+
 class Vitrine(BaseModel):
     succes: list[SuccesLu]
     obtenus: int
     total: int
     niveau: NiveauLu
     rangs: list[RangLu]
+    gabarit: GabaritLu | None = None  # sans taille ou sans pesée
 
 
 class Vus(BaseModel):

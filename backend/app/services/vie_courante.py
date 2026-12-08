@@ -55,7 +55,9 @@ def donnees(session: Session, utilisateur: Utilisateur, instant: dt.datetime) ->
     dosees = [
         SeanceDosee(
             s.date,
-            tuple(SerieDosee(slugs[x.exercice_id], x.reps, x.rpe, x.echec, x.prise) for x in s.series),
+            tuple(
+                SerieDosee(slugs[x.exercice_id], x.reps, x.rpe, x.echec, x.prise, x.lest_kg) for x in s.series
+            ),
             tuple(RenfoDose(slugs[x.exercice_id], x.series) for x in s.renfo),
             s.ressenti,
         )

@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+
 import type { components } from '../api/schema'
 import styles from './Succes.module.css'
 
@@ -27,6 +29,34 @@ export function Niveau({ niveau }: { niveau: Vitrine['niveau'] }) {
   )
 }
 
+/** Le titre de gabarit : la taille et la dernière pesée. Un jeu, pas un avis médical. */
+export function Gabarit({ gabarit }: { gabarit: Vitrine['gabarit'] }) {
+  return (
+    <section className={styles.niveau} aria-label="Gabarit">
+      <div className={styles.texte}>
+        <span className={styles.rarete}>Gabarit</span>
+        {gabarit ? (
+          <>
+            <h2>{gabarit.titre}</h2>
+            <span className={styles.doux}>
+              Indice de masse corporelle {nombre(gabarit.imc)} ({gabarit.repere_oms}, repères OMS).
+              {gabarit.prochain &&
+                ` « ${gabarit.prochain} » à partir de ${nombre(gabarit.prochain_kg ?? 0)} kg.`}
+            </span>
+            <span className={styles.doux}>
+              Le titre est un jeu : cet indice ne distingue pas le muscle de la graisse.
+            </span>
+          </>
+        ) : (
+          <span className={styles.doux}>
+            Donne ta taille dans <Link to="/compte">Mon compte</Link> et pèse-toi pour avoir ton titre.
+          </span>
+        )}
+      </div>
+    </section>
+  )
+}
+
 /** Les rangs de force, par mouvement : la charge rapportée au poids du corps. */
 export function Rangs({ rangs }: { rangs: Vitrine['rangs'] }) {
   return (
@@ -36,7 +66,7 @@ export function Rangs({ rangs }: { rangs: Vitrine['rangs'] }) {
           <span className={styles.rarete}>{r.nom}</span>
           <h2>{r.rang ?? 'Pas encore mesuré'}</h2>
           <span className={styles.marches} aria-hidden="true">
-            {[1, 2, 3, 4].map((m) => (
+            {[1, 2, 3, 4, 5].map((m) => (
               <i key={m} data-gravie={r.marche >= m} />
             ))}
           </span>

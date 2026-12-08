@@ -20,6 +20,7 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
       {utilisateur.est_admin && <Invitations />}
       <MotDePasse />
       <Reperes femmes={utilisateur.reperes_femmes} />
+      <Taille femmes={utilisateur.reperes_femmes} cm={utilisateur.taille_cm ?? null} />
 
       <section className={styles.carte}>
         <h2>Mes données</h2>
@@ -27,6 +28,7 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
         <a className={styles.discret} href={`${API_URL}/api/compte/export`} download>
           Télécharger mes données
         </a>
+        <Restauration />
       </section>
 
       <section className={styles.carte}>
@@ -57,6 +59,49 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
       </header>
       {sections}
     </main>
+  )
+}
+
+/** Le chemin retour de l'export, sur un compte vide seulement : rien n'est jamais écrasé. */
+function Restauration() {
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
+
+  async function restaurer(fichier: File) {
+    let donnees: Record<string, unknown>
+    try {
+      donnees = JSON.parse(await fichier.text()) as Record<string, unknown>
+    } catch {
+      setMessage({ ok: false, texte: 'Ce fichier n’est pas du JSON.' })
+      return
+    }
+    try {
+      const { error, response } = await api.POST('/api/compte/restauration', { body: donnees })
+      if (response.ok) setMessage({ ok: true, texte: 'Données restaurées.' })
+      else setMessage({ ok: false, texte: messageErreur(error) })
+    } catch {
+      setMessage({ ok: false, texte: INJOIGNABLE })
+    }
+  }
+
+  return (
+    <>
+      <label className={styles.aide}>
+        Restaurer un fichier (sur un compte vide){' '}
+        <input
+          type="file"
+          accept="application/json,.json"
+          onChange={(e) => {
+            const fichier = e.target.files?.[0]
+            if (fichier) void restaurer(fichier)
+          }}
+        />
+      </label>
+      {message && (
+        <p className={message.ok ? styles.aide : styles.erreur} role={message.ok ? 'status' : 'alert'}>
+          {message.texte}
+        </p>
+      )}
+    </>
   )
 }
 
@@ -95,6 +140,51 @@ function Reperes({ femmes }: { femmes: boolean }) {
         </p>
       )}
     </section>
+  )
+}
+
+/** La taille, facultative : avec le poids, elle donne le titre de gabarit des Succès. */
+function Taille({ femmes, cm }: { femmes: boolean; cm: number | null }) {
+  const [valeur, setValeur] = useState(cm === null ? '' : String(cm))
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
+
+  async function enregistrer(evenement: FormEvent) {
+    evenement.preventDefault()
+    try {
+      const { error, response } = await api.PUT('/api/compte/preferences', {
+        body: { reperes_femmes: femmes, taille_cm: Number(valeur) },
+      })
+      if (response.ok) setMessage({ ok: true, texte: 'Taille enregistrée.' })
+      else setMessage({ ok: false, texte: messageErreur(error) })
+    } catch {
+      setMessage({ ok: false, texte: INJOIGNABLE })
+    }
+  }
+
+  return (
+    <form className={styles.carte} onSubmit={enregistrer}>
+      <h2>Mon gabarit</h2>
+      <label className={styles.champ}>
+        <span>Taille (cm)</span>
+        <input
+          type="number"
+          min={100}
+          max={250}
+          required
+          value={valeur}
+          onChange={(e) => setValeur(e.target.value)}
+        />
+      </label>
+      <p className={styles.aide}>Avec ta dernière pesée, elle donne ton titre dans les Succès.</p>
+      {message && (
+        <p className={message.ok ? styles.succes : styles.erreur} role={message.ok ? 'status' : 'alert'}>
+          {message.texte}
+        </p>
+      )}
+      <button className={styles.bouton} type="submit">
+        Enregistrer ma taille
+      </button>
+    </form>
   )
 }
 
