@@ -246,3 +246,60 @@
   opacity: 1;
   background: var(--fond-eleve);
 }
+
+/* Niveau et rangs, au-dessus de la vitrine : mêmes jetons, donc mêmes habits que le thème. */
+.niveau,
+.rangs {
+  width: min(1040px, 100%);
+  justify-self: center;
+  margin-bottom: var(--espace-4); /* la coque d'un thème n'espace pas ses enfants */
+}
+
+.niveau,
+.rang {
+  padding: var(--espace-4);
+  border-radius: var(--rayon-carte);
+  background: var(--surface);
+  border: 1px solid var(--filet);
+}
+
+.niveau {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-6);
+}
+
+.numero {
+  font-family: var(--police-titre);
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--objectifs);
+}
+
+.rangs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--espace-4);
+}
+
+.rang {
+  display: grid;
+  align-content: start;
+  gap: var(--espace-2);
+}
+
+.marches {
+  display: flex;
+  gap: var(--espace-1);
+}
+
+/* Des marches pleines ou vides : le rang se lit sans la couleur. */
+.marches i {
+  width: 28px;
+  height: 8px;
+  border: 1.5px solid var(--streetlifting);
+}
+
+.marches i[data-gravie='true'] {
+  background: var(--streetlifting);
+}

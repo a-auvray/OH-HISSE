@@ -19,6 +19,7 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
     <>
       {utilisateur.est_admin && <Invitations />}
       <MotDePasse />
+      <Reperes femmes={utilisateur.reperes_femmes} />
 
       <section className={styles.carte}>
         <h2>Mes données</h2>
@@ -56,6 +57,44 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
       </header>
       {sections}
     </main>
+  )
+}
+
+function Reperes({ femmes }: { femmes: boolean }) {
+  const [coche, setCoche] = useState(femmes)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  async function regler(valeur: boolean) {
+    setCoche(valeur)
+    setErreur(null)
+    try {
+      const { error, response } = await api.PUT('/api/compte/preferences', {
+        body: { reperes_femmes: valeur },
+      })
+      if (response.ok) return
+      setErreur(messageErreur(error))
+    } catch {
+      setErreur(INJOIGNABLE)
+    }
+    setCoche(!valeur)
+  }
+
+  return (
+    <section className={styles.carte}>
+      <h2>Rangs de force</h2>
+      <label>
+        <input type="checkbox" checked={coche} onChange={(e) => void regler(e.target.checked)} /> Utiliser les
+        repères femmes
+      </label>
+      <p className={styles.aide}>
+        Les rangs rapportent la charge au poids du corps. Ce sont des repères de jeu, pas des normes.
+      </p>
+      {erreur && (
+        <p className={styles.erreur} role="alert">
+          {erreur}
+        </p>
+      )}
+    </section>
   )
 }
 

@@ -54,6 +54,7 @@ class UtilisateurPublic(BaseModel):
     nom_affiche: str
     est_demo: bool
     est_admin: bool
+    reperes_femmes: bool
     expire_le: datetime | None
 
 
@@ -82,6 +83,7 @@ def public(utilisateur: Utilisateur) -> UtilisateurPublic:
         nom_affiche=utilisateur.nom_affiche,
         est_demo=utilisateur.est_demo,
         est_admin=utilisateur.est_admin,
+        reperes_femmes=utilisateur.reperes_femmes,
         expire_le=en_utc(utilisateur.expire_le) if utilisateur.expire_le else None,
     )
 

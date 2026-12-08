@@ -23,6 +23,20 @@ const succes = (champs: Partial<Succes>): Succes => ({
   ...champs,
 })
 
+const NIVEAU = { niveau: 4, titre: 'Mousse', experience: 400, debut: 324, suivant: 528 }
+const RANGS = [
+  {
+    id: 'traction',
+    nom: 'Traction lestée',
+    rang: 'Confirmé',
+    marche: 2,
+    rapport: 0.25,
+    prochain: 'Avancé',
+    manque_kg: 20,
+  },
+  { id: 'dips', nom: 'Dips lestés', rang: null, marche: 0, rapport: null, prochain: null, manque_kg: null },
+]
+
 const json = (corps: unknown, status = 200) =>
   new Response(status === 204 ? null : JSON.stringify(corps), {
     status,
@@ -37,7 +51,13 @@ function simuler(liste: Succes[]) {
     const texte = await requete.clone().text()
     recues.push({ chemin, methode: requete.method, corps: texte ? JSON.parse(texte) : null })
     if (chemin === '/api/succes') {
-      return json({ succes: liste, obtenus: liste.filter((s) => s.obtenu_le).length, total: liste.length })
+      return json({
+        succes: liste,
+        obtenus: liste.filter((s) => s.obtenu_le).length,
+        total: liste.length,
+        niveau: NIVEAU,
+        rangs: RANGS,
+      })
     }
     return json(null, 204)
   })
@@ -86,6 +106,21 @@ describe('la vitrine', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Marine' }))
     expect(screen.getByRole('heading', { name: 'Premier bain' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Soixante au crochet' })).not.toBeInTheDocument()
+  })
+})
+
+describe('niveau et rangs', () => {
+  it('dit ce qui manque pour la suite, et se retire des onglets qui ne les concernent pas', async () => {
+    simuler([GAGNE])
+    rendre(<PageSucces />)
+
+    expect(await screen.findByText(/encore 128 pour le niveau 5/)).toBeInTheDocument()
+    expect(screen.getByText('Encore 20 kg pour Avancé.')).toBeInTheDocument()
+    expect(screen.getByText('Pas encore mesuré')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Marine' }))
+    expect(screen.queryByText(/pour le niveau/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Encore 20 kg pour Avancé.')).not.toBeInTheDocument()
   })
 })
 

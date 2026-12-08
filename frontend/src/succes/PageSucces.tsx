@@ -7,6 +7,7 @@ import { exiger, useDonnees } from '../commun/useDonnees'
 import type { CoqueTheme } from '../themes/espacesCommuns'
 import { Insigne } from './Insigne'
 import { RARETES, trier } from './outils'
+import { Niveau, Rangs } from './Progression'
 import styles from './Succes.module.css'
 
 const ONGLETS = [
@@ -50,6 +51,10 @@ export function PageSucces({ Coque }: { Coque?: CoqueTheme }) {
     <>
       {vitrine.etat === 'chargement' && <p className={styles.doux}>Ouverture de la vitrine…</p>}
       {vitrine.etat === 'erreur' && <p role="alert">{vitrine.message}</p>}
+      {vitrine.etat === 'pret' && onglet === 'tout' && <Niveau niveau={vitrine.valeur.niveau} />}
+      {vitrine.etat === 'pret' && (onglet === 'tout' || onglet === 'streetlifting') && (
+        <Rangs rangs={vitrine.valeur.rangs} />
+      )}
       {vitrine.etat === 'pret' && (
         <ul className={styles.grille}>
           {trier(vitrine.valeur.succes.filter((s) => onglet === 'tout' || s.categorie === onglet)).map(
