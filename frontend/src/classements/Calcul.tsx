@@ -49,11 +49,11 @@ export function Calcul({ calcul, force }: { calcul: MonCalcul; force: number | n
             : 'Progression : pas encore de point de comparaison.'}
       </p>
       <p className={styles.doux}>
-        La charge est le lest (tractions, dips) ou la barre, soulevée ou estimée d’une série lourde.
-        L’exposant {nombre(calcul.exposant)} corrige le poids du corps (Jaric, 2002, sur la normalisation de
-        la force). L’appliquer au lest, les seuils et le poids de référence sont des choix de jeu, pas des
-        normes. 100 points = seuil Élite au poids de référence ; les {calcul.mouvements_comptes} meilleurs
-        mouvements s’additionnent.
+        La charge est le lest (tractions, dips) ou la barre, réellement soulevée (jamais estimée). L’exposant{' '}
+        {nombre(calcul.exposant)} corrige le poids du corps (Jaric, 2002, sur la normalisation de la force).
+        L’appliquer au lest, les seuils et le poids de référence sont des choix de jeu, pas des normes. 100
+        points = seuil Élite au poids de référence ; les {calcul.mouvements_comptes} meilleurs mouvements
+        s’additionnent.
       </p>
     </section>
   )

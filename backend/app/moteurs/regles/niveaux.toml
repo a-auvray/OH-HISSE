@@ -41,34 +41,34 @@ titres = [
 ]
 
 [rangs]
-noms = ["Novice", "Initié", "Confirmé", "Avancé", "Élite"]
+noms = ["Novice", "Initié", "Confirmé", "Avancé", "Élite", "Légende"]
 # Repères femmes : les seuils sont multipliés par ce facteur. Il vient du rapport entre les références femmes et
 # hommes de la formule IPF GL (mai 2020) à 63 kg : 0,70 au développé couché, 0,73 au total. L'appliquer à tous
 # les mouvements est une simplification.
 facteur_femmes = 0.72
 
-# Pour chaque mouvement, les quatre rapports (charge ÷ poids du corps) qui ouvrent Initié, Confirmé, Avancé,
-# Élite. Tractions et dips : le lest seul ; développé et soulevé : la barre.
+# Pour chaque mouvement, les cinq rapports (charge ÷ poids du corps) qui ouvrent Initié, Confirmé, Avancé,
+# Élite, Légende. Seule une charge réellement soulevée compte. Tractions et dips : le lest seul ; développé et soulevé : la barre.
 [[rangs.mouvements]]
 id = "traction"
 nom = "Traction lestée"
 stat = "lest_traction"
-seuils = [0.10, 0.25, 0.50, 0.75]
+seuils = [0.25, 0.50, 0.75, 1.00, 1.20]
 
 [[rangs.mouvements]]
 id = "dips"
 nom = "Dips lestés"
 stat = "lest_dips"
-seuils = [0.20, 0.50, 0.90, 1.25]
+seuils = [0.30, 0.60, 0.95, 1.30, 1.60]
 
 [[rangs.mouvements]]
 id = "developpe"
 nom = "Développé couché"
 stat = "developpe"
-seuils = [0.75, 1.00, 1.35, 1.70]
+seuils = [0.90, 1.20, 1.50, 1.80, 2.10]
 
 [[rangs.mouvements]]
 id = "souleve"
 nom = "Soulevé de terre"
 stat = "souleve"
-seuils = [1.00, 1.50, 2.00, 2.50]
+seuils = [1.25, 1.75, 2.25, 2.75, 3.25]

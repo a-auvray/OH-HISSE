@@ -36,7 +36,7 @@ export function Rangs({ rangs }: { rangs: Vitrine['rangs'] }) {
           <span className={styles.rarete}>{r.nom}</span>
           <h2>{r.rang ?? 'Pas encore mesuré'}</h2>
           <span className={styles.marches} aria-hidden="true">
-            {[1, 2, 3, 4].map((m) => (
+            {[1, 2, 3, 4, 5].map((m) => (
               <i key={m} data-gravie={r.marche >= m} />
             ))}
           </span>

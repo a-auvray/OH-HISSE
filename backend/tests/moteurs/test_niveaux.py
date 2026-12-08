@@ -74,7 +74,7 @@ def test_les_succes_secrets_ne_rapportent_rien() -> None:
     secret = [s for s in catalogue() if s.affichage == "secret"]
     assert secret
     assert experience_des_succes(secret) == 0
-    assert experience_des_succes([s for s in catalogue() if s.id == "sl_traction_60"]) == 300
+    assert experience_des_succes([s for s in catalogue() if s.id == "sl_traction_80"]) == 300
 
 
 # --- Niveaux -----------------------------------------------------------------------------------
@@ -105,8 +105,8 @@ def traction(**champs: float) -> tuple[str | None, str | None, float | None]:
 
 
 def test_le_rang_et_ce_qui_manque_pour_le_suivant() -> None:
-    # 20 kg à 80 kg de poids : 0,25, Confirmé ; Avancé à 0,50 soit 40 kg.
-    assert traction() == ("Confirmé", "Avancé", 20.0)
+    # 20 kg à 80 kg de poids : 0,25, Initié ; Confirmé à 0,50 soit 40 kg.
+    assert traction() == ("Initié", "Confirmé", 20.0)
 
 
 def test_le_manque_est_arrondi_au_disque_au_dessus() -> None:
@@ -114,7 +114,7 @@ def test_le_manque_est_arrondi_au_disque_au_dessus() -> None:
 
 
 def test_au_sommet_il_ne_manque_rien() -> None:
-    assert traction(lest_traction_sur_poids=0.8) == ("Élite", None, None)
+    assert traction(lest_traction_sur_poids=1.25) == ("Légende", None, None)
 
 
 def test_sans_mesure_pas_de_rang() -> None:
@@ -123,8 +123,8 @@ def test_sans_mesure_pas_de_rang() -> None:
 
 def test_les_reperes_femmes_abaissent_les_seuils() -> None:
     stats = {"lest_traction_sur_poids": 0.37, "lest_traction_kg": 22.0, "poids_actuel_kg": 60.0}
-    assert rangs(stats)[0].rang == "Confirmé"
-    assert rangs(stats, reperes_femmes=True)[0].rang == "Avancé"  # 0,50 × 0,72 = 0,36
+    assert rangs(stats)[0].rang == "Initié"
+    assert rangs(stats, reperes_femmes=True)[0].rang == "Confirmé"  # 0,50 × 0,72 = 0,36
 
 
 def test_chaque_mouvement_lit_des_statistiques_qui_existent() -> None:

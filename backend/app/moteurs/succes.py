@@ -25,6 +25,8 @@ Affichage = Literal["visible", "masque", "secret"]
 # Un 1RM estimé n'est retenu que s'il vient d'une série lourde : au-delà, la table RPE devine trop.
 RPE_MIN_ESTIMATION = 8.0
 REPS_MAX_ESTIMATION = 6
+EAU_ROUGE_C = 8.0  # même seuil que le niveau de danger (marine.toml)
+EAU_MINIMALE_C = 5.0  # en dessous, la mer est classée noire : rien ne compte
 BONNE_NUIT_H = 7.0
 
 
@@ -153,13 +155,11 @@ def _estimation(serie: SerieFaite, poids_kg: float) -> float | None:
 
 
 def force_prouvee(serie: SerieFaite, poids_kg: float | None) -> float | None:
-    """Ce que la série prouve, en charge ajoutée ou à la barre : ce qui a été soulevé, ou le 1RM estimé."""
-    if serie.reps < 1:
-        return None
-    base = 0.0 if serie.charge_externe else poids_kg
-    estimation = _estimation(serie, base) if base is not None else None
-    soulevee = serie.lest_kg
-    return soulevee if estimation is None or base is None else max(soulevee, round(estimation - base, 2))
+    """Ce que la série prouve, en charge ajoutée ou à la barre : ce qui a réellement été soulevé.
+
+    Un max estimé ne valide ni palier, ni rang, ni classement : il faut avoir fait la répétition.
+    """
+    return serie.lest_kg if serie.reps >= 1 else None
 
 
 def records(seances: tuple[SeanceFaite, ...]) -> list[tuple[dt.date, str]]:
@@ -251,6 +251,21 @@ def dans_les_temps(sortie: SortieFaite) -> bool:
     )
 
 
+def _sorties_froides(sorties: list[SortieFaite], sous_c: float) -> int:
+    """Eau sous `sous_c`, mais rien d'autre de dangereux : temps conseillé tenu, mer et vent calmes."""
+    return sum(
+        1
+        for s in sorties
+        if s.eau_c is not None
+        and EAU_MINIMALE_C <= s.eau_c < sous_c
+        # Au rouge, seulement quand c'est la température qui le vaut (sous 8 °C).
+        and (s.niveau == "vert" or (s.niveau == "rouge" and s.eau_c < EAU_ROUGE_C))
+        and dans_les_temps(s)
+        and (s.vent_kmh is None or s.vent_kmh < 30)
+        and (s.vagues_m is None or s.vagues_m < 1.0)
+    )
+
+
 def _marine(sorties: tuple[SortieFaite, ...]) -> dict[str, float]:
     ordre = sorted(sorties, key=lambda s: s.jour)
     vertes = [s for s in ordre if s.niveau == "vert"]
@@ -270,6 +285,7 @@ def _marine(sorties: tuple[SortieFaite, ...]) -> dict[str, float]:
         "sorties_eau_fraiche": sum(
             1 for s in vertes if s.eau_c is not None and 10 <= s.eau_c < 15 and dans_les_temps(s)
         ),
+        **{f"sorties_sous_{t}": _sorties_froides(ordre, t) for t in (14, 12, 10, 8)},
         # Hiver de décembre à février, printemps de mars à mai, etc.
         "saisons": len({s.jour.month % 12 // 3 for s in vertes}),
         "sorties_a_l_heure_de_suite": meilleure_suite,

@@ -38,7 +38,7 @@ def test_une_seance_debloque_a_la_consultation_suivante(connecte: TestClient) ->
 
     noter_seance(connecte, lest=25)
 
-    assert {"sl_premiere", "sl_premier_lest", "sl_traction_25"} <= obtenus(connecte)
+    assert {"sl_premiere", "sl_premier_lest", "sl_traction_20"} <= obtenus(connecte)
 
 
 def test_sans_changement_rien_n_est_recalcule(connecte: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -68,12 +68,12 @@ def test_modifier_ou_supprimer_declenche_aussi_le_calcul(connecte: TestClient, m
 
     corps = {"date": "2026-11-02", "series": [{"exercice_id": TRACTION, "reps": 1, "lest_kg": 40}]}
     assert connecte.put(f"/api/streetlifting/seances/{identifiant}", json=corps).status_code == 200
-    assert "sl_traction_40" in obtenus(connecte)
+    assert "sl_traction_35" in obtenus(connecte)
 
     assert connecte.delete(f"/api/streetlifting/seances/{identifiant}").status_code == 204
     with Session(moteur) as session:
         assert session.exec(select(SuiviSucces)).one().a_recalculer
-    assert "sl_traction_40" in obtenus(connecte)  # un succès obtenu n'est jamais retiré
+    assert "sl_traction_35" in obtenus(connecte)  # un succès obtenu n'est jamais retiré
 
 
 def test_les_succes_masques_et_secrets_ne_disent_rien(connecte: TestClient) -> None:
@@ -89,9 +89,9 @@ def test_les_succes_masques_et_secrets_ne_disent_rien(connecte: TestClient) -> N
 def test_la_progression_d_un_succes_visible(connecte: TestClient) -> None:
     noter_seance(connecte, lest=38)
 
-    soixante = next(s for s in vitrine(connecte)["succes"] if s["id"] == "sl_traction_60")
+    soixante = next(s for s in vitrine(connecte)["succes"] if s["id"] == "sl_traction_65")
 
-    assert (soixante["valeur"], soixante["seuil"]) == (38, 60)
+    assert (soixante["valeur"], soixante["seuil"]) == (38, 65)
 
 
 def test_un_nouveau_succes_est_annonce_une_fois(connecte: TestClient) -> None:
@@ -142,8 +142,8 @@ def test_la_vitrine_donne_le_niveau_et_les_rangs(connecte: TestClient) -> None:
     traction = lue["rangs"][0]
     assert (traction["nom"], traction["rang"], traction["prochain"]) == (
         "Traction lestée",
+        "Initié",
         "Confirmé",
-        "Avancé",
     )
     assert traction["manque_kg"] == 15
 

@@ -29,6 +29,9 @@ def regles() -> dict[str, Any]:
 # --- Saisons -------------------------------------------------------------------------------------
 
 
+ELITE = 3  # place du seuil Élite : c'est lui qui vaut 100 points, pas Légende
+
+
 @dataclass(frozen=True)
 class Saison:
     nom: str  # « 2026-T4 »
@@ -130,7 +133,7 @@ def points(valeur: float, mouvement: str, *, reperes_femmes: bool) -> float:
     """100 points = le seuil Élite du mouvement, au poids de référence."""
     r = regles()["force"]
     rangs = niveaux.regles()["rangs"]
-    elite = next(m["seuils"][-1] for m in rangs["mouvements"] if m["id"] == mouvement)
+    elite = next(m["seuils"][ELITE] for m in rangs["mouvements"] if m["id"] == mouvement)
     reference = float(r["poids_reference_femmes_kg" if reperes_femmes else "poids_reference_kg"])
     if reperes_femmes:
         elite *= rangs["facteur_femmes"]

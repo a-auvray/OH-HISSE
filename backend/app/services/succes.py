@@ -50,7 +50,7 @@ def _marquer_a_recalculer(session: SessionSql, _contexte: Any) -> None:
 
 
 # À augmenter quand les statistiques calculées changent : les suivis gardés sont alors refaits.
-VERSION_CALCUL = 4
+VERSION_CALCUL = 5
 
 
 def version_catalogue() -> int:

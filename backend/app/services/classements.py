@@ -50,7 +50,7 @@ def _calcul(scores: moteur.Scores, *, reperes_femmes: bool) -> Calcul:
                 nom=mouvements[d.mouvement]["nom"],
                 charge_kg=round(d.charge_kg, 2),
                 poids_kg=round(d.poids_kg, 2),
-                seuil_elite=round(mouvements[d.mouvement]["seuils"][-1] * facteur, 3),
+                seuil_elite=round(mouvements[d.mouvement]["seuils"][moteur.ELITE] * facteur, 3),
                 points=d.points,
                 compte=d.compte,
             )
