@@ -112,7 +112,7 @@ export function AnalyseBanc() {
 
         <div className={styles.haut}>
           <div className={styles.resultats}>
-            <ExplicationMax externe={externe} />
+            <ExplicationMax exerciceId={a.exerciceId} />
             <dl className={`${styles.reserve} ${styles.chiffres}`}>
               <div>
                 <dt>Max estimé</dt>

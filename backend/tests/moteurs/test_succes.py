@@ -97,6 +97,13 @@ def test_un_1rm_estime_compte_s_il_vient_d_une_serie_lourde() -> None:
     assert longue["lest_traction_kg"] == 40
 
 
+def test_le_developpe_couche_suit_sa_propre_courbe() -> None:
+    # 100 kg, 5 reps à RPE 9 : 116,5 kg sur la courbe du développé (119,5 avec la table générale),
+    # le même chiffre que l'analyse.
+    faits = stats(seances=(seance(0, serie("developpe-couche", reps=5, lest=100, rpe=9)),))
+    assert faits["developpe_kg"] == pytest.approx(116.5, abs=0.01)
+
+
 def test_une_serie_de_back_off_ne_donne_pas_de_1rm() -> None:
     faits = stats(seances=(seance(0, serie(reps=5, lest=40, rpe=9, type_serie="backoff")),))
     assert faits["lest_traction_kg"] == 40

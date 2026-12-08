@@ -316,6 +316,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/streetlifting/max/{exercice_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Max Explique
+     * @description Le max estimé actuel et le détail de son calcul ; null sans série assez dure et pesée.
+     */
+    get: operations['max_explique_api_streetlifting_max__exercice_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/streetlifting/evolution/{exercice_id}': {
     parameters: {
       query?: never
@@ -1384,6 +1404,55 @@ export interface components {
       hauteur_m: number
       /** Coefficient */
       coefficient: number | null
+    }
+    /**
+     * MaxExplique
+     * @description Le max estimé actuel d'un exercice, avec le calcul qui y mène.
+     */
+    MaxExplique: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /** Charge Externe */
+      charge_externe: boolean
+      /** Poids Du Corps Kg */
+      poids_du_corps_kg: number | null
+      /** Reps */
+      reps: number
+      /** Lest Kg */
+      lest_kg: number
+      /** Rpe */
+      rpe: number
+      /** En Reserve */
+      en_reserve: number
+      /** Effort */
+      effort: number
+      /** Charge Soulevee Kg */
+      charge_soulevee_kg: number
+      /** Pourcentage */
+      pourcentage: number
+      /** Total Kg */
+      total_kg: number
+      /** Max Kg */
+      max_kg: number
+      /** Bas Kg */
+      bas_kg: number
+      /** Haut Kg */
+      haut_kg: number
+      /**
+       * Fiabilite
+       * @enum {string}
+       */
+      fiabilite: 'bonne' | 'moyenne' | 'faible'
+      /**
+       * Courbe
+       * @enum {string}
+       */
+      courbe: 'developpe' | 'generale'
+      /** Sous Estime */
+      sous_estime: boolean
     }
     /** MuscleRecupere */
     MuscleRecupere: {
@@ -3113,6 +3182,37 @@ export interface operations {
         content: {
           'application/json': components['schemas']['HTTPValidationError']
         }
+      }
+    }
+  }
+  max_explique_api_streetlifting_max__exercice_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        exercice_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MaxExplique'] | null
+        }
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

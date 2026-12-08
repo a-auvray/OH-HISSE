@@ -718,3 +718,14 @@ Décidé avec la carte blanche du 07/12/2026 :
 - Écart avec le dossier de recherche : le développé couché a un rang par rapport au poids du corps, comme les autres, plutôt qu'en points IPF GL (validité échue fin 2023, et il faudrait le sexe de chacun). L'IPF GL reste candidate pour les classements entre amis.
 - Aucun registre de points : tout se recalcule avec les succès, donc une séance corrigée corrige les points.
 
+---
+
+## 08/12/2026 — Le max estimé, justifié
+
+**Branche :** `feature/max-explique`
+
+- L'analyse montre le calcul du max avec les nombres de la série retenue, sa fourchette et sa fiabilité (`GET /api/streetlifting/max/{exercice_id}`).
+- **Au lest** (traction, dips, muscle-up), le poids du corps compte dans la charge ; **à la barre** (développé, soulevé de terre), non.
+- **Développé couché :** pourcentages propres, tirés de la méta-analyse de Nuzzo et al. 2023.
+- **Moins optimiste :** une séance est mesurée par sa série la plus lourde (la première à ce poids), et non par la plus flatteuse. Sur les données du 01/12, le max passe de +45,1 à +41,3 kg.
+- Méthode, sources et hypothèses : [`docs/recherche/max-estime.md`](recherche/max-estime.md).

@@ -8,8 +8,9 @@ from app.core.acces import a_moi
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep
 from app.models import Bloc, RenfoSeance, Seance, Serie
-from app.schemas.streetlifting import ExerciceLu, PointEvolution, SeanceEcrite, SeanceLue
+from app.schemas.streetlifting import ExerciceLu, MaxExplique, PointEvolution, SeanceEcrite, SeanceLue
 from app.services import streetlifting as service
+from app.services import vie_courante
 
 routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 
@@ -94,6 +95,13 @@ def modifier_seance(
 def supprimer_seance(seance_id: int, utilisateur: UtilisateurDep, session: SessionDep) -> None:
     session.delete(a_moi(session, Seance, seance_id, utilisateur))
     session.commit()
+
+
+@routeur.get("/max/{exercice_id}", responses={422: {}})
+def max_explique(exercice_id: int, utilisateur: UtilisateurDep, session: SessionDep) -> MaxExplique | None:
+    """Le max estimé actuel et le détail de son calcul ; null sans série assez dure et pesée."""
+    service.verifier_exercices(session, utilisateur, {exercice_id})
+    return service.max_explique(session, utilisateur, exercice_id, vie_courante.aujourdhui())
 
 
 @routeur.get("/evolution/{exercice_id}", responses={422: {}})

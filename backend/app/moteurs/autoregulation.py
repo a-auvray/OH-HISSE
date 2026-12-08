@@ -152,12 +152,12 @@ def rpe_txt(valeur: float) -> str:
     return f"{valeur:g}".replace(".", ",")
 
 
-def _e1rm(performance: Performance, seuil: float | None) -> float | None:
+def _e1rm(performance: Performance, seuil: float | None, exercice: str | None = None) -> float | None:
     """1RM de la séance ; `seuil` None : le seuil ordinaire (séries assez dures), sinon ce RPE minimal."""
     series = list(performance.series)
     if seuil is None:
-        return meilleur_e1rm(series, performance.poids_du_corps_kg)
-    return meilleur_e1rm(series, performance.poids_du_corps_kg, seuil)
+        return meilleur_e1rm(series, performance.poids_du_corps_kg, exercice=exercice)
+    return meilleur_e1rm(series, performance.poids_du_corps_kg, seuil, exercice)
 
 
 def _cible_selon_sommeil(rpe: float, forme: Forme, regles: Regles, raisons: list[str]) -> float:
@@ -223,7 +223,7 @@ def proposer(
     reference = None
     for seuil in (None, RPE_MIN):
         reference = next(
-            (p for p in reversed(historique) if _e1rm(p, seuil) is not None),
+            (p for p in reversed(historique) if _e1rm(p, seuil, prevu.exercice) is not None),
             None,
         )
         if reference is not None:
@@ -233,7 +233,9 @@ def proposer(
     # des triples lourds ne disent rien de la charge d'une série de 8.
     # Une séance légère au poids du corps n'est pas la « dernière fois » d'une séance lestée.
     meme_format = [
-        p for p in historique if p.reps_max == prevu.reps and (p.lest_max > 0 or _e1rm(p, None) is not None)
+        p
+        for p in historique
+        if p.reps_max == prevu.reps and (p.lest_max > 0 or _e1rm(p, None, prevu.exercice) is not None)
     ]
     derniere = meme_format[-1] if meme_format else None
 
@@ -252,8 +254,8 @@ def proposer(
         )
         return Proposition(prevu.exercice, series, prevu.reps, rpe_cible, None, tuple(raisons))
 
-    e1rm = _e1rm(reference, seuil_estimation)
-    pourcentage = pourcentage_1rm(prevu.reps, rpe_cible)
+    e1rm = _e1rm(reference, seuil_estimation, prevu.exercice)
+    pourcentage = pourcentage_1rm(prevu.reps, rpe_cible, prevu.exercice)
     assert e1rm is not None and pourcentage is not None  # noqa: S101  (garantis ci-dessus)
     total = e1rm * pourcentage
 

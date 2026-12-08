@@ -144,7 +144,7 @@ def _estimation(serie: SerieFaite, poids_kg: float) -> float | None:
     lourd = serie.echec or (serie.rpe is not None and serie.rpe >= RPE_MIN_ESTIMATION)
     if serie.type_serie != "travail" or not lourd or serie.reps > REPS_MAX_ESTIMATION:
         return None
-    return rpe.e1rm_total(rpe.Serie(serie.reps, serie.lest_kg, serie.rpe, serie.echec), poids_kg)
+    return rpe.e1rm_total(rpe.Serie(serie.reps, serie.lest_kg, serie.rpe, serie.echec), poids_kg, serie.slug)
 
 
 def _force(serie: SerieFaite, poids_kg: float | None) -> float | None:

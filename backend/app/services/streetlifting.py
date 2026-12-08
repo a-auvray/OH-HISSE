@@ -19,6 +19,7 @@ from app.moteurs.autoregulation import Performance
 from app.moteurs.fatigue import RenfoDose, SeanceDosee, SerieDosee
 from app.schemas.streetlifting import (
     ImpactMuscle,
+    MaxExplique,
     PointEvolution,
     Record,
     RenfoLu,
@@ -185,7 +186,7 @@ def vers_lecture(
         base = poids_pris_en_compte(externe, pdc)
         if base is None:
             continue
-        total = rpe.meilleur_e1rm(_series_moteur(series), base)
+        total = rpe.meilleur_e1rm(_series_moteur(series), base, exercice=catalogue[exercice_id].slug)
         if total is not None:
             records.append(
                 Record(
@@ -245,7 +246,9 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
         if not series:
             continue
         base = poids_pris_en_compte(externe, poids.poids_a_la_date(toutes_pesees, seance.date), part)
-        total = rpe.meilleur_e1rm(_series_moteur(series), base) if base is not None else None
+        total = (
+            rpe.meilleur_e1rm(_series_moteur(series), base, exercice=cible.slug) if base is not None else None
+        )
         rpes = [10.0 if s.echec else s.rpe for s in series if s.echec or s.rpe is not None]
         assert seance.id is not None  # noqa: S101
         points.append(
@@ -263,3 +266,43 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
             )
         )
     return points
+
+
+def max_explique(
+    session: Session, utilisateur: Utilisateur, exercice_id: int, jour: dt.date
+) -> MaxExplique | None:
+    """Le max affiché par l'analyse (le meilleur des quatre dernières semaines), et son calcul."""
+    cible = exercices_par_id(session, utilisateur)[exercice_id]
+    mesures = []
+    for performance in performances(session, utilisateur, exercice_id):
+        reference = rpe.serie_de_reference(
+            list(performance.series), performance.poids_du_corps_kg, exercice=cible.slug
+        )
+        if reference:
+            mesures.append((performance, *reference))
+    if not mesures:
+        return None
+    recentes = [m for m in mesures if m[0].date > jour - dt.timedelta(weeks=4)] or [mesures[-1]]
+    performance, serie, _ = max(recentes, key=lambda m: m[2] - m[0].poids_du_corps_kg)
+    e = rpe.expliquer(serie, performance.poids_du_corps_kg, cible.slug)
+    assert e is not None  # noqa: S101  (la série de référence est estimable)
+    base = performance.poids_du_corps_kg
+    return MaxExplique(
+        date=performance.date,
+        charge_externe=cible.charge_externe,
+        poids_du_corps_kg=None if cible.charge_externe else round(base, 1),
+        reps=e.reps,
+        lest_kg=e.lest_kg,
+        rpe=e.rpe,
+        en_reserve=e.en_reserve,
+        effort=e.effort,
+        charge_soulevee_kg=round(e.charge_soulevee_kg, 1),
+        pourcentage=round(e.pourcentage * 100, 1),
+        total_kg=round(e.e1rm_total_kg, 1),
+        max_kg=round(rpe.en_lest(e.e1rm_total_kg, base), 1),
+        bas_kg=round(rpe.en_lest(e.bas_total_kg, base), 1),
+        haut_kg=round(rpe.en_lest(e.haut_total_kg, base), 1),
+        fiabilite=e.fiabilite,
+        courbe="developpe" if cible.slug == rpe.EXERCICE_DEVELOPPE else "generale",
+        sous_estime=cible.slug == "souleve-de-terre",
+    )

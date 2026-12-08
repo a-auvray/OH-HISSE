@@ -101,3 +101,13 @@ button {
   color: var(--texte);
   font: inherit;
 }
+
+.explication-max p,
+.explication-max ol {
+  margin: 0 0 6px;
+}
+
+.explication-max summary {
+  cursor: pointer;
+  font-weight: 600;
+}
