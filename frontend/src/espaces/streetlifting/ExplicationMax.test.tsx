@@ -21,6 +21,11 @@ const TRACTION = {
   fiabilite: 'bonne',
   courbe: 'generale',
   sous_estime: false,
+  seances_mesurees: 1,
+  reel_kg: 22,
+  reel_reps: 5,
+  reel_date: '2026-12-01',
+  single_kg: null,
 }
 
 const repondre = (corps: unknown) =>
@@ -40,6 +45,9 @@ describe('Calcul du max estimé', () => {
     // Le calcul affiché doit tomber juste quand on le refait : pas de pourcentage arrondi en route.
     expect(calcul).toHaveTextContent('99 kg ÷ 83,7 % = 118,3 kg au total')
     expect(calcul).toHaveTextContent('table RPE de Tuchscherer')
+    expect(calcul).toHaveTextContent('Estimation provisoire : elle repose sur 1 séance')
+    expect(calcul).toHaveTextContent('+22 kg × 5')
+    expect(calcul).toHaveTextContent('jamais essayé')
   })
 
   it('ne compte pas le poids du corps à la barre, et cite la source du développé', async () => {

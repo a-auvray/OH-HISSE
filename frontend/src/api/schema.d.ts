@@ -1617,6 +1617,19 @@ export interface components {
       courbe: 'developpe' | 'generale'
       /** Sous Estime */
       sous_estime: boolean
+      /** Seances Mesurees */
+      seances_mesurees: number
+      /** Reel Kg */
+      reel_kg: number
+      /** Reel Reps */
+      reel_reps: number
+      /**
+       * Reel Date
+       * Format: date
+       */
+      reel_date: string
+      /** Single Kg */
+      single_kg: number | null
     }
     /** MouvementCalcule */
     MouvementCalcule: {
@@ -1907,6 +1920,8 @@ export interface components {
       rpe_moyen: number | null
       /** Poids Du Corps Kg */
       poids_du_corps_kg: number | null
+      /** Charge Max Kg */
+      charge_max_kg?: number | null
       /** Charge Externe */
       charge_externe?: boolean
     }

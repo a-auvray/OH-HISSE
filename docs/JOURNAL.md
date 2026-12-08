@@ -756,6 +756,14 @@ Décidé avec la carte blanche du 07/12/2026 :
 
 ---
 
+## 08/12/2026 — Récupération : une séance facile ne bloque plus deux jours
+
+**Branche :** `fix/recuperation-seance-facile`
+
+- Les séries sans RPE suivent celles notées ; la charge compte (lourd et court ×1,3, poids du corps sans forcer ×0,7). Détail et sources : [`recuperation-par-muscle.md`](recuperation-par-muscle.md).
+
+---
+
 ## 08/12/2026 — Succès : il faut avoir fait la répétition
 
 **Branche :** `feature/succes-reels`
@@ -764,3 +772,10 @@ Décidé avec la carte blanche du 07/12/2026 :
 - Seuils de force relevés et prolongés (traction jusqu'à +100 kg), rang « Légende » ; Élite reste la référence des classements. Choix de jeu.
 - Eau froide : paliers sous 14, 12, 10 et 8 °C, seulement dans le temps conseillé, par vent et vagues faibles ; rien sous 5 °C.
 - Migration `b4f9e2a6d751` : les paliers de force déjà obtenus sont recalculés.
+
+---
+
+## 08/12/2026 — Analyse : le réel à côté de l'estimation
+
+- L'analyse montre la charge la plus lourde réellement soulevée, le max réel sur une répétition (ou « jamais essayé »), et dit « estimation provisoire » sous trois séances mesurées (hypothèse).
+- Nouvelle courbe « Charge réelle ».

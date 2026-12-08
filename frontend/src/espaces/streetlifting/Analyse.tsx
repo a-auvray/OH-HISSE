@@ -27,7 +27,10 @@ export function Analyse() {
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
   // Développé couché et soulevé de terre : la charge est la barre seule, pas un lest.
   const barre = exercices.etat === 'pret' && exercices.valeur.find((e) => e.id === exerciceId)?.charge_externe
-  const unite = metrique === 'e1rm_lest_kg' && barre ? 'kg à la barre' : definition.unite
+  const unite =
+    (metrique === 'e1rm_lest_kg' || metrique === 'charge_max_kg') && barre
+      ? 'kg à la barre'
+      : definition.unite
 
   return (
     <section className={styles.analyse}>

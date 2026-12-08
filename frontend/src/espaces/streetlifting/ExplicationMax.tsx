@@ -3,6 +3,8 @@ import { messageErreur } from '../../api/types'
 import { dateCourte, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 
+const SEANCES_POUR_SE_FIER = 3
+
 /**
  * Comment le max estimé est calculé, avec les nombres de la série retenue : commun à tous les thèmes.
  * Au lest, le poids du corps fait partie de la charge soulevée ; à la barre, il ne compte pas.
@@ -48,6 +50,24 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
         </strong>
         , sans doute entre {affiche(m.bas_kg)} et {affiche(m.haut_kg)} · fiabilité {m.fiabilite}
       </p>
+      {m.seances_mesurees < SEANCES_POUR_SE_FIER && (
+        <p>
+          <strong>Estimation provisoire :</strong> elle repose sur {m.seances_mesurees} séance
+          {m.seances_mesurees > 1 ? 's' : ''}. C’est un calcul, pas un max réussi.
+        </p>
+      )}
+      <dl className="explication-max-reel" aria-label="Réellement soulevé">
+        <div>
+          <dt>Le plus lourd soulevé</dt>
+          <dd>
+            {affiche(m.reel_kg)} × {m.reel_reps}, le {dateCourte(m.reel_date)}
+          </dd>
+        </div>
+        <div>
+          <dt>Max réel (1 répétition)</dt>
+          <dd>{m.single_kg == null ? 'jamais essayé' : affiche(m.single_kg)}</dd>
+        </div>
+      </dl>
       <details>
         <summary>Comment ce chiffre est calculé</summary>
         <ol>

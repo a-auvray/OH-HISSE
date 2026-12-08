@@ -307,3 +307,16 @@ Incertitude : ± 25 % de la valeur pour un muscle principal, jusqu'à ± 100 % s
 ont été lues dans des citations secondaires. Valeur à retenir pour le calcul de charge : **0,69**.
 Pour le squat au poids du corps, aucune source vérifiée : jambes et pieds ne sont pas soulevés, **0,88** (hypothèse).
 
+
+## Recalage du 08/12/2026
+
+Un 5×5 au poids du corps à RPE 6 affichait environ 50 h. Deux causes : les quatre séries sans RPE étaient comptées à RPE 8, et une série facile pesait encore lourd.
+
+| Changement | Appui |
+|---|---|
+| Une série sans RPE prend celui des séries notées du même exercice à la même charge | hypothèse de modélisation |
+| `λ` passe de 0,25 à 0,4 (borne haute de la fourchette retenue) | sens établi : [3×4 sur 8 possibles récupéré en 6 h, 3×8 sur 8 encore diminué à 48 h](https://thieme-connect.com/products/ejournals/html/10.1055/s-0035-1564254) (González-Badillo 2016) ; [l'échec allonge de 24 à 48 h](https://pubmed.ncbi.nlm.nih.gov/28965198/) (Morán-Navarro 2017). La valeur est une hypothèse |
+| Lesté ou à la barre, 5 répétitions au plus : ×1,3. Sans lest avec 2 répétitions en réserve ou plus : ×0,7 | **hypothèse de modélisation**, demandée par l'utilisateur ; aucune étude lue ne donne ces valeurs |
+| Renfo compté à RPE 8 au lieu de 9 | hypothèse de modélisation |
+
+Sur les séances réelles : le 3×5 à +22 kg donne 47 h, le 5×5 au poids du corps 16 h.

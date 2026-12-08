@@ -60,7 +60,7 @@ describe('Analyse, thème Papier', () => {
     await screen.findAllByText('+41,5 kg', { selector: 'dd' })
 
     const rail = screen.getByRole('list', { name: 'Grandeurs' })
-    expect(rail.querySelectorAll('button')).toHaveLength(5)
+    expect(rail.querySelectorAll('button')).toHaveLength(6)
     expect(screen.getByText(/1RM estimé · kg de lest/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Tonnage/ }))

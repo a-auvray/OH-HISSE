@@ -112,7 +112,7 @@ describe('Analyse, variante Banc d’essai', () => {
     await screen.findAllByText('+41,5 kg', { selector: 'dd' })
 
     const rail = screen.getByRole('list', { name: 'Grandeurs' })
-    expect(rail.querySelectorAll('button')).toHaveLength(5)
+    expect(rail.querySelectorAll('button')).toHaveLength(6)
     expect(screen.getByText(/1RM estimé · kg de lest/, { selector: 'figcaption span' })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Tonnage/ }))
