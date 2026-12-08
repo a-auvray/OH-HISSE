@@ -12,13 +12,16 @@ import { Selecteur } from './themes/Selecteur'
 // Chargées seulement quand on les ouvre : rien de plus au démarrage.
 const LienAcces = lazy(() => import('./compte/LienAcces').then((m) => ({ default: m.LienAcces })))
 const PageCompte = lazy(() => import('./compte/PageCompte').then((m) => ({ default: m.PageCompte })))
+const PageSucces = lazy(() => import('./succes/PageSucces').then((m) => ({ default: m.PageSucces })))
+const Annonce = lazy(() => import('./succes/Annonce').then((m) => ({ default: m.Annonce })))
+const Trophee = lazy(() => import('./succes/Trophee').then((m) => ({ default: m.Trophee })))
 
 /** Les adresses ouvertes par un lien à usage unique, avec ou sans session. */
 const LIENS = { '/invitation': 'invitation', '/mot-de-passe': 'reinitialisation' } as const
 
 export function App() {
   const { etat } = useSession()
-  const { animation } = useTheme()
+  const { animation, theme } = useTheme()
   const { pathname } = useLocation()
   const usage = LIENS[pathname as keyof typeof LIENS] as (typeof LIENS)[keyof typeof LIENS] | undefined
 
@@ -38,16 +41,27 @@ export function App() {
       {etat.statut === 'anonyme' && <Connexion />}
       {etat.statut === 'connecte' && pathname === '/compte' && !etat.utilisateur.est_demo && (
         <Suspense fallback={null}>
-          <PageCompte utilisateur={etat.utilisateur} />
+          <PageCompte utilisateur={etat.utilisateur} Coque={theme?.Coque} />
         </Suspense>
       )}
-      {etat.statut === 'connecte' && (pathname !== '/compte' || etat.utilisateur.est_demo) && (
-        <>
-          <Navigation />
-          <Selecteur compte={!etat.utilisateur.est_demo} />
-          {etat.utilisateur.est_demo && <BandeauDemo utilisateur={etat.utilisateur} />}
-        </>
+      {etat.statut === 'connecte' && pathname === '/succes' && (
+        <Suspense fallback={null}>
+          <PageSucces Coque={theme?.Coque} />
+        </Suspense>
       )}
+      {etat.statut === 'connecte' &&
+        pathname !== '/succes' &&
+        (pathname !== '/compte' || etat.utilisateur.est_demo) && (
+          <>
+            <Navigation />
+            <Selecteur compte={!etat.utilisateur.est_demo} />
+            <Suspense fallback={null}>
+              <Trophee />
+              <Annonce />
+            </Suspense>
+            {etat.utilisateur.est_demo && <BandeauDemo utilisateur={etat.utilisateur} />}
+          </>
+        )}
     </MotionConfig>
   )
 }

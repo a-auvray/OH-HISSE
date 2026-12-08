@@ -44,7 +44,7 @@ statut: brouillon
 Les quatre espaces s'ouvrent **par un clic** depuis l'accueil, selon une disposition fixe : Vie courante en haut, Objectifs en bas, Streetlifting à gauche, Marine à droite. Détail dans [[11 - Design et navigation|Design et navigation]].
 
 ## Badges et easter egg
-**Badges :** un système de badges (vitrine des récompenses obtenues sur le journal) est prévu en **V+**. Il n'est pas dans la V1.
+**Badges :** construits le 08/12/2026 (demandés avec la mise en ligne). Une vitrine des succès obtenus, un catalogue dans `regles/succes.toml`. Rien n'y récompense le danger.
 
 **Easter egg « Essuyer une tempête ! »** (V1, secret) :
 - **Déclencheur :** une sortie en mer validée dans le journal, dont les conditions enregistrées correspondent à une tempête : vent moyen de force 10 Beaufort ou plus, soit ≥ 89 km/h (validé le 18/11/2026)

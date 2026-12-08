@@ -5,24 +5,18 @@ import { api, API_URL } from '../api/client'
 import { messageErreur } from '../api/types'
 import { exiger, useDonnees } from '../commun/useDonnees'
 import { useSession, type Utilisateur } from '../session/contexte'
+import type { CoqueTheme } from '../themes/espacesCommuns'
 import styles from './Compte.module.css'
 
 const INJOIGNABLE = 'Le serveur ne répond pas. Réessaie dans un instant.'
 const quitter = () => window.location.assign('/')
 
 /** « Mon compte » : mot de passe, données, invitations (administrateur), suppression. Commun à tous les thèmes. */
-export function PageCompte({ utilisateur }: { utilisateur: Utilisateur }) {
+export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; Coque?: CoqueTheme }) {
   const { seDeconnecter } = useSession()
 
-  return (
-    <main className={styles.ecran}>
-      <header className={styles.entete}>
-        <h1>Mon compte</h1>
-        <Link className={styles.discret} to="/">
-          Retour à l’accueil
-        </Link>
-      </header>
-
+  const sections = (
+    <>
       {utilisateur.est_admin && <Invitations />}
       <MotDePasse />
 
@@ -42,6 +36,25 @@ export function PageCompte({ utilisateur }: { utilisateur: Utilisateur }) {
       </section>
 
       {!utilisateur.est_admin && <Suppression />}
+    </>
+  )
+
+  if (Coque) {
+    return (
+      <Coque espace="objectifs" titre="Mon compte" onglets={[]}>
+        <div className={styles.colonne}>{sections}</div>
+      </Coque>
+    )
+  }
+  return (
+    <main className={styles.ecran}>
+      <header className={styles.entete}>
+        <h1>Mon compte</h1>
+        <Link className={styles.discret} to="/">
+          Retour à l’accueil
+        </Link>
+      </header>
+      {sections}
     </main>
   )
 }

@@ -1,6 +1,7 @@
 import type { ElementType, ReactNode } from 'react'
 
 import type { Direction, IdEspace } from '../espaces/espaces'
+import type { CoqueTheme } from './espacesCommuns'
 
 /** Réglage global (pas par thème) : jusqu'où les animations vont. */
 export type NiveauAnimation = 'cinema' | 'sobre' | 'immobile'
@@ -24,6 +25,11 @@ export interface Theme {
   Espaces: Record<IdEspace, ElementType>
   /** Transition d'une page à l'autre, propre au thème. */
   Scene: ElementType<PropsScene>
+  /**
+   * L'habillage du thème pour les pages qui ne sont pas dans un espace (succès, compte). Absent pour
+   * Classique : ces pages gardent alors leur fond sombre, qui est le sien.
+   */
+  Coque?: CoqueTheme
   /** Libère ce que le thème a pris (contexte WebGL, boucles d'animation…) quand on le quitte. */
   liberer?: () => void
 }
