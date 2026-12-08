@@ -26,7 +26,7 @@ from app.models import (
     Utilisateur,
 )
 from app.models.commun import Personnel
-from app.moteurs import poids, recommandations
+from app.moteurs import niveaux, poids, recommandations
 from app.moteurs import succes as moteur
 from app.services import blocs, marine, streetlifting, vie_courante
 
@@ -49,8 +49,13 @@ def _marquer_a_recalculer(session: SessionSql, _contexte: Any) -> None:
         )
 
 
+# À augmenter quand les statistiques calculées changent : les suivis gardés sont alors refaits.
+VERSION_CALCUL = 2
+
+
 def version_catalogue() -> int:
-    regles = "|".join(f"{s.id}:{s.stat}:{s.seuil}" for s in moteur.catalogue())
+    regles = f"{VERSION_CALCUL}|{niveaux.regles()['experience']}|"
+    regles += "|".join(f"{s.id}:{s.stat}:{s.seuil}" for s in moteur.catalogue())
     return zlib.crc32(regles.encode()) & 0x7FFFFFFF
 
 
@@ -110,6 +115,7 @@ def histoire(session: Session, utilisateur: Utilisateur, jour: dt.date) -> moteu
         rang = int(session.exec(requete).one())
     objectifs = session.exec(select(Objectif).where(Objectif.utilisateur_id == moi)).all()
     mes_blocs = session.exec(select(Bloc).where(Bloc.utilisateur_id == moi)).all()
+    actuel = poids.poids_a_la_date(streetlifting.pesees(session, utilisateur), jour)
     return moteur.Histoire(
         aujourdhui=jour,
         inscrit_le=utilisateur.cree_le.astimezone(PARIS).date(),
@@ -125,6 +131,7 @@ def histoire(session: Session, utilisateur: Utilisateur, jour: dt.date) -> moteu
         objectifs=len(objectifs),
         objectifs_atteints=sum(1 for o in objectifs if o.statut == "atteint"),
         blocs_termines=sum(1 for b in mes_blocs if blocs.nb_realisees(session, b) >= blocs.total(b)),
+        poids_actuel_kg=actuel.kg if actuel else None,
     )
 
 
@@ -144,7 +151,9 @@ def actualiser(session: Session, utilisateur: Utilisateur) -> dict[str, float]:
     if suivi and not suivi.a_recalculer and suivi.jour == jour and suivi.version_catalogue == version:
         return suivi.statistiques
     assert utilisateur.id is not None  # noqa: S101
-    statistiques = moteur.statistiques(histoire(session, utilisateur, jour))
+    vecu = histoire(session, utilisateur, jour)
+    statistiques = moteur.statistiques(vecu)
+    statistiques["xp_activite"] = niveaux.experience_d_activite(vecu)
     for succes in moteur.nouveaux(moteur.catalogue(), statistiques, set(obtenus(session, utilisateur))):
         session.add(SuccesObtenu(utilisateur_id=utilisateur.id, succes_id=succes.id))
     if suivi is None:

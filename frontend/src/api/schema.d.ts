@@ -160,6 +160,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/compte/preferences': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Regler */
+    put: operations['regler_api_compte_preferences_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/compte/export': {
     parameters: {
       query?: never
@@ -1379,6 +1396,22 @@ export interface components {
       /** Restant H */
       restant_h: number
     }
+    /**
+     * NiveauLu
+     * @description Le niveau d'assiduité, et où l'on en est vers le suivant.
+     */
+    NiveauLu: {
+      /** Niveau */
+      niveau: number
+      /** Titre */
+      titre: string
+      /** Experience */
+      experience: number
+      /** Debut */
+      debut: number
+      /** Suivant */
+      suivant: number
+    }
     /** NouveauMotDePasse */
     NouveauMotDePasse: {
       /** Jeton */
@@ -1617,6 +1650,11 @@ export interface components {
       /** Charge Externe */
       charge_externe?: boolean
     }
+    /** Preferences */
+    Preferences: {
+      /** Reperes Femmes */
+      reperes_femmes: boolean
+    }
     /** ProblemeImport */
     ProblemeImport: {
       /** Message */
@@ -1676,6 +1714,26 @@ export interface components {
       niveau: 'vert' | 'rouge' | 'noir'
       /** Texte */
       texte: string
+    }
+    /**
+     * RangLu
+     * @description Le rang de force d'un mouvement ; `rang` est vide tant qu'on ne peut pas le mesurer.
+     */
+    RangLu: {
+      /** Id */
+      id: string
+      /** Nom */
+      nom: string
+      /** Rang */
+      rang: string | null
+      /** Marche */
+      marche: number
+      /** Rapport */
+      rapport: number | null
+      /** Prochain */
+      prochain: string | null
+      /** Manque Kg */
+      manque_kg: number | null
     }
     /** RecommandationsLues */
     RecommandationsLues: {
@@ -2165,6 +2223,8 @@ export interface components {
       est_demo: boolean
       /** Est Admin */
       est_admin: boolean
+      /** Reperes Femmes */
+      reperes_femmes: boolean
       /** Expire Le */
       expire_le: string | null
     }
@@ -2203,6 +2263,9 @@ export interface components {
       obtenus: number
       /** Total */
       total: number
+      niveau: components['schemas']['NiveauLu']
+      /** Rangs */
+      rangs: components['schemas']['RangLu'][]
     }
     /** Vus */
     Vus: {
@@ -2570,6 +2633,46 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  regler_api_compte_preferences_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Preferences']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
       }
     }
   }

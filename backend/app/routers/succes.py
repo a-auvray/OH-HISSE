@@ -6,8 +6,9 @@ from sqlmodel import col, select
 from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep, en_utc
 from app.models import SuccesObtenu
+from app.moteurs import niveaux
 from app.moteurs import succes as moteur
-from app.schemas.succes import SuccesLu, Vitrine, Vus
+from app.schemas.succes import NiveauLu, RangLu, SuccesLu, Vitrine, Vus
 from app.services import succes as service
 
 routeur = APIRouter(prefix="/succes", tags=["succes"])
@@ -39,7 +40,19 @@ def vitrine(utilisateur: UtilisateurDep, session: SessionDep) -> Vitrine:
                 seuil=succes.seuil if montre_progression else None,
             )
         )
-    return Vitrine(succes=lus, obtenus=sum(1 for s in lus if s.obtenu_le), total=len(lus))
+    experience = int(statistiques.get("xp_activite", 0)) + niveaux.experience_des_succes(
+        s for s in moteur.catalogue() if s.id in acquis
+    )
+    return Vitrine(
+        succes=lus,
+        obtenus=sum(1 for s in lus if s.obtenu_le),
+        total=len(lus),
+        niveau=NiveauLu.model_validate(niveaux.niveau_de(experience), from_attributes=True),
+        rangs=[
+            RangLu.model_validate(r, from_attributes=True)
+            for r in niveaux.rangs(statistiques, reperes_femmes=utilisateur.reperes_femmes)
+        ],
+    )
 
 
 @routeur.post("/vus", status_code=status.HTTP_204_NO_CONTENT)

@@ -128,3 +128,29 @@ def test_la_demo_a_deja_des_succes(client: TestClient) -> None:
 
     assert {"sl_premiere", "ma_premiere"} <= gagnes
     assert "tr_pionnier" not in gagnes
+
+
+def test_la_vitrine_donne_le_niveau_et_les_rangs(connecte: TestClient) -> None:
+    depart = vitrine(connecte)["niveau"]
+
+    pesee = connecte.post("/api/vie-courante/pesees", json={"date": "2026-11-02", "poids_kg": 80})
+    assert pesee.status_code == 201
+    noter_seance(connecte, lest=25)
+    lue = vitrine(connecte)
+
+    assert lue["niveau"]["experience"] > depart["experience"]
+    traction = lue["rangs"][0]
+    assert (traction["nom"], traction["rang"], traction["prochain"]) == (
+        "Traction lestée",
+        "Confirmé",
+        "Avancé",
+    )
+    assert traction["manque_kg"] == 15
+
+
+def test_les_reperes_femmes_se_reglent_dans_le_compte(connecte: TestClient) -> None:
+    assert connecte.get("/api/auth/moi").json()["reperes_femmes"] is False
+
+    assert connecte.put("/api/compte/preferences", json={"reperes_femmes": True}).status_code == 204
+
+    assert connecte.get("/api/auth/moi").json()["reperes_femmes"] is True

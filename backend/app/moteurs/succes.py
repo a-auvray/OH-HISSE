@@ -103,6 +103,7 @@ class Histoire:
     objectifs: int = 0
     objectifs_atteints: int = 0
     blocs_termines: int = 0
+    poids_actuel_kg: float | None = None
 
 
 # --- Outils sur les dates ------------------------------------------------------------------------
@@ -156,6 +157,24 @@ def _force(serie: SerieFaite, poids_kg: float | None) -> float | None:
     return soulevee if estimation is None or base is None else max(soulevee, round(estimation - base, 2))
 
 
+def records(seances: tuple[SeanceFaite, ...]) -> list[tuple[dt.date, str]]:
+    """Les records de 1RM estimé battus : (jour, exercice). La première fois d'un exercice n'en est pas un."""
+    meilleurs: dict[str, float] = {}
+    battus: list[tuple[dt.date, str]] = []
+    for seance in sorted(seances, key=lambda s: s.jour):
+        du_jour: dict[str, float] = {}
+        for serie in seance.series:
+            base = 0.0 if serie.charge_externe else seance.poids_kg
+            estimation = _estimation(serie, base) if base is not None else None
+            if estimation is not None:
+                du_jour[serie.slug] = max(du_jour.get(serie.slug, 0.0), estimation)
+        for slug, valeur in du_jour.items():
+            if slug in meilleurs and valeur > meilleurs[slug] + 0.01:
+                battus.append((seance.jour, slug))
+            meilleurs[slug] = max(meilleurs.get(slug, 0.0), valeur)
+    return battus
+
+
 def _dans_le_mille(seance: SeanceFaite) -> bool:
     prevues = [s for s in seance.series if s.reps_prevues is not None and s.rpe_cible is not None]
     return len(prevues) >= 4 and all(
@@ -176,7 +195,8 @@ def _streetlifting(seances: tuple[SeanceFaite, ...]) -> dict[str, float]:
         "developpe-couche": "developpe_kg",
         "souleve-de-terre": "souleve_kg",
     }
-    ratios = {"developpe-couche": "developpe_sur_poids", "souleve-de-terre": "souleve_sur_poids"}
+    # Le rapport au poids du corps de chacun : « lest_traction_kg » → « lest_traction_sur_poids ».
+    ratios = {slug: cle.removesuffix("_kg") + "_sur_poids" for slug, cle in familles.items()}
     # Présentes même à zéro : le catalogue peut toutes les citer.
     for cle in (
         *familles.values(),
@@ -186,10 +206,7 @@ def _streetlifting(seances: tuple[SeanceFaite, ...]) -> dict[str, float]:
         "exercices_en_record_30j",
     ):
         stats[cle] = 0.0
-    meilleurs: dict[str, float] = {}
-    records: list[tuple[dt.date, str]] = []
     for seance in ordre:
-        du_jour: dict[str, float] = {}
         for serie in seance.series:
             if serie.reps >= 1 and not serie.charge_externe and serie.lest_kg > 0:
                 stats["series_lestees"] += 1
@@ -199,22 +216,15 @@ def _streetlifting(seances: tuple[SeanceFaite, ...]) -> dict[str, float]:
             if force is not None and serie.slug in familles:
                 cle = familles[serie.slug]
                 stats[cle] = max(stats[cle], force)
-                if serie.slug in ratios and seance.poids_kg:
+                if seance.poids_kg:
                     ratio = ratios[serie.slug]
                     stats[ratio] = max(stats[ratio], round(force / seance.poids_kg, 3))
-            base = 0.0 if serie.charge_externe else seance.poids_kg
-            estimation = _estimation(serie, base) if base is not None else None
-            if estimation is not None:
-                du_jour[serie.slug] = max(du_jour.get(serie.slug, 0.0), estimation)
-        for slug, valeur in du_jour.items():
-            if slug in meilleurs and valeur > meilleurs[slug] + 0.01:
-                records.append((seance.jour, slug))
-            meilleurs[slug] = max(meilleurs.get(slug, 0.0), valeur)
 
+    battus = records(seances)
     stats["seances"] = len(ordre)
-    stats["records"] = len(records)
-    for jour, _ in records:
-        recents = {slug for j, slug in records if 0 <= (jour - j).days < 30}
+    stats["records"] = len(battus)
+    for jour, _ in battus:
+        recents = {slug for j, slug in battus if 0 <= (jour - j).days < 30}
         stats["exercices_en_record_30j"] = max(stats["exercices_en_record_30j"], len(recents))
     par_semaine: defaultdict[dt.date, int] = defaultdict(int)
     for seance in ordre:
@@ -297,6 +307,7 @@ def _vie(histoire: Histoire) -> dict[str, float]:
         "blocs_termines": histoire.blocs_termines,
         "jours_depuis_inscription": max(0, (histoire.aujourdhui - histoire.inscrit_le).days),
         "pionnier": 1 if histoire.rang_inscription is not None and histoire.rang_inscription <= 20 else 0,
+        "poids_actuel_kg": histoire.poids_actuel_kg or 0,
     }
 
 

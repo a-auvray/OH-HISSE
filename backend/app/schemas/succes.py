@@ -23,10 +23,34 @@ class SuccesLu(BaseModel):
     seuil: float | None = None
 
 
+class NiveauLu(BaseModel):
+    """Le niveau d'assiduité, et où l'on en est vers le suivant."""
+
+    niveau: int
+    titre: str
+    experience: int
+    debut: int
+    suivant: int
+
+
+class RangLu(BaseModel):
+    """Le rang de force d'un mouvement ; `rang` est vide tant qu'on ne peut pas le mesurer."""
+
+    id: str
+    nom: str
+    rang: str | None
+    marche: int
+    rapport: float | None
+    prochain: str | None
+    manque_kg: float | None
+
+
 class Vitrine(BaseModel):
     succes: list[SuccesLu]
     obtenus: int
     total: int
+    niveau: NiveauLu
+    rangs: list[RangLu]
 
 
 class Vus(BaseModel):

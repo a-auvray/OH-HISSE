@@ -22,6 +22,8 @@ class Utilisateur(SQLModel, table=True):
     est_admin: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
     # Portée par le jeton de session : l'augmenter ferme toutes les sessions ouvertes du compte.
     version_session: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    # Réglage facultatif : les rangs de force suivent alors des repères femmes.
+    reperes_femmes: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
 
 
 class LienAcces(SQLModel, table=True):
