@@ -1417,6 +1417,19 @@ export interface components {
       /** Consignes */
       consignes: string[]
     }
+    /** GabaritLu */
+    GabaritLu: {
+      /** Titre */
+      titre: string
+      /** Imc */
+      imc: number
+      /** Repere Oms */
+      repere_oms: string
+      /** Prochain */
+      prochain: string | null
+      /** Prochain Kg */
+      prochain_kg: number | null
+    }
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -1949,6 +1962,8 @@ export interface components {
     Preferences: {
       /** Reperes Femmes */
       reperes_femmes: boolean
+      /** Taille Cm */
+      taille_cm?: number | null
     }
     /** ProblemeImport */
     ProblemeImport: {
@@ -2538,6 +2553,8 @@ export interface components {
       est_admin: boolean
       /** Reperes Femmes */
       reperes_femmes: boolean
+      /** Taille Cm */
+      taille_cm?: number | null
       /** Expire Le */
       expire_le: string | null
     }
@@ -2579,6 +2596,7 @@ export interface components {
       niveau: components['schemas']['NiveauLu']
       /** Rangs */
       rangs: components['schemas']['RangLu'][]
+      gabarit?: components['schemas']['GabaritLu'] | null
     }
     /** Vus */
     Vus: {

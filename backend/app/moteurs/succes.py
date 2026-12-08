@@ -107,6 +107,7 @@ class Histoire:
     objectifs_atteints: int = 0
     blocs_termines: int = 0
     poids_actuel_kg: float | None = None
+    poids_max_kg: float | None = None  # la pesée la plus haute
 
 
 # --- Outils sur les dates ------------------------------------------------------------------------
@@ -329,6 +330,7 @@ def _vie(histoire: Histoire) -> dict[str, float]:
         "jours_depuis_inscription": max(0, (histoire.aujourdhui - histoire.inscrit_le).days),
         "pionnier": 1 if histoire.rang_inscription is not None and histoire.rang_inscription <= 20 else 0,
         "poids_actuel_kg": histoire.poids_actuel_kg or 0,
+        "poids_max_kg": histoire.poids_max_kg or 0,
     }
 
 

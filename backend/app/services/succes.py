@@ -133,6 +133,7 @@ def histoire(session: Session, utilisateur: Utilisateur, jour: dt.date) -> moteu
         objectifs_atteints=sum(1 for o in objectifs if o.statut == "atteint"),
         blocs_termines=sum(1 for b in mes_blocs if blocs.nb_realisees(session, b) >= blocs.total(b)),
         poids_actuel_kg=actuel.kg if actuel else None,
+        poids_max_kg=max((p.poids_kg for p in streetlifting.pesees(session, utilisateur)), default=None),
     )
 
 

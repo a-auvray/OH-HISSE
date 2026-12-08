@@ -26,6 +26,7 @@ class Changement(Confirmation):
 
 class Preferences(BaseModel):
     reperes_femmes: bool
+    taille_cm: int | None = Field(default=None, ge=100, le=250)  # absente : inchangée
 
 
 def _confirmer(utilisateur: CompteDep, mot_de_passe: str) -> None:
@@ -58,6 +59,8 @@ def changer_mot_de_passe(
 @routeur.put("/preferences", status_code=status.HTTP_204_NO_CONTENT, responses={403: {}})
 def regler(preferences: Preferences, utilisateur: CompteDep, session: SessionDep) -> None:
     utilisateur.reperes_femmes = preferences.reperes_femmes
+    if preferences.taille_cm is not None:
+        utilisateur.taille_cm = preferences.taille_cm
     session.add(utilisateur)
     session.commit()
 

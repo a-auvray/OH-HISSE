@@ -697,6 +697,127 @@ stat = "semaines_pesees"
 seuil = 8
 
 [[succes]]
+id = "vc_poids_60"
+nom = "La barre des 60"
+description = "Peser 60 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "60"
+stat = "poids_max_kg"
+seuil = 60
+
+[[succes]]
+id = "vc_poids_65"
+nom = "La barre des 65"
+description = "Peser 65 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "65"
+stat = "poids_max_kg"
+seuil = 65
+
+[[succes]]
+id = "vc_poids_70"
+nom = "La barre des 70"
+description = "Peser 70 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "70"
+stat = "poids_max_kg"
+seuil = 70
+
+[[succes]]
+id = "vc_poids_75"
+nom = "La barre des 75"
+description = "Peser 75 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "75"
+stat = "poids_max_kg"
+seuil = 75
+
+[[succes]]
+id = "vc_poids_80"
+nom = "La barre des 80"
+description = "Peser 80 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "80"
+stat = "poids_max_kg"
+seuil = 80
+
+[[succes]]
+id = "vc_poids_85"
+nom = "La barre des 85"
+description = "Peser 85 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "85"
+stat = "poids_max_kg"
+seuil = 85
+
+[[succes]]
+id = "vc_poids_90"
+nom = "La barre des 90"
+description = "Peser 90 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "90"
+stat = "poids_max_kg"
+seuil = 90
+
+[[succes]]
+id = "vc_poids_95"
+nom = "La barre des 95"
+description = "Peser 95 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "95"
+stat = "poids_max_kg"
+seuil = 95
+
+[[succes]]
+id = "vc_poids_100"
+nom = "La barre des 100"
+description = "Peser 100 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "100"
+stat = "poids_max_kg"
+seuil = 100
+
+[[succes]]
+id = "vc_poids_105"
+nom = "La barre des 105"
+description = "Peser 105 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "105"
+stat = "poids_max_kg"
+seuil = 105
+
+[[succes]]
+id = "vc_poids_110"
+nom = "La barre des 110"
+description = "Peser 110 kg."
+categorie = "vie_courante"
+rarete = "commun"
+affichage = "visible"
+marque = "110"
+stat = "poids_max_kg"
+seuil = 110
+
+[[succes]]
 id = "vc_sept_nuits"
 nom = "Sept bonnes nuits"
 description = "Sept nuits de suite d'au moins 7 heures."

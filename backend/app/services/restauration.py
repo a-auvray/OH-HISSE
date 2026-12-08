@@ -84,6 +84,10 @@ def restaurer(session: Session, utilisateur: Utilisateur, donnees: dict[str, Any
         raise RestaurationImpossible("Fichier trop gros.")
     try:
         remis = _inserer(session, utilisateur.id, donnees)
+        taille = (donnees.get("compte") or {}).get("taille_cm")
+        if isinstance(taille, int) and 100 <= taille <= 250:
+            utilisateur.taille_cm = taille
+            session.add(utilisateur)
         session.commit()
     except (SQLAlchemyError, ValueError, TypeError, KeyError, AttributeError) as erreur:
         session.rollback()

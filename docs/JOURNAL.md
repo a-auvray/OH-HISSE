@@ -779,3 +779,12 @@ Décidé avec la carte blanche du 07/12/2026 :
 
 - L'analyse montre la charge la plus lourde réellement soulevée, le max réel sur une répétition (ou « jamais essayé »), et dit « estimation provisoire » sous trois séances mesurées (hypothèse).
 - Nouvelle courbe « Charge réelle ».
+
+---
+
+## 08/12/2026 — Sauvegarde, carte centrale et gabarit
+
+- « Mon compte » sait restaurer un fichier exporté, sur un compte vide seulement, en tout ou rien.
+- La carte centrale de l'accueil a un cadre en cordage et quatre œillets de laiton.
+- Taille facultative dans « Mon compte » ; avec la dernière pesée elle donne un titre (Roseau … Titan) d'après l'IMC. Les catégories sont celles de l'OMS ; les titres et leurs bornes sont un choix de jeu.
+- Paliers de poids de corps tous les 5 kg, de 60 à 110 kg. Migration `c5a1f3b7e862`.

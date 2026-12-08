@@ -24,6 +24,7 @@ class Utilisateur(SQLModel, table=True):
     version_session: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
     # Réglage facultatif : les rangs de force suivent alors des repères femmes.
     reperes_femmes: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
+    taille_cm: int | None = None  # facultative : sert au titre de gabarit
 
 
 class LienAcces(SQLModel, table=True):

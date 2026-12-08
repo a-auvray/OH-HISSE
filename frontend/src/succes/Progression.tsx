@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+
 import type { components } from '../api/schema'
 import styles from './Succes.module.css'
 
@@ -22,6 +24,34 @@ export function Niveau({ niveau }: { niveau: Vitrine['niveau'] }) {
         <span className={styles.doux}>
           {nombre(niveau.experience)} points · encore {nombre(reste)} pour le niveau {niveau.niveau + 1}
         </span>
+      </div>
+    </section>
+  )
+}
+
+/** Le titre de gabarit : la taille et la dernière pesée. Un jeu, pas un avis médical. */
+export function Gabarit({ gabarit }: { gabarit: Vitrine['gabarit'] }) {
+  return (
+    <section className={styles.niveau} aria-label="Gabarit">
+      <div className={styles.texte}>
+        <span className={styles.rarete}>Gabarit</span>
+        {gabarit ? (
+          <>
+            <h2>{gabarit.titre}</h2>
+            <span className={styles.doux}>
+              Indice de masse corporelle {nombre(gabarit.imc)} ({gabarit.repere_oms}, repères OMS).
+              {gabarit.prochain &&
+                ` « ${gabarit.prochain} » à partir de ${nombre(gabarit.prochain_kg ?? 0)} kg.`}
+            </span>
+            <span className={styles.doux}>
+              Le titre est un jeu : cet indice ne distingue pas le muscle de la graisse.
+            </span>
+          </>
+        ) : (
+          <span className={styles.doux}>
+            Donne ta taille dans <Link to="/compte">Mon compte</Link> et pèse-toi pour avoir ton titre.
+          </span>
+        )}
       </div>
     </section>
   )
