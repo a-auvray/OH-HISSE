@@ -802,3 +802,13 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Effet sur l'historique réel :** seul le max des dips disparaît. Tractions (+41,3 puis +38,6) et développé (95,6 kg) ne bougent pas. Le single au développé passe de 92,5 à 88,75 kg.
 - **Écran :** « Pas de max fiable », avec la charge réellement soulevée, dans toutes les vues (composant commun).
 - Écartés : limite à 8 (elle retirait une série correcte de tractions), limite à 12 (12 dips à l'échec valaient encore +58,2), RPE 8 minimum (les dips restaient à +69,9).
+
+---
+
+## 22/12/2026 — Batterie de cohérence sur toutes les formules
+
+**Branche :** `test/coherence-formules`
+
+- Max, charges, récupération, poids, sommeil et objectifs balayés sur toute leur plage. Tableau : `docs/recherche/coherence-des-formules.md`.
+- Prises une par une, les formules tiennent. Les douze écarts viennent de leur assemblage : plusieurs séries, plusieurs séances, garde-fous qui se contredisent.
+- **Rien n'est corrigé** : chaque écart est figé par un test `xfail(strict=True)`, en attendant la validation des corrections.
