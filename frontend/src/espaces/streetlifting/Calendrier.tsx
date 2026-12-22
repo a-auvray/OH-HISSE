@@ -284,6 +284,13 @@ function Detail({
                   </span>
                   <span>{s.rpe ? `RPE ${nombre(s.rpe)}` : '—'}</span>
                   {s.echec && <span className={styles.echec}>échec</span>}
+                  {s.methode === 'cluster' && (s.prises ?? s.prise) && (
+                    <span className={styles.prises}>
+                      {(s.prises ?? Array.from({ length: s.reps }, () => s.prise))
+                        .map((p) => p ?? 'non précisée')
+                        .join(' · ')}
+                    </span>
+                  )}
                   {s.reps_prevues !== null && s.reps_prevues !== undefined && (
                     <span className={styles.prevu}>
                       prévu {s.reps_prevues} ×{' '}

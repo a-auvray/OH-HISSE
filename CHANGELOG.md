@@ -8,6 +8,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Cluster de tractions : la prise se choisit répétition par répétition, s'affiche dans le détail de la séance et compte dans la fatigue par muscle.
 - Un programme pour plusieurs mouvements : un objectif par mouvement dans le même bloc, isolation en nombre de séries, jusqu'à 200 séances datées. Exemple : `docs/exemples/programme-plusieurs-objectifs.json`. L'ancien format marche toujours.
 - Classements entre amis : cercles rejoints par un code, quatre tableaux par trimestre (force, progression, semaines en mer, kilomètres nagés), son propre calcul détaillé, partage réglable. Les cartes de rang montrent maintenant leur calcul.
 - Niveaux et rangs, en tête de « Mes succès » : un niveau d'assiduité (points plafonnés par semaine, de Mousse à Capitaine) et un rang de force par mouvement (Novice à Élite, charge rapportée au poids du corps) avec ce qui manque pour le suivant. Repères femmes au choix dans « Mon compte ».

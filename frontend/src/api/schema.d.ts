@@ -2354,6 +2354,11 @@ export interface components {
       /** Prise */
       prise?: ('supination' | 'pronation' | 'neutre') | null
       /**
+       * Prises
+       * @description Cluster : la prise de chaque répétition, dans l'ordre
+       */
+      prises?: (('supination' | 'pronation' | 'neutre') | null)[] | null
+      /**
        * Type Serie
        * @default travail
        * @enum {string}
@@ -2392,6 +2397,11 @@ export interface components {
       echec: boolean
       /** Prise */
       prise?: ('supination' | 'pronation' | 'neutre') | null
+      /**
+       * Prises
+       * @description Cluster : la prise de chaque répétition, dans l'ordre
+       */
+      prises?: (('supination' | 'pronation' | 'neutre') | null)[] | null
       /**
        * Type Serie
        * @default travail

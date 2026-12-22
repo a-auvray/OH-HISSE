@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SeanceDuJour, SeanceLue } from '../../api/types'
 import {
   ajusterBackoffs,
+  changerPriseDeRep,
   chargeBackoff,
   depuisPrevue,
   depuisSeance,
@@ -10,6 +11,7 @@ import {
   formulaireVierge,
   ligneVide,
   moduleDe,
+  prisesParRep,
   recopier,
   topSetEtBackoffs,
   versEcriture,
@@ -314,5 +316,66 @@ describe('Méthodes', () => {
     if (!Array.isArray(corps)) {
       expect(corps.series?.map((s) => s.methode)).toEqual(['cluster', 'cluster', 'cluster', undefined])
     }
+  })
+})
+
+describe('prise de chaque répétition d’un cluster', () => {
+  const cluster = (extra: Partial<ReturnType<typeof ligneVide>> = {}) => ({
+    ...ligneVide(),
+    reps: '3',
+    prise: 'pronation' as const,
+    ...extra,
+  })
+  const formulaire = (series: ReturnType<typeof cluster>[], methode: 'cluster' | null = 'cluster') => ({
+    ...formulaireVierge(),
+    groupes: [{ cle: 'g', exercice_id: 1, methode, series }],
+  })
+  const ecrites = (series: ReturnType<typeof cluster>[], methode: 'cluster' | null = 'cluster') => {
+    const corps = versEcriture(formulaire(series, methode))
+    if (Array.isArray(corps)) throw new Error(corps.join())
+    return corps.series?.map((s) => [s.prise, s.prises])
+  }
+
+  it('part de la prise de la série, puis change une seule répétition', () => {
+    const [serie] = changerPriseDeRep([cluster({ cle: 'a' })], 'a', 2, 'supination')
+
+    expect(serie && prisesParRep(serie)).toEqual(['pronation', 'pronation', 'supination'])
+  })
+
+  it('recopie dans les clusters suivants identiques et pas encore faits, jamais dans un cluster noté', () => {
+    const series = [
+      cluster({ cle: 'a' }),
+      cluster({ cle: 'b' }),
+      cluster({ cle: 'c', rpe: '10' }),
+      cluster({ cle: 'd' }),
+    ]
+
+    const apres = changerPriseDeRep(series, 'a', 2, 'supination')
+
+    expect(apres.map((s) => s.prises?.at(-1) ?? s.prise)).toEqual([
+      'supination',
+      'supination',
+      'pronation',
+      'pronation',
+    ])
+  })
+
+  it('écrit les prises mêlées, et une prise unique comme avant', () => {
+    const [mele] = changerPriseDeRep([cluster({ cle: 'a' })], 'a', 2, 'supination')
+
+    expect(ecrites([mele ?? cluster(), cluster()])).toEqual([
+      [null, ['pronation', 'pronation', 'supination']],
+      ['pronation', undefined],
+    ])
+  })
+
+  it('suit le nombre de répétitions, et n’écrit rien hors d’un cluster', () => {
+    const [mele] = changerPriseDeRep([cluster({ cle: 'a' })], 'a', 2, 'supination')
+    const quatre = { ...(mele ?? cluster()), reps: '4' }
+
+    expect(prisesParRep(quatre)).toEqual(['pronation', 'pronation', 'supination', 'supination'])
+    expect(prisesParRep({ ...quatre, reps: '2' })).toEqual(['pronation', 'pronation'])
+    expect(prisesParRep(cluster({ prise: null, prises: [null, 'supination', null] }))[0]).toBeNull()
+    expect(ecrites([quatre], null)?.[0]?.[1]).toBeUndefined()
   })
 })

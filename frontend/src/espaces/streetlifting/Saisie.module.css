@@ -32,6 +32,7 @@
   display: flex;
   align-items: center;
   gap: var(--espace-4);
+  flex-wrap: wrap;
 }
 
 .exercice {
@@ -73,6 +74,35 @@
   width: 100%;
   max-width: 120px;
   font-family: var(--police-chiffres);
+}
+
+.aideMethode {
+  order: 1;
+  flex-basis: 100%;
+}
+
+.prises {
+  display: flex;
+  gap: 4px;
+}
+
+.prises button {
+  min-width: 2.2rem;
+  padding: 8px 4px;
+  justify-content: center;
+  font-family: var(--police-chiffres);
+  font-size: 0.85rem;
+}
+
+/* La supination et la neutre se repèrent d'un coup d'œil parmi des pronations. */
+.prises button[data-prise='supination'] {
+  border-style: dashed;
+  border-color: currentColor;
+}
+
+.prises button[data-prise='neutre'] {
+  border-style: dotted;
+  border-color: currentColor;
 }
 
 .series tr[data-echec] td input,

@@ -119,7 +119,7 @@ statut: brouillon
 - **au poids du corps**, sans charge ni 1RM : tractions, dips, muscle-up, pompes, squat ;
 - **renfo**, saisi par son seul nombre de séries, pour la récupération : curl, extension triceps, élévations latérales et frontales, squat.
 
-La prise (supination, pronation, neutre) se choisit à chaque série de tractions. Une série de **back-off** compte dans la fatigue, jamais dans le 1RM ni dans l'auto-régulation.
+La prise (supination, pronation, neutre) se choisit à chaque série de tractions. Dans un **cluster** de tractions, elle se choisit répétition par répétition ; la fatigue par muscle en tient compte. Une série de **back-off** compte dans la fatigue, jamais dans le 1RM ni dans l'auto-régulation.
 
 **Format d'un bloc** (fichier JSON importé) : la suite des séances se répète `cycles` fois, sans jour fixe, ou chaque séance porte sa `date` (alors `cycles` vaut 1). Jusqu'à 200 séances et 100 répétitions par série. `"series": [3, 5]` est une plage dans laquelle l'algorithme choisit.
 

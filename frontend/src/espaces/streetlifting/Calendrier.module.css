@@ -278,7 +278,8 @@
 
 .groupe li {
   display: flex;
-  gap: var(--espace-4);
+  flex-wrap: wrap;
+  gap: 0 var(--espace-4);
 }
 
 .groupe li::marker {
@@ -287,6 +288,12 @@
 
 .echec {
   color: var(--danger);
+}
+
+.prises {
+  flex-basis: 100%;
+  font-size: 0.85rem;
+  color: var(--texte-doux);
 }
 
 .prevu {

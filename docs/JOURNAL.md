@@ -839,3 +839,16 @@ Décidé avec la carte blanche du 07/12/2026 :
 - Un programme long répétait la même remarque à chaque séance : elle n'est écrite qu'une fois, avec son nombre. Au-delà de 24 séances, un cran de l'avancement en représente plusieurs.
 - **Choix :** un seul bloc en cours à la fois, comme avant. Avec plusieurs objectifs, un programme complet tient dans un bloc.
 - L'ancien format et les anciens exports « Mes données » passent toujours.
+
+---
+
+## 22/12/2026 — La prise de chaque répétition d'un cluster
+
+**Branche :** `feat/prise-par-rep`
+
+- Dans un cluster de tractions, un bouton par répétition (P, S, N). Les séries normales gardent leur liste. La case « Échec » ne change pas.
+- Changer une prise la recopie dans les clusters suivants identiques et pas encore faits ; un cluster déjà noté ne bouge jamais.
+- Stockage : colonne `serie.prises` (migration `f3a8c1d6e274`, un simple ajout), remplie seulement quand les prises sont mêlées. Une prise unique reste dans `serie.prise`, comme avant.
+- **Fatigue :** chaque répétition pèse autant, avec la répartition de sa prise. Un cluster mêlé est donc la moyenne de ses répétitions.
+- Les clusters des 8 et 21/12 ne sont pas modifiés ici : ils se corrigent à l'écran (Calendrier → la séance → Modifier). Essayé sur une copie : seuls les prises et l'effort par muscle changent (fléchisseurs du coude du 21/12 : 1,22 → 1,43 série équivalente).
+- Corrigé au passage : passer une traction avec prise vers un autre exercice faisait refuser la séance.

@@ -8,7 +8,7 @@ from sqlmodel import Session, col, select
 
 from app.models import CheatMeal, Nuit, SortieMer, Utilisateur
 from app.moteurs import cheat_meal, fatigue, recuperation, sommeil
-from app.moteurs.fatigue import RenfoDose, SeanceDosee, SerieDosee
+from app.moteurs.fatigue import RenfoDose, SeanceDosee
 from app.moteurs.recuperation import NuitResumee, SeanceResumee, SerieResumee, SortieResumee
 from app.services import streetlifting
 
@@ -55,9 +55,7 @@ def donnees(session: Session, utilisateur: Utilisateur, instant: dt.datetime) ->
     dosees = [
         SeanceDosee(
             s.date,
-            tuple(
-                SerieDosee(slugs[x.exercice_id], x.reps, x.rpe, x.echec, x.prise, x.lest_kg) for x in s.series
-            ),
+            tuple(streetlifting.serie_dosee(x, slugs[x.exercice_id]) for x in s.series),
             tuple(RenfoDose(slugs[x.exercice_id], x.series) for x in s.renfo),
             s.ressenti,
         )
