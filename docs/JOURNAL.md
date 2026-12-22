@@ -904,3 +904,16 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Limites :** dans « Force », un 3×5 et un single restent sur la même courbe (même type au calendrier), et une séance volontairement légère la fait baisser ; le survol dit le format et le RPE.
 - **Signalé, pas modifié :** les back-offs ne comptent pas dans les totaux (règle existante, écrite sous le graphique) ; en Banc d'essai, la courbe caractéristique part de la dernière séance (+37,3) alors que « Max estimé » donne le meilleur des quatre dernières semaines (+43,8).
 - Vu à l'écran en Papier, Classique, Matière et dans les deux variantes ; Estampe par les tests.
+
+---
+
+## 22/12/2026 — Un onglet pour les max vraiment faits
+
+**Branche :** `feat/onglet-max`
+
+- Troisième onglet d'**Objectifs**, « Max », dans tous les thèmes : mouvement, charge, date, programme, et les max battus depuis.
+- **Un max réel est une répétition unique réussie.** Rien n'y est calculé, et aucun max estimé n'y apparaît.
+- La montée en charge d'un test compte ici : si 47,5 kg rate après 45 kg réussi, le max réel est 45 kg. Une tentative ratée ne compte jamais.
+- Sans répétition unique, l'écran le dit et montre la série la plus lourde (« +30 kg × 3 »), sans l'appeler un max. **C'est le cas de tous les mouvements aujourd'hui** : l'historique ne contient aucun single. Le test du 2 janvier donnera le premier.
+- Un single facile (l'activation du 28/12, à RPE 6) s'affichera comme max réel jusqu'au test : c'est la charge la plus lourde faite une fois. Son RPE est écrit à côté.
+- **Laissé de côté :** saisir à la main un ancien max. Le « max actuel » déclaré dans un objectif (+40 kg) reste dans la fiche de l'objectif : il est déclaré, pas enregistré dans une séance.

@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 
+import { MaxReels } from '../../../espaces/objectifs/MaxReels'
 import { ONGLETS } from '../../../espaces/objectifs/onglets'
 import { Blocs } from '../../../espaces/streetlifting/Blocs'
 import { Vue } from '../../../variantes/Vue'
@@ -13,6 +14,7 @@ export function EspaceObjectifsPapier() {
       <Routes>
         <Route index element={<Vue espace="objectifs" nom="Objectifs" parDefaut={ObjectifsPapier} />} />
         <Route path="blocs" element={<Blocs />} />
+        <Route path="max" element={<MaxReels />} />
       </Routes>
     </Coque>
   )

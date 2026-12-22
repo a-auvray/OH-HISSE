@@ -11,6 +11,7 @@ from app.models import Bloc, RenfoSeance, Seance, Serie
 from app.schemas.streetlifting import (
     ExerciceLu,
     MaxExplique,
+    MaxReel,
     PointEvolution,
     SansMax,
     SeanceEcrite,
@@ -111,6 +112,12 @@ def max_explique(
     """Le max estimé et son calcul ; le réel seul si aucune série n'en mesure un ; null sans série."""
     service.verifier_exercices(session, utilisateur, {exercice_id})
     return service.max_explique(session, utilisateur, exercice_id, vie_courante.aujourdhui())
+
+
+@routeur.get("/max-reels")
+def max_reels(utilisateur: UtilisateurDep, session: SessionDep) -> list[MaxReel]:
+    """Les max vraiment faits, sur une répétition : jamais une estimation."""
+    return service.max_reels(session, utilisateur)
 
 
 @routeur.get("/evolution/{exercice_id}", responses={422: {}})

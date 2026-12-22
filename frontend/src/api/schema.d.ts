@@ -356,6 +356,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/streetlifting/max-reels': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Max Reels
+     * @description Les max vraiment faits, sur une répétition : jamais une estimation.
+     */
+    get: operations['max_reels_api_streetlifting_max_reels_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/streetlifting/evolution/{exercice_id}': {
     parameters: {
       query?: never
@@ -1201,6 +1221,27 @@ export interface components {
       /** Nouveau */
       nouveau: string
     }
+    /**
+     * ChargeSoulevee
+     * @description Une charge vraiment soulevée : rien d'estimé ici.
+     */
+    ChargeSoulevee: {
+      /** Charge Kg */
+      charge_kg: number
+      /** Reps */
+      reps: number
+      /** Rpe */
+      rpe: number | null
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /** Seance Id */
+      seance_id: number
+      /** Bloc */
+      bloc: string | null
+    }
     /** CheatMealEcrit */
     CheatMealEcrit: {
       /**
@@ -1656,6 +1697,22 @@ export interface components {
       reel_date: string
       /** Single Kg */
       single_kg: number | null
+    }
+    /**
+     * MaxReel
+     * @description Les max d'un mouvement faits sur une vraie répétition unique, jamais calculés.
+     */
+    MaxReel: {
+      /** Exercice Id */
+      exercice_id: number
+      /** Exercice */
+      exercice: string
+      /** Charge Externe */
+      charge_externe: boolean
+      actuel: components['schemas']['ChargeSoulevee'] | null
+      /** Precedents */
+      precedents: components['schemas']['ChargeSoulevee'][]
+      plus_lourde: components['schemas']['ChargeSoulevee'] | null
     }
     /** MouvementCalcule */
     MouvementCalcule: {
@@ -3645,6 +3702,37 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  max_reels_api_streetlifting_max_reels_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['MaxReel'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
       }
     }
   }
