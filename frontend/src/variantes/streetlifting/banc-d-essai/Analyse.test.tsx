@@ -121,17 +121,18 @@ describe('Analyse, variante Banc d’essai', () => {
     expect(screen.getByRole('button', { name: /Tonnage/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('imprime le RPE moyen au-dessus de chaque barre de tonnage', async () => {
+  it('une barre de tonnage par semaine, même sans séance, et celle en cours à part', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-24T12:00:00') })
     rendre(<AnalyseBanc />)
     await screen.findAllByText('+41,5 kg', { selector: 'dd' })
     fireEvent.click(screen.getByRole('button', { name: /Tonnage/ }))
 
     const barres = document.querySelectorAll('svg rect')
-    expect(barres).toHaveLength(3)
-    // Les graduations de la courbe caractéristique (« 8 reps éq. ») sont aussi des textes SVG : on ne
-    // prend que le texte placé juste après chaque barre.
-    const rpe = [...document.querySelectorAll('svg rect + text')].map((t) => t.textContent)
-    expect(rpe).toEqual(['8', '8,5', '8'])
+    // Semaines des 2, 9 et 16 novembre, puis celle en cours, vide.
+    expect(barres).toHaveLength(4)
+    expect(document.querySelectorAll('svg g[data-en-cours]')).toHaveLength(1)
+    expect(screen.queryByRole('radio', { name: 'Séance' })).not.toBeInTheDocument()
+    vi.useRealTimers()
   })
 
   it('lit les valeurs au clavier et en tableau pour les lecteurs d’écran', async () => {
@@ -254,5 +255,35 @@ describe('Analyse, variante Banc d’essai', () => {
       expect(screen.getByText('CHARGE À LA BARRE (kg)', { selector: 'text' })).toBeInTheDocument()
       expect(document.body.textContent).not.toMatch(/lest|\+130|\+140/)
     })
+  })
+
+  it('ne relie que des séances du même type, au choix', async () => {
+    const seance = (date: string, nature: string, format: string, charge_max_kg: number) => ({
+      ...point(date, 40, 115, 2000, 8),
+      charge_max_kg,
+      natures: [{ nature, format, charge_max_kg, rpe_moyen: 8 }],
+    })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const url = requete instanceof Request ? requete.url : String(requete)
+      if (url.includes('/evolution/')) {
+        return Response.json([
+          seance('2026-12-08', 'cluster', '3×3 cluster', 30),
+          seance('2026-12-12', 'volume', '4×6', 12.5),
+          seance('2026-12-21', 'cluster', '3×3 cluster', 32.5),
+        ])
+      }
+      if (url.includes('/api/objectifs')) return Response.json([])
+      return Response.json([{ id: 1, nom: 'Traction' }])
+    })
+    rendre(<AnalyseBanc />)
+    fireEvent.click(await screen.findByRole('button', { name: /Charge réelle/ }))
+
+    const types = await screen.findByRole('radiogroup', { name: 'Type de séance' })
+    expect(types).toHaveTextContent('Cluster 2Volume 1')
+    expect(screen.getByRole('radio', { name: 'Cluster 2' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText(/est-ce que je mets plus lourd/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Volume 1' }))
+    expect(screen.getByText(/Une seule séance de ce type/)).toBeInTheDocument()
   })
 })

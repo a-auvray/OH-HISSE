@@ -72,12 +72,24 @@ statut: brouillon
 **Écran :** page Analyse du module
 
 **Actions possibles :**
-- Choisir la période : séance, semaine, mois, bloc
-- Choisir le mouvement et la métrique
+- Choisir la période : séance, semaine, mois (un total ne se lit pas séance par séance)
+- Choisir le mouvement, la métrique et, quand il le faut, le type de séance
 - Survoler ou cliquer un point pour voir le détail
 
 **Données affichées :**
-- 1RM estimé, tonnage, séries, répétitions, RPE moyen
+- 1RM estimé, charge réelle, tonnage, séries, répétitions, RPE moyen
+
+> [!info] Une courbe ne relie que ce qui se compare (22/12/2026)
+> Chaque graphique affiche la question à laquelle il répond.
+>
+> | Métrique | Question | Ce qui se compare | Forme |
+> | --- | --- | --- | --- |
+> | 1RM estimé | Est-ce que je deviens plus fort ? | toutes les séances : l'estimation les ramène à la même mesure | une courbe |
+> | Charge réelle | Pour un même type de séance, est-ce que je mets plus lourd ? | un seul type à la fois ; pas le poids du corps, où elle vaut toujours 0 | une courbe |
+> | RPE moyen | Pour un même type de séance, est-ce plus dur ou plus facile ? | un seul type à la fois, avec la charge au survol | une courbe |
+> | Tonnage, séries, répétitions | Combien de travail en tout ? | des semaines ou des mois entiers | des barres depuis zéro |
+>
+> **Types de séance :** ceux du calendrier (force, volume, poids du corps, test), plus le cluster, à part. Une séance qui en mêle deux compte dans chacun.
 
 ## Organisation par blocs
 **Écran :** calendrier + formulaire de bloc

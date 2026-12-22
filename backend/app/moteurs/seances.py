@@ -18,6 +18,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 TypeSeance = Literal["test", "force", "volume", "poids_de_corps"]
+# Ce à quoi une série se compare : le type de séance, le cluster mis à part.
+NatureSerie = Literal["test", "force", "volume", "poids_de_corps", "cluster"]
 # Ce qui change la nature d'une série : elle ne se lit plus comme des répétitions enchaînées.
 Methode = Literal["cluster", "echelle", "degressive", "rest_pause", "myo_reps", "pause", "tempo", "negative"]
 NOMS_METHODES: dict[Methode, str] = {
@@ -96,7 +98,13 @@ def type_de_ligne(ligne: Ligne) -> TypeSeance:
     return "volume" if ligne.reps >= REPS_VOLUME else "force"
 
 
-def _format(lignes: Sequence[Ligne]) -> str:
+def nature(ligne: Ligne) -> NatureSerie:
+    """Trois répétitions coupées par des pauses ne se comparent pas à trois répétitions enchaînées."""
+    type_ligne = type_de_ligne(ligne)
+    return "cluster" if ligne.methode == "cluster" and type_ligne != "test" else type_ligne
+
+
+def format_series(lignes: Sequence[Ligne]) -> str:
     """« 3×5 », « 3×3 cluster + 1×1 », « 4–5×1 » : les séries groupées par répétitions et méthode."""
     groupes: dict[tuple[int, str | None], list[int]] = {}
     for ligne in lignes:
@@ -159,7 +167,7 @@ def resumer(
     for (slug, pdc), series in ordre[:2]:
         nom = NOMS_COURTS.get(slug, series[0].nom)
         suffixe = " PDC" if pdc and slug not in SANS_SUFFIXE else ""
-        morceaux.append(f"{nom} {_format(series)}{suffixe}")
+        morceaux.append(f"{nom} {format_series(series)}{suffixe}")
     titre = " + ".join(morceaux)
     if len(ordre) > 2:
         titre += f" +{len(ordre) - 2}"

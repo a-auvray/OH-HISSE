@@ -21,6 +21,7 @@ from app.schemas.streetlifting import (
     ImpactMuscle,
     MaxExplique,
     PointEvolution,
+    PointNature,
     Record,
     RenfoLu,
     SansMax,
@@ -161,21 +162,22 @@ def impact(seance: Seance, catalogue: dict[int, Exercice]) -> list[ImpactMuscle]
     ]
 
 
+def _ligne_de_titre(serie: Serie, exercice: Exercice) -> titres.Ligne:
+    return titres.Ligne(
+        exercice.slug,
+        exercice.nom,
+        serie.reps,
+        charge=serie.lest_kg,
+        module=serie.module,
+        backoff=serie.type_serie == BACKOFF,
+        montee=serie.type_serie == MONTEE,
+        methode=serie.methode,
+    )
+
+
 def resume(seance: Seance, catalogue: dict[int, Exercice]) -> titres.Resume:
     """Titre court et type de la séance, d'après ce qui a été fait."""
-    lignes = [
-        titres.Ligne(
-            catalogue[s.exercice_id].slug,
-            catalogue[s.exercice_id].nom,
-            s.reps,
-            charge=s.lest_kg,
-            module=s.module,
-            backoff=s.type_serie == BACKOFF,
-            montee=s.type_serie == MONTEE,
-            methode=s.methode,
-        )
-        for s in seance.series
-    ]
+    lignes = [_ligne_de_titre(s, catalogue[s.exercice_id]) for s in seance.series]
     return titres.resumer(lignes, renfo=[catalogue[r.exercice_id].nom for r in seance.renfo])
 
 
@@ -254,6 +256,31 @@ def performances(
     return resultat
 
 
+def _rpe_moyen(series: list[Serie]) -> float | None:
+    rpes = [10.0 if s.echec else s.rpe for s in series if s.echec or s.rpe is not None]
+    return round(mean(r for r in rpes if r is not None), 1) if rpes else None
+
+
+def _charge_max(series: list[Serie]) -> float | None:
+    return max((s.lest_kg for s in series if s.reps >= 1), default=None)
+
+
+def _par_nature(series: list[Serie], exercice: Exercice) -> list[PointNature]:
+    """La séance découpée en ce qui se compare : un cluster ne se compare pas à du volume."""
+    groupes: defaultdict[titres.NatureSerie, list[Serie]] = defaultdict(list)
+    for serie in series:
+        groupes[titres.nature(_ligne_de_titre(serie, exercice))].append(serie)
+    return [
+        PointNature(
+            nature=nature,
+            format=titres.format_series([_ligne_de_titre(s, exercice) for s in groupe]),
+            charge_max_kg=_charge_max(groupe),
+            rpe_moyen=_rpe_moyen(groupe),
+        )
+        for nature, groupe in groupes.items()
+    ]
+
+
 def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> list[PointEvolution]:
     toutes_pesees = pesees(session, utilisateur)
     cible = exercices_par_id(session, utilisateur)[exercice_id]
@@ -267,7 +294,6 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
         total = (
             rpe.e1rm_seance(_series_moteur(series), base, exercice=cible.slug) if base is not None else None
         )
-        rpes = [10.0 if s.echec else s.rpe for s in series if s.echec or s.rpe is not None]
         assert seance.id is not None  # noqa: S101
         points.append(
             PointEvolution(
@@ -278,10 +304,11 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
                 tonnage_kg=round(sum(s.reps * ((base or 0) + s.lest_kg) for s in series), 1),
                 series=len(series),
                 reps=sum(s.reps for s in series),
-                rpe_moyen=round(mean(r for r in rpes if r is not None), 1) if rpes else None,
+                rpe_moyen=_rpe_moyen(series),
                 poids_du_corps_kg=base if base else None,
-                charge_max_kg=max((s.lest_kg for s in series if s.reps >= 1), default=None),
+                charge_max_kg=_charge_max(series),
                 charge_externe=externe,
+                natures=_par_nature(series, cible),
             )
         )
     return points

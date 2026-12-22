@@ -1,8 +1,8 @@
 import { chargeSansUnite, dateCourte, nombre } from '../commun/format'
 import { useLargeur } from '../commun/useLargeur'
 import { Courbe } from '../espaces/streetlifting/Courbe'
-import { PERIODES } from '../espaces/streetlifting/metriques'
 import { ExplicationMax } from '../espaces/streetlifting/ExplicationMax'
+import { LectureGraphique } from '../espaces/streetlifting/LectureGraphique'
 import { useAnalyse } from '../espaces/streetlifting/useAnalyse'
 import { Etincelle } from './Etincelle'
 
@@ -17,12 +17,7 @@ export type StylesAnalyse = Readonly<Record<string, string | undefined>>
 export function AnalyseThemee({ styles }: { styles: StylesAnalyse }) {
   const a = useAnalyse()
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
-  const { definition, points } = a
-  // Développé couché et soulevé de terre : la charge est la barre seule, pas un lest.
-  const externe =
-    a.exercices.etat === 'pret' &&
-    (a.exercices.valeur.find((e) => e.id === a.exerciceId)?.charge_externe ?? false)
-  const unite = a.metrique === 'e1rm_lest_kg' && externe ? 'kg à la barre' : definition.unite
+  const { definition, points, externe, unite } = a
   const progression = a.premier && a.dernier ? a.dernier.valeur - a.premier.valeur : null
 
   return (
@@ -43,7 +38,7 @@ export function AnalyseThemee({ styles }: { styles: StylesAnalyse }) {
             ))}
         </div>
         <div className={styles.choix} role="radiogroup" aria-label="Période">
-          {PERIODES.map((p) => (
+          {a.periodes.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -101,21 +96,18 @@ export function AnalyseThemee({ styles }: { styles: StylesAnalyse }) {
           <figcaption>
             {definition.libelle} · {unite}
           </figcaption>
+          <LectureGraphique analyse={a} />
           {a.evolution.etat === 'erreur' && <p className={styles.vide}>{a.evolution.message}</p>}
-          {a.evolution.etat === 'pret' && points.length === 0 && (
-            <p className={styles.vide}>
-              Pas encore de données pour ce choix. Le 1RM demande une série courte et dure, notée en RPE, et
-              une pesée.
-            </p>
-          )}
+          {a.evolution.etat === 'pret' && points.length === 0 && <p className={styles.vide}>{a.vide}</p>}
           <div ref={cadre}>
             {points.length > 0 && largeur > 0 && (
               <Courbe
-                key={`${a.exerciceId}-${a.metrique}-${a.periode}`}
+                key={a.cle}
                 points={points}
                 largeur={largeur}
                 hauteur={380}
                 unite={unite}
+                barres={a.barres}
               />
             )}
           </div>

@@ -5,7 +5,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
-from app.moteurs.seances import Methode, TypeSeance
+from app.moteurs.seances import Methode, NatureSerie, TypeSeance
 from app.schemas.commun import champs_facultatifs
 
 
@@ -147,10 +147,19 @@ class SeanceLue(BaseModel):
     impact: list[ImpactMuscle] = Field(default_factory=list)  # du muscle le plus sollicité au moins sollicité
 
 
+class PointNature(BaseModel):
+    """La part d'une séance faite dans une même nature de travail : la seule qui se compare à une autre."""
+
+    nature: NatureSerie
+    format: str  # « 3×5 », « 3×3 cluster »
+    charge_max_kg: float | None  # la plus lourde réellement soulevée ; None : tout a été raté
+    rpe_moyen: float | None
+
+
 class PointEvolution(BaseModel):
     """Une séance vue par un exercice, pour les graphiques d'évolution."""
 
-    model_config = champs_facultatifs("charge_externe", "charge_max_kg")
+    model_config = champs_facultatifs("charge_externe", "charge_max_kg", "natures")
 
     seance_id: int
     date: dt.date
@@ -163,6 +172,8 @@ class PointEvolution(BaseModel):
     poids_du_corps_kg: float | None
     charge_max_kg: float | None = None  # la plus lourde réellement soulevée (lest, ou barre)
     charge_externe: bool = False
+    # Une séance peut mêler un cluster et du volume : chaque nature a sa charge et son RPE.
+    natures: list[PointNature] = []
 
 
 class SansMax(BaseModel):

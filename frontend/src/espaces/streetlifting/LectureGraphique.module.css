@@ -1,0 +1,51 @@
+.lecture {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.question {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--texte);
+}
+
+.natures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.natures button {
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 0.9rem;
+  color: var(--texte-doux);
+  cursor: pointer;
+}
+
+.natures button:hover {
+  color: var(--texte);
+}
+
+.natures button[aria-checked='true'] {
+  font-weight: 700;
+  color: var(--texte);
+  border-bottom-color: var(--accent);
+}
+
+/* Le nombre de séances de ce type. */
+.natures span {
+  font-family: var(--police-chiffres);
+  font-size: 0.85em;
+  font-weight: 400;
+  color: var(--texte-doux);
+}
+
+.remarque {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texte-doux);
+}

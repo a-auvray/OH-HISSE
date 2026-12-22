@@ -50,6 +50,15 @@
   }
 }
 
+.barre {
+  fill: var(--sienne);
+}
+
+/* La semaine ou le mois en cours n'est pas fini. */
+.barre[data-en-cours] {
+  opacity: 0.45;
+}
+
 .point {
   fill: var(--papier);
   stroke: var(--sienne);

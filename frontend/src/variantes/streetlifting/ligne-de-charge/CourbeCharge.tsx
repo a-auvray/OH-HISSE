@@ -16,6 +16,8 @@ interface Props {
   hauteur: number
   unite: string
   libelle: string
+  /** Un total par semaine ou par mois : des barres depuis zéro. */
+  barres?: boolean
   /** Le point lu (survolé ou choisi au clavier), ou null. */
   actif: number | null
   onActif: (indice: number | null) => void
@@ -27,11 +29,21 @@ interface Props {
  * les lecteurs d'écran : un tableau caché porte les mêmes valeurs, et la lecture du point actif est
  * annoncée par la page. Les flèches ← → Début Fin parcourent les points au clavier.
  */
-export function CourbeCharge({ points, largeur, hauteur, unite, libelle, actif, onActif }: Props) {
+export function CourbeCharge({
+  points,
+  largeur,
+  hauteur,
+  unite,
+  libelle,
+  barres = false,
+  actif,
+  onActif,
+}: Props) {
   const degrade = `degrade${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const l = Math.max(0, largeur - MARGES.gauche - MARGES.droite)
   const h = Math.max(0, hauteur - MARGES.haut - MARGES.bas)
-  const g = geometrieCourbe(points, l, h)
+  const g = geometrieCourbe(points, l, h, barres)
+  const epaisseur = Math.min(48, (l / Math.max(1, points.length)) * 0.7)
   const dernier = points.length - 1
 
   const chemin = g.xs
@@ -93,9 +105,22 @@ export function CourbeCharge({ points, largeur, hauteur, unite, libelle, actif, 
               </text>
             </g>
           ))}
-          {aire && <path className={styles.aire} d={aire} fill={`url(#${degrade})`} />}
-          <path className={styles.trace} d={chemin} pathLength={1} />
-          {g.xs.map((x, i) => {
+          {!barres && aire && <path className={styles.aire} d={aire} fill={`url(#${degrade})`} />}
+          {!barres && <path className={styles.trace} d={chemin} pathLength={1} />}
+          {barres &&
+            g.xs.map((x, i) => (
+              <rect
+                key={points[i]?.date}
+                className={styles.barre}
+                data-actif={i === actif || undefined}
+                data-en-cours={points[i]?.enCours || undefined}
+                x={x - epaisseur / 2}
+                y={g.ys[i] ?? 0}
+                width={epaisseur}
+                height={Math.max(0, g.base - (g.ys[i] ?? 0))}
+              />
+            ))}
+          {(barres ? [] : g.xs).map((x, i) => {
             const taille = i === dernier ? 8 : 4
             return (
               <rect
@@ -120,7 +145,13 @@ export function CourbeCharge({ points, largeur, hauteur, unite, libelle, actif, 
               x={g.xs[i] ?? 0}
               y={h + 22}
               textAnchor={
-                i === 0 && points.length > 1 ? 'start' : i === dernier && points.length > 1 ? 'end' : 'middle'
+                barres || points.length === 1
+                  ? 'middle'
+                  : i === 0
+                    ? 'start'
+                    : i === dernier
+                      ? 'end'
+                      : 'middle'
               }
             >
               {dateCourte(points[i]?.date ?? '')}

@@ -2,7 +2,7 @@ import { type KeyboardEvent, type PointerEvent, useId, useState } from 'react'
 
 import { dateCourte, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
-import type { Point } from '../../../espaces/streetlifting/chronologie'
+import { legendePoint, type Point } from '../../../espaces/streetlifting/chronologie'
 import styles from './GraphiqueSerie.module.css'
 import { indexLePlusProche, miseEnPageSerie } from './modele'
 import { useTraceDuJour } from './trace'
@@ -11,22 +11,20 @@ interface Props {
   points: readonly Point[]
   unite: string
   libelle: string
-  /** Des barres graphite (tonnage) plutôt qu'un trait. */
+  /** Des barres graphite (un total par semaine ou par mois) plutôt qu'un trait. */
   barres: boolean
-  /** Le RPE moyen de chaque date, imprimé au-dessus des barres. */
-  rpeParDate?: ReadonlyMap<string, number>
   nomTrace: string
 }
 
 const LARGEUR_PAR_DEFAUT = 720
 
 /**
- * Une grandeur dans le temps, à la façon d'un procès-verbal : des barres pleines pour le tonnage
- * (avec le RPE moyen en chiffre au-dessus), un trait de plume et des points pour le reste.
+ * Une grandeur dans le temps, à la façon d'un procès-verbal : des barres pleines pour un total,
+ * un trait de plume et des points pour le reste.
  * Un repère vertical s'aimante aux mesures, à la souris comme au clavier ; la même lecture est
  * donnée en texte, et le tableau des valeurs est lisible par les lecteurs d'écran.
  */
-export function GraphiqueSerie({ points, unite, libelle, barres, rpeParDate, nomTrace }: Props) {
+export function GraphiqueSerie({ points, unite, libelle, barres, nomTrace }: Props) {
   const [cadre, mesure] = useLargeur<HTMLDivElement>()
   const largeur = mesure > 0 ? mesure : LARGEUR_PAR_DEFAUT
   const hauteur = largeur < 480 ? 280 : 340
@@ -39,9 +37,7 @@ export function GraphiqueSerie({ points, unite, libelle, barres, rpeParDate, nom
   const base = m.marges.haut + m.zone.hauteur
   const courant = lu === null ? undefined : m.elements[lu]
   const lecture = courant
-    ? `${dateCourte(courant.point.date)} · ${nombre(courant.point.valeur)} ${unite}${
-        courant.point.seances > 1 ? ` · ${courant.point.seances} séances` : ''
-      }`
+    ? `${legendePoint(courant.point)} · ${nombre(courant.point.valeur)} ${unite}`
     : `${points.length} mesure${points.length > 1 ? 's' : ''}. Flèches gauche et droite pour lire une valeur.`
 
   function survoler(evenement: PointerEvent<HTMLDivElement>) {
@@ -114,18 +110,18 @@ export function GraphiqueSerie({ points, unite, libelle, barres, rpeParDate, nom
 
           {barres ? (
             m.elements.map((el, i) => (
-              <g key={el.point.date} className={styles.barre} data-lu={lu === i || undefined}>
+              <g
+                key={el.point.date}
+                className={styles.barre}
+                data-lu={lu === i || undefined}
+                data-en-cours={el.point.enCours || undefined}
+              >
                 <rect
                   x={el.x - m.largeurBarre / 2}
                   y={el.y}
                   width={m.largeurBarre}
                   height={Math.max(0, base - el.y)}
                 />
-                {rpeParDate?.get(el.point.date) !== undefined && (
-                  <text x={el.x} y={el.y - 8} textAnchor="middle">
-                    {nombre(rpeParDate.get(el.point.date) ?? 0)}
-                  </text>
-                )}
               </g>
             ))
           ) : (

@@ -1,7 +1,7 @@
 import { type MouseEvent, useId, useState } from 'react'
 
 import { dateCourte, depuisIso, nombre } from '../../../commun/format'
-import type { Point } from '../../../espaces/streetlifting/chronologie'
+import { legendePoint, type Point } from '../../../espaces/streetlifting/chronologie'
 import { cheminLisse, echelle, graduations } from '../courbe'
 import styles from './Planche.module.css'
 
@@ -10,6 +10,8 @@ interface Props {
   largeur: number
   hauteur: number
   unite: string
+  /** Un total par semaine ou par mois : des barres depuis zéro, jamais reliées. */
+  barres?: boolean
 }
 
 const MARGES = { haut: 18, droite: 20, bas: 38, gauche: 58 }
@@ -18,7 +20,7 @@ const MARGES = { haut: 18, droite: 20, bas: 38, gauche: 58 }
  * Une planche : un seul graphique, grand, tracé comme sur du papier millimétré.
  * Le tracé se dessine à l'apparition, le survol donne la valeur exacte.
  */
-export function Planche({ points, largeur, hauteur, unite }: Props) {
+export function Planche({ points, largeur, hauteur, unite, barres = false }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [survol, setSurvol] = useState<number | null>(null)
   const l = Math.max(0, largeur - MARGES.gauche - MARGES.droite)
@@ -29,10 +31,14 @@ export function Planche({ points, largeur, hauteur, unite }: Props) {
   const [t0, t1] = [Math.min(...temps), Math.max(...temps)]
   const [v0, v1] = [Math.min(...valeurs), Math.max(...valeurs)]
   const marge = (v1 - v0) * 0.15 || Math.max(1, v1 * 0.1)
-  const bas = v0 - marge
+  const bas = barres ? 0 : v0 - marge
   const haut = v1 + marge
 
-  const xs = temps.map((t) => echelle(t, t0, t1, 0, l))
+  const pas = l / Math.max(1, points.length)
+  const epaisseur = Math.min(48, pas * 0.7)
+  const saut = Math.max(1, Math.ceil(points.length / 6))
+  // Des barres régulières ; une courbe, elle, respecte l'écart entre les dates.
+  const xs = temps.map((t, i) => (barres ? (i + 0.5) * pas : echelle(t, t0, t1, 0, l)))
   const ys = valeurs.map((v) => echelle(v, bas, haut, h, 0))
   const ligne = cheminLisse(xs.map((x, i) => ({ x, y: ys[i] ?? 0 })))
   const aire = `${ligne} L${xs.at(-1)?.toFixed(1)},${h} L${xs[0]?.toFixed(1)},${h} Z`
@@ -84,9 +90,25 @@ export function Planche({ points, largeur, hauteur, unite }: Props) {
           )
         })}
 
-        <path d={aire} fill={`url(#hachure${id})`} className={styles.aire} />
-        <path d={ligne} className={styles.trait} fill="none" pathLength={1} />
-        {xs.map((x, i) => (
+        {barres ? (
+          xs.map((x, i) => (
+            <rect
+              key={temps[i]}
+              x={x - epaisseur / 2}
+              y={ys[i]}
+              width={epaisseur}
+              height={Math.max(0, h - (ys[i] ?? 0))}
+              className={styles.barre}
+              data-en-cours={points[i]?.enCours || undefined}
+            />
+          ))
+        ) : (
+          <>
+            <path d={aire} fill={`url(#hachure${id})`} className={styles.aire} />
+            <path d={ligne} className={styles.trait} fill="none" pathLength={1} />
+          </>
+        )}
+        {(barres ? [] : xs).map((x, i) => (
           <circle
             key={temps[i]}
             cx={x}
@@ -99,27 +121,41 @@ export function Planche({ points, largeur, hauteur, unite }: Props) {
         {actif && (
           <g className={styles.reperage}>
             <line x1={axActif} x2={axActif} y1={0} y2={h} />
-            <circle cx={axActif} cy={ayActif} r={7} />
+            {!barres && <circle cx={axActif} cy={ayActif} r={7} />}
             <g
-              transform={`translate(${Math.min(Math.max(axActif, 60), l - 60)} ${Math.max(ayActif - 16, 10)})`}
+              transform={`translate(${Math.min(Math.max(axActif, 110), l - 110)} ${Math.max(ayActif - 16, 10)})`}
             >
               <text textAnchor="middle" className={styles.valeur}>
                 {nombre(actif.valeur)} {unite.startsWith('kg') ? 'kg' : ''}
               </text>
               <text textAnchor="middle" y={-16} className={styles.date}>
-                {dateCourte(actif.date)}
-                {actif.seances > 1 ? ` · ${actif.seances} séances` : ''}
+                {legendePoint(actif)}
               </text>
             </g>
           </g>
         )}
 
-        <text x={0} y={h + 26} className={styles.graduation}>
-          {dateCourte(points[0]?.date ?? '')}
-        </text>
-        <text x={l} y={h + 26} textAnchor="end" className={styles.graduation}>
-          {dateCourte(points.at(-1)?.date ?? '')}
-        </text>
+        {barres ? (
+          points.map(
+            (p, i) =>
+              i % saut === 0 && (
+                <text key={p.date} x={xs[i]} y={h + 26} textAnchor="middle" className={styles.graduation}>
+                  {dateCourte(p.date)}
+                </text>
+              ),
+          )
+        ) : (
+          <>
+            <text x={0} y={h + 26} className={styles.graduation}>
+              {dateCourte(points[0]?.date ?? '')}
+            </text>
+            {points.length > 1 && (
+              <text x={l} y={h + 26} textAnchor="end" className={styles.graduation}>
+                {dateCourte(points.at(-1)?.date ?? '')}
+              </text>
+            )}
+          </>
+        )}
 
         <rect
           x={0}

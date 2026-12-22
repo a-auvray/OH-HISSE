@@ -28,6 +28,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Exercices au poids du corps (pompes, tractions, dips, muscle-up, squat), noms explicites (« Traction lestée »…) et module de saisie sur chaque série ; l'import de bloc distingue lest et poids du corps.
 
 ### Modifié
+- Analyse : une courbe ne relie plus que des séances du même type (force, volume, cluster, poids du corps, test), au choix. Tonnage, séries et répétitions deviennent des barres par semaine ou par mois. Chaque graphique affiche la question à laquelle il répond.
 - Streetlifting s'ouvre sur le calendrier ; la séance du jour garde son onglet, et l'accueil y mène directement.
 - Max d'une séance : la moyenne de ses séries, avec le calcul de chacune à l'écran ; une répétition à la limite fait foi seule. Charges, récupération, sommeil et objectifs : onze incohérences corrigées (`docs/recherche/coherence-des-formules.md`).
 - Max estimé : une série longue ou loin de l'échec n'en donne plus (répétitions faites + en réserve ≤ 10). Sans max fiable, l'appli montre la charge réelle et part d'elle pour proposer la suite. Premier essai d'un format : jamais plus de 5 % au-dessus de la charge la plus lourde des 6 dernières semaines.

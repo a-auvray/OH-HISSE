@@ -129,6 +129,32 @@ def test_evolution_par_exercice(connecte: TestClient) -> None:
     assert points[0]["rpe_moyen"] == 8.2  # 8 et 8,5
 
 
+def test_evolution_separe_ce_qui_ne_se_compare_pas(connecte: TestClient) -> None:
+    peser(connecte, "2026-11-02", 75)
+    cluster = {
+        "exercice_id": TRACTION,
+        "reps": 3,
+        "lest_kg": 30,
+        "rpe": 9,
+        "methode": "cluster",
+        "module": "force",
+    }
+    volume = {"exercice_id": TRACTION, "reps": 8, "lest_kg": 10, "rpe": 7, "module": "volume"}
+    rate = {"exercice_id": TRACTION, "reps": 0, "lest_kg": 35, "echec": True, "module": "force"}
+    connecte.post(
+        "/api/streetlifting/seances", json=seance("2026-11-03", series=[cluster, cluster, volume, rate])
+    )
+
+    (point,) = connecte.get(f"/api/streetlifting/evolution/{TRACTION}").json()
+
+    assert point["natures"] == [
+        {"nature": "cluster", "format": "2×3 cluster", "charge_max_kg": 30, "rpe_moyen": 9},
+        {"nature": "volume", "format": "1×8", "charge_max_kg": 10, "rpe_moyen": 7},
+        # Une charge ratée n'a pas été soulevée.
+        {"nature": "force", "format": "1×0", "charge_max_kg": None, "rpe_moyen": 10},
+    ]
+
+
 # --- Pesées -------------------------------------------------------------------------
 
 

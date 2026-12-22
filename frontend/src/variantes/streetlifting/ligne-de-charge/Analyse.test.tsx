@@ -97,6 +97,7 @@ describe('Analyse, « Ligne de charge »', () => {
   })
 
   it('compare au maximum de la période pour les autres grandeurs', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-21T12:00:00') })
     servir(TROIS_SEANCES)
     rendre(<AnalyseLigneDeCharge />)
     await screen.findAllByText('+41,5 kg', { selector: 'dd' })
@@ -106,6 +107,8 @@ describe('Analyse, « Ligne de charge »', () => {
     expect(screen.getByRole('radio', { name: 'Tonnage' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText(/Tonnage · kg/)).toBeInTheDocument()
     expect(await screen.findByText(/2\D?200 kg · 100 % du maximum/)).toBeInTheDocument()
+    expect(document.querySelectorAll('svg rect[data-en-cours]')).toHaveLength(1)
+    vi.useRealTimers()
   })
 
   it('change d’exercice et de période', async () => {
@@ -195,5 +198,34 @@ describe('Analyse, « Ligne de charge »', () => {
 
       expect(screen.getByText(/4 nov\. · 120 kg à la barre/)).toBeInTheDocument()
     })
+  })
+
+  it('ne relie que des séances du même type, au choix', async () => {
+    const seance = (date: string, nature: string, format: string, charge_max_kg: number) => ({
+      ...point(1, date, 40, 2000),
+      charge_max_kg,
+      natures: [{ nature, format, charge_max_kg, rpe_moyen: 8 }],
+    })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const url = requete instanceof Request ? requete.url : String(requete)
+      if (url.includes('/evolution/')) {
+        return Response.json([
+          seance('2026-12-08', 'cluster', '3×3 cluster', 30),
+          seance('2026-12-12', 'volume', '4×6', 12.5),
+          seance('2026-12-21', 'cluster', '3×3 cluster', 32.5),
+        ])
+      }
+      return Response.json([{ id: 1, nom: 'Traction' }])
+    })
+    rendre(<AnalyseLigneDeCharge />)
+    fireEvent.click(await screen.findByRole('radio', { name: /Charge réelle/ }))
+
+    const types = await screen.findByRole('radiogroup', { name: 'Type de séance' })
+    expect(types).toHaveTextContent('Cluster 2Volume 1')
+    expect(screen.getByRole('radio', { name: 'Cluster 2' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText(/est-ce que je mets plus lourd/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Volume 1' }))
+    expect(screen.getByText(/Une seule séance de ce type/)).toBeInTheDocument()
   })
 })

@@ -334,6 +334,7 @@ export interface PointCourbe {
   date: string
   valeur: number
   seances: number
+  enCours?: boolean
 }
 
 /** Un intervalle arrondi à des graduations lisibles autour de [min, max]. */
@@ -381,18 +382,26 @@ export function geometrieCourbe(
   points: readonly PointCourbe[],
   largeur: number,
   hauteur: number,
+  barres = false,
 ): GeometrieCourbe {
   if (points.length === 0) return { xs: [], ys: [], graduations: [], base: hauteur }
   const temps = points.map((p) => new Date(`${p.date}T12:00:00`).getTime())
   const valeurs = points.map((p) => p.valeur)
   const t0 = Math.min(...temps)
   const t1 = Math.max(...temps)
-  const echelle = graduationsNettes(Math.min(...valeurs), Math.max(...valeurs))
+  // Une barre part de zéro, sinon sa hauteur ne dit plus rien.
+  const echelle = graduationsNettes(barres ? 0 : Math.min(...valeurs), Math.max(...valeurs))
   const etendue = echelle.max - echelle.min || 1
   const y = (v: number) => hauteur - ((v - echelle.min) / etendue) * hauteur
   return {
     // Un seul point : il se tient au milieu.
-    xs: temps.map((t) => (t1 === t0 ? largeur / 2 : ((t - t0) / (t1 - t0)) * largeur)),
+    xs: temps.map((t, i) =>
+      barres
+        ? ((i + 0.5) / temps.length) * largeur
+        : t1 === t0
+          ? largeur / 2
+          : ((t - t0) / (t1 - t0)) * largeur,
+    ),
     ys: valeurs.map(y),
     graduations: echelle.graduations.map((valeur) => ({ valeur, y: y(valeur) })),
     base: hauteur,
