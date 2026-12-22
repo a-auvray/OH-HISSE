@@ -446,7 +446,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
             )
             continue
         historique = service.performances(session, utilisateur, exercice_id, avant=jour)
-        resultat = proposer(prevu, bloc.type, historique, base, forme, regles)  # type: ignore[arg-type]
+        resultat = proposer(prevu, bloc.type, historique, base, forme, regles, jour)  # type: ignore[arg-type]
         propositions.append(
             Proposition(
                 methode=ligne.methode,

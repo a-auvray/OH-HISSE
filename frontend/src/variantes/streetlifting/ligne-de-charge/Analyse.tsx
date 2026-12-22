@@ -158,7 +158,7 @@ export function AnalyseLigneDeCharge() {
           )}
           {a.evolution.etat === 'pret' && points.length === 0 && (
             <p className={styles.vide}>
-              Pas encore de données pour ce choix. Le 1RM demande un RPE sur au moins une série
+              Pas encore de données pour ce choix. Le 1RM demande une série courte et dure, notée en RPE
               {externe ? '' : ' et une pesée'}.
             </p>
           )}

@@ -91,7 +91,8 @@ export function Analyse() {
         {evolution.etat === 'erreur' && <p className={ui.erreur}>{evolution.message}</p>}
         {evolution.etat === 'pret' && points.length === 0 && (
           <p className={styles.vide}>
-            Pas encore de données pour ce choix. Le 1RM demande un RPE sur au moins une série et une pesée.
+            Pas encore de données pour ce choix. Le 1RM demande une série courte et dure, notée en RPE, et une
+            pesée.
           </p>
         )}
         <div ref={cadre}>

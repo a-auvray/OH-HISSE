@@ -27,17 +27,42 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
   if (!m) {
     return (
       <p className="explication-max">
-        Pas encore de max estimé : il faut une série notée avec un effort d’au moins 7 sur 10
-        {' (et une pesée pour les exercices au lest)'}.
+        Pas encore de max estimé : il faut une série de 10 répétitions au plus, réserve comprise, notée avec
+        un effort d’au moins 7 sur 10{' (et une pesée pour les exercices au lest)'}.
       </p>
+    )
+  }
+
+  const affiche = (v: number) =>
+    m.charge_externe ? `${nombre(v)} kg` : `${v >= 0 ? '+' : ''}${nombre(v)} kg`
+
+  if ('effort_max' in m) {
+    return (
+      <section className="explication-max" aria-label="Pas de max fiable">
+        <p>
+          <strong>Pas de max fiable</strong> : tes séries sont trop longues ou trop loin de l’échec pour
+          deviner ton max sans se tromper de beaucoup.
+        </p>
+        <dl className="explication-max-reel" aria-label="Réellement soulevé">
+          <div>
+            <dt>Le plus lourd soulevé</dt>
+            <dd>
+              {affiche(m.reel_kg)} × {m.reel_reps}, le {dateCourte(m.reel_date)}
+            </dd>
+          </div>
+        </dl>
+        <p>
+          Une série compte à partir d’un effort de {nombre(m.rpe_min)}/10, si répétitions faites + répétitions
+          en réserve ne dépassent pas {m.effort_max}
+          {m.charge_externe ? '' : ', et si tu t’es pesé'}. En attendant, les charges proposées partent de ce
+          que tu as vraiment soulevé.
+        </p>
+      </section>
     )
   }
 
   // Une réponse qui n'a pas la forme attendue (serveur plus ancien) n'affiche rien plutôt que des « NaN ».
   if (typeof m.max_kg !== 'number') return null
-
-  const affiche = (v: number) =>
-    m.charge_externe ? `${nombre(v)} kg` : `${v >= 0 ? '+' : ''}${nombre(v)} kg`
   const unite = m.charge_externe ? 'à la barre' : 'de lest'
   const reserve =
     m.en_reserve === 0 ? 'tu étais à ta limite' : `il t’en restait ${nombre(m.en_reserve)} environ`

@@ -125,7 +125,7 @@ describe('Analyse, « Ligne de charge »', () => {
     rendre(<AnalyseLigneDeCharge />)
 
     expect(await screen.findByText(/Pas encore de données pour ce choix/)).toHaveTextContent(
-      'Le 1RM demande un RPE sur au moins une série et une pesée.',
+      'Le 1RM demande une série courte et dure, notée en RPE et une pesée.',
     )
     expect(screen.getAllByText('—', { selector: 'dd' }).length).toBe(3)
     expect(screen.queryByRole('group', { name: /Courbe/ })).not.toBeInTheDocument()
@@ -179,7 +179,7 @@ describe('Analyse, « Ligne de charge »', () => {
       rendre(<AnalyseLigneDeCharge />)
 
       expect(await screen.findByText(/Pas encore de données pour ce choix/)).toHaveTextContent(
-        /Le 1RM demande un RPE sur au moins une série\.$/,
+        /Le 1RM demande une série courte et dure, notée en RPE\.$/,
       )
     })
 

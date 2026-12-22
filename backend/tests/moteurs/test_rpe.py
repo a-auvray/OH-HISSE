@@ -7,6 +7,7 @@ from app.moteurs.rpe import (
     en_lest,
     expliquer,
     meilleur_e1rm,
+    mesure_un_max,
     pourcentage_1rm,
     serie_de_reference,
 )
@@ -80,6 +81,28 @@ def test_une_serie_trop_facile_ne_mesure_pas_le_max() -> None:
 
     assert meilleur_e1rm(legere, 77) is None
     assert meilleur_e1rm(legere + dure, 77) == meilleur_e1rm(dure, 77)
+
+
+@pytest.mark.parametrize(
+    ("reps", "rpe", "echec", "attendu"),
+    [
+        (12, 7, False, False),  # les dips du 21/12 : « valent » 15 répétitions
+        (12, None, True, False),  # même à l'échec : trop long
+        (10, 10, False, True),  # la limite : 10 répétitions possibles
+        (8, 8, False, True),
+        (8, 7.5, False, False),
+        (7, 7, False, True),
+        (6, 7.5, False, True),  # les tractions du 12/12
+        (5, 6.5, False, False),  # assez court, mais trop loin de l'échec
+    ],
+)
+def test_une_serie_trop_longue_ne_mesure_pas_le_max(
+    reps: int, rpe: float | None, echec: bool, attendu: bool
+) -> None:
+    serie = Serie(reps, 15, rpe, echec)
+
+    assert mesure_un_max(serie) is attendu
+    assert (meilleur_e1rm([serie], 77) is not None) is attendu
 
 
 def test_un_echec_compte_meme_sans_rpe() -> None:

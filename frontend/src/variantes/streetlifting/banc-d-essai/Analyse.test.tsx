@@ -170,7 +170,9 @@ describe('Analyse, variante Banc d’essai', () => {
 
     expect(await screen.findByText(/Pas encore de données pour ce choix/)).toBeInTheDocument()
     expect(
-      screen.getByText('La courbe caractéristique demande un RPE sur au moins une série et une pesée.'),
+      screen.getByText(
+        'La courbe caractéristique demande une série courte et dure, notée en RPE et une pesée.',
+      ),
     ).toBeInTheDocument()
     expect(screen.getByText('pas encore estimé', { selector: 'dd' })).toBeInTheDocument()
   })
@@ -219,10 +221,10 @@ describe('Analyse, variante Banc d’essai', () => {
       rendre(<AnalyseBanc />)
 
       expect(
-        await screen.findByText('La courbe caractéristique demande un RPE sur au moins une série.'),
+        await screen.findByText('La courbe caractéristique demande une série courte et dure, notée en RPE.'),
       ).toBeInTheDocument()
       expect(screen.getByText(/Pas encore de données pour ce choix/)).toHaveTextContent(
-        /Le 1RM demande un RPE sur au moins une série\.$/,
+        /Le 1RM demande une série courte et dure, notée en RPE\.$/,
       )
     })
 

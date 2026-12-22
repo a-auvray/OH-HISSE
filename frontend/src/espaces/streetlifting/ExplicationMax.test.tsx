@@ -78,6 +78,24 @@ describe('Calcul du max estimé', () => {
     expect(await screen.findByText(/sous-estiment souvent/)).toBeInTheDocument()
   })
 
+  it('montre le réel, sans estimation, quand les séries sont trop longues', async () => {
+    repondre({
+      charge_externe: false,
+      reel_kg: 15,
+      reel_reps: 12,
+      reel_date: '2026-12-21',
+      effort_max: 10,
+      rpe_min: 7,
+    })
+
+    render(<ExplicationMax exerciceId={2} />)
+
+    const bloc = await screen.findByRole('region', { name: 'Pas de max fiable' })
+    expect(bloc).toHaveTextContent('+15 kg × 12')
+    expect(bloc).toHaveTextContent('ne dépassent pas 10')
+    expect(bloc).not.toHaveTextContent('Max estimé')
+  })
+
   it('dit ce qu’il manque quand il n’y a pas de max', async () => {
     repondre(null)
 

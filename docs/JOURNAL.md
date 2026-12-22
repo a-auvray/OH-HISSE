@@ -788,3 +788,17 @@ Décidé avec la carte blanche du 07/12/2026 :
 - La carte centrale de l'accueil a un cadre en cordage et quatre œillets de laiton.
 - Taille facultative dans « Mon compte » ; avec la dernière pesée elle donne un titre (Roseau … Titan) d'après l'IMC. Les catégories sont celles de l'OMS ; les titres et leurs bornes sont un choix de jeu.
 - Paliers de poids de corps tous les 5 kg, de 60 à 110 kg. Migration `c5a1f3b7e862`.
+
+---
+
+## 22/12/2026 — Un max estimé fiable, ou pas de max
+
+**Branche :** `fix/max-fiable`
+
+- **Constat :** 4×12 dips à +15 kg (RPE 6, 7, 8, 8) donnaient un max de +76,5 kg, et une charge proposée de +43,75 kg pour 6 répétitions, +70 kg pour une seule. Trois causes : la table est lue bien au-delà de ce qu'elle décrit (12 répétitions à RPE 7 en « valent » 15), le garde-fou de ±5 % ne jouait pas la première fois qu'un format est fait, et une séance trop facile servait de repli pour deviner un max.
+- **Série qui mesure un max :** RPE 7 au moins (ou échec) **et** répétitions faites + en réserve ≤ 10. Source : Reynolds et al., 2006 (développé couché et presse, à l'échec) ; l'étendre aux mouvements au lest est une hypothèse.
+- **Premier essai d'un format :** jamais plus de 5 % au-dessus de la charge totale la plus lourde des 6 dernières semaines (hypothèse), arrondi en dessous.
+- **Sans max fiable :** la charge part de ce qui a été soulevé, ± 2,5 kg selon le RPE (hypothèse). Un cluster ne prouve qu'une répétition, une négative aucune.
+- **Effet sur l'historique réel :** seul le max des dips disparaît. Tractions (+41,3 puis +38,6) et développé (95,6 kg) ne bougent pas. Le single au développé passe de 92,5 à 88,75 kg.
+- **Écran :** « Pas de max fiable », avec la charge réellement soulevée, dans toutes les vues (composant commun).
+- Écartés : limite à 8 (elle retirait une série correcte de tractions), limite à 12 (12 dips à l'échec valaient encore +58,2), RPE 8 minimum (les dips restaient à +69,9).

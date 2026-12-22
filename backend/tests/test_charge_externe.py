@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.services import vie_courante
-from tests.conftest import CURL, DEVELOPPE_COUCHE, SOULEVE_DE_TERRE, TRACTION
+from tests.conftest import CURL, DEVELOPPE_COUCHE, DIPS, SOULEVE_DE_TERRE, TRACTION
 
 # 5 reps à RPE 8 : effort 7, soit 83,75 % sur la courbe du développé (Nuzzo 2023) → 100 ÷ 0,8375 = 119,4 kg.
 DEVELOPPE = {"exercice_id": DEVELOPPE_COUCHE, "reps": 5, "lest_kg": 100, "rpe": 8}
@@ -257,3 +257,21 @@ def test_le_max_aux_tractions_ajoute_le_poids_du_corps(connecte: TestClient) -> 
 
 def test_sans_serie_dure_il_n_y_a_pas_de_max_a_expliquer(connecte: TestClient) -> None:
     assert connecte.get(f"/api/streetlifting/max/{DEVELOPPE_COUCHE}").json() is None
+
+
+def test_des_series_trop_longues_montrent_le_reel_sans_max(connecte: TestClient) -> None:
+    peser(connecte, 77)
+    dips = {"exercice_id": DIPS, "reps": 12, "lest_kg": 15, "rpe": 7}
+    seance = poster(connecte, [dips])
+
+    lu = connecte.get(f"/api/streetlifting/max/{DIPS}").json()
+
+    assert seance["records"] == []
+    assert lu == {
+        "charge_externe": False,
+        "reel_kg": 15,
+        "reel_reps": 12,
+        "reel_date": "2026-11-16",
+        "effort_max": 10,
+        "rpe_min": 7,
+    }

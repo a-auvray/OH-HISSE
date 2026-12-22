@@ -60,7 +60,9 @@ def test_seance_dans_la_cible_charge_maintenue() -> None:
 
 
 def test_la_hausse_est_bornee_a_5_pourcent() -> None:
-    proposition = proposer(TRACTION_5X5, "force", [seance(rpe=6)], PDC)
+    # Un triple à +45 kg mesure un max élevé ; la dernière série de 5 était à +20 kg.
+    triples = Performance(date(2026, 11, 16), (Serie(3, 45, 9),), PDC)
+    proposition = proposer(TRACTION_5X5, "force", [seance(rpe=8), triples], PDC)
 
     assert proposition.lest_kg == 25.0  # 95 × 1,05 = 99,75 → 24,75 → arrondi 25
     assert any("plus de 5 %" in j for j in proposition.justifications)
@@ -89,6 +91,71 @@ def test_sans_historique_l_utilisateur_choisit_la_charge() -> None:
 
     assert proposition.lest_kg is None
     assert proposition.series == 3
+
+
+def dips_du_21_decembre() -> Performance:
+    """La séance réelle qui donnait « +76,5 kg » : 4 × 12 à +15 kg, RPE 6, 7, 8, 8."""
+    series = tuple(Serie(12, 15, r) for r in (6.0, 7.0, 8.0, 8.0))
+    return Performance(date(2026, 12, 21), series, 76.85)
+
+
+@pytest.mark.parametrize("reps", [1, 3, 6, 8, 10, 12])
+def test_les_longues_series_de_dips_ne_font_plus_exploser_la_charge(reps: int) -> None:
+    faciles = Performance(date(2026, 12, 8), tuple(Serie(5, 10, 6.0) for _ in range(5)), 77)
+    historique = [faciles, dips_du_21_decembre()]
+
+    proposition = proposer(ExercicePrevu("dips", 4, 4, reps), "force", historique, 76.8)
+
+    # Avant : +70 kg pour 1 répétition, +43,75 kg pour 6. Rien n'a été soulevé au-dessus de +15 kg.
+    assert proposition.lest_kg == 15.0
+
+
+def test_sans_max_fiable_la_charge_avance_par_petits_pas() -> None:
+    def propose(rpe: float | None, echec: bool = False) -> float | None:
+        derniere = Performance(date(2026, 12, 21), (Serie(12, 15, rpe, echec),), 76.8)
+        return proposer(ExercicePrevu("dips", 3, 3, 12), "force", [derniere], 76.8).lest_kg
+
+    assert propose(6) == 17.5  # plus facile que visé (7,5) : +2,5 kg
+    assert propose(7.5) == 15.0
+    assert propose(9) == 12.5
+    assert propose(None) == 15.0  # pas noté : on ne change rien
+    assert propose(None, echec=True) == 12.5
+
+
+def test_sans_max_fiable_ni_repetitions_faites_on_ne_devine_pas() -> None:
+    faciles = Performance(date(2026, 12, 8), (Serie(5, 10, 6.0),), 77)
+
+    proposition = proposer(ExercicePrevu("dips", 3, 3, 12), "force", [faciles], 77)
+
+    assert proposition.lest_kg is None
+    assert "choisis la charge" in proposition.justifications[0]
+
+
+def test_un_cluster_ne_prouve_qu_une_repetition() -> None:
+    cluster = Performance(date(2026, 12, 8), (Serie(3, 30, 9, methode="cluster"),), 77)
+
+    assert proposer(ExercicePrevu("traction", 3, 3, 3), "force", [cluster], 77).lest_kg is None
+    assert proposer(ExercicePrevu("traction", 3, 3, 1), "force", [cluster], 77).lest_kg == 30.0
+
+
+def test_un_premier_essai_reste_pres_du_plus_lourd_deja_souleve() -> None:
+    # Développé du 12/12 : 3 × 85 kg à RPE 8,5, max 95,6 kg. Un single à RPE 9 donnerait 92,5 kg.
+    triple = Performance(date(2026, 12, 12), (Serie(3, 85, 8.5),), 0.0)
+
+    proposition = proposer(ExercicePrevu("developpe-couche", 1, 1, 1), "force", [triple], 0.0)
+
+    assert proposition.lest_kg == 88.75  # 85 × 1,05 = 89,25, arrondi en dessous
+    assert any("Pas plus de 5 %" in j for j in proposition.justifications)
+
+
+def test_le_plus_lourd_souleve_ne_compte_que_les_dernieres_semaines() -> None:
+    ancien = Performance(date(2026, 9, 1), (Serie(2, 60, 9),), 77)
+    recent = Performance(date(2026, 12, 12), (Serie(6, 12.5, 7.5),), 77)
+    single = ExercicePrevu("traction", 1, 1, 1)
+
+    proposition = proposer(single, "force", [ancien, recent], 77, jour=date(2026, 12, 22))
+
+    assert proposition.lest_kg == 16.25  # 89,5 × 1,05 = 93,98 → +16,98 → 16,25
 
 
 def test_sans_rpe_on_remonte_a_la_derniere_seance_estimable() -> None:
