@@ -3,10 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { ExplicationMax } from './ExplicationMax'
 
-const TRACTION = {
-  date: '2026-12-01',
-  charge_externe: false,
-  poids_du_corps_kg: 77,
+const SERIE = {
   reps: 5,
   lest_kg: 22,
   rpe: 9,
@@ -15,6 +12,15 @@ const TRACTION = {
   charge_soulevee_kg: 99,
   pourcentage: 83.7,
   total_kg: 118.3,
+  max_kg: 41.3,
+}
+
+const TRACTION = {
+  date: '2026-12-01',
+  charge_externe: false,
+  poids_du_corps_kg: 77,
+  series: [SERIE],
+  mesure: false,
   max_kg: 41.3,
   bas_kg: 37.7,
   haut_kg: 45.1,
@@ -40,10 +46,10 @@ describe('Calcul du max estimé', () => {
     const calcul = await screen.findByRole('region', { name: 'Calcul du max estimé' })
     expect(calcul).toHaveTextContent('Max estimé : +41,3 kg de lest')
     expect(calcul).toHaveTextContent('entre +37,7 kg et +45,1 kg · fiabilité bonne')
-    expect(calcul).toHaveTextContent('77 kg (toi) + 22 kg (lest) = 99 kg')
-    expect(calcul).toHaveTextContent('5 faites + 1 en réserve = 6 répétitions possibles, soit 83,7 %')
+    expect(calcul).toHaveTextContent('Ton poids (77 kg) compte')
+    expect(calcul).toHaveTextContent('5 faites + 1 en réserve = 6 possibles, soit 83,7 %')
     // Le calcul affiché doit tomber juste quand on le refait : pas de pourcentage arrondi en route.
-    expect(calcul).toHaveTextContent('99 kg ÷ 83,7 % = 118,3 kg au total')
+    expect(calcul).toHaveTextContent('99 kg ÷ 83,7 % = 118,3 kg, soit +41,3 kg')
     expect(calcul).toHaveTextContent('table RPE de Tuchscherer')
     expect(calcul).toHaveTextContent('Estimation provisoire : elle repose sur 1 séance')
     expect(calcul).toHaveTextContent('+22 kg × 5')
@@ -55,8 +61,7 @@ describe('Calcul du max estimé', () => {
       ...TRACTION,
       charge_externe: true,
       poids_du_corps_kg: null,
-      lest_kg: 100,
-      charge_soulevee_kg: 100,
+      series: [{ ...SERIE, lest_kg: 100, charge_soulevee_kg: 100, total_kg: 119.4, max_kg: 119.4 }],
       max_kg: 119.4,
       courbe: 'developpe',
     })
@@ -65,9 +70,30 @@ describe('Calcul du max estimé', () => {
 
     const calcul = await screen.findByRole('region', { name: 'Calcul du max estimé' })
     expect(calcul).toHaveTextContent('Max estimé : 119,4 kg à la barre')
-    expect(calcul).toHaveTextContent('Ton poids ne compte pas')
+    expect(calcul).toHaveTextContent('Seule la barre compte, pas ton poids')
     expect(calcul).toHaveTextContent('Nuzzo et al., 2023')
     expect(calcul).not.toHaveTextContent('lest')
+  })
+
+  it('fait la moyenne des séries, et regroupe les séries identiques', async () => {
+    const facile = { ...SERIE, rpe: 8, en_reserve: 2, effort: 7, pourcentage: 81.1, max_kg: 45.1 }
+    repondre({ ...TRACTION, series: [SERIE, facile, facile], max_kg: 43.8 })
+
+    render(<ExplicationMax exerciceId={1} />)
+
+    const calcul = await screen.findByRole('region', { name: 'Calcul du max estimé' })
+    expect(calcul).toHaveTextContent('2 séries de 5 répétitions à +22 kg, effort 8/10')
+    expect(calcul).toHaveTextContent('la moyenne de ces 3 séries : +43,8 kg')
+  })
+
+  it('ne parle pas d’estimation quand une répétition à la limite a mesuré le max', async () => {
+    repondre({ ...TRACTION, mesure: true, max_kg: 40 })
+
+    render(<ExplicationMax exerciceId={1} />)
+
+    const calcul = await screen.findByRole('region', { name: 'Calcul du max estimé' })
+    expect(calcul).toHaveTextContent('Max mesuré : +40 kg de lest, une répétition à ta limite')
+    expect(calcul).not.toHaveTextContent('provisoire')
   })
 
   it('prévient que le soulevé de terre est souvent sous-estimé', async () => {

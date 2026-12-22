@@ -157,13 +157,31 @@ def reserve(serie: SerieDosee, regles: dict[str, Any] | None = None) -> float:
 
 
 def facteur_charge(serie: SerieDosee, rir: float, regles: dict[str, Any] | None = None) -> float:
-    """Lourd et court fatigue davantage ; au poids du corps sans forcer, nettement moins."""
+    """Lourd et court fatigue davantage ; au poids du corps sans forcer, nettement moins.
+
+    Entre les deux, le facteur suit le lest : 1,25 kg ne transforme pas une série en série lourde.
+    """
     c = (regles or regles_muscles())["charge"]
     if serie.lest_kg is None:
         return 1.0
-    if serie.lest_kg > 0:
-        return float(c["lourd"]) if serie.reps <= int(c["reps_lourd"]) else 1.0
-    return float(c["poids_du_corps"]) if rir >= float(c["reserve_facile"]) else 1.0
+    sans_lest = float(c["poids_du_corps"]) if rir >= float(c["reserve_facile"]) else 1.0
+    leste = float(c["lourd"]) if serie.reps <= int(c["reps_lourd"]) else 1.0
+    return sans_lest + (leste - sans_lest) * min(1.0, max(0.0, serie.lest_kg) / float(c["lest_plein_kg"]))
+
+
+def poids_serie(serie: SerieDosee, regles: dict[str, Any] | None = None) -> float:
+    """Ce que pèse une série : effort, répétitions et charge.
+
+    Une série plus longue ne fatigue jamais moins qu'une série de `reps_lourd` à la même charge et à la
+    même réserve : la 6e répétition ne fait pas disparaître ce que les 5 premières avaient de lourd.
+    """
+    r = regles or regles_muscles()
+    rir, limite = reserve(serie, r), int(r["charge"]["reps_lourd"])
+    poids = facteur(serie.reps, rir, r) * facteur_charge(serie, rir, r)
+    if serie.reps <= limite:
+        return poids
+    courte = replace(serie, reps=limite)
+    return max(poids, facteur(limite, rir, r) * facteur_charge(courte, rir, r))
 
 
 def completer_rpe(series: tuple[SerieDosee, ...]) -> list[SerieDosee]:
@@ -185,8 +203,7 @@ def completer_rpe(series: tuple[SerieDosee, ...]) -> list[SerieDosee]:
 
 def doses_serie(serie: SerieDosee, regles: dict[str, Any] | None = None) -> dict[str, float]:
     r = regles or regles_muscles()
-    rir = reserve(serie, r)
-    poids = facteur(serie.reps, rir, r) * facteur_charge(serie, rir, r)
+    poids = poids_serie(serie, r)
     return {muscle: c * poids for muscle, c in coefficients(serie.exercice, serie.prise, r).items()}
 
 

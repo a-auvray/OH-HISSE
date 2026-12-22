@@ -16,6 +16,7 @@ reps_renfo = 10       # hypothèse : le renfo ne saisit pas les répétitions
 [charge]
 lourd = 1.3            # lestée ou à la barre, `reps_lourd` répétitions au plus
 reps_lourd = 5
+lest_plein_kg = 20.0   # hypothèse : le lest compte de plus en plus jusqu'à 20 kg, puis pleinement
 poids_du_corps = 0.7   # sans lest, avec au moins `reserve_facile` répétitions en réserve
 reserve_facile = 2.0
 

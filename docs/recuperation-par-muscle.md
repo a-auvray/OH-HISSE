@@ -320,3 +320,12 @@ Un 5×5 au poids du corps à RPE 6 affichait environ 50 h. Deux causes : les qua
 | Renfo compté à RPE 8 au lieu de 9 | hypothèse de modélisation |
 
 Sur les séances réelles : le 3×5 à +22 kg donne 47 h, le 5×5 au poids du corps 16 h.
+
+## Recalage du 22/12/2026
+
+| Changement | Appui |
+|---|---|
+| Le facteur de charge monte avec le lest, de ×0,7 (ou ×1) à sa pleine valeur à 20 kg. Avant, 1,25 kg de lest ajoutait 22 h | hypothèse de modélisation |
+| Une série de plus de 5 répétitions ne pèse jamais moins que 5 répétitions à la même charge et à la même réserve. Avant, la 6e répétition retirait 7 h à un 5×5 | hypothèse de modélisation |
+
+Sur l'historique réel, l'état du 22/12 à 19 h 30 passe de 31,5 à 31,3 h.

@@ -240,7 +240,9 @@ def test_le_max_du_developpe_s_explique_sans_poids_du_corps(connecte: TestClient
 
     assert lu["charge_externe"] is True
     assert lu["poids_du_corps_kg"] is None
-    assert (lu["charge_soulevee_kg"], lu["effort"], lu["courbe"]) == (100, 7, "developpe")
+    assert lu["courbe"] == "developpe"
+    (serie,) = lu["series"]
+    assert (serie["charge_soulevee_kg"], serie["effort"], serie["max_kg"]) == (100, 7, 119.4)
     assert lu["max_kg"] == pytest.approx(119.4, abs=0.05)
     assert lu["bas_kg"] < lu["max_kg"] < lu["haut_kg"]
 
@@ -251,7 +253,8 @@ def test_le_max_aux_tractions_ajoute_le_poids_du_corps(connecte: TestClient) -> 
 
     lu = connecte.get(f"/api/streetlifting/max/{TRACTION}").json()
 
-    assert (lu["poids_du_corps_kg"], lu["charge_soulevee_kg"], lu["courbe"]) == (75, 95, "generale")
+    assert (lu["poids_du_corps_kg"], lu["courbe"]) == (75, "generale")
+    assert lu["series"][0]["charge_soulevee_kg"] == 95
     assert lu["max_kg"] == pytest.approx(95 / 0.811 - 75, abs=0.05)
 
 

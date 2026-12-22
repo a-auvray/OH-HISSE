@@ -391,7 +391,9 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         exercice_id, nom = exercices[ligne.exercice]
         externe = exercice_id in externes
         base = service.poids_pris_en_compte(externe, pdc)
-        prevu = ExercicePrevu(ligne.exercice, ligne.series_min, ligne.series_max, ligne.reps, ligne.rpe_cible)
+        prevu = ExercicePrevu(
+            ligne.exercice, ligne.series_min, ligne.series_max, ligne.reps, ligne.rpe_cible, ligne.methode
+        )
         forme = forme_pour(etat, ligne.exercice, sommeil_h)
         if forme.raison_recuperation:
             consignes.append(f"{nom} — {forme.raison_recuperation}")

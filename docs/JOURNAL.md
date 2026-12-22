@@ -812,3 +812,16 @@ Décidé avec la carte blanche du 07/12/2026 :
 - Max, charges, récupération, poids, sommeil et objectifs balayés sur toute leur plage. Tableau : `docs/recherche/coherence-des-formules.md`.
 - Prises une par une, les formules tiennent. Les douze écarts viennent de leur assemblage : plusieurs séries, plusieurs séances, garde-fous qui se contredisent.
 - **Rien n'est corrigé** : chaque écart est figé par un test `xfail(strict=True)`, en attendant la validation des corrections.
+
+---
+
+## 22/12/2026 — Onze écarts corrigés
+
+**Branche :** `fix/coherence-formules`
+
+- **Accord de l'utilisateur** sur les corrections du tableau. Le n° 9 (longue coupure) attend l'adaptation du programme.
+- **Max d'une séance :** la moyenne des séries, au lieu de la plus lourde. L'écran montre le calcul de chaque série, puis la moyenne.
+- **Charges :** arrondi à l'intérieur de ±5 %, décharge non retenue, −10 % une seule fois par paire d'échecs, clusters comparés entre eux, phrases qui donnent la vraie raison.
+- **Sommeil :** moins de 4 h n'est plus traité plus doucement que 5 h.
+- **Récupération :** plus de saut à 1,25 kg de lest ni à la 6e répétition. J'avais proposé d'estomper le « lourd » de 5 à 8 répétitions : la batterie y trouvait encore un creux, d'où une règle plus simple.
+- **Objectifs :** une cible atteinte le reste.

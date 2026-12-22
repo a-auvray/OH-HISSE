@@ -29,7 +29,7 @@ tolerance_rpe = 0.5
 # Forme du jour (branchée en phase 4 sur le sommeil et la récupération).
 [forme]
 sommeil_court_h = 6.0         # en dessous : cible de RPE −1
-sommeil_tres_court_h = 4.0    # en dessous : pas de tentative de max (RPE plafonné)
+sommeil_tres_court_h = 4.0    # en dessous : RPE −1 et pas de tentative de max (plafonné)
 rpe_plafond_si_epuise = 8.0
 
 # Quelles séries mesurent un maximum (validé le 22/12/2026).

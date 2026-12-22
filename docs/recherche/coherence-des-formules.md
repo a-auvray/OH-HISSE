@@ -5,8 +5,8 @@ Chaque formule est balayée sur toute sa plage (1 à 12 répétitions, RPE 6 à 
 exploration ; l'essentiel reste dans la suite automatique : `backend/tests/moteurs/test_coherence.py` et
 `backend/tests/test_coherence_objectifs.py`.
 
-**Aucun écart ci-dessous n'est corrigé.** Chacun est figé par un test marqué « écart connu », qui prévient dès
-que la correction est faite.
+**Onze écarts sur douze sont corrigés** (validés par l'utilisateur le 22/12/2026). Le n° 9, la longue coupure,
+est traité avec l'adaptation du programme. Chacun garde son test.
 
 ## Ce qui est cohérent
 
@@ -26,9 +26,9 @@ que la correction est faite.
 
 ## Écarts trouvés
 
-| N° | Cas | Résultat | Pourquoi | Correction proposée |
+| N° | Cas | Résultat avant | Pourquoi | Correction |
 | --- | --- | --- | --- | --- |
-| 1 | Séance de deux séries, la seconde un peu plus lourde | 5 × +22 (RPE 8) puis 5 × +22 (RPE 10) : +45,1 ; avec +23 : +38,9. 11 % des cas | la série la plus lourde fait foi, même quand une autre est meilleure | moyenne des séries qui mesurent un max ; un vrai single à RPE 10 ou en échec fait foi seul |
+| 1 | Séance de deux séries, la seconde un peu plus lourde | 5 × +22 (RPE 8) puis 5 × +22 (RPE 10) : +45,1 ; avec +23 : +38,9. 11 % des cas | la série la plus lourde fait foi, même quand une autre est meilleure | moyenne des séries qui mesurent un max ; un vrai single à RPE 10 ou en échec, le plus lourd du jour, fait foi seul ; jamais moins que ce qui a été soulevé |
 | 2 | Nuit de moins de 4 h | cible RPE 8,5 : 7,5 après 5 h, mais 8 après 3 h, et 2,5 kg de plus | sous 4 h, seul un plafond joue, sans la baisse | baisser d'un cran **et** plafonner à 8 |
 | 3 | Séries menées à l'échec, séance après séance | +30 → 28,75 → 18,75 → 8,75 → 0 kg | chaque échec de plus retire encore 10 % | −10 % une seule fois, puis le compteur repart à zéro |
 | 4 | Bloc de décharge | 5 × +20 à RPE 9 : +15 kg (−5 %) au lieu de +11,25 (−9 %) | le garde-fou de ±5 % bloque aussi l'allègement voulu | en décharge, seul le +5 % reste |
@@ -37,9 +37,18 @@ que la correction est faite.
 | 7 | Phrase affichée | « la dernière fois était dure (effort 6/10) » ; 2 à 3 % des cas | elle est déduite de la charge, pas de l'effort | ne citer l'effort que s'il explique le changement ; sinon citer la vraie cause |
 | 8 | Clusters et séries normales de 3 | après un cluster à +35, les séries de 3 passent de +25 à +30 | même nombre de répétitions = même format | comparer les clusters entre eux seulement |
 | 9 | Longue coupure | même charge après 1 semaine ou 1 an | la date de la dernière séance n'entre pas dans le calcul | à traiter avec l'adaptation du programme (priorité 9) |
-| 10 | 5 × 5 tractions RPE 8 | 39,5 h au poids du corps, 61 h avec 1,25 kg | tout lest compte « lourd » | augmenter progressivement avec le lest |
-| 11 | 5 puis 6 répétitions, même lest et RPE | 61 h pour 5 × 5, 54 h pour 5 × 6 | le « lourd » s'arrête net après 5 | l'estomper de 5 à 8 répétitions |
+| 10 | 5 × 5 tractions RPE 8 | 39,5 h au poids du corps, 61 h avec 1,25 kg | tout lest compte « lourd » | le facteur monte avec le lest, plein à 20 kg (hypothèse) : 41 h avec 1,25 kg |
+| 11 | 5 puis 6 répétitions, même lest et RPE | 61 h pour 5 × 5, 54 h pour 5 × 6 | le « lourd » s'arrête net après 5 | une série plus longue ne pèse jamais moins que 5 répétitions à la même charge et à la même réserve (l'estomper de 5 à 8 laissait encore un creux) |
 | 12 | Objectif atteint | plus atteint quatre semaines après | seul le meilleur max des 4 dernières semaines compte | une cible atteinte le reste |
+
+## Effet des corrections sur l'historique réel
+
+- Tractions : +41,3 → **+43,8** le 01/12, +38,6 → **+37,3** le 12/12. Développé : 95,6 kg, inchangé.
+- Dips, 5 répétitions : 12,5 → **15 kg**. Tractions, 6 répétitions : 13,75 → 12,5 kg.
+- Récupération le 22/12 à 19 h 30 : 31,5 → 31,3 h.
+
+Limite de la moyenne : une série d'échauffement notée RPE 7 ou plus la tire vers le bas. Il faut la saisir comme
+échauffement.
 
 ## À savoir, sans correction proposée
 
@@ -47,7 +56,7 @@ que la correction est faite.
   donne pas. Conséquence : une séance un peu trop facile fait parfois proposer jusqu'à 5 % de moins. C'est
   prudent.
 - **Le max affiché peut baisser sans séance** : c'est le meilleur des quatre dernières semaines. Tractions :
-  +41,3 jusqu'au 28/12, puis +38,6 le 29/12.
+  +43,8 jusqu'au 28/12, puis +37,3 le 29/12.
 - **Un single isolé à RPE 10 compte 0 h de récupération** (49,5 h avec sa montée en charge). Le modèle ne suit
   que la fatigue des muscles, pas la fatigue nerveuse. À revoir avec la séance « Test 1RM ».
 - **Perdre du poids augmente le lest proposé d'autant** : 4 kg perdus, 3,75 kg de lest en plus. La charge totale

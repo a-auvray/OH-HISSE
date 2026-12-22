@@ -3,13 +3,13 @@ import pytest
 from app.moteurs.rpe import (
     Serie,
     arrondir,
+    e1rm_seance,
     e1rm_total,
     en_lest,
     expliquer,
-    meilleur_e1rm,
+    expliquer_seance,
     mesure_un_max,
     pourcentage_1rm,
-    serie_de_reference,
 )
 
 
@@ -62,11 +62,10 @@ def test_le_poids_du_corps_seul_compte_aussi() -> None:
     assert e1rm_total(Serie(reps=10, lest_kg=0, rpe=10), 75) == pytest.approx(75 / 0.739)
 
 
-def test_le_1rm_d_une_seance_est_sa_meilleure_serie() -> None:
-    # À charge égale, la série la plus facile (RPE 7) révèle le plus gros 1RM.
-    series = [Serie(5, 20, 7), Serie(5, 20, 8), Serie(5, 20, None)]
-    assert meilleur_e1rm(series, 75) == pytest.approx(95 / 0.786)
-    assert meilleur_e1rm([Serie(5, 20, None)], 75) is None
+def test_le_1rm_d_une_seance_est_la_moyenne_de_ses_series() -> None:
+    series = [Serie(5, 20, 7), Serie(5, 20, 8), Serie(5, 20, None)]  # la dernière, sans RPE, ne dit rien
+    assert e1rm_seance(series, 75) == pytest.approx((95 / 0.786 + 95 / 0.811) / 2)
+    assert e1rm_seance([Serie(5, 20, None)], 75) is None
 
 
 @pytest.mark.parametrize(("kg", "attendu"), [(21.9, 22.5), (21.8, 21.25), (0.4, 0.0), (-0.7, -1.25)])
@@ -79,8 +78,8 @@ def test_une_serie_trop_facile_ne_mesure_pas_le_max() -> None:
     legere = [Serie(5, 0, 6.0), Serie(5, 0, None)]
     dure = [Serie(5, 22, 9.0)]
 
-    assert meilleur_e1rm(legere, 77) is None
-    assert meilleur_e1rm(legere + dure, 77) == meilleur_e1rm(dure, 77)
+    assert e1rm_seance(legere, 77) is None
+    assert e1rm_seance(legere + dure, 77) == e1rm_seance(dure, 77)
 
 
 @pytest.mark.parametrize(
@@ -102,11 +101,11 @@ def test_une_serie_trop_longue_ne_mesure_pas_le_max(
     serie = Serie(reps, 15, rpe, echec)
 
     assert mesure_un_max(serie) is attendu
-    assert (meilleur_e1rm([serie], 77) is not None) is attendu
+    assert (e1rm_seance([serie], 77) is not None) is attendu
 
 
 def test_un_echec_compte_meme_sans_rpe() -> None:
-    assert meilleur_e1rm([Serie(3, 20, None, echec=True)], 77) is not None
+    assert e1rm_seance([Serie(3, 20, None, echec=True)], 77) is not None
 
 
 def test_le_developpe_a_sa_propre_courbe() -> None:
@@ -116,24 +115,28 @@ def test_le_developpe_a_sa_propre_courbe() -> None:
     assert pourcentage_1rm(7, 10) == pytest.approx(0.811)  # les autres gardent la table
 
 
-def test_le_max_se_mesure_sur_la_serie_la_plus_lourde_pas_la_plus_flatteuse() -> None:
-    # La séance réelle : 3 × 5 à +22 kg, RPE 9 puis 8 puis 8. La première série fait foi.
-    series = [Serie(5, 22, 9.0), Serie(5, 22, 8.0), Serie(5, 22, 8.0)]
+def test_le_max_d_une_seance_n_est_ni_la_serie_la_plus_flatteuse_ni_la_plus_lourde() -> None:
+    # La séance réelle du 1er décembre : 3 × 5 à +22 kg, RPE 9 puis 8 puis 8 → 41,3, 45,1 et 45,1.
+    e = expliquer_seance([Serie(5, 22, 9.0), Serie(5, 22, 8.0), Serie(5, 22, 8.0)], 77)
 
-    reference = serie_de_reference(series, 77)
+    assert e is not None and not e.mesure
+    assert en_lest(e.e1rm_total_kg, 77) == pytest.approx(43.8, abs=0.05)
+    assert [round(en_lest(s.e1rm_total_kg, 77), 1) for s in e.series] == [41.3, 45.1, 45.1]
+    assert e.fiabilite == "moyenne"  # celle de la série la moins sûre
 
-    assert reference is not None
-    assert reference[0].rpe == 9.0
-    assert en_lest(reference[1], 77) == pytest.approx(41.3, abs=0.05)
+
+def test_un_single_a_la_limite_fait_foi_seul() -> None:
+    montee = [Serie(3, 20, 7), Serie(1, 35, 9), Serie(1, 40, 10)]
+
+    e = expliquer_seance(montee, 77)
+
+    assert e is not None and e.mesure
+    assert en_lest(e.e1rm_total_kg, 77) == 40
 
 
-def test_une_serie_lourde_apres_l_echauffement_fait_foi() -> None:
-    series = [Serie(5, 10, 8.0), Serie(1, 40, 9.0)]
-
-    reference = serie_de_reference(series, 77)
-
-    assert reference is not None
-    assert reference[0].lest_kg == 40
+def test_le_max_n_est_jamais_sous_ce_qui_a_ete_souleve() -> None:
+    series = [Serie(6, 0, 7), Serie(2, 40, 10)]
+    assert e1rm_seance(series, 77) == pytest.approx(117)
 
 
 def test_le_calcul_s_explique_etape_par_etape() -> None:

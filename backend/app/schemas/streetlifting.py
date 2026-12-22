@@ -149,12 +149,9 @@ class SansMax(BaseModel):
     rpe_min: float
 
 
-class MaxExplique(BaseModel):
-    """Le max estimé actuel d'un exercice, avec le calcul qui y mène."""
+class SerieDuMax(BaseModel):
+    """Le calcul du max sur une série."""
 
-    date: dt.date
-    charge_externe: bool  # vrai : barre seule ; faux : poids du corps + lest
-    poids_du_corps_kg: float | None
     reps: int
     lest_kg: float  # lest accroché, ou charge sur la barre
     rpe: float
@@ -163,6 +160,17 @@ class MaxExplique(BaseModel):
     charge_soulevee_kg: float
     pourcentage: float  # 0 à 100
     total_kg: float  # 1RM sur la charge soulevée
+    max_kg: float  # le même, tel qu'affiché
+
+
+class MaxExplique(BaseModel):
+    """Le max estimé actuel d'un exercice, avec le calcul qui y mène."""
+
+    date: dt.date
+    charge_externe: bool  # vrai : barre seule ; faux : poids du corps + lest
+    poids_du_corps_kg: float | None
+    series: list[SerieDuMax]  # celles dont le max est la moyenne
+    mesure: bool  # vrai : une répétition à la limite, donc un max réel et non une estimation
     max_kg: float  # tel qu'affiché : lest, ou barre
     bas_kg: float
     haut_kg: float

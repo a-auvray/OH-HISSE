@@ -11,8 +11,9 @@ pourcentage du 1RM. Elle ne dépend en fait que de l'**effort équivalent** :
 import tomllib
 from dataclasses import dataclass
 from itertools import pairwise
-from math import floor
+from math import ceil, floor
 from pathlib import Path
+from statistics import mean
 from typing import Literal
 
 with (Path(__file__).parent / "regles" / "autoregulation.toml").open("rb") as _f:
@@ -122,30 +123,30 @@ def mesure_un_max(serie: Serie) -> bool:
     return rpe >= RPE_MIN_ESTIMATION and serie.reps + (10 - rpe) <= EFFORT_MAX_ESTIMATION
 
 
-def serie_de_reference(
-    series: list[Serie], poids_du_corps_kg: float, exercice: str | None = None
-) -> tuple[Serie, float] | None:
-    """La série qui mesure le max d'une séance, et ce max : la plus lourde, la première à ce poids.
+def _vrai_single(serie: Serie) -> bool:
+    """Une répétition à la limite : un max mesuré, pas une estimation."""
+    return serie.reps == 1 and (serie.echec or serie.rpe == RPE_MAX)
 
-    Pas la plus flatteuse : prendre le meilleur résultat de toutes les séries gonfle le max, car le RPE des
-    séries suivantes est souvent sous-évalué. Les charges lourdes et la première série, faite fraîche, sont
-    les plus informatives. Seules comptent les séries qui mesurent un maximum (`mesure_un_max`).
+
+def series_mesurantes(series: list[Serie]) -> list[Serie]:
+    """Les séries d'une séance qui disent son max.
+
+    Une répétition à la limite, à la charge la plus lourde du jour, fait foi seule ; sinon toutes comptent.
     """
-    candidates = [
-        (s, e)
-        for s in series
-        if mesure_un_max(s) and (e := e1rm_total(s, poids_du_corps_kg, exercice)) is not None
-    ]
-    if not candidates:
-        return None
-    # `max` garde le premier des ex aequo : la première série à la charge la plus lourde.
-    return max(candidates, key=lambda c: c[0].lest_kg)
+    mesurent = [s for s in series if mesure_un_max(s)]
+    lourde = max((s.lest_kg for s in mesurent), default=0.0)
+    vrai = next((s for s in mesurent if _vrai_single(s) and s.lest_kg == lourde), None)
+    return [vrai] if vrai else mesurent
 
 
-def meilleur_e1rm(series: list[Serie], poids_du_corps_kg: float, exercice: str | None = None) -> float | None:
-    """1RM estimé d'une séance, d'après sa série de référence."""
-    reference = serie_de_reference(series, poids_du_corps_kg, exercice)
-    return reference[1] if reference else None
+def e1rm_seance(series: list[Serie], poids_du_corps_kg: float, exercice: str | None = None) -> float | None:
+    """1RM d'une séance : la moyenne de ses séries qui en mesurent un.
+
+    Ni la plus flatteuse (le RPE des dernières séries est souvent sous-évalué), ni la plus lourde (en
+    alourdir une seule pouvait faire baisser le max). Jamais moins que ce qui a vraiment été soulevé.
+    """
+    explication = expliquer_seance(series, poids_du_corps_kg, exercice)
+    return explication.e1rm_total_kg if explication else None
 
 
 @dataclass(frozen=True)
@@ -198,6 +199,38 @@ def expliquer(serie: Serie, poids_du_corps_kg: float, exercice: str | None = Non
     )
 
 
+@dataclass(frozen=True)
+class ExplicationSeance:
+    """Le max d'une séance et les séries dont il est la moyenne."""
+
+    series: tuple[Explication, ...]
+    mesure: bool  # vrai : un single à la limite, donc un max réel
+    e1rm_total_kg: float
+    bas_total_kg: float
+    haut_total_kg: float
+    fiabilite: Literal["bonne", "moyenne", "faible"]  # celle de la série la moins sûre
+
+
+def expliquer_seance(
+    series: list[Serie], poids_du_corps_kg: float, exercice: str | None = None
+) -> ExplicationSeance | None:
+    retenues = series_mesurantes(series)
+    details = [e for s in retenues if (e := expliquer(s, poids_du_corps_kg, exercice)) is not None]
+    if not details:
+        return None
+    souleve = max(e.charge_soulevee_kg for e in details)
+    total = max(souleve, mean(e.e1rm_total_kg for e in details))
+    ordre: tuple[Literal["faible", "moyenne", "bonne"], ...] = ("faible", "moyenne", "bonne")
+    return ExplicationSeance(
+        series=tuple(details),
+        mesure=len(retenues) == 1 and _vrai_single(retenues[0]),
+        e1rm_total_kg=total,
+        bas_total_kg=max(souleve, mean(e.bas_total_kg for e in details)),
+        haut_total_kg=max(total, mean(e.haut_total_kg for e in details)),
+        fiabilite=min((e.fiabilite for e in details), key=ordre.index),
+    )
+
+
 def en_lest(e1rm_total_kg: float, poids_du_corps_kg: float) -> float:
     """1RM affiché « en lest » : on retire le poids du corps."""
     return e1rm_total_kg - poids_du_corps_kg
@@ -211,3 +244,8 @@ def arrondir(kg: float, pas: float) -> float:
 def arrondir_dessous(kg: float, pas: float) -> float:
     """Le plus grand multiple du pas qui ne dépasse pas `kg` : pour une limite, pas pour une cible."""
     return round(floor(kg / pas + 1e-9) * pas, 2)
+
+
+def arrondir_dessus(kg: float, pas: float) -> float:
+    """Le plus petit multiple du pas qui atteint `kg`."""
+    return round(ceil(kg / pas - 1e-9) * pas, 2)

@@ -1,8 +1,8 @@
 """Batterie de cohérence : chaque formule balayée sur toute sa plage, avec des règles de bon sens.
 
 Plutôt qu'un résultat attendu par cas, on vérifie ce qui doit être vrai partout : soulever plus lourd ne
-baisse pas le max, dormir moins ne rend pas la séance plus dure… Les écarts connus, trouvés le 22/12/2026,
-sont marqués `xfail(strict=True)` : le test échoue le jour où l'écart est corrigé, et la marque doit partir.
+baisse pas le max, dormir moins ne rend pas la séance plus dure… Les écarts trouvés le 22/12/2026 ont chacun
+leur test, plus bas. Celui qui reste est marqué `xfail(strict=True)` : la marque part avec sa correction.
 Tableau complet : docs/recherche/coherence-des-formules.md.
 """
 
@@ -29,9 +29,9 @@ from app.moteurs.poids import Pesee, poids_a_la_date
 from app.moteurs.recuperation import NuitResumee, SortieResumee
 from app.moteurs.rpe import (
     Serie,
+    e1rm_seance,
     e1rm_total,
     expliquer,
-    meilleur_e1rm,
     mesure_un_max,
     pourcentage_1rm,
 )
@@ -111,9 +111,9 @@ def test_echec_single_et_methodes(exercice: str, pdc: float, charges: list[float
             a_l_echec = e1rm_total(Serie(reps, charge, None, echec=True), pdc, exercice)
             assert a_l_echec == e1rm_total(Serie(reps, charge, 10), pdc, exercice)
         for methode in ("cluster", "echelle", "pause", "tempo", "negative"):
-            assert meilleur_e1rm([Serie(3, charge, 9, methode=methode)], pdc, exercice) is None
-        assert meilleur_e1rm([Serie(0, charge, None, echec=True)], pdc, exercice) is None
-        assert meilleur_e1rm([Serie(5, charge, None)], pdc, exercice) is None
+            assert e1rm_seance([Serie(3, charge, 9, methode=methode)], pdc, exercice) is None
+        assert e1rm_seance([Serie(0, charge, None, echec=True)], pdc, exercice) is None
+        assert e1rm_seance([Serie(5, charge, None)], pdc, exercice) is None
 
 
 # --- Max d'une séance --------------------------------------------------------------------------------
@@ -129,7 +129,7 @@ def _ameliorer(change: Callable[[Serie], Serie]) -> list[str]:
         mieux = change(autre)
         if not mesure_un_max(mieux):
             continue
-        avant, apres = meilleur_e1rm([une, autre], 77), meilleur_e1rm([une, mieux], 77)
+        avant, apres = e1rm_seance([une, autre], 77), e1rm_seance([une, mieux], 77)
         assert avant is not None and apres is not None
         if apres < avant - EPS:
             ecarts.append(f"{une} puis {autre} : {avant - 77:.1f} ; avec {mieux} : {apres - 77:.1f}")
@@ -144,29 +144,26 @@ def test_seance_un_effort_plus_facile_ne_baisse_pas_le_max() -> None:
     aucun_ecart(_ameliorer(lambda s: Serie(s.reps, s.lest_kg, (s.rpe or 0) - 0.5)))
 
 
-@pytest.mark.xfail(
-    strict=True, reason="écart 1 : la série la plus lourde fait foi, même si elle est moins bonne"
-)
 def test_seance_plus_lourd_ne_baisse_pas_le_max() -> None:
     aucun_ecart(_ameliorer(lambda s: Serie(s.reps, s.lest_kg + 1.25, s.rpe)))
 
 
 def test_l_echauffement_ne_change_pas_le_max() -> None:
     for une, autre in product(SERIES, SERIES):
-        assert meilleur_e1rm([Serie(5, 0, 6), une, autre], 77) == meilleur_e1rm([une, autre], 77)
+        assert e1rm_seance([Serie(5, 0, 6), une, autre], 77) == e1rm_seance([une, autre], 77)
 
 
 def test_les_seances_reelles_de_decembre() -> None:
     """Tractions du 1er au 21/12/2026 : ce que chaque séance dit du max, et ce qu'elle ne dit pas."""
     vraies: list[tuple[list[Serie], float | None]] = [
-        ([Serie(5, 22, 9), Serie(5, 22, 8), Serie(5, 22, 8)], 41.3),
+        ([Serie(5, 22, 9), Serie(5, 22, 8), Serie(5, 22, 8)], 43.8),
         ([Serie(5, 0, 6), *[Serie(5, 0, None)] * 4], None),  # trop facile
         ([Serie(3, 30, 9, methode="cluster")] * 3, None),  # repos entre les répétitions
-        ([Serie(6, 12.5, 7.5), *[Serie(6, 12.5, 8)] * 3], 38.6),
+        ([Serie(6, 12.5, 7.5), *[Serie(6, 12.5, 8)] * 3], 37.3),
         ([Serie(3, 30, 10, True, "cluster")] * 3, None),
     ]
     for series, attendu in vraies:
-        total = meilleur_e1rm(series, 77, "traction")
+        total = e1rm_seance(series, 77, "traction")
         assert (None if total is None else round(total - 77, 1)) == attendu
 
 
@@ -208,7 +205,7 @@ def test_les_charges_proposees_restent_bornees(exercice: str, pdc: float, charge
         if p.lest_kg is None:
             continue
         cas = f"{faites} × {charge} à RPE {effort}, {reps} rép. → {p.lest_kg}"
-        maximum = meilleur_e1rm(list(fait.series), pdc, exercice)
+        maximum = e1rm_seance(list(fait.series), pdc, exercice)
         if p.lest_kg % 1.25:
             ecarts.append(f"{cas} : pas un multiple de 1,25")
         if p.lest_kg and maximum and pdc + p.lest_kg > maximum + 0.63:
@@ -237,8 +234,7 @@ def test_apres_un_echec_jamais_plus_lourd(exercice: str, pdc: float, charges: li
                 AVANT, (Serie(reps, charge, 8.5), Serie(reussies, charge, None, echec=True)), pdc
             )
             lest = propose([fait], reps, exercice, pdc).lest_kg
-            # Un demi-pas de tolérance : +22 kg n'est pas un multiple de 1,25, l'appli arrondit à 22,5.
-            assert lest is not None and lest <= charge + 0.625
+            assert lest is not None and lest <= charge
 
 
 def test_perdre_du_poids_garde_la_charge_totale() -> None:
@@ -264,10 +260,9 @@ def test_plus_de_fatigue_n_alourdit_jamais() -> None:
             precedente = p
 
 
-# Écarts connus : chacun est décrit, avec sa correction proposée, dans le tableau.
+# Un test par écart trouvé le 22/12/2026 et corrigé depuis (sauf la coupure, priorité 9).
 
 
-@pytest.mark.xfail(strict=True, reason="écart 2 : sous 4 h, l'effort visé remonte (plafond 8 sans baisse)")
 def test_dormir_moins_n_augmente_jamais_l_effort_vise() -> None:
     fait = [seance(5, 20, 8.5)]
     for reps, rpe in product(range(1, 13), (None, 7, 8, 9)):
@@ -275,18 +270,18 @@ def test_dormir_moins_n_augmente_jamais_l_effort_vise() -> None:
         assert cibles == sorted(cibles, reverse=True)
 
 
-@pytest.mark.xfail(strict=True, reason="écart 3 : chaque échec de plus retire encore 10 %, jusqu'à zéro")
-def test_des_echecs_repetes_ne_ramenent_pas_au_poids_du_corps() -> None:
+def test_une_serie_d_echecs_ne_retire_10_pourcent_qu_une_fois_sur_deux() -> None:
     historique: list[Performance] = []
-    charge = 30.0
-    for semaine in range(5):
+    charges = [30.0]
+    for semaine in range(4):
         jour = AVANT - dt.timedelta(days=4 * (5 - semaine))
-        historique.append(seance(3, charge, None, jour=jour, echec=True))
-        charge = propose(historique, 3).lest_kg or 0.0
-    assert 77 + charge >= 0.85 * (77 + 30)
+        historique.append(seance(3, charges[-1], None, jour=jour, echec=True))
+        charges.append(propose(historique, 3).lest_kg or 0.0)
+    baisses = [1 - (77 + apres) / (77 + avant) for avant, apres in pairwise(charges)]
+    # Avant : 10 % à chaque échec dès le deuxième, et le poids du corps en quatre séances.
+    assert [round(b, 1) for b in baisses] == [0.0, 0.1, 0.0, 0.1]
 
 
-@pytest.mark.xfail(strict=True, reason="écart 4 : la décharge est retenue par le garde-fou de ±5 %")
 def test_une_decharge_allege_vraiment() -> None:
     for reps in (3, 5, 8):
         lest = propose([seance(reps, 20, 9)], reps, bloc="deload").lest_kg
@@ -294,9 +289,6 @@ def test_une_decharge_allege_vraiment() -> None:
         assert 77 + lest <= 0.92 * 97
 
 
-@pytest.mark.xfail(
-    strict=True, reason="écart 5 : le même format léger l'emporte sur une série plus longue et lourde"
-)
 def test_au_moins_la_charge_deja_faite_sur_plus_de_repetitions() -> None:
     dips = [
         Performance(dt.date(2026, 12, 8), (Serie(5, 10, 6),) * 5, 77),
@@ -306,14 +298,13 @@ def test_au_moins_la_charge_deja_faite_sur_plus_de_repetitions() -> None:
     assert lest is not None and lest >= 15
 
 
-@pytest.mark.xfail(strict=True, reason="écart 6 : l'arrondi peut dépasser le garde-fou de ±5 %")
 def test_un_format_connu_ne_bouge_pas_de_plus_de_5_pourcent() -> None:
     ecarts = []
     for exercice, pdc, charges in EXERCICES:
         for reps, charge, effort in product(range(1, 13), charges, RPES):
             fait = seance(reps, charge, effort, pdc)
             lest = propose([fait], reps, exercice, pdc).lest_kg
-            if meilleur_e1rm(list(fait.series), pdc, exercice) is None or not lest:
+            if e1rm_seance(list(fait.series), pdc, exercice) is None or not lest:
                 continue
             variation = (pdc + lest) / (pdc + charge) - 1
             if abs(variation) > charger_regles().variation_max + EPS:
@@ -321,7 +312,6 @@ def test_un_format_connu_ne_bouge_pas_de_plus_de_5_pourcent() -> None:
     aucun_ecart(ecarts)
 
 
-@pytest.mark.xfail(strict=True, reason="écart 7 : la phrase compare à la charge, pas à l'effort réel")
 def test_la_phrase_dit_vrai_sur_la_derniere_fois() -> None:
     # 5 répétitions à +22 kg, plus faciles que prévu (7,5 pour 8), puis une séance de 6 plus légère.
     historique = [
@@ -333,9 +323,6 @@ def test_la_phrase_dit_vrai_sur_la_derniere_fois() -> None:
     assert not any("était dure" in j for j in p.justifications), kg(22 - p.lest_kg)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="écart 8 : clusters et séries normales du même nombre de reps sont mélangés"
-)
 def test_un_cluster_ne_change_pas_la_charge_des_series_normales() -> None:
     normale = seance(3, 25, 8.5, jour=AVANT - dt.timedelta(days=4))
     assert propose([normale, seance(3, 35, 9, methode="cluster")], 3).lest_kg == propose([normale], 3).lest_kg
@@ -420,13 +407,11 @@ def test_la_recuperation_va_dans_le_bon_sens(exercice: str) -> None:
         assert base <= 110
 
 
-@pytest.mark.xfail(strict=True, reason="écart 10 : 1,25 kg de lest suffit à compter la série comme lourde")
 def test_un_petit_lest_ne_change_pas_tout() -> None:
     au_poids_du_corps, a_peine_leste = (heures(dosee(5, "traction", 5, 8, c)) for c in (0, 1.25))
     assert a_peine_leste - au_poids_du_corps <= 6
 
 
-@pytest.mark.xfail(strict=True, reason="écart 11 : la 6e répétition fait sortir la série du « lourd »")
 def test_une_rep_de_plus_ne_fatigue_pas_moins() -> None:
     for exercice, reps, rpe in product(DOSES, range(1, 12), RPES):
         assert dose(exercice, reps + 1, rpe, 20) >= dose(exercice, reps, rpe, 20)
