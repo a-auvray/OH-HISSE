@@ -117,6 +117,30 @@ describe('Saisie par modules', () => {
     })
   })
 
+  it('demande la prise répétition par répétition dans un cluster, et garde la case échec', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
+    await userEvent.type(screen.getByLabelText('Répétitions, série 1'), '3')
+    expect(screen.getByLabelText('Prise, série 1')).toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('Méthode, exercice 1'), 'cluster')
+    const prises = within(screen.getByRole('group', { name: 'Prises, série 1' }))
+    for (const rep of [1, 2, 3]) {
+      await userEvent.click(prises.getByRole('button', { name: `Répétition ${rep} : prise non précisée` }))
+    }
+    await userEvent.click(prises.getByRole('button', { name: 'Répétition 3 : pronation' }))
+    await userEvent.click(screen.getByLabelText('Échec, série 1'))
+    await valider()
+
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series[0]).toMatchObject({
+      methode: 'cluster',
+      echec: true,
+      prise: null,
+      prises: ['pronation', 'pronation', 'supination'],
+    })
+  })
+
   it('compte l’isolation en séries seulement, dans le module Volume', async () => {
     await ouvrir()
     await userEvent.click(screen.getByRole('button', { name: /\+ Volume/ }))

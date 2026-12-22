@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,6 +8,8 @@ import { rendre } from '../../test/rendu'
 import { Calendrier } from './Calendrier'
 
 const JOUR = aujourdhui()
+
+const SERIE = { exercice_id: 1, ordre: 0, reps: 3, lest_kg: 30, rpe: 10, echec: false, prise: null }
 
 const FAITE = {
   id: 1,
@@ -19,7 +21,11 @@ const FAITE = {
   note: null,
   bloc_id: null,
   rang_modele: null,
-  series: [],
+  series: [
+    { ...SERIE, id: 1, methode: 'cluster', echec: true, prises: ['pronation', 'pronation', 'supination'] },
+    { ...SERIE, id: 2, methode: 'cluster', prise: 'pronation' },
+    { ...SERIE, id: 3, reps: 5, prise: 'neutre' },
+  ],
   renfo: [],
   records: [],
   poids_du_corps_kg: null,
@@ -74,6 +80,18 @@ describe('Calendrier', () => {
     expect(prevue).toHaveAttribute('data-etat', 'prevue')
     expect(prevue).toHaveAttribute('data-type', 'force')
     expect(screen.getByRole('list', { name: 'Légende' })).toHaveTextContent('Prévue (pointillé)')
+  })
+
+  it('montre la prise de chaque répétition des clusters, et l’échec comme avant', async () => {
+    rendreCalendrier()
+
+    await userEvent.click(await screen.findByRole('button', { name: /Traction 5×5 PDC/ }))
+    const lignes = within(screen.getByRole('dialog')).getAllByRole('listitem')
+
+    expect(lignes[0]).toHaveTextContent('3 × +30 kgRPE 10échecpronation · pronation · supination')
+    expect(lignes[1]).toHaveTextContent('pronation · pronation · pronation')
+    // Une série normale garde son affichage.
+    expect(lignes[2]).not.toHaveTextContent('neutre')
   })
 
   it('ouvre une séance prévue et permet de la faire, rattachée à son bloc', async () => {

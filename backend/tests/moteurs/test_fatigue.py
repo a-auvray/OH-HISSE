@@ -351,3 +351,15 @@ def test_lourd_fatigue_plus_que_volume_qui_fatigue_plus_que_poids_du_corps() -> 
     corps = etat(seance(series(5, "traction", 5, 6, lest_kg=0))).restant_h
     assert force > volume > corps
     assert force > 2 * corps
+
+
+def test_un_cluster_a_prises_melees_est_la_moyenne_de_ses_repetitions() -> None:
+    pro, sup = (
+        fatigue.doses_serie(SerieDosee("traction", 3, 9, prise=p)) for p in ("pronation", "supination")
+    )
+
+    mele = fatigue.doses_serie(SerieDosee("traction", 3, 9, prises=("pronation", "pronation", "supination")))
+    uniforme = fatigue.doses_serie(SerieDosee("traction", 3, 9, prises=("pronation",) * 3))
+
+    assert mele == pytest.approx({m: (2 * pro[m] + sup[m]) / 3 for m in pro})
+    assert uniforme == pytest.approx(pro)

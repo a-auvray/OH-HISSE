@@ -5,6 +5,7 @@ import type { Exercice } from '../../api/types'
 import { charge, nombre } from '../../commun/format'
 import {
   ajusterBackoffs,
+  changerPriseDeRep,
   estUnTopSet,
   type Groupe,
   type LigneRenfo,
@@ -13,6 +14,7 @@ import {
   type Methode,
   type Module,
   type Prise,
+  prisesParRep,
   recopier,
   RPE_POSSIBLES,
   topSetEtBackoffs,
@@ -138,7 +140,15 @@ function GroupeExercice({
           onChange={(e) => {
             const choisi = Number(e.target.value)
             if (exercicesRenfo.some((x) => x.id === choisi)) enRenfo(groupe.cle, choisi)
-            else changerGroupe(groupe.cle, (g) => ({ ...g, exercice_id: choisi }))
+            else {
+              // Une prise n'a de sens que sur les tractions : elle ne suit pas vers un autre exercice.
+              const garde = aUnePrise(exercices.find((x) => x.id === choisi)?.slug)
+              changerGroupe(groupe.cle, (g) => ({
+                ...g,
+                exercice_id: choisi,
+                series: garde ? g.series : g.series.map((s) => ({ ...s, prise: null, prises: null })),
+              }))
+            }
           }}
         >
           {exercices.map((e) => (
@@ -178,8 +188,11 @@ function GroupeExercice({
           </p>
         )}
         {groupe.methode && (
-          <p className={styles.prevu}>
+          <p className={`${styles.prevu} ${styles.aideMethode}`}>
             {METHODES.find((m) => m.valeur === groupe.methode)?.aide} Ne compte pas dans le max estimé.
+            {avecPrise &&
+              groupe.methode === 'cluster' &&
+              ' Prise : un bouton par répétition (P pronation, S supination, N neutre), appuie pour changer.'}
           </p>
         )}
         <button type="button" className={ui.discret} onClick={() => retirerGroupe(groupe.cle)}>
@@ -246,24 +259,39 @@ function GroupeExercice({
                   ))}
                 </select>
               </td>
-              {avecPrise && (
+              {avecPrise && groupe.methode === 'cluster' && ligne.typeSerie === 'travail' ? (
                 <td>
-                  <select
-                    className={ui.champ}
-                    aria-label={`Prise, série ${i + 1}`}
-                    value={ligne.prise ?? ''}
-                    onChange={(e) =>
-                      changerLigne(ligne.cle, { prise: (e.target.value || null) as Prise | null })
+                  <PrisesParRep
+                    ligne={ligne}
+                    serie={i + 1}
+                    changer={(rep, prise) =>
+                      changerGroupe(groupe.cle, (g) => ({
+                        ...g,
+                        series: changerPriseDeRep(g.series, ligne.cle, rep, prise),
+                      }))
                     }
-                  >
-                    <option value="">—</option>
-                    {PRISES.map((p) => (
-                      <option key={p.valeur} value={p.valeur}>
-                        {p.nom}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </td>
+              ) : (
+                avecPrise && (
+                  <td>
+                    <select
+                      className={ui.champ}
+                      aria-label={`Prise, série ${i + 1}`}
+                      value={ligne.prise ?? ''}
+                      onChange={(e) =>
+                        changerLigne(ligne.cle, { prise: (e.target.value || null) as Prise | null })
+                      }
+                    >
+                      <option value="">—</option>
+                      {PRISES.map((p) => (
+                        <option key={p.valeur} value={p.valeur}>
+                          {p.nom}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                )
               )}
               {avecBackoff && (
                 <td>
@@ -344,6 +372,41 @@ function GroupeExercice({
         )}
       </div>
     </motion.fieldset>
+  )
+}
+
+/** Un bouton par répétition du cluster : chaque appui passe à la prise suivante. */
+function PrisesParRep({
+  ligne,
+  serie,
+  changer,
+}: {
+  ligne: LigneSerie
+  serie: number
+  changer: (rep: number, prise: Prise) => void
+}) {
+  const prises = prisesParRep(ligne)
+  if (prises.length === 0) return <span className={styles.prevu}>—</span>
+  return (
+    <div className={styles.prises} role="group" aria-label={`Prises, série ${serie}`}>
+      {prises.map((prise, i) => {
+        const rang = PRISES.findIndex((p) => p.valeur === prise)
+        const suivante = PRISES[(rang + 1) % PRISES.length] ?? PRISES[0]
+        return (
+          <button
+            key={i}
+            type="button"
+            className={ui.bouton}
+            aria-label={`Répétition ${i + 1} : ${PRISES[rang]?.nom.toLowerCase() ?? 'prise non précisée'}`}
+            title={`Répétition ${i + 1} : ${PRISES[rang]?.nom.toLowerCase() ?? 'non précisée'}`}
+            data-prise={prise ?? undefined}
+            onClick={() => suivante && changer(i, suivante.valeur)}
+          >
+            {PRISES[rang]?.court ?? '—'}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

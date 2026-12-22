@@ -65,7 +65,7 @@ def verifier_seance(session: Session, utilisateur: Utilisateur, donnees: SeanceE
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"« {exercice.nom} » est un exercice de renfo : saisis seulement son nombre de séries.",
             )
-        if serie.prise is not None and exercice.slug not in EXERCICES_AVEC_PRISE:
+        if (serie.prise or serie.prises) and exercice.slug not in EXERCICES_AVEC_PRISE:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, f"La prise ne se précise pas pour « {exercice.nom} »."
             )
@@ -129,14 +129,18 @@ def exercices_par_id(session: Session, utilisateur: Utilisateur) -> dict[int, Ex
     return {e.id: e for e in exercices_accessibles(session, utilisateur) if e.id is not None}
 
 
+def serie_dosee(serie: Serie, slug: str) -> SerieDosee:
+    """La série telle que le moteur de fatigue la lit."""
+    return SerieDosee(
+        slug, serie.reps, serie.rpe, serie.echec, serie.prise, serie.lest_kg, tuple(serie.prises or ())
+    )
+
+
 def impact(seance: Seance, catalogue: dict[int, Exercice]) -> list[ImpactMuscle]:
     """Séries-équivalentes reçues par chaque muscle pendant la séance (travail, back-off et renfo)."""
     dosee = SeanceDosee(
         seance.date,
-        tuple(
-            SerieDosee(catalogue[s.exercice_id].slug, s.reps, s.rpe, s.echec, s.prise, s.lest_kg)
-            for s in seance.series
-        ),
+        tuple(serie_dosee(s, catalogue[s.exercice_id].slug) for s in seance.series),
         tuple(RenfoDose(catalogue[r.exercice_id].slug, r.series) for r in seance.renfo),
     )
     muscles = fatigue.regles_muscles()["muscles"]

@@ -26,6 +26,8 @@ export interface LigneSerie {
   rpe: string // '' = non renseigné
   echec: boolean
   prise: Prise | null // tractions seulement
+  /** Cluster à prises mêlées : une par répétition (`prise` est alors null). Absent : `prise` vaut pour toutes. */
+  prises?: (Prise | null)[] | null
   typeSerie: TypeSerie // « backoff » : jamais dans le 1RM ni l'auto-régulation
   prevu: Prevu | null
 }
@@ -71,6 +73,7 @@ export function ligneVide(depuis?: LigneSerie): LigneSerie {
     rpe: '',
     echec: false,
     prise: depuis?.prise ?? null, // la prise de la série précédente, sauf si on la change
+    prises: depuis?.prises ?? null,
     typeSerie: 'travail',
     prevu: depuis?.prevu ?? null,
   }
@@ -162,6 +165,7 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
       rpe: s.rpe === null || s.rpe === undefined ? '' : String(s.rpe),
       echec: s.echec ?? false,
       prise: s.prise ?? null,
+      prises: s.prises ?? null,
       typeSerie: s.type_serie ?? 'travail',
       prevu:
         s.reps_prevues !== null && s.reps_prevues !== undefined
@@ -210,13 +214,16 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
         problemes.push(`${position} : nombre de répétitions manquant.`)
       }
       if (Number.isNaN(lest) || lest < 0) problemes.push(`${position} : lest invalide.`)
+      const parRep = groupe.methode === 'cluster' && ligne.typeSerie === 'travail' && ligne.prises
+      const ecrite = parRep ? rangerPrises(ligne, prisesParRep(ligne)) : ligne
       series.push({
         exercice_id: groupe.exercice_id,
         reps,
         lest_kg: lest,
         rpe: ligne.rpe === '' ? null : Number(ligne.rpe),
         echec: ligne.echec,
-        prise: ligne.prise,
+        prise: ecrite.prise,
+        ...(parRep && ecrite.prises ? { prises: ecrite.prises } : {}),
         type_serie: ligne.typeSerie,
         reps_prevues: ligne.prevu?.reps ?? null,
         lest_prevu_kg: ligne.prevu?.lest ?? null,
@@ -238,6 +245,47 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
     series,
     renfo: formulaire.renfo.map((r) => ({ exercice_id: r.exercice_id, series: r.series })),
   }
+}
+
+/** La prise de chaque répétition d'un cluster, dans l'ordre ; une répétition ajoutée garde la dernière. */
+export function prisesParRep(ligne: LigneSerie): (Prise | null)[] {
+  const reps = Number(ligne.reps)
+  const nombre = Number.isInteger(reps) && reps > 0 ? Math.min(reps, 20) : 0
+  const connues = ligne.prises ?? [ligne.prise]
+  return Array.from({ length: nombre }, (_, i) => (i < connues.length ? connues[i] : connues.at(-1)) ?? null)
+}
+
+/** Une même prise partout s'écrit une fois, comme pour une série normale. */
+function rangerPrises(ligne: LigneSerie, prises: (Prise | null)[]): LigneSerie {
+  const premiere = prises[0] ?? null
+  return prises.every((p) => p === premiere)
+    ? { ...ligne, prise: premiere, prises: null }
+    : { ...ligne, prise: null, prises }
+}
+
+/**
+ * Change la prise d'une répétition d'un cluster. Comme pour la charge, les clusters suivants restés identiques
+ * et pas encore faits suivent ; un cluster déjà noté ne bouge pas.
+ */
+export function changerPriseDeRep(
+  series: LigneSerie[],
+  cle: string,
+  rep: number,
+  prise: Prise | null,
+): LigneSerie[] {
+  const depart = series.findIndex((s) => s.cle === cle)
+  const ligne = series[depart]
+  if (!ligne) return series
+  const avant = prisesParRep(ligne)
+  const apres = avant.map((p, i) => (i === rep ? prise : p))
+  let suit = true
+  return series.map((s, i) => {
+    if (i < depart) return s
+    if (i === depart) return rangerPrises(s, apres)
+    suit =
+      suit && s.rpe === '' && !s.echec && s.typeSerie === 'travail' && prisesParRep(s).join() === avant.join()
+    return suit ? rangerPrises(s, apres) : s
+  })
 }
 
 /** Où ranger un exercice quand la séance ne le dit pas (séances d'avant les modules). */

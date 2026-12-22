@@ -6,10 +6,10 @@ export const LIBELLES_MODULES: Record<Module, { nom: string; aide: string }> = {
   poids_de_corps: { nom: 'Poids de corps', aide: 'Tractions, pompes, dips, squats' },
 }
 
-export const PRISES: readonly { valeur: Prise; nom: string }[] = [
-  { valeur: 'pronation', nom: 'Pronation' },
-  { valeur: 'supination', nom: 'Supination' },
-  { valeur: 'neutre', nom: 'Neutre' },
+export const PRISES: readonly { valeur: Prise; nom: string; court: string }[] = [
+  { valeur: 'pronation', nom: 'Pronation', court: 'P' },
+  { valeur: 'supination', nom: 'Supination', court: 'S' },
+  { valeur: 'neutre', nom: 'Neutre', court: 'N' },
 ]
 
 /** La prise ne se choisit que sur les tractions (lestées ou au poids de corps). */

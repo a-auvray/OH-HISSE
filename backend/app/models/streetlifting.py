@@ -107,6 +107,8 @@ class Serie(SQLModel, table=True):
     echec: bool = False
     # Prise des tractions (NULL : non précisée, ou exercice sans prise).
     prise: str | None = Field(default=None, max_length=12)
+    # Cluster de tractions à prises mêlées : une prise par répétition, dans l'ordre (`prise` est alors vide).
+    prises: list[str | None] | None = Field(default=None, sa_column=Column(JSON(none_as_null=True)))
     # « backoff » : série plus légère, placée où l'on veut dans la séance. Elle compte dans la fatigue,
     # jamais dans le 1RM estimé, les records ni l'auto-régulation.
     type_serie: str = Field(default="travail", max_length=10)

@@ -58,6 +58,7 @@ class SerieDosee:
     echec: bool = False
     prise: str | None = None
     lest_kg: float | None = None  # lest ou charge à la barre ; None : inconnu (aucune correction)
+    prises: tuple[str | None, ...] = ()  # cluster à prises mêlées : une par répétition
 
 
 @dataclass(frozen=True)
@@ -203,8 +204,13 @@ def completer_rpe(series: tuple[SerieDosee, ...]) -> list[SerieDosee]:
 
 def doses_serie(serie: SerieDosee, regles: dict[str, Any] | None = None) -> dict[str, float]:
     r = regles or regles_muscles()
-    poids = poids_serie(serie, r)
-    return {muscle: c * poids for muscle, c in coefficients(serie.exercice, serie.prise, r).items()}
+    # Prises mêlées : chaque répétition du cluster pèse autant, avec la répartition de sa prise.
+    prises = serie.prises or (serie.prise,)
+    poids = poids_serie(serie, r) / len(prises)
+    return _additionner(
+        {muscle: c * poids for muscle, c in coefficients(serie.exercice, prise, r).items()}
+        for prise in prises
+    )
 
 
 def doses_renfo(renfo: RenfoDose, regles: dict[str, Any] | None = None) -> dict[str, float]:

@@ -48,6 +48,55 @@ def peser(client: TestClient, kg: float = 75) -> None:
 # --- Prise ----------------------------------------------------------------------------------------
 
 
+CLUSTER: dict[str, Any] = {"exercice_id": TRACTION, "reps": 3, "lest_kg": 30, "rpe": 9, "methode": "cluster"}
+
+
+def test_un_cluster_garde_la_prise_de_chaque_repetition(connecte: TestClient) -> None:
+    mele = {**CLUSTER, "prises": ["pronation", "pronation", "supination"]}
+    uniforme = {**CLUSTER, "prises": ["neutre"] * 3}
+
+    creee = connecte.post("/api/streetlifting/seances", json=seance([mele, uniforme])).json()
+    [relue] = connecte.get("/api/streetlifting/seances").json()
+
+    assert [(s["prise"], s["prises"]) for s in creee["series"]] == [
+        (None, ["pronation", "pronation", "supination"]),
+        ("neutre", None),  # une seule prise : écrite comme avant
+    ]
+    assert relue["series"] == creee["series"]
+
+
+def test_corriger_les_prises_d_un_cluster_deja_note_ne_change_rien_d_autre(connecte: TestClient) -> None:
+    avant = seance([{**CLUSTER, "prise": "pronation", "echec": True}])
+    cree = connecte.post("/api/streetlifting/seances", json=avant).json()
+    apres = seance([{**CLUSTER, "echec": True, "prises": ["pronation", "pronation", "supination"]}])
+
+    corrige = connecte.put(f"/api/streetlifting/seances/{cree['id']}", json=apres).json()
+
+    assert corrige["series"][0]["prises"] == ["pronation", "pronation", "supination"]
+    assert {c: v for c, v in corrige["series"][0].items() if c not in ("id", "prise", "prises")} == {
+        c: v for c, v in cree["series"][0].items() if c not in ("id", "prise", "prises")
+    }
+
+    def dose(lue: dict[str, Any], muscle: str) -> float:
+        return float(next(m["series_equivalentes"] for m in lue["impact"] if m["code"] == muscle))
+
+    # Une répétition en supination charge un peu plus les fléchisseurs du coude.
+    assert dose(corrige, "flechisseurs_coude") > dose(cree, "flechisseurs_coude")
+
+
+@pytest.mark.parametrize(
+    "serie",
+    [
+        {**CLUSTER, "prises": ["pronation", "supination"]},  # deux prises pour trois répétitions
+        {**CLUSTER, "methode": None, "prises": ["pronation", "pronation", "supination"]},
+        {**CLUSTER, "exercice_id": DIPS, "prises": ["pronation", "pronation", "supination"]},
+        {**CLUSTER, "prises": ["pronation", "pronation", "marteau"]},
+    ],
+)
+def test_des_prises_incoherentes_sont_refusees(connecte: TestClient, serie: dict[str, Any]) -> None:
+    assert connecte.post("/api/streetlifting/seances", json=seance([serie])).status_code == 422
+
+
 def test_la_prise_est_choisie_serie_par_serie(connecte: TestClient) -> None:
     series = [
         {**TRAVAIL, "prise": "supination"},

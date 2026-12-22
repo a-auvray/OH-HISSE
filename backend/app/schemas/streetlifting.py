@@ -33,18 +33,39 @@ class ExerciceLu(BaseModel):
 
 
 class SerieEcrite(BaseModel):
+    model_config = champs_facultatifs("prises")
+
     exercice_id: int
     reps: int = Field(ge=0, le=100)
     lest_kg: float = Field(default=0, ge=0, le=600)  # lest, ou charge à la barre
     rpe: Rpe | None = None
     echec: bool = False
     prise: Prise | None = None
+    prises: list[Prise | None] | None = Field(
+        default=None, description="Cluster : la prise de chaque répétition, dans l'ordre"
+    )
     type_serie: TypeSerie = "travail"
     module: Module | None = None  # module de saisie ; vide : séance libre ou antérieure
     methode: Methode | None = None  # cluster, échelle… ; vide : série normale
     reps_prevues: int | None = Field(default=None, ge=0, le=100)
     lest_prevu_kg: float | None = Field(default=None, ge=0, le=600)
     rpe_cible: Rpe | None = None
+
+    @model_validator(mode="after")
+    def _une_prise_par_repetition(self) -> Self:
+        if self.prises is None:
+            return self
+        if self.methode != "cluster":
+            raise ValueError("La prise se précise répétition par répétition dans un cluster seulement.")
+        if len(self.prises) != self.reps:
+            raise ValueError(f"{len(self.prises)} prises pour {self.reps} répétitions.")
+        # Une seule prise pour tout le cluster : elle s'écrit comme pour une série normale.
+        if len(set(self.prises)) <= 1:
+            self.prise = self.prises[0] if self.prises else self.prise
+            self.prises = None
+        else:
+            self.prise = None
+        return self
 
 
 class RenfoEcrit(BaseModel):
