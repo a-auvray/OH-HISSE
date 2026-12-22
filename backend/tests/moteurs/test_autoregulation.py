@@ -64,7 +64,7 @@ def test_la_hausse_est_bornee_a_5_pourcent() -> None:
     triples = Performance(date(2026, 11, 16), (Serie(3, 45, 9),), PDC)
     proposition = proposer(TRACTION_5X5, "force", [seance(rpe=8), triples], PDC)
 
-    assert proposition.lest_kg == 25.0  # 95 × 1,05 = 99,75 → 24,75 → arrondi 25
+    assert proposition.lest_kg == 23.75  # 95 × 1,05 = 99,75 → 24,75 → 23,75 pour rester sous la limite
     assert any("plus de 5 %" in j for j in proposition.justifications)
 
 

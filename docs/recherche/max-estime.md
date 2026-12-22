@@ -11,7 +11,7 @@
 3. **Pourcentage du max** pour cet effort : courbe du développé couché, ou table générale.
 4. **Max** = charge soulevée ÷ pourcentage. Au lest, on retire ensuite le poids du corps.
 
-Exemple : 5 répétitions à +22 kg, RPE 9, pour 77 kg. Charge 99 kg, effort 6, 83,7 %, max 118,3 kg au total,
+Exemple d'une série : 5 répétitions à +22 kg, RPE 9, pour 77 kg. Charge 99 kg, effort 6, 83,7 %, max 118,3 kg au total,
 soit +41,3 kg de lest.
 
 ## Ce qui vient de la littérature
@@ -44,8 +44,8 @@ RPE 7 au moins (ou échec), **et** répétitions faites + en réserve ≤ 10. Au
 - **Hypothèses de modélisation**, à calibrer avec tes maxima testés :
   - droite entre les points de la courbe du développé, prolongée au-delà de 14 répétitions ;
   - seules les séries à RPE 7 ou plus (ou en échec) mesurent un max ;
-  - une séance est mesurée par sa série la plus lourde, la première à ce poids (la meilleure de toutes les
-    séries gonflait le résultat) ;
+  - une séance est mesurée par la moyenne de ses séries (la meilleure gonflait le résultat, la plus lourde
+    pouvait le faire baisser quand on l'alourdissait) ; une répétition à la limite fait foi seule ;
   - le max affiché est le meilleur des quatre dernières semaines ;
   - la fourchette correspond à une répétition d'erreur sur le ressenti, dans un sens ou dans l'autre ;
   - fiabilité « bonne » : 5 répétitions ou moins à RPE 9 ou plus ; « moyenne » : 8 ou moins à RPE 8 ou

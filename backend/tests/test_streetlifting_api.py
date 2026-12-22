@@ -57,7 +57,7 @@ def test_le_1rm_de_la_seance_utilise_le_poids_du_jour(connecte: TestClient) -> N
 
     traction = next(r for r in relue["records"] if r["exercice_id"] == TRACTION)
     assert relue["poids_du_corps_kg"] == 75
-    assert traction["e1rm_lest_kg"] == pytest.approx(42.1, abs=0.1)  # exemple du CDC
+    assert traction["e1rm_lest_kg"] == pytest.approx(41.2, abs=0.1)  # moyenne des séries notées
 
 
 def test_sans_pesee_pas_de_1rm(connecte: TestClient) -> None:

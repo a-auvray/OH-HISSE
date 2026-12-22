@@ -1,12 +1,28 @@
 import { api } from '../../api/client'
+import type { components } from '../../api/schema'
 import { messageErreur } from '../../api/types'
 import { dateCourte, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 
 const SEANCES_POUR_SE_FIER = 3
 
+type SerieDuMax = components['schemas']['SerieDuMax']
+
+/** Les séries identiques tiennent sur une ligne : « 2 séries de 5 répétitions… ». */
+function regrouper(series: readonly SerieDuMax[]) {
+  const lignes: { serie: SerieDuMax; fois: number }[] = []
+  for (const serie of series) {
+    const meme = lignes.find(
+      ({ serie: s }) => s.reps === serie.reps && s.lest_kg === serie.lest_kg && s.rpe === serie.rpe,
+    )
+    if (meme) meme.fois += 1
+    else lignes.push({ serie, fois: 1 })
+  }
+  return lignes
+}
+
 /**
- * Comment le max estimé est calculé, avec les nombres de la série retenue : commun à tous les thèmes.
+ * Comment le max estimé est calculé, série par série : commun à tous les thèmes.
  * Au lest, le poids du corps fait partie de la charge soulevée ; à la barre, il ne compte pas.
  */
 export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
@@ -62,20 +78,21 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
   }
 
   // Une réponse qui n'a pas la forme attendue (serveur plus ancien) n'affiche rien plutôt que des « NaN ».
-  if (typeof m.max_kg !== 'number') return null
+  if (typeof m.max_kg !== 'number' || !Array.isArray(m.series)) return null
   const unite = m.charge_externe ? 'à la barre' : 'de lest'
-  const reserve =
-    m.en_reserve === 0 ? 'tu étais à ta limite' : `il t’en restait ${nombre(m.en_reserve)} environ`
+  const lignes = regrouper(m.series)
 
   return (
     <section className="explication-max" aria-label="Calcul du max estimé">
       <p>
         <strong>
-          Max estimé : {affiche(m.max_kg)} {unite}
+          {m.mesure ? 'Max mesuré' : 'Max estimé'} : {affiche(m.max_kg)} {unite}
         </strong>
-        , sans doute entre {affiche(m.bas_kg)} et {affiche(m.haut_kg)} · fiabilité {m.fiabilite}
+        {m.mesure
+          ? ', une répétition à ta limite'
+          : `, sans doute entre ${affiche(m.bas_kg)} et ${affiche(m.haut_kg)} · fiabilité ${m.fiabilite}`}
       </p>
-      {m.seances_mesurees < SEANCES_POUR_SE_FIER && (
+      {!m.mesure && m.seances_mesurees < SEANCES_POUR_SE_FIER && (
         <p>
           <strong>Estimation provisoire :</strong> elle repose sur {m.seances_mesurees} séance
           {m.seances_mesurees > 1 ? 's' : ''}. C’est un calcul, pas un max réussi.
@@ -95,32 +112,33 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
       </dl>
       <details>
         <summary>Comment ce chiffre est calculé</summary>
+        <p>
+          Séance du {dateCourte(m.date)}.{' '}
+          {m.charge_externe
+            ? 'Seule la barre compte, pas ton poids.'
+            : `Ton poids (${nombre(m.poids_du_corps_kg ?? 0)} kg) compte dans la charge.`}
+        </p>
         <ol>
-          <li>
-            Série retenue, le {dateCourte(m.date)} : {m.reps} répétition{m.reps > 1 ? 's' : ''} à{' '}
-            {affiche(m.lest_kg)}, effort {nombre(m.rpe)}/10 ({reserve}).
-          </li>
-          <li>
-            {m.charge_externe
-              ? `Charge soulevée : ${nombre(m.charge_soulevee_kg)} kg sur la barre. Ton poids ne compte pas.`
-              : `Charge soulevée : ${nombre(m.poids_du_corps_kg ?? 0)} kg (toi) + ${nombre(m.lest_kg)} kg (lest) = ${nombre(m.charge_soulevee_kg)} kg.`}
-          </li>
-          <li>
-            {m.reps} faite{m.reps > 1 ? 's' : ''} + {nombre(m.en_reserve)} en réserve = {nombre(m.effort)}{' '}
-            répétition{m.effort > 1 ? 's' : ''} possible{m.effort > 1 ? 's' : ''}, soit{' '}
-            {nombre(m.pourcentage)} % de ton max.
-          </li>
-          <li>
-            {nombre(m.charge_soulevee_kg)} kg ÷ {nombre(m.pourcentage)} % = {nombre(m.total_kg)} kg
-            {m.charge_externe
-              ? ' à la barre.'
-              : ` au total, soit ${affiche(m.max_kg)} une fois ton poids retiré.`}
-          </li>
+          {lignes.map(({ serie: s, fois }) => (
+            <li key={`${s.reps}-${s.lest_kg}-${s.rpe}`}>
+              {fois > 1 ? `${fois} séries de ` : ''}
+              {s.reps} répétition{s.reps > 1 ? 's' : ''} à {affiche(s.lest_kg)}, effort {nombre(s.rpe)}/10 :{' '}
+              {s.reps} faite{s.reps > 1 ? 's' : ''} + {nombre(s.en_reserve)} en réserve = {nombre(s.effort)}{' '}
+              possible{s.effort > 1 ? 's' : ''}, soit {nombre(s.pourcentage)} % de ton max.{' '}
+              {nombre(s.charge_soulevee_kg)} kg ÷ {nombre(s.pourcentage)} % = {nombre(s.total_kg)} kg
+              {m.charge_externe ? '.' : `, soit ${affiche(s.max_kg)} une fois ton poids retiré.`}
+            </li>
+          ))}
         </ol>
         <p>
-          La série retenue est la plus lourde de la séance (la première à ce poids) ; le max affiché est le
-          meilleur des quatre dernières semaines. La fourchette suppose un ressenti faux d’une répétition,
-          dans un sens ou dans l’autre.
+          {m.mesure
+            ? 'Une répétition à la limite mesure ton max : les autres séries ne comptent pas.'
+            : m.series.length > 1
+              ? `Le max de la séance est la moyenne de ces ${m.series.length} séries : ${affiche(m.max_kg)}.`
+              : 'C’est la seule série de la séance qui mesure un max.'}{' '}
+          Le max affiché est le meilleur des quatre dernières semaines.
+          {!m.mesure &&
+            ' La fourchette suppose un ressenti faux d’une répétition, dans un sens ou dans l’autre.'}
         </p>
         <p>
           {m.courbe === 'developpe'
@@ -131,7 +149,7 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
           {m.sous_estime &&
             ' Au soulevé de terre, les formules de ce genre sous-estiment souvent le vrai max (LeSuer et al., 1997).'}
         </p>
-        <p>Seul un essai réel à une répétition mesure vraiment ton max.</p>
+        {!m.mesure && <p>Seul un essai réel à une répétition mesure vraiment ton max.</p>}
       </details>
     </section>
   )

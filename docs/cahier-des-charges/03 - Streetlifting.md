@@ -62,7 +62,7 @@ statut: brouillon
 >
 > *Exemple : 75 kg de poids du corps, 5 reps à +20 kg, RPE 8 → effort équivalent 7 reps → 81,1 % → 95 ÷ 0,811 = 117,1 kg → **1RM en lest ≈ 42 kg**.*
 >
-> Pas d'Epley ni de Brzycki : une série sans RPE n'entre pas dans le calcul. Une série en échec compte ses répétitions réussies à RPE 10. Le 1RM d'une séance vient de sa série la plus lourde (la première à ce poids).
+> Pas d'Epley ni de Brzycki : une série sans RPE n'entre pas dans le calcul. Une série en échec compte ses répétitions réussies à RPE 10. Le 1RM d'une séance est la **moyenne** de ses séries qui en mesurent un, jamais moins que ce qui a été soulevé ; une répétition unique à la limite (RPE 10 ou échec), à la charge la plus lourde du jour, fait foi seule.
 >
 > **Une série ne mesure un max que si** son RPE est d'au moins 7 (ou en échec) **et** si répétitions faites + en réserve ne dépassent pas 10 (22/12/2026). Sinon l'appli n'affiche pas de max et montre seulement ce qui a été soulevé.
 
@@ -140,9 +140,10 @@ La prise (supination, pronation, neutre) se choisit à chaque série de traction
 
 **Charge proposée** — même table RPE que le 1RM :
 - charge totale = 1RM estimé récent × %(reps, RPE cible) ; lest = charge totale − poids du corps, **arrondi à 1,25 kg**, jamais négatif
-- garde-fous : ±5 % au plus d'une séance à l'autre ; deux séances de suite en échec → deload localisé (−10 %). Ces comparaisons se font **dans le même format** (même nombre de reps) : des triples lourds ne brident pas une série de 8
+- garde-fous : ±5 % au plus d'une séance à l'autre ; deux séances de suite en échec → deload localisé (−10 %, une fois ; il faut ensuite deux nouveaux échecs). La limite de ±5 % tient compte de l'arrondi, et ne retient pas l'allègement d'un bloc de décharge. Ces comparaisons se font **dans le même format** (même nombre de reps) : des triples lourds ne brident pas une série de 8, et un cluster ne se compare qu'à des clusters
 - premier essai d'un format : pas plus de 5 % au-dessus de la charge totale la plus lourde des 6 dernières semaines
 - **sans max fiable**, aucune extrapolation : premier essai d'un format → la plus lourde charge déjà soulevée sur au moins autant de répétitions ; format déjà fait → la charge de la dernière fois, ± 2,5 kg selon le RPE ; rien de comparable → l'utilisateur choisit
+- une série plus longue passée plus lourd depuis, sans effort plus dur, sert de minimum
 - séries : bas de la plage si la dernière séance était trop dure (ou en échec), haut si elle était trop facile, milieu sinon
 - chaque proposition affiche sa justification (ex. « −3,75 kg : RPE 9,5 la dernière fois »)
 
@@ -155,4 +156,4 @@ La prise (supination, pronation, neutre) se choisit à chaque série de traction
 | 4–6 reps (5×5) | 8 | 7,5 | 6 |
 | 7 reps et plus | 7,5 | 7 | 6 |
 
-En deload, un tiers de séries en moins. Nuit < 6 h → cible −1 ; nuit < 4 h → pas de tentative de max (RPE plafonné à 8). Toutes ces valeurs vivent dans `backend/app/moteurs/regles/autoregulation.toml`.
+En deload, un tiers de séries en moins. Nuit < 6 h → cible −1 ; nuit < 4 h → cible −1 et pas de tentative de max (RPE plafonné à 8). Toutes ces valeurs vivent dans `backend/app/moteurs/regles/autoregulation.toml`.

@@ -1616,22 +1616,10 @@ export interface components {
       charge_externe: boolean
       /** Poids Du Corps Kg */
       poids_du_corps_kg: number | null
-      /** Reps */
-      reps: number
-      /** Lest Kg */
-      lest_kg: number
-      /** Rpe */
-      rpe: number
-      /** En Reserve */
-      en_reserve: number
-      /** Effort */
-      effort: number
-      /** Charge Soulevee Kg */
-      charge_soulevee_kg: number
-      /** Pourcentage */
-      pourcentage: number
-      /** Total Kg */
-      total_kg: number
+      /** Series */
+      series: components['schemas']['SerieDuMax'][]
+      /** Mesure */
+      mesure: boolean
       /** Max Kg */
       max_kg: number
       /** Bas Kg */
@@ -2292,6 +2280,30 @@ export interface components {
       sens: ("vers l'ouest" | "vers l'est") | null
       /** Texte */
       texte: string
+    }
+    /**
+     * SerieDuMax
+     * @description Le calcul du max sur une série.
+     */
+    SerieDuMax: {
+      /** Reps */
+      reps: number
+      /** Lest Kg */
+      lest_kg: number
+      /** Rpe */
+      rpe: number
+      /** En Reserve */
+      en_reserve: number
+      /** Effort */
+      effort: number
+      /** Charge Soulevee Kg */
+      charge_soulevee_kg: number
+      /** Pourcentage */
+      pourcentage: number
+      /** Total Kg */
+      total_kg: number
+      /** Max Kg */
+      max_kg: number
     }
     /** SerieEcrite */
     SerieEcrite: {

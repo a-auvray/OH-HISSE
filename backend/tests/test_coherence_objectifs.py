@@ -61,7 +61,6 @@ def test_la_progression_monte_avec_le_max_et_reste_entre_0_et_100(monkeypatch: p
         assert all(p.pourcentage == 100 for p in lues if p.cible_atteinte)
 
 
-@pytest.mark.xfail(strict=True, reason="écart 12 : un objectif atteint ne l'est plus quatre semaines après")
 def test_un_objectif_atteint_le_reste(monkeypatch: pytest.MonkeyPatch) -> None:
     assert progression(monkeypatch, [point(27, 50), point(1, 46)], 40, 50).cible_atteinte
     assert progression(monkeypatch, [point(29, 50), point(1, 46)], 40, 50).cible_atteinte

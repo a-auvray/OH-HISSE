@@ -45,4 +45,4 @@ def test_un_cluster_ne_mesure_pas_le_max() -> None:
     cluster = rpe.Serie(3, 30, 8, methode="cluster")
     assert rpe.e1rm_total(cluster, 77) is None
     normale = rpe.Serie(5, 22, 9)
-    assert rpe.serie_de_reference([cluster, normale], 77) == (normale, rpe.e1rm_total(normale, 77))
+    assert rpe.e1rm_seance([cluster, normale], 77) == rpe.e1rm_total(normale, 77)
