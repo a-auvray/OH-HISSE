@@ -2,13 +2,15 @@ import { chargeSansUnite, dateCourte, nombre } from '../../commun/format'
 import { useLargeur } from '../../commun/useLargeur'
 import styles from './Analyse.module.css'
 import { Courbe } from './Courbe'
-import { METRIQUES, PERIODES } from './metriques'
+import { LectureGraphique } from './LectureGraphique'
+import { METRIQUES } from './metriques'
 import ui from './ui.module.css'
 import { ExplicationMax } from './ExplicationMax'
 import { useAnalyse } from './useAnalyse'
 
 /** Graphiques d'évolution par exercice (note 03). */
 export function Analyse() {
+  const analyse = useAnalyse()
   const {
     exercices,
     exerciceId,
@@ -23,14 +25,10 @@ export function Analyse() {
     premier,
     dernier,
     meilleur,
-  } = useAnalyse()
+    externe: barre,
+    unite,
+  } = analyse
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
-  // Développé couché et soulevé de terre : la charge est la barre seule, pas un lest.
-  const barre = exercices.etat === 'pret' && exercices.valeur.find((e) => e.id === exerciceId)?.charge_externe
-  const unite =
-    (metrique === 'e1rm_lest_kg' || metrique === 'charge_max_kg') && barre
-      ? 'kg à la barre'
-      : definition.unite
 
   return (
     <section className={styles.analyse}>
@@ -53,12 +51,7 @@ export function Analyse() {
           valeur={metrique}
           choisir={choisirMetrique}
         />
-        <Segments
-          libelle="Période"
-          options={PERIODES.map((p) => ({ id: p.id, libelle: p.libelle }))}
-          valeur={periode}
-          choisir={choisirPeriode}
-        />
+        <Segments libelle="Période" options={analyse.periodes} valeur={periode} choisir={choisirPeriode} />
       </div>
 
       <ExplicationMax exerciceId={exerciceId} />
@@ -88,21 +81,18 @@ export function Analyse() {
         <p className={ui.etiquette}>
           {definition.libelle} · {unite}
         </p>
+        <LectureGraphique analyse={analyse} />
         {evolution.etat === 'erreur' && <p className={ui.erreur}>{evolution.message}</p>}
-        {evolution.etat === 'pret' && points.length === 0 && (
-          <p className={styles.vide}>
-            Pas encore de données pour ce choix. Le 1RM demande une série courte et dure, notée en RPE, et une
-            pesée.
-          </p>
-        )}
+        {evolution.etat === 'pret' && points.length === 0 && <p className={styles.vide}>{analyse.vide}</p>}
         <div ref={cadre}>
           {points.length > 0 && largeur > 0 && (
             <Courbe
-              key={`${exerciceId}-${metrique}-${periode}`}
+              key={analyse.cle}
               points={points}
               largeur={largeur}
               hauteur={380}
               unite={unite}
+              barres={analyse.barres}
             />
           )}
         </div>

@@ -1,6 +1,6 @@
 import { charge, chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
-import { PERIODES } from '../../../espaces/streetlifting/metriques'
 import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
+import { LectureGraphique } from '../../../espaces/streetlifting/LectureGraphique'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
 import { Etincelle } from '../../../themes/Etincelle'
 import styles from './Analyse.module.css'
@@ -19,16 +19,13 @@ import { Reglette } from './Reglette'
 export function AnalyseBanc() {
   const a = useAnalyse()
   const objectifs = useObjectifsDuBanc()
-  const { definition, points } = a
+  const { definition, points, externe, unite } = a
 
   const brut = a.evolution.etat === 'pret' ? a.evolution.valeur : []
   const reference = referenceDepuis(brut)
   const exerciceLu =
     a.exercices.etat === 'pret' ? a.exercices.valeur.find((e) => e.id === a.exerciceId) : undefined
   const exercice = exerciceLu?.nom
-  // Développé couché, soulevé de terre : la charge est la barre seule, pas un lest.
-  const externe = exerciceLu?.charge_externe ?? false
-  const unite = a.metrique === 'e1rm_lest_kg' && externe ? 'kg à la barre' : definition.unite
   // Le 1RM à la barre ne demande aucune pesée.
   const etPesee = externe ? '' : ' et une pesée'
   const objectif =
@@ -46,10 +43,7 @@ export function AnalyseBanc() {
       : objectif
         ? 0
         : null
-  const rpeParDate = new Map(
-    (a.parMetrique.find((m) => m.id === 'rpe_moyen')?.points ?? []).map((p) => [p.date, p.valeur] as const),
-  )
-  const libellePeriode = PERIODES.find((p) => p.id === a.periode)?.libelle.toLowerCase() ?? ''
+  const libellePeriode = a.periodes.find((p) => p.id === a.periode)?.libelle.toLowerCase() ?? ''
 
   return (
     <Feuille
@@ -85,7 +79,7 @@ export function AnalyseBanc() {
               ))}
           </div>
           <div className={styles.choix} role="radiogroup" aria-label="Période">
-            {PERIODES.map((p) => (
+            {a.periodes.map((p) => (
               <button
                 key={p.id}
                 type="button"
@@ -203,25 +197,22 @@ export function AnalyseBanc() {
           </ul>
 
           <div className={styles.planche}>
+            <LectureGraphique analyse={a} />
             {a.evolution.etat === 'erreur' && (
               <p className={`${styles.reserve} ${styles.etat}`} role="alert">
                 {a.evolution.message}
               </p>
             )}
             {a.evolution.etat === 'pret' && points.length === 0 && (
-              <p className={`${styles.reserve} ${styles.vide}`}>
-                Pas encore de données pour ce choix. Le 1RM demande une série courte et dure, notée en RPE
-                {etPesee}.
-              </p>
+              <p className={`${styles.reserve} ${styles.vide}`}>{a.vide}</p>
             )}
             {points.length > 0 && (
               <GraphiqueSerie
-                key={`${a.exerciceId}-${a.metrique}-${a.periode}`}
+                key={a.cle}
                 points={points}
                 unite={unite}
                 libelle={definition.libelle}
-                barres={a.metrique === 'tonnage_kg'}
-                rpeParDate={a.metrique === 'tonnage_kg' ? rpeParDate : undefined}
+                barres={a.barres}
                 nomTrace="analyse-serie"
               />
             )}

@@ -2,8 +2,10 @@ import { useState } from 'react'
 
 import { chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
-import { METRIQUES, PERIODES } from '../../../espaces/streetlifting/metriques'
+import { METRIQUES } from '../../../espaces/streetlifting/metriques'
+import { legendePoint } from '../../../espaces/streetlifting/chronologie'
 import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
+import { LectureGraphique } from '../../../espaces/streetlifting/LectureGraphique'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
 import styles from './Analyse.module.css'
 import { CourbeCharge } from './CourbeCharge'
@@ -56,13 +58,7 @@ export function AnalyseLigneDeCharge() {
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
   const [lecture, setLecture] = useState<{ cle: string; indice: number } | null>(null)
 
-  const { definition, points } = a
-  // Développé couché, soulevé de terre : la charge est la barre seule, pas un lest.
-  const externe =
-    (a.exercices.etat === 'pret' && a.exercices.valeur.find((e) => e.id === a.exerciceId)?.charge_externe) ||
-    false
-  const unite = a.metrique === 'e1rm_lest_kg' && externe ? 'kg à la barre' : definition.unite
-  const cle = `${a.exerciceId}-${a.metrique}-${a.periode}`
+  const { definition, points, externe, unite, cle } = a
   const dernier = points.length - 1
   // Un point lu appartient à une courbe : quand l'exercice, la grandeur ou la période changent, on l'oublie.
   const actif = lecture?.cle === cle && lecture.indice <= dernier ? lecture.indice : null
@@ -71,7 +67,12 @@ export function AnalyseLigneDeCharge() {
 
   const estRecord = a.metrique === 'e1rm_lest_kg'
   const r = lu ? rapportAuMeilleur(lu.valeur, points) : null
-  const abscisses = geometrieCourbe(points, Math.max(0, largeur - MARGES.gauche - MARGES.droite), 1).xs
+  const abscisses = geometrieCourbe(
+    points,
+    Math.max(0, largeur - MARGES.gauche - MARGES.droite),
+    1,
+    a.barres,
+  ).xs
   const position = lu && largeur > 0 ? (MARGES.gauche + (abscisses[actif ?? dernier] ?? 0)) / largeur : 0.5
 
   return (
@@ -107,12 +108,7 @@ export function AnalyseLigneDeCharge() {
             valeur={a.metrique}
             choisir={a.choisirMetrique}
           />
-          <Choix
-            libelle="Période"
-            options={PERIODES.map((p) => ({ id: p.id, libelle: p.libelle }))}
-            valeur={a.periode}
-            choisir={a.choisirPeriode}
-          />
+          <Choix libelle="Période" options={a.periodes} valeur={a.periode} choisir={a.choisirPeriode} />
         </header>
 
         <ExplicationMax exerciceId={a.exerciceId} />
@@ -146,6 +142,7 @@ export function AnalyseLigneDeCharge() {
           <figcaption>
             {definition.libelle} · {unite}
           </figcaption>
+          <LectureGraphique analyse={a} />
           {a.evolution.etat === 'chargement' && (
             <p className={styles.vide} role="status">
               Chargement de la courbe…
@@ -156,12 +153,7 @@ export function AnalyseLigneDeCharge() {
               {a.evolution.message}
             </p>
           )}
-          {a.evolution.etat === 'pret' && points.length === 0 && (
-            <p className={styles.vide}>
-              Pas encore de données pour ce choix. Le 1RM demande une série courte et dure, notée en RPE
-              {externe ? '' : ' et une pesée'}.
-            </p>
-          )}
+          {a.evolution.etat === 'pret' && points.length === 0 && <p className={styles.vide}>{a.vide}</p>}
           {points.length > 0 && largeur > 0 && (
             <CourbeCharge
               key={cle}
@@ -169,6 +161,7 @@ export function AnalyseLigneDeCharge() {
               largeur={largeur}
               hauteur={HAUTEUR_COURBE}
               unite={unite}
+              barres={a.barres}
               libelle={definition.libelle}
               actif={actif}
               onActif={(indice) => setLecture(indice === null ? null : { cle, indice })}
@@ -177,7 +170,7 @@ export function AnalyseLigneDeCharge() {
           {points.length > 0 && (
             <p className={styles.lecture} aria-live="polite">
               {actif !== null && lu
-                ? `${dateCourte(lu.date)} · ${nombre(lu.valeur)} ${unite}${lu.seances > 1 ? ` · ${lu.seances} séances` : ''}`
+                ? `${legendePoint(lu)} · ${nombre(lu.valeur)} ${unite}`
                 : 'Survole la courbe, ou parcours-la avec les flèches, pour lire un point.'}
             </p>
           )}

@@ -57,7 +57,7 @@
   stroke-linejoin: round;
 }
 
-/* Les barres sont pleines : l'encre du texte. Le RPE moyen est imprimé au-dessus. */
+/* Les barres sont pleines : l'encre du texte. Celle de la semaine en cours est plus claire. */
 .barre rect {
   fill: var(--texte);
 }
@@ -66,13 +66,8 @@
   fill: var(--accent);
 }
 
-.barre text {
-  font: 600 13px var(--police-chiffres);
-  fill: var(--texte);
-  paint-order: stroke;
-  stroke: var(--surface);
-  stroke-width: 4px;
-  stroke-linejoin: round;
+.barre[data-en-cours] {
+  opacity: 0.45;
 }
 
 :global(:root:not([data-animations='immobile'])) .barre rect {

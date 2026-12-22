@@ -1968,6 +1968,25 @@ export interface components {
       charge_max_kg?: number | null
       /** Charge Externe */
       charge_externe?: boolean
+      /** Natures */
+      natures?: components['schemas']['PointNature'][]
+    }
+    /**
+     * PointNature
+     * @description La part d'une séance faite dans une même nature de travail : la seule qui se compare à une autre.
+     */
+    PointNature: {
+      /**
+       * Nature
+       * @enum {string}
+       */
+      nature: 'test' | 'force' | 'volume' | 'poids_de_corps' | 'cluster'
+      /** Format */
+      format: string
+      /** Charge Max Kg */
+      charge_max_kg: number | null
+      /** Rpe Moyen */
+      rpe_moyen: number | null
     }
     /** Preferences */
     Preferences: {

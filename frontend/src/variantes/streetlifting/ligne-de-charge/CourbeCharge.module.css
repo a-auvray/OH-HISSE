@@ -77,6 +77,19 @@
   stroke-width: 2;
 }
 
+.barre {
+  fill: var(--texte);
+}
+
+.barre[data-actif] {
+  fill: var(--accent);
+}
+
+/* La semaine ou le mois en cours n'est pas fini. */
+.barre[data-en-cours] {
+  opacity: 0.45;
+}
+
 .fil {
   stroke: var(--texte);
   stroke-width: 1;

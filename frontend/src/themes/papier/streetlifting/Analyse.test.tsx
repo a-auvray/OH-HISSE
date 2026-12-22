@@ -79,4 +79,33 @@ describe('Analyse, thème Papier', () => {
     expect(screen.getByRole('radio', { name: 'Dips' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: 'Mois' })).toHaveAttribute('aria-checked', 'true')
   })
+
+  it('ne relie que des séances du même type, au choix', async () => {
+    const seance = (date: string, nature: string, format: string, charge_max_kg: number) => ({
+      ...point(date, 40, 2000),
+      charge_max_kg,
+      natures: [{ nature, format, charge_max_kg, rpe_moyen: 8 }],
+    })
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const url = requete instanceof Request ? requete.url : String(requete)
+      if (url.includes('/evolution/')) {
+        return Response.json([
+          seance('2026-12-08', 'cluster', '3×3 cluster', 30),
+          seance('2026-12-12', 'volume', '4×6', 12.5),
+          seance('2026-12-21', 'cluster', '3×3 cluster', 32.5),
+        ])
+      }
+      return Response.json([{ id: 1, nom: 'Traction' }])
+    })
+    rendre(<AnalysePapier />)
+    fireEvent.click(await screen.findByRole('button', { name: /Charge réelle/ }))
+
+    const types = await screen.findByRole('radiogroup', { name: 'Type de séance' })
+    expect(types).toHaveTextContent('Cluster 2Volume 1')
+    expect(screen.getByRole('radio', { name: 'Cluster 2' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText(/est-ce que je mets plus lourd/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Volume 1' }))
+    expect(screen.getByText(/Une seule séance de ce type/)).toBeInTheDocument()
+  })
 })

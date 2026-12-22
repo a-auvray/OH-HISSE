@@ -877,3 +877,30 @@ Décidé avec la carte blanche du 07/12/2026 :
 - `/streetlifting` ouvre le calendrier, premier onglet, dans tous les thèmes. La séance du jour est à `/streetlifting/seance-du-jour`.
 - **Liens de l'accueil :** entrer dans l'espace mène au calendrier. Les liens qui parlent de la séance du jour (la carte du jour « Voir la séance », la ligne du briefing, « Séance suivante » après une saisie) mènent à la séance du jour, pas au calendrier.
 - L'ancienne adresse `/streetlifting/calendrier` renvoie au nouvel endroit.
+
+---
+
+## 22/12/2026 — Des graphiques qui comparent ce qui se compare
+
+**Branche :** `feat/graphiques-comparables`
+
+**Le défaut.** « Charge réelle » reliait 22 kg (3×5), 0 kg (poids du corps), 30 kg (cluster), 12,5 kg (volume) et 30 kg (cluster). Les dents de scie montraient l'ordre des séances, pas un progrès.
+
+**Revue des six métriques, et ce qu'elles donnent sur les tractions du 1er au 21/12 :**
+
+| Métrique | Verdict | Sur l'historique |
+| --- | --- | --- |
+| 1RM estimé | gardée | +43,8 puis +37,3 : deux séances seulement mesurent un max |
+| Charge réelle | corrigée : un type de séance à la fois | cluster 30 → 30 ; force et volume : une séance chacun, l'écran dit qu'il n'y a rien à comparer encore |
+| RPE moyen | corrigée : un type à la fois | cluster 9 → 10 à la même charge : plus dur, ce que l'ancienne courbe noyait |
+| Tonnage | corrigée : barres par semaine | 1 485, 5 036, 0, puis 962 kg (semaine en cours) |
+| Séries | corrigée : barres par semaine | 3, 12, 0, 3 |
+| Répétitions | corrigée ; **retrait proposé** | 15, 58, 0, 9 : même question que les séries et le tonnage. Laissée en place, à l'utilisateur de décider |
+
+- Le type affiché d'abord est celui qui a le plus de séances. Une semaine sans séance est une barre à zéro ; celle en cours est plus claire.
+- Au survol : le format et l'autre moitié de l'information (« 3×3 cluster · RPE 10 », « 3×3 cluster · à 30 kg de lest »).
+- **Banc d'essai :** le RPE moyen imprimé au-dessus des barres est retiré : il mélangeait les types de séance.
+- « Charge réelle » du développé couché dit « kg à la barre » dans tous les thèmes (seul Classique le faisait).
+- **Limites :** dans « Force », un 3×5 et un single restent sur la même courbe (même type au calendrier), et une séance volontairement légère la fait baisser ; le survol dit le format et le RPE.
+- **Signalé, pas modifié :** les back-offs ne comptent pas dans les totaux (règle existante, écrite sous le graphique) ; en Banc d'essai, la courbe caractéristique part de la dernière séance (+37,3) alors que « Max estimé » donne le meilleur des quatre dernières semaines (+43,8).
+- Vu à l'écran en Papier, Classique, Matière et dans les deux variantes ; Estampe par les tests.
