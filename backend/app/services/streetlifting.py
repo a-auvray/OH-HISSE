@@ -12,14 +12,16 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, or_, select
 
-from app.models import Exercice, Pesee, Seance, Serie, Utilisateur
+from app.models import Bloc, Exercice, Pesee, Seance, Serie, Utilisateur
 from app.moteurs import fatigue, poids, rpe
 from app.moteurs import seances as titres
 from app.moteurs.autoregulation import Performance
 from app.moteurs.fatigue import RenfoDose, SeanceDosee, SerieDosee
 from app.schemas.streetlifting import (
+    ChargeSoulevee,
     ImpactMuscle,
     MaxExplique,
+    MaxReel,
     PointEvolution,
     PointNature,
     Record,
@@ -312,6 +314,56 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
             )
         )
     return points
+
+
+def max_reels(session: Session, utilisateur: Utilisateur) -> list[MaxReel]:
+    """Les charges vraiment soulevées, par mouvement. Aucun calcul : seul un single fait est un max.
+
+    La montée en charge d'un test compte : si la tentative rate, le dernier palier passé est le vrai max.
+    """
+    blocs = session.exec(select(Bloc).where(Bloc.utilisateur_id == utilisateur.id)).all()
+    noms_blocs = {bloc.id: bloc.nom for bloc in blocs}
+    levees: defaultdict[int, list[ChargeSoulevee]] = defaultdict(list)
+    for seance in seances(session, utilisateur):  # de la plus ancienne à la plus récente
+        assert seance.id is not None  # noqa: S101
+        for serie in seance.series:
+            if serie.reps >= 1:
+                levees[serie.exercice_id].append(
+                    ChargeSoulevee(
+                        charge_kg=serie.lest_kg,
+                        reps=serie.reps,
+                        rpe=10.0 if serie.echec else serie.rpe,
+                        date=seance.date,
+                        seance_id=seance.id,
+                        bloc=noms_blocs.get(seance.bloc_id),
+                    )
+                )
+    resultat = []
+    for exercice in exercices_accessibles(session, utilisateur):
+        faites = levees.get(exercice.id or 0)
+        if exercice.categorie != "principal" or not faites:
+            continue
+        maxis: list[ChargeSoulevee] = []
+        for levee in faites:
+            if levee.reps == 1 and (not maxis or levee.charge_kg > maxis[-1].charge_kg):
+                # Deux paliers le même jour : seul le plus lourd reste.
+                if maxis and maxis[-1].seance_id == levee.seance_id:
+                    maxis.pop()
+                maxis.append(levee)
+        actuel = maxis[-1] if maxis else None
+        lourde = max(faites, key=lambda x: (x.charge_kg, x.reps))
+        assert exercice.id is not None  # noqa: S101
+        resultat.append(
+            MaxReel(
+                exercice_id=exercice.id,
+                exercice=exercice.nom,
+                charge_externe=exercice.charge_externe,
+                actuel=actuel,
+                precedents=maxis[-2::-1],
+                plus_lourde=lourde if actuel is None or lourde.charge_kg > actuel.charge_kg else None,
+            )
+        )
+    return resultat
 
 
 def max_explique(

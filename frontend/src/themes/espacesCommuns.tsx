@@ -16,6 +16,7 @@ import { ONGLETS as ONGLETS_MARINE } from '../espaces/marine/onglets'
 import { ONGLETS as ONGLETS_STREET } from '../espaces/streetlifting/onglets'
 import { ONGLETS as ONGLETS_VIE } from '../espaces/vie-courante/onglets'
 import { Objectifs } from '../espaces/objectifs/EspaceObjectifs'
+import { MaxReels } from '../espaces/objectifs/MaxReels'
 import { ONGLETS as ONGLETS_OBJECTIFS } from '../espaces/objectifs/onglets'
 import { SaisieNeuve } from '../espaces/streetlifting/EspaceStreetlifting'
 import { SeanceDuJour } from '../espaces/streetlifting/SeanceDuJour'
@@ -116,6 +117,7 @@ export function EspaceObjectifsCommun({ Coque, vues = {} }: { Coque: CoqueTheme;
           element={<Vue espace="objectifs" nom="Objectifs" parDefaut={vues.Objectifs ?? Objectifs} />}
         />
         <Route path="blocs" element={<Blocs />} />
+        <Route path="max" element={<MaxReels />} />
       </Routes>
     </Coque>
   )

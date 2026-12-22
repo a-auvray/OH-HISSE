@@ -1,0 +1,82 @@
+.page {
+  display: grid;
+  gap: var(--espace-6);
+  width: 100%;
+}
+
+.page h1 {
+  font-size: 2.6rem;
+}
+
+.explication {
+  margin-top: var(--espace-2);
+  max-width: 62ch;
+  color: var(--texte-doux);
+}
+
+.liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: var(--espace-4);
+  align-items: start;
+}
+
+.valeur {
+  margin: var(--espace-3) 0;
+  font-size: 3.4rem;
+}
+
+.faits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3) var(--espace-6);
+}
+
+.faits dt {
+  font-size: 0.8rem;
+  color: var(--texte-doux);
+}
+
+.faits dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.aucun {
+  margin-top: var(--espace-3);
+}
+
+.detail {
+  margin-top: var(--espace-3);
+  font-size: 0.92rem;
+  color: var(--texte-doux);
+}
+
+.detail strong {
+  color: var(--texte);
+}
+
+.precedents {
+  width: 100%;
+  margin-top: var(--espace-4);
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.precedents caption {
+  padding-bottom: var(--espace-2);
+  text-align: left;
+  font-weight: 700;
+}
+
+.precedents th,
+.precedents td {
+  padding: 6px 8px 6px 0;
+  text-align: left;
+  border-top: 1px solid var(--filet);
+}
+
+.precedents th {
+  font-weight: 400;
+  color: var(--texte-doux);
+}

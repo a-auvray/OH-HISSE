@@ -176,6 +176,28 @@ class PointEvolution(BaseModel):
     natures: list[PointNature] = []
 
 
+class ChargeSoulevee(BaseModel):
+    """Une charge vraiment soulevée : rien d'estimé ici."""
+
+    charge_kg: float  # lest, ou charge à la barre
+    reps: int
+    rpe: float | None
+    date: dt.date
+    seance_id: int
+    bloc: str | None  # le programme de la séance ; None : hors programme
+
+
+class MaxReel(BaseModel):
+    """Les max d'un mouvement faits sur une vraie répétition unique, jamais calculés."""
+
+    exercice_id: int
+    exercice: str
+    charge_externe: bool
+    actuel: ChargeSoulevee | None  # None : jamais une répétition unique
+    precedents: list[ChargeSoulevee]  # les max battus depuis, du plus récent au plus ancien
+    plus_lourde: ChargeSoulevee | None  # une série de plusieurs répétitions, plus lourde que le max
+
+
 class SansMax(BaseModel):
     """Des séries existent, mais aucune ne mesure un max : seul le réel est montré, sans estimation."""
 

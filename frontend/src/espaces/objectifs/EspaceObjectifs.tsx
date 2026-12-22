@@ -10,6 +10,7 @@ import { Blocs } from '../streetlifting/Blocs'
 import { BoutonRetour } from '../BoutonRetour'
 import styles from './EspaceObjectifs.module.css'
 import { Jauge } from './Jauge'
+import { MaxReels } from './MaxReels'
 import { ONGLETS } from './onglets'
 import { creerObjectif, echeance, STATUTS, useObjectifs } from './useObjectifs'
 
@@ -34,6 +35,7 @@ export function EspaceObjectifs() {
       <Routes>
         <Route index element={<Vue espace="objectifs" nom="Objectifs" parDefaut={Objectifs} />} />
         <Route path="blocs" element={<Blocs />} />
+        <Route path="max" element={<MaxReels />} />
       </Routes>
     </main>
   )
