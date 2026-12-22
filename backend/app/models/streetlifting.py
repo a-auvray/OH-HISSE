@@ -46,7 +46,21 @@ class Bloc(Personnel, table=True):
     programme: list[dict[str, Any]] = Field(sa_column=Column(JSON, nullable=False))
     debut: dt.date
     fin: dt.date | None = None
-    objectif_id: int | None = Field(default=None, foreign_key="objectif.id", ondelete="SET NULL")
+
+    # Les objectifs visés, un par mouvement, dans l'ordre où on les a donnés.
+    objectifs: list["BlocObjectif"] = Relationship(  # noqa: UP037
+        sa_relationship_kwargs={"cascade": "all, delete-orphan", "order_by": "BlocObjectif.id"},
+    )
+
+
+class BlocObjectif(SQLModel, table=True):
+    """Un objectif visé par un bloc."""
+
+    __table_args__ = (UniqueConstraint("bloc_id", "objectif_id"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    bloc_id: int = Field(foreign_key="bloc.id", ondelete="CASCADE", index=True)
+    objectif_id: int = Field(foreign_key="objectif.id", ondelete="CASCADE", index=True)
 
 
 class Seance(Personnel, table=True):

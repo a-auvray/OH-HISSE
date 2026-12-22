@@ -19,7 +19,7 @@ class ExerciceDuProgramme(BaseModel):
     exercice: str = Field(description="Identifiant de l'exercice : traction, dips, muscle-up…")
     # Un nombre fixe, ou une plage [min, max] dans laquelle l'algorithme choisit.
     series: int | Annotated[list[int], Field(min_length=2, max_length=2)]
-    reps: int = Field(ge=1, le=12, description="De 1 à 12 : la limite de la table RPE")
+    reps: int = Field(ge=1, le=100)
     rpe_cible: Rpe | None = None
     charge_kg: float | None = Field(
         default=None, ge=0, le=600, description="Charge prévue (lest, ou barre) ; sinon l'appli la calcule"
@@ -55,16 +55,30 @@ class ExerciceDuProgramme(BaseModel):
         return self.series if isinstance(self.series, int) else self.series[1]
 
 
+class RenfoDuProgramme(BaseModel):
+    """Un exercice d'isolation : comme dans la saisie, seul le nombre de séries compte."""
+
+    exercice: str = Field(description="Identifiant de l'exercice : curl, extension-triceps…")
+    series: int = Field(ge=1, le=20)
+
+
 class SeanceDuProgramme(BaseModel):
-    model_config = champs_facultatifs("date", "date_fin", "type_seance", "consigne", "titre")
+    model_config = champs_facultatifs("date", "date_fin", "type_seance", "consigne", "titre", "renfo")
 
     nom: str = Field(min_length=1, max_length=120)
-    exercices: list[ExerciceDuProgramme] = Field(min_length=1, max_length=20)
+    exercices: list[ExerciceDuProgramme] = Field(default_factory=list, max_length=20)
+    renfo: list[RenfoDuProgramme] = Field(default_factory=list, max_length=10)
     date: dt.date | None = Field(default=None, description="Jour prévu ; sinon lu dans le nom s'il y est")
     date_fin: dt.date | None = Field(default=None, description="Dernier jour possible (« 14-20 déc. »)")
     type_seance: TypeSeance | None = None
     consigne: str | None = Field(default=None, max_length=600)
     titre: str | None = Field(default=None, description="Calculé à la lecture : « Traction 4×3 »")
+
+    @model_validator(mode="after")
+    def _pas_vide(self) -> Self:
+        if not self.exercices and not self.renfo:
+            raise ValueError("Une séance a au moins un exercice.")
+        return self
 
 
 class ObjectifDuBloc(BaseModel):
@@ -87,17 +101,30 @@ class ObjectifDuBloc(BaseModel):
     )
 
 
+SEANCES_MAX = 200  # plus de six mois à sept séances par semaine
+
+
 class BlocImporte(BaseModel):
     """Contenu du fichier JSON d'un bloc."""
+
+    model_config = champs_facultatifs("objectifs", "objectif", "objectif_id")
 
     nom: str = Field(min_length=1, max_length=120)
     type: TypeBloc
     cycles: int = Field(ge=1, le=52)
-    seances: list[SeanceDuProgramme] = Field(min_length=1, max_length=14)
+    seances: list[SeanceDuProgramme] = Field(min_length=1, max_length=SEANCES_MAX)
     debut: dt.date | None = Field(default=None, description="Par défaut : aujourd'hui")
-    objectif_id: int | None = None
+    objectifs: list[ObjectifDuBloc] = Field(
+        default_factory=list,
+        max_length=10,
+        description="Objectifs visés, un par mouvement : créés à l'import, ou retrouvés s'ils existent déjà",
+    )
     objectif: ObjectifDuBloc | None = Field(
-        default=None, description="Objectif visé, à créer (ou retrouver s'il existe déjà) à l'import"
+        default=None, description="Ancien format, un seul objectif : rangé dans « objectifs »"
+    )
+    objectif_id: int | None = Field(
+        default=None,
+        description="Objectif déjà existant à rattacher ; il l'emporte sur celui du même mouvement",
     )
 
     @model_validator(mode="after")
@@ -106,6 +133,9 @@ class BlocImporte(BaseModel):
             raise ValueError(
                 "Donne soit « objectif » (à créer), soit « objectif_id » (déjà existant), pas les deux."
             )
+        if self.objectif is not None:
+            self.objectifs = [self.objectif, *self.objectifs]
+            self.objectif = None
         return self
 
 
@@ -134,13 +164,16 @@ class ApercuBloc(BaseModel):
 
 class BlocModifie(BaseModel):
     nom: str | None = Field(default=None, min_length=1, max_length=120)
-    objectif_id: int | None = None
+    objectifs_ids: list[int] | None = Field(
+        default=None, max_length=10, description="Tous les objectifs visés, un par mouvement ; [] : aucun"
+    )
     fin: dt.date | None = None
-    detacher_objectif: bool = False
     rouvrir: bool = Field(default=False, description="Annule la clôture du bloc")
 
 
 class BlocLu(BaseModel):
+    model_config = champs_facultatifs("objectifs_crees", "objectifs_retrouves")
+
     id: int
     nom: str
     type: TypeBloc
@@ -148,13 +181,13 @@ class BlocLu(BaseModel):
     seances: list[SeanceDuProgramme]
     debut: dt.date
     fin: dt.date | None
-    objectif_id: int | None
+    objectifs_ids: list[int]
     seances_realisees: int
     seances_total: int
     actif: bool
-    # Renseignés seulement dans la réponse à l'import : ce que l'import a fait de l'objectif.
-    objectif_cree: bool = False
-    objectif_titre: str | None = None
+    # Renseignés seulement dans la réponse à l'import : les titres des objectifs créés, ou déjà là.
+    objectifs_crees: list[str] = Field(default_factory=list)
+    objectifs_retrouves: list[str] = Field(default_factory=list)
 
 
 class Proposition(BaseModel):
@@ -204,8 +237,16 @@ class ExercicePrevuLu(BaseModel):
     charge_kg: float | None
 
 
+class RenfoPrevu(BaseModel):
+    exercice_id: int
+    exercice: str
+    series: int
+
+
 class SeancePrevue(BaseModel):
     """Une séance programmée, datée, pas encore faite."""
+
+    model_config = champs_facultatifs("renfo")
 
     bloc_id: int
     bloc_nom: str
@@ -216,10 +257,11 @@ class SeancePrevue(BaseModel):
     type_seance: TypeSeance
     consigne: str | None
     exercices: list[ExercicePrevuLu]
+    renfo: list[RenfoPrevu] = Field(default_factory=list)
 
 
 class SeanceDuJour(BaseModel):
-    model_config = champs_facultatifs("consigne", "type_seance")
+    model_config = champs_facultatifs("consigne", "type_seance", "renfo")
 
     bloc: AvancementBloc | None
     nom: str | None
@@ -227,6 +269,7 @@ class SeanceDuJour(BaseModel):
     type_seance: TypeSeance | None = None
     poids: PoidsUtilise | None
     propositions: list[Proposition]
+    renfo: list[RenfoPrevu] = Field(default_factory=list)
     message: str | None = None
     forme: FormeDuJour | None = None
 

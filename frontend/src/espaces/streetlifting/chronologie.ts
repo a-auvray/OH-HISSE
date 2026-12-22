@@ -84,3 +84,18 @@ export function agreger(points: PointEvolution[], metrique: Metrique, periode: P
       return { date, valeur: Math.round(valeur * 10) / 10, seances: valeurs.length }
     })
 }
+
+/** Au-delà, la liste des séances d'un programme défile dans son cadre. */
+export const SEANCES_VISIBLES = 8
+
+/** Au-delà, les crans d'avancement deviennent invisibles : chacun représente alors plusieurs séances. */
+const CRANS_MAX = 24
+
+/** Les crans de l'avancement d'un bloc : un par séance, ou vingt-quatre pour un programme de plusieurs mois. */
+export function cransDuBloc(numero: number, total: number): ('fait' | 'courant' | 'a-venir')[] {
+  const nombre = Math.min(total, CRANS_MAX)
+  const courant = Math.floor(((numero - 1) * nombre) / total)
+  return Array.from({ length: nombre }, (_, i) =>
+    i < courant ? 'fait' : i === courant ? 'courant' : 'a-venir',
+  )
+}

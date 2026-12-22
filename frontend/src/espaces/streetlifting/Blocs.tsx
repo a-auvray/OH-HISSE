@@ -7,7 +7,7 @@ import { type BlocLu, messageErreur, type ObjectifLu } from '../../api/types'
 import { aujourdhui, dateCourte } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import styles from './Blocs.module.css'
-import { TYPES_BLOC } from './chronologie'
+import { SEANCES_VISIBLES, TYPES_BLOC } from './chronologie'
 import { ImportBloc } from './ImportBloc'
 import ui from './ui.module.css'
 
@@ -78,15 +78,10 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
   const chemin = { params: { path: { bloc_id: bloc.id } } }
   const avancement = bloc.seances_total ? bloc.seances_realisees / bloc.seances_total : 0
 
-  async function modifier(corps: {
-    objectif_id?: number
-    detacher_objectif?: boolean
-    fin?: string
-    rouvrir?: boolean
-  }) {
+  async function modifier(corps: { objectifs_ids?: number[]; fin?: string; rouvrir?: boolean }) {
     await api.PATCH('/api/streetlifting/blocs/{bloc_id}', {
       ...chemin,
-      body: { detacher_objectif: false, rouvrir: false, ...corps },
+      body: { rouvrir: false, ...corps },
     })
     apresModification()
   }
@@ -128,7 +123,7 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
         </span>
       </div>
 
-      <ol className={styles.modeles}>
+      <ol className={styles.modeles} data-long={bloc.seances.length > SEANCES_VISIBLES || undefined}>
         {bloc.seances.map((s, i) => (
           <li key={i} data-type={s.type_seance}>
             <strong>{s.titre ?? s.nom}</strong>
@@ -141,25 +136,11 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
       </ol>
 
       <footer className={styles.piedBloc}>
-        <label className={styles.objectif}>
-          <span className={ui.etiquette}>Objectif</span>
-          <select
-            className={ui.champ}
-            value={bloc.objectif_id ?? ''}
-            onChange={(e) =>
-              void modifier(
-                e.target.value ? { objectif_id: Number(e.target.value) } : { detacher_objectif: true },
-              )
-            }
-          >
-            <option value="">Aucun</option>
-            {objectifs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.titre}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ObjectifsDuBloc
+          rattaches={bloc.objectifs_ids}
+          objectifs={objectifs}
+          changer={(ids) => void modifier({ objectifs_ids: ids })}
+        />
         {bloc.actif && !bloc.fin && (
           <button type="button" className={ui.bouton} onClick={() => void modifier({ fin: aujourdhui() })}>
             Clore aujourd’hui
@@ -181,5 +162,62 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
         )}
       </footer>
     </motion.article>
+  )
+}
+
+/** Les objectifs du bloc, un par mouvement : en choisir un autre du même mouvement remplace le premier. */
+function ObjectifsDuBloc({
+  rattaches,
+  objectifs,
+  changer,
+}: {
+  rattaches: number[]
+  objectifs: ObjectifLu[]
+  changer: (ids: number[]) => void
+}) {
+  const lies = rattaches.flatMap((id) => objectifs.find((o) => o.id === id) ?? [])
+  const libres = objectifs.filter((o) => !rattaches.includes(o.id))
+
+  return (
+    <div className={styles.objectifs}>
+      <span className={ui.etiquette}>Objectifs, un par mouvement</span>
+      {lies.length > 0 && (
+        <ul>
+          {lies.map((o) => (
+            <li key={o.id}>
+              <span>{o.titre}</span>
+              <button
+                type="button"
+                className={ui.discret}
+                aria-label={`Détacher ${o.titre}`}
+                onClick={() => changer(rattaches.filter((id) => id !== o.id))}
+              >
+                Détacher
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {libres.length > 0 && (
+        <select
+          className={ui.champ}
+          aria-label="Rattacher un objectif"
+          value=""
+          onChange={(e) => {
+            const choisi = libres.find((o) => o.id === Number(e.target.value))
+            if (!choisi) return
+            const autres = lies.filter((o) => o.exercice_id !== choisi.exercice_id)
+            changer([...autres.map((o) => o.id), choisi.id])
+          }}
+        >
+          <option value="">{lies.length ? 'Rattacher un autre objectif…' : 'Rattacher un objectif…'}</option>
+          {libres.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.titre}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
   )
 }

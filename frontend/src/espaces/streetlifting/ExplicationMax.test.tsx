@@ -46,7 +46,7 @@ describe('Calcul du max estimé', () => {
     const calcul = await screen.findByRole('region', { name: 'Calcul du max estimé' })
     expect(calcul).toHaveTextContent('Max estimé : +41,3 kg de lest')
     expect(calcul).toHaveTextContent('entre +37,7 kg et +45,1 kg · fiabilité bonne')
-    expect(calcul).toHaveTextContent('Ton poids (77 kg) compte')
+    expect(calcul).toHaveTextContent('ton poids (77 kg) compte')
     expect(calcul).toHaveTextContent('5 faites + 1 en réserve = 6 possibles, soit 83,7 %')
     // Le calcul affiché doit tomber juste quand on le refait : pas de pourcentage arrondi en route.
     expect(calcul).toHaveTextContent('99 kg ÷ 83,7 % = 118,3 kg, soit +41,3 kg')
@@ -70,7 +70,7 @@ describe('Calcul du max estimé', () => {
 
     const calcul = await screen.findByRole('region', { name: 'Calcul du max estimé' })
     expect(calcul).toHaveTextContent('Max estimé : 119,4 kg à la barre')
-    expect(calcul).toHaveTextContent('Seule la barre compte, pas ton poids')
+    expect(calcul).toHaveTextContent('seule la barre compte, pas ton poids')
     expect(calcul).toHaveTextContent('Nuzzo et al., 2023')
     expect(calcul).not.toHaveTextContent('lest')
   })

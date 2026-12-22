@@ -48,6 +48,28 @@ def test_un_export_se_restaure_dans_un_compte_vide(connecte: TestClient, moteur:
     assert seance["bloc_id"] == bloc["id"]  # le lien suit le nouvel identifiant
 
 
+def test_les_objectifs_du_bloc_suivent_meme_depuis_un_ancien_export(
+    connecte: TestClient, moteur: Engine
+) -> None:
+    _remplir(connecte)
+    visee = {"titre": "Cap", "exercice_id": 1, "valeur_cible_kg": 50, "date_cible": "2027-03-01"}
+    objectif = connecte.post("/api/objectifs", json=visee).json()["id"]
+    bloc = connecte.get("/api/streetlifting/blocs").json()[0]["id"]
+    connecte.patch(f"/api/streetlifting/blocs/{bloc}", json={"objectifs_ids": [objectif]})
+    export = connecte.get("/api/compte/export").json()
+    # Avant cette version, le bloc portait lui-même son unique objectif.
+    ancien = {c: v for c, v in export.items() if c != "blocobjectif"}
+    ancien["bloc"] = [{**b, "objectif_id": objectif} for b in export["bloc"]]
+
+    for rang, contenu in enumerate((export, ancien)):
+        creer_compte(moteur, f"neuf{rang}@oh-hisse.fr")
+        corps = {"email": f"neuf{rang}@oh-hisse.fr", "mot_de_passe": MDP}
+        connecte.post("/api/auth/connexion", json=corps)
+        assert connecte.post("/api/compte/restauration", json=contenu).status_code == 200
+        [cap] = connecte.get("/api/objectifs").json()
+        assert connecte.get("/api/streetlifting/blocs").json()[0]["objectifs_ids"] == [cap["id"]]
+
+
 def test_la_restauration_n_ecrase_rien(connecte: TestClient) -> None:
     _remplir(connecte)
     export = connecte.get("/api/compte/export").json()

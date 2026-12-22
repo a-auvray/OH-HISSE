@@ -84,7 +84,7 @@ statut: brouillon
 
 **Actions possibles :**
 - Créer un bloc : type (force, volume, deload, spécifique…), dates de début et de fin
-- Modifier un bloc, le rattacher à un objectif
+- Modifier un bloc, le rattacher à ses objectifs (un par mouvement)
 
 **Données affichées :**
 - Bloc actif et avancement (ex. semaine 3 / 6)
@@ -121,22 +121,33 @@ statut: brouillon
 
 La prise (supination, pronation, neutre) se choisit à chaque série de tractions. Une série de **back-off** compte dans la fatigue, jamais dans le 1RM ni dans l'auto-régulation.
 
-**Format d'un bloc** (fichier JSON importé) : les séances s'enchaînent sans jour fixe, la suite se répète `cycles` fois, et `"series": [3, 5]` est une plage dans laquelle l'algorithme choisit.
+**Format d'un bloc** (fichier JSON importé) : la suite des séances se répète `cycles` fois, sans jour fixe, ou chaque séance porte sa `date` (alors `cycles` vaut 1). Jusqu'à 200 séances et 100 répétitions par série. `"series": [3, 5]` est une plage dans laquelle l'algorithme choisit.
 
 ```json
 {
-  "nom": "Force — cap 55 kg",
+  "nom": "Printemps — trois mouvements",
   "type": "force",
-  "cycles": 6,
+  "cycles": 1,
+  "objectifs": [
+    { "exercice": "traction", "valeur_cible_kg": 55, "date_cible": "2027-03-27" },
+    { "exercice": "dips",     "valeur_cible_kg": 70, "date_cible": "2027-04-03" }
+  ],
   "seances": [
-    { "nom": "A — Tirage lourd",
+    { "nom": "Haut du corps lourd", "date": "2027-01-04",
       "exercices": [
         { "exercice": "traction", "series": [3, 5], "reps": 3, "rpe_cible": 8 },
         { "exercice": "dips",     "series": 4,      "reps": 5, "rpe_cible": 7.5 }
-      ] }
+      ],
+      "renfo": [{ "exercice": "curl", "series": 3 }] }
   ]
 }
 ```
+
+- **Plusieurs objectifs** (22/12/2026) : un par mouvement, chacun avec sa cible et sa date. L'ancien format, avec un seul `objectif`, marche toujours.
+- **Isolation** : dans les mêmes séances, sous `renfo` ou parmi les exercices ; seul le nombre de séries compte.
+- **Un seul bloc en cours** : la séance du jour vient du bloc commencé le plus récemment. Un programme complet tient donc dans un bloc, pas dans trois.
+- Au-delà de 12 répétitions, la table RPE ne dit plus rien : la charge part de ce qui a été fait, ou reste à choisir.
+- Exemples : `docs/exemples/programme-plusieurs-objectifs.json` (complet) et `docs/exemples/bloc-force.json` (ancien format).
 
 **Charge proposée** — même table RPE que le 1RM :
 - charge totale = 1RM estimé récent × %(reps, RPE cible) ; lest = charge totale − poids du corps, **arrondi à 1,25 kg**, jamais négatif

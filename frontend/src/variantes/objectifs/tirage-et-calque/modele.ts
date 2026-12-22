@@ -136,7 +136,7 @@ export interface BlocPlanche {
 /** Les blocs rattachés à un objectif, dans l'ordre où ils commencent. */
 export function blocsPlanche(blocs: readonly BlocLu[], objectifId: number): BlocPlanche[] {
   return blocs
-    .filter((b) => b.objectif_id === objectifId)
+    .filter((b) => b.objectifs_ids.includes(objectifId))
     .sort((a, b) => a.debut.localeCompare(b.debut))
     .map((b, i) => ({
       id: b.id,

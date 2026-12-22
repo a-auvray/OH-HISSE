@@ -4,6 +4,7 @@
 [defauts]
 type = "force"
 cycles = 4
+cycles_dates = 1 # des séances toutes datées ne se répètent pas
 series = 3
 reps = 5
 # Échéance d'un objectif sans date : douze semaines, la durée d'un cycle de force courant.
@@ -11,10 +12,13 @@ objectif_jours = 84
 
 [limites]
 cycles = 52
-seances = 14
+seances = 200 # plus de six mois à sept séances par semaine
 exercices_par_seance = 20
+renfo_par_seance = 10
+objectifs = 10
+meme_avertissement = 3 # au-delà, un avertissement répété n'est écrit qu'une fois, avec son nombre
 series = 20
-reps = 12 # la table RPE s'arrête à 12 répétitions
+reps = 100 # au-delà de 12, la charge ne se déduit plus d'un max : elle repart de ce qui a été fait
 rpe_min = 6
 rpe_max = 10
 
@@ -30,7 +34,8 @@ series = ["series", "sets", "nb_series"]
 reps = ["reps", "repetitions", "rep"]
 rpe_cible = ["rpe_cible", "rpe", "rpe_vise", "intensite"]
 debut = ["debut", "date_debut", "start"]
-objectif = ["objectif", "goal", "but", "cible"]
+objectif = ["objectifs", "objectif", "goals", "goal", "buts", "but", "cibles", "cible"]
+renfo = ["renfo", "renfos", "renforcement", "isolation", "accessoires", "accessories"]
 valeur_cible_kg = ["valeur_cible_kg", "valeur_cible", "cible_kg", "cible", "charge_kg", "charge", "kg", "valeur", "poids"]
 date_cible = ["date_cible", "date", "echeance", "deadline", "pour_le"]
 principal = ["principal", "priorite"]
@@ -67,8 +72,8 @@ developpe-couche = ["developpecouche", "devcouche", "devcouch", "dc", "bench", "
 souleve-de-terre = ["souleveterre", "soulevedeterre", "sdt", "deadlift", "terre"]
 squat = ["squat", "backsquat"]
 pompes = ["pompe", "pushup", "pushups", "pompesol"]
-curl = ["curl", "curlbiceps", "curlbarre", "curlhaltere"]
-extension-triceps = ["extensiontricep", "extensiondetricep", "barreaufront"]
+curl = ["curl", "bicep", "curlbiceps", "curlbarre", "curlhaltere"]
+extension-triceps = ["tricep", "extensiontricep", "extensiondetricep", "barreaufront"]
 elevations-laterales = ["elevationlaterale", "lateralraise"]
 elevations-frontales = ["elevationfrontale", "frontraise"]
 

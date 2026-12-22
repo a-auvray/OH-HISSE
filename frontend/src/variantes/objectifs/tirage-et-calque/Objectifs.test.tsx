@@ -75,7 +75,7 @@ function simuler({ objectifs = [TRACTION, DIPS, MUSCLE_UP], evolution }: Simulat
       return Response.json(EVOLUTIONS[chemin.split('/').at(-1) ?? ''] ?? [])
     }
     if (chemin.endsWith('/blocs'))
-      return Response.json([bloc({ objectif_id: 1, debut: iso(250), fin: iso(300) })])
+      return Response.json([bloc({ objectifs_ids: [1], debut: iso(250), fin: iso(300) })])
     if (objectifs === 'erreur') return Response.json({ detail: 'Base indisponible' }, { status: 500 })
     return Response.json(objectifs)
   })

@@ -6,7 +6,7 @@ from fastapi import HTTPException, status
 from pydantic import ValidationError
 from sqlmodel import Session, col, func, or_, select
 
-from app.models import Bloc, Exercice, Objectif, Seance, Utilisateur
+from app.models import Bloc, BlocObjectif, Exercice, Objectif, Seance, Utilisateur
 from app.moteurs import fatigue, import_bloc, lecture_json, poids, recuperation, sommeil
 from app.moteurs import seances as titres
 from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, index_prochaine_seance, proposer
@@ -21,6 +21,8 @@ from app.schemas.blocs import (
     PoidsUtilise,
     ProblemeImport,
     Proposition,
+    RenfoDuProgramme,
+    RenfoPrevu,
     SeanceDuJour,
     SeanceDuProgramme,
     SeancePrevue,
@@ -75,13 +77,14 @@ def apercu(session: Session, utilisateur: Utilisateur, texte: str, jour: dt.date
                 for d in e.errors()
             ]
     if bloc is not None:
-        # L'aperçu montre les méthodes comprises, y compris celles seulement écrites dans le nom.
+        # L'aperçu montre les dates et méthodes comprises, y compris celles seulement écrites dans le nom.
         for seance in bloc.seances:
             lue = enrichir(seance.model_dump(mode="json"), jour, noms)
             seance.exercices = [
                 e.model_copy(update={"methode": comprise.methode})
                 for e, comprise in zip(seance.exercices, lue.exercices, strict=True)
             ]
+            seance.date, seance.date_fin, seance.titre = lue.date, lue.date_fin, lue.titre
     return ApercuBloc(bloc=bloc, noms=noms, avertissements=avertissements, erreurs=erreurs)
 
 
@@ -92,30 +95,39 @@ def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImp
         e.slug: e.nom for e in service.exercices_accessibles(session, utilisateur) if e.categorie == "renfo"
     }
     inconnus: set[str] = set()
-    en_renfo: set[str] = set()
+    pas_du_renfo: set[str] = set()
     seances: list[SeanceDuProgramme] = []
     for seance in bloc.seances:
         exercices = []
+        isolation = []
         for ex in seance.exercices:
             slug = resoudre_exercice(ex.exercice, connus)
             if slug is None:
                 inconnus.add(ex.exercice)
             elif slug in renfo:
-                en_renfo.add(renfo[slug])
+                # Écrit parmi les exercices : rangé avec l'isolation, en nombre de séries.
+                isolation.append(RenfoDuProgramme(exercice=slug, series=ex.series_min))
             else:
                 exercices.append(ex.model_copy(update={"exercice": slug}))
-        seances.append(seance.model_copy(update={"exercices": exercices}))
+        for r in seance.renfo:
+            slug = resoudre_exercice(r.exercice, connus)
+            if slug is None:
+                inconnus.add(r.exercice)
+            elif slug not in renfo:
+                pas_du_renfo.add(connus[slug][1])
+            else:
+                isolation.append(r.model_copy(update={"exercice": slug}))
+        seances.append(seance.model_copy(update={"exercices": exercices, "renfo": isolation}))
     if inconnus:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Exercice inconnu dans le bloc : {', '.join(sorted(inconnus))}. "
             f"Connus : {', '.join(sorted(connus))}.",
         )
-    if en_renfo:
+    if pas_du_renfo:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Le renfo ne se programme pas dans un bloc : {', '.join(sorted(en_renfo))}. "
-            "Ajoute-le à la séance, avec son nombre de séries.",
+            f"Pas de l'isolation : {', '.join(sorted(pas_du_renfo))}. À mettre dans « exercices ».",
         )
     return bloc.model_copy(update={"seances": seances})
 
@@ -128,10 +140,8 @@ def titre_par_defaut(kg: float, nom_exercice: str, charge_externe: bool = False)
     return f"{nom_exercice} : +{kg:g} kg"
 
 
-def objectif_du_bloc(
-    session: Session, utilisateur: Utilisateur, voulu: ObjectifDuBloc
-) -> tuple[Objectif, bool]:
-    """L'objectif visé par le bloc : celui qui existe déjà avec la même cible, sinon un nouveau (créé ici)."""
+def exercice_vise(session: Session, utilisateur: Utilisateur, voulu: ObjectifDuBloc) -> int:
+    """L'exercice de l'objectif ; refuse celui qu'on ne connaît pas."""
     connus = slugs_vers_ids(session, utilisateur)
     slug = resoudre_exercice(voulu.exercice, connus)
     if slug is None:
@@ -139,11 +149,18 @@ def objectif_du_bloc(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Exercice inconnu dans l'objectif : {voulu.exercice}. Connus : {', '.join(sorted(connus))}.",
         )
-    exercice_id, nom = connus[slug]
+    return connus[slug][0]
+
+
+def objectif_du_bloc(
+    session: Session, utilisateur: Utilisateur, voulu: ObjectifDuBloc
+) -> tuple[Objectif, bool]:
+    """L'objectif visé par le bloc : celui qui existe déjà avec la même cible, sinon un nouveau (créé ici)."""
+    exercice_id = exercice_vise(session, utilisateur, voulu)
     exercice = session.get(Exercice, exercice_id)
     assert exercice is not None  # noqa: S101
     service_objectifs.verifier_cible(exercice, voulu.valeur_cible_kg)
-    titre = voulu.titre or titre_par_defaut(voulu.valeur_cible_kg, nom, exercice.charge_externe)
+    titre = voulu.titre or titre_par_defaut(voulu.valeur_cible_kg, exercice.nom, exercice.charge_externe)
 
     en_cours = session.exec(
         select(Objectif).where(Objectif.utilisateur_id == utilisateur.id, Objectif.statut == "en_cours")
@@ -174,6 +191,29 @@ def objectif_du_bloc(
     session.flush()
     service_objectifs.un_seul_principal(session, utilisateur, objectif)
     return objectif, True
+
+
+def rattacher(session: Session, bloc: Bloc, objectifs: list[Objectif]) -> None:
+    """Fixe les objectifs visés par le bloc (tous à la fois), un seul par mouvement."""
+    par_mouvement: dict[int, Objectif] = {}
+    for objectif in objectifs:
+        deja = par_mouvement.setdefault(objectif.exercice_id, objectif)
+        if deja.id != objectif.id:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"Un seul objectif par mouvement : « {deja.titre} » et « {objectif.titre} » "
+                "portent sur le même.",
+            )
+    assert bloc.id is not None  # noqa: S101
+    voulus = {o.id for o in objectifs}
+    gardes = [lien for lien in bloc.objectifs if lien.objectif_id in voulus]
+    presents = {lien.objectif_id for lien in gardes}
+    bloc.objectifs = gardes + [
+        BlocObjectif(bloc_id=bloc.id, objectif_id=o.id)
+        for o in par_mouvement.values()
+        if o.id is not None and o.id not in presents
+    ]
+    session.add(bloc)
 
 
 def nb_realisees(session: Session, bloc: Bloc) -> int:
@@ -223,6 +263,7 @@ def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProg
             for e in exercices
         ],
         type_impose=modele.type_seance or lue.type_seance,
+        renfo=[noms.get(r.exercice, r.exercice) for r in modele.renfo],
     )
     date = modele.date or lue.date
     return modele.model_copy(
@@ -242,6 +283,14 @@ def _noms_par_slug(session: Session, utilisateur_id: int) -> dict[str, str]:
         or_(col(Exercice.utilisateur_id).is_(None), Exercice.utilisateur_id == utilisateur_id)
     )
     return {e.slug: e.nom for e in session.exec(requete).all()}
+
+
+def _renfo_prevu(modele: SeanceDuProgramme, connus: dict[str, tuple[int, str]]) -> list[RenfoPrevu]:
+    return [
+        RenfoPrevu(exercice_id=connus[r.exercice][0], exercice=connus[r.exercice][1], series=r.series)
+        for r in modele.renfo
+        if r.exercice in connus
+    ]
 
 
 def planning(
@@ -290,6 +339,7 @@ def planning(
                         for e in modele.exercices
                         if e.exercice in connus
                     ],
+                    renfo=_renfo_prevu(modele, connus),
                 )
             )
     return sorted(prevues, key=lambda p: (p.date, p.bloc_id, p.rang_modele))
@@ -297,18 +347,17 @@ def planning(
 
 def vers_lecture(session: Session, bloc: Bloc, jour: dt.date) -> BlocLu:
     realisees = nb_realisees(session, bloc)
+    noms = _noms_par_slug(session, bloc.utilisateur_id)
     assert bloc.id is not None  # noqa: S101
     return BlocLu(
         id=bloc.id,
         nom=bloc.nom,
         type=bloc.type,
         cycles=bloc.cycles,
-        seances=[
-            enrichir(s, bloc.debut, _noms_par_slug(session, bloc.utilisateur_id)) for s in bloc.programme
-        ],
+        seances=[enrichir(s, bloc.debut, noms) for s in bloc.programme],
         debut=bloc.debut,
         fin=bloc.fin,
-        objectif_id=bloc.objectif_id,
+        objectifs_ids=[lien.objectif_id for lien in bloc.objectifs],
         seances_realisees=realisees,
         seances_total=total(bloc),
         actif=est_actif(bloc, realisees, jour),
@@ -477,5 +526,6 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         type_seance=modele.type_seance,
         poids=PoidsUtilise(kg=pdc.kg, a_jour=pdc.a_jour) if pdc else None,
         propositions=propositions,
+        renfo=_renfo_prevu(modele, exercices),
         forme=FormeDuJour(sommeil_h=sommeil_h, recuperation_restant_h=etat.restant_h, consignes=consignes),
     )

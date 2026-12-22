@@ -2,11 +2,12 @@ import { motion } from 'motion/react'
 import { Link, useNavigate } from 'react-router'
 
 import { kg, nombre } from '../../../commun/format'
-import { TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
+import { cransDuBloc, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Compteur } from '../Compteur'
 import styles from './SeanceDuJour.module.css'
+import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
 
 const EXPO = [0.16, 1, 0.3, 1] as const
 
@@ -40,6 +41,7 @@ export function SeanceDuJourPapier() {
       </section>
     )
   }
+  const crans = cransDuBloc(bloc.numero, bloc.total)
 
   return (
     <section className={styles.page}>
@@ -59,13 +61,9 @@ export function SeanceDuJourPapier() {
           <span className={styles.etiquette}>
             Séance {bloc.numero} / {bloc.total}
           </span>
-          <ol style={{ gridTemplateColumns: `repeat(${bloc.total}, 1fr)` }}>
-            {Array.from({ length: bloc.total }, (_, i) => (
-              <li
-                key={i}
-                data-etat={i < bloc.numero - 1 ? 'fait' : i === bloc.numero - 1 ? 'courant' : 'a-venir'}
-                style={{ ['--r' as string]: i }}
-              />
+          <ol style={{ gridTemplateColumns: `repeat(${crans.length}, 1fr)` }}>
+            {crans.map((etat, i) => (
+              <li key={i} data-etat={etat} style={{ ['--r' as string]: i }} />
             ))}
           </ol>
         </div>
@@ -162,6 +160,8 @@ export function SeanceDuJourPapier() {
           </motion.li>
         ))}
       </ol>
+
+      <RenfoPrevu renfo={seance.renfo} />
 
       <div className={styles.lancer}>
         <button

@@ -163,10 +163,9 @@ def du_bloc(session: Session, utilisateur: Utilisateur, bloc: Bloc, moment: str)
     )
     pendant = _meilleur_par_exercice(session, utilisateur, bloc.debut, fin)
 
-    objectif = None
-    if bloc.objectif_id is not None:
-        ligne = session.get(Objectif, bloc.objectif_id)
-        objectif = _faits_objectif(lecture(session, utilisateur, ligne)) if ligne else None
+    lignes = [session.get(Objectif, lien.objectif_id) for lien in bloc.objectifs]
+    lus = [_faits_objectif(lecture(session, utilisateur, o)) for o in lignes if o]
+    objectifs = tuple(o for o in lus if o)
 
     faits = FaitsBloc(
         nom=bloc.nom,
@@ -176,7 +175,8 @@ def du_bloc(session: Session, utilisateur: Utilisateur, bloc: Bloc, moment: str)
         seances_prevues=lu.seances_total,
         seances_realisees=lu.seances_realisees,
         exercices=tuple(noms.get(s, s) for s in slugs),
-        objectif=objectif,
+        objectifs=objectifs,
+        datees=all(s.date for s in lu.seances),
         progression=tuple(
             (noms.get(s, s), avant.get(noms.get(s, s)), pendant.get(noms.get(s, s))) for s in slugs
         ),

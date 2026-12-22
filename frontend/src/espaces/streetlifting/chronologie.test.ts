@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { BlocLu, PointEvolution } from '../../api/types'
-import { agreger, blocDuJour, grilleDuMois } from './chronologie'
+import { agreger, blocDuJour, cransDuBloc, grilleDuMois } from './chronologie'
 
 describe('grilleDuMois', () => {
   it('novembre 2026 commence un dimanche : la grille part du lundi 26 octobre', () => {
@@ -66,5 +66,22 @@ describe('agreger', () => {
 
   it('par mois', () => {
     expect(agreger(points, 'series', 'mois')).toEqual([{ date: '2026-11-01', valeur: 12, seances: 3 }])
+  })
+})
+
+describe('cransDuBloc', () => {
+  it('un cran par séance quand le bloc est court', () => {
+    expect(cransDuBloc(2, 3)).toEqual(['fait', 'courant', 'a-venir'])
+  })
+
+  it.each([
+    [1, 0],
+    [76, 12],
+    [150, 23],
+  ])('sur 150 séances, la n° %i est au cran %i', (numero, rang) => {
+    const crans = cransDuBloc(numero, 150)
+
+    expect(crans).toHaveLength(24)
+    expect(crans.indexOf('courant')).toBe(rang)
   })
 })

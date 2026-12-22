@@ -205,15 +205,12 @@ def _exercice(
         return None
     exercice = trouver_exercice(nom, connus)
     if exercice is None:
-        principaux = ", ".join(e.nom for e in connus if e.categorie != "renfo")
-        resultat.avertissements.append(f"{lieu} : « {nom} » inconnu, ignoré. Connus : {principaux}.")
-        return None
-    if exercice.categorie == "renfo":
-        resultat.avertissements.append(
-            f"{lieu} : {exercice.nom} est du renfo, il ne se programme pas dans un bloc : ignoré."
-        )
+        noms = ", ".join(e.nom for e in connus)
+        resultat.avertissements.append(f"{lieu} : « {nom} » inconnu, ignoré. Connus : {noms}.")
         return None
     lieu = f"{lieu} ({exercice.nom})"
+    if exercice.categorie == "renfo":
+        return _renfo(champs, exercice, lieu, resultat)
     if exercice.categorie != "poids_de_corps" and POIDS_DE_CORPS.search(sans_accents(nom)):
         resultat.avertissements.append(f"{lieu} : pas de version au poids du corps, charge à choisir.")
     series, reps = _series_et_reps(champs, lieu, resultat)
@@ -230,6 +227,19 @@ def _exercice(
         else:
             resultat.avertissements.append(f"{lieu} : méthode « {ecrite} » inconnue, série normale.")
     return propre
+
+
+def _renfo(champs: dict[str, Any], exercice: ExerciceConnu, lieu: str, resultat: Resultat) -> dict[str, Any]:
+    """L'isolation se compte en séries, comme dans la saisie : le reste est annoncé, puis laissé."""
+    # Les répétitions absentes ne manquent pas ici : on n'en retient de toute façon pas.
+    series, _ = _series_et_reps({"reps": 1, **champs}, lieu, resultat)
+    if isinstance(series, list):
+        series = series[0]
+        resultat.avertissements.append(f"{lieu} : plage de séries, {series} retenues.")
+    en_trop = any(champs.get(c) is not None for c in ("reps", "rpe_cible", "charge_kg", "methode"))
+    if en_trop or re.search(r"\d\s*[x×*]\s*\d", str(champs.get("series"))):
+        resultat.avertissements.append(f"{lieu} : isolation, seul le nombre de séries est retenu.")
+    return {"exercice": exercice.slug, "series": series}
 
 
 def _methode(texte: str) -> str | None:
@@ -254,25 +264,31 @@ def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> l
             resultat.avertissements.append(f"{nom_defaut} : illisible, ignorée.")
             continue
         champs = _champs(
-            seance, ("nom", "exercices", "date_seance", "type_seance", "consigne"), nom_defaut, resultat
+            seance,
+            ("nom", "exercices", "renfo", "date_seance", "type_seance", "consigne"),
+            nom_defaut,
+            resultat,
         )
         nom = _texte(champs.get("nom")) or nom_defaut
-        lignes = champs.get("exercices")
-        if isinstance(lignes, dict):
-            lignes = [lignes]
-        if not isinstance(lignes, list):
-            lignes = []
-        propres = [
+        lignes = _en_liste(champs.get("exercices")) + _en_liste(champs.get("renfo"))
+        lues = [
             e
             for i, ligne in enumerate(lignes)
             if (e := _exercice(ligne, f"{nom}, ligne {i + 1}", connus, resultat)) is not None
         ]
-        if not propres:
+        isolation = {e.slug for e in connus if e.categorie == "renfo"}
+        propres = [e for e in lues if e["exercice"] not in isolation]
+        renfo = [e for e in lues if e["exercice"] in isolation]
+        if not lues:
             resultat.avertissements.append(f"{nom} : aucun exercice utilisable, séance ignorée.")
             continue
         if len(propres) > limites["exercices_par_seance"]:
             resultat.avertissements.append(f"{nom} : trop d'exercices, les premiers sont gardés.")
         propre: dict[str, Any] = {"nom": nom, "exercices": propres[: limites["exercices_par_seance"]]}
+        if len(renfo) > limites["renfo_par_seance"]:
+            resultat.avertissements.append(f"{nom} : trop d'isolation, les premiers sont gardés.")
+        if renfo:
+            propre["renfo"] = renfo[: limites["renfo_par_seance"]]
         if date := _date(champs.get("date_seance")):
             propre["date"] = date.isoformat()
         type_voulu = sans_accents(str(champs.get("type_seance") or "")).replace(" ", "_")
@@ -284,6 +300,33 @@ def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> l
     if len(seances) > limites["seances"]:
         resultat.avertissements.append(f"Plus de {limites['seances']} séances : les premières sont gardées.")
     return seances[: limites["seances"]]
+
+
+def _en_liste(valeur: object) -> list[Any]:
+    if isinstance(valeur, list):
+        return valeur
+    return [valeur] if isinstance(valeur, dict | str) and valeur else []
+
+
+def _objectifs(
+    brut: object, connus: list[ExerciceConnu], premier: str | None, jour: dt.date, resultat: Resultat
+) -> list[dict[str, Any]]:
+    """Un objectif (ancien format) ou une liste : un par mouvement, le premier écrit l'emporte."""
+    noms = {e.slug: e.nom for e in connus}
+    gardes: dict[str, dict[str, Any]] = {}
+    for ligne in brut if isinstance(brut, list) else [brut]:
+        objectif = _objectif(ligne, connus, premier, jour, resultat)
+        if objectif is None:
+            continue
+        slug = objectif["exercice"]
+        if slug in gardes:
+            resultat.avertissements.append(
+                f"Deux objectifs pour {noms[slug]} : un seul par mouvement, le premier est gardé."
+            )
+        else:
+            gardes[slug] = objectif
+    maxi = regles_import()["limites"]["objectifs"]
+    return list(gardes.values())[:maxi]
 
 
 def _objectif(
@@ -357,8 +400,30 @@ def _type_de_bloc(valeur: object, resultat: Resultat) -> str:
     return defaut
 
 
+def _regrouper(avertissements: list[str]) -> list[str]:
+    """Un programme de plusieurs mois répète la même remarque à chaque séance : une seule suffit."""
+    par_message: dict[str, list[str]] = {}
+    for texte in avertissements:
+        par_message.setdefault(texte.partition(" : ")[2] or texte, []).append(texte)
+    maxi = regles_import()["limites"]["meme_avertissement"]
+    regroupes: list[str] = []
+    for message, textes in par_message.items():
+        if len(textes) > maxi:
+            lieu = textes[0].partition(" : ")[0]
+            regroupes.append(f"{lieu}, et {len(textes) - 1} autres fois : {message}")
+        else:
+            regroupes += textes
+    return regroupes
+
+
 def normaliser(brut: object, connus: list[ExerciceConnu], jour: dt.date) -> Resultat:
     """Le bloc au format exact (ou None si rien n'est utilisable), avec avertissements et erreurs."""
+    resultat = _normaliser(brut, connus, jour)
+    resultat.avertissements = _regrouper(resultat.avertissements)
+    return resultat
+
+
+def _normaliser(brut: object, connus: list[ExerciceConnu], jour: dt.date) -> Resultat:
     resultat = Resultat()
     defauts, limites = regles_import()["defauts"], regles_import()["limites"]
     if isinstance(brut, list):
@@ -395,7 +460,8 @@ def normaliser(brut: object, connus: list[ExerciceConnu], jour: dt.date) -> Resu
     if lus:
         cycles = _borner(int(lus[0]), 1, limites["cycles"], "cycles", "Bloc", resultat)
     else:
-        cycles = int(defauts["cycles"])
+        datees = all("date" in s for s in seances)
+        cycles = int(defauts["cycles_dates" if datees else "cycles"])
         resultat.avertissements.append(f"Bloc : nombre de cycles absent, {cycles} retenus.")
     bloc: dict[str, Any] = {
         "nom": nom,
@@ -409,8 +475,8 @@ def normaliser(brut: object, connus: list[ExerciceConnu], jour: dt.date) -> Resu
         else:
             resultat.avertissements.append(f"Date de début « {champs['debut']} » illisible : aujourd'hui.")
     if champs.get("objectif"):
-        premier = seances[0]["exercices"][0]["exercice"]
-        if objectif := _objectif(champs["objectif"], connus, premier, jour, resultat):
-            bloc["objectif"] = objectif
+        premier = next((e["exercice"] for s in seances for e in s["exercices"]), None)
+        if objectifs := _objectifs(champs["objectif"], connus, premier, jour, resultat):
+            bloc["objectifs"] = objectifs
     resultat.bloc = bloc
     return resultat

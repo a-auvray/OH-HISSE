@@ -50,6 +50,80 @@ def test_l_exemple_de_la_documentation_s_importe(connecte: TestClient) -> None:
     assert reponse.json()["seances_total"] == 18  # 3 séances × 6 cycles
 
 
+def test_l_exemple_a_plusieurs_objectifs_s_importe_tel_quel(connecte: TestClient) -> None:
+    fichier = EXEMPLE.with_name("programme-plusieurs-objectifs.json")
+    texte = fichier.read_text(encoding="utf-8")
+
+    apercu = connecte.post("/api/streetlifting/blocs/apercu", json={"texte": texte}).json()
+    reponse = connecte.post("/api/streetlifting/blocs", json=apercu["bloc"])
+
+    assert (apercu["erreurs"], apercu["avertissements"]) == ([], [])
+    assert reponse.status_code == 201
+    lu = reponse.json()
+    assert (len(lu["objectifs_ids"]), lu["seances_total"]) == (3, 8)
+    assert [o["blocs"][0]["id"] for o in connecte.get("/api/objectifs").json()] == [lu["id"]] * 3
+    # Le même fichier, envoyé sans passer par l'aperçu, est déjà au format exact.
+    assert connecte.post("/api/streetlifting/blocs", json=json.loads(texte)).status_code == 201
+
+
+def _objectif(client: TestClient, exercice: int, cible: float) -> int:
+    corps = {
+        "titre": f"{exercice} à {cible}",
+        "exercice_id": exercice,
+        "valeur_cible_kg": cible,
+        "date_cible": "2027-03-01",
+    }
+    reponse = client.post("/api/objectifs", json=corps)
+    assert reponse.status_code == 201
+    return int(reponse.json()["id"])
+
+
+def test_un_bloc_porte_un_objectif_par_mouvement(connecte: TestClient) -> None:
+    tirage, tirage_bis = _objectif(connecte, TRACTION, 50), _objectif(connecte, TRACTION, 60)
+    poussee = _objectif(connecte, DIPS, 70)
+    chemin = f"/api/streetlifting/blocs/{connecte.post('/api/streetlifting/blocs', json=bloc()).json()['id']}"
+
+    deux = connecte.patch(chemin, json={"objectifs_ids": [tirage, poussee]})
+    refus = connecte.patch(chemin, json={"objectifs_ids": [tirage, tirage_bis]})
+    un = connecte.patch(chemin, json={"objectifs_ids": [poussee]})
+
+    assert deux.json()["objectifs_ids"] == [tirage, poussee]
+    assert refus.status_code == 422
+    assert "Un seul objectif par mouvement" in refus.json()["detail"]
+    assert un.json()["objectifs_ids"] == [poussee]
+    # Supprimer l'objectif détache le bloc sans l'effacer ; supprimer le bloc garde l'objectif.
+    connecte.delete(f"/api/objectifs/{poussee}")
+    assert connecte.get("/api/streetlifting/blocs").json()[0]["objectifs_ids"] == []
+    connecte.patch(chemin, json={"objectifs_ids": [tirage]})
+    assert connecte.delete(chemin).status_code == 204
+    assert tirage in [o["id"] for o in connecte.get("/api/objectifs").json()]
+
+
+def test_l_objectif_choisi_remplace_celui_du_texte_pour_ce_mouvement_seulement(connecte: TestClient) -> None:
+    choisi = _objectif(connecte, TRACTION, 50)
+    ecrits = [
+        {"exercice": "traction", "valeur_cible_kg": 80, "date_cible": "2027-03-01"},
+        {"exercice": "dips", "valeur_cible_kg": 70, "date_cible": "2027-03-01"},
+    ]
+
+    lu = connecte.post("/api/streetlifting/blocs", json=bloc(objectifs=ecrits, objectif_id=choisi)).json()
+
+    assert lu["objectifs_ids"][0] == choisi
+    assert (len(lu["objectifs_ids"]), lu["objectifs_crees"]) == (2, ["Dips lestés : +70 kg"])
+
+
+def test_une_serie_de_quinze_au_lest_ne_plante_pas(connecte: TestClient) -> None:
+    connecte.post("/api/vie-courante/pesees", json={"date": "2026-11-02", "poids_kg": 77})
+    longue = [{"nom": "A", "exercices": [{"exercice": "traction", "series": 3, "reps": 15}]}]
+    cree = connecte.post("/api/streetlifting/blocs", json=bloc(seances=longue)).json()
+    realiser(connecte, cree["id"], 0, "2026-11-10")
+
+    [proposition] = du_jour(connecte)["propositions"]
+
+    # Rien de comparable n'a été fait : c'est à toi de choisir, aucun calcul inventé.
+    assert (proposition["reps"], proposition["lest_kg"]) == (15, None)
+
+
 @pytest.mark.parametrize(
     ("modification", "message"),
     [
@@ -61,7 +135,7 @@ def test_l_exemple_de_la_documentation_s_importe(connecte: TestClient) -> None:
             "planche",
         ),
         ({"seances": [{"nom": "A", "exercices": [{"exercice": "dips", "series": [5, 3], "reps": 5}]}]}, None),
-        ({"seances": [{"nom": "A", "exercices": [{"exercice": "dips", "series": 3, "reps": 15}]}]}, None),
+        ({"seances": [{"nom": "A", "exercices": [{"exercice": "dips", "series": 3, "reps": 150}]}]}, None),
     ],
 )
 def test_un_bloc_invalide_est_refuse(

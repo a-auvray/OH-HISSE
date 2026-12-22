@@ -1,12 +1,13 @@
 import { Link, useNavigate } from 'react-router'
 
 import { charge, kg, nombre } from '../../../commun/format'
-import { TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
+import { cransDuBloc, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Panneau } from '../../Panneau'
 import { chaleurDeLaBande, couleurDeRevenu } from '../modele'
 import styles from './SeanceDuJour.module.css'
+import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
 
 /**
  * La séance du jour comme une pièce d'essai : une plaque d'acier dont les bandes
@@ -40,6 +41,7 @@ export function SeanceDuJourMatiere() {
       </section>
     )
   }
+  const crans = cransDuBloc(bloc.numero, bloc.total)
 
   return (
     <section className={styles.page}>
@@ -60,13 +62,13 @@ export function SeanceDuJourMatiere() {
           aria-valuetext={`Séance ${bloc.numero} sur ${bloc.total}`}
         >
           <ol>
-            {Array.from({ length: bloc.total }, (_, i) => (
+            {crans.map((etat, i) => (
               <li
                 key={i}
-                data-etat={i < bloc.numero - 1 ? 'fait' : i === bloc.numero - 1 ? 'courant' : 'a-venir'}
+                data-etat={etat}
                 style={
-                  i < bloc.numero
-                    ? { ['--revenu' as string]: couleurDeRevenu(chaleurDeLaBande(rpe, i, bloc.total)) }
+                  etat !== 'a-venir'
+                    ? { ['--revenu' as string]: couleurDeRevenu(chaleurDeLaBande(rpe, i, crans.length)) }
                     : undefined
                 }
               />
@@ -154,6 +156,8 @@ export function SeanceDuJourMatiere() {
           </li>
         ))}
       </ol>
+
+      <RenfoPrevu renfo={seance.renfo} />
 
       <div className={styles.lancer}>
         <button

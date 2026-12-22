@@ -387,7 +387,7 @@ export interface paths {
      * Importer Bloc
      * @description Importe le contenu d'un fichier JSON de bloc (format de la note 03 du CDC).
      *
-     *     Si le JSON porte un `objectif`, il est créé (ou retrouvé s'il existe déjà) et rattaché au bloc.
+     *     Les `objectifs` du JSON sont créés (ou retrouvés s'ils existent déjà) et rattachés au bloc.
      */
     post: operations['importer_bloc_api_streetlifting_blocs_post']
     delete?: never
@@ -1082,10 +1082,18 @@ export interface components {
        * @description Par défaut : aujourd'hui
        */
       debut?: string | null
-      /** Objectif Id */
-      objectif_id?: number | null
-      /** @description Objectif visé, à créer (ou retrouver s'il existe déjà) à l'import */
+      /**
+       * Objectifs
+       * @description Objectifs visés, un par mouvement : créés à l'import, ou retrouvés s'ils existent déjà
+       */
+      objectifs?: components['schemas']['ObjectifDuBloc'][]
+      /** @description Ancien format, un seul objectif : rangé dans « objectifs » */
       objectif?: components['schemas']['ObjectifDuBloc'] | null
+      /**
+       * Objectif Id
+       * @description Objectif déjà existant à rattacher ; il l'emporte sur celui du même mouvement
+       */
+      objectif_id?: number | null
     }
     /** BlocLu */
     BlocLu: {
@@ -1109,35 +1117,30 @@ export interface components {
       debut: string
       /** Fin */
       fin: string | null
-      /** Objectif Id */
-      objectif_id: number | null
+      /** Objectifs Ids */
+      objectifs_ids: number[]
       /** Seances Realisees */
       seances_realisees: number
       /** Seances Total */
       seances_total: number
       /** Actif */
       actif: boolean
-      /**
-       * Objectif Cree
-       * @default false
-       */
-      objectif_cree: boolean
-      /** Objectif Titre */
-      objectif_titre?: string | null
+      /** Objectifs Crees */
+      objectifs_crees?: string[]
+      /** Objectifs Retrouves */
+      objectifs_retrouves?: string[]
     }
     /** BlocModifie */
     BlocModifie: {
       /** Nom */
       nom?: string | null
-      /** Objectif Id */
-      objectif_id?: number | null
+      /**
+       * Objectifs Ids
+       * @description Tous les objectifs visés, un par mouvement ; [] : aucun
+       */
+      objectifs_ids?: number[] | null
       /** Fin */
       fin?: string | null
-      /**
-       * Detacher Objectif
-       * @default false
-       */
-      detacher_objectif: boolean
       /**
        * Rouvrir
        * @description Annule la clôture du bloc
@@ -1348,10 +1351,7 @@ export interface components {
       exercice: string
       /** Series */
       series: number | number[]
-      /**
-       * Reps
-       * @description De 1 à 12 : la limite de la table RPE
-       */
+      /** Reps */
       reps: number
       /** Rpe Cible */
       rpe_cible?: number | null
@@ -2088,6 +2088,19 @@ export interface components {
       muscles?: components['schemas']['MuscleRecupere'][]
     }
     /**
+     * RenfoDuProgramme
+     * @description Un exercice d'isolation : comme dans la saisie, seul le nombre de séries compte.
+     */
+    RenfoDuProgramme: {
+      /**
+       * Exercice
+       * @description Identifiant de l'exercice : curl, extension-triceps…
+       */
+      exercice: string
+      /** Series */
+      series: number
+    }
+    /**
      * RenfoEcrit
      * @description Un exercice de renfo : seul le nombre de séries est saisi.
      */
@@ -2105,6 +2118,15 @@ export interface components {
       series: number
       /** Id */
       id: number
+    }
+    /** RenfoPrevu */
+    RenfoPrevu: {
+      /** Exercice Id */
+      exercice_id: number
+      /** Exercice */
+      exercice: string
+      /** Series */
+      series: number
     }
     /**
      * SansMax
@@ -2139,6 +2161,8 @@ export interface components {
       poids: components['schemas']['PoidsUtilise'] | null
       /** Propositions */
       propositions: components['schemas']['Proposition'][]
+      /** Renfo */
+      renfo?: components['schemas']['RenfoPrevu'][]
       /** Message */
       message?: string | null
       forme?: components['schemas']['FormeDuJour'] | null
@@ -2148,7 +2172,9 @@ export interface components {
       /** Nom */
       nom: string
       /** Exercices */
-      exercices: components['schemas']['ExerciceDuProgramme'][]
+      exercices?: components['schemas']['ExerciceDuProgramme'][]
+      /** Renfo */
+      renfo?: components['schemas']['RenfoDuProgramme'][]
       /**
        * Date
        * @description Jour prévu ; sinon lu dans le nom s'il y est
@@ -2259,6 +2285,8 @@ export interface components {
       consigne: string | null
       /** Exercices */
       exercices: components['schemas']['ExercicePrevuLu'][]
+      /** Renfo */
+      renfo?: components['schemas']['RenfoPrevu'][]
     }
     /** SectionLue */
     SectionLue: {
@@ -3772,14 +3800,12 @@ export interface operations {
         }
         content?: never
       }
-      /** @description Validation Error */
+      /** @description Unprocessable Content */
       422: {
         headers: {
           [name: string]: unknown
         }
-        content: {
-          'application/json': components['schemas']['HTTPValidationError']
-        }
+        content?: never
       }
     }
   }

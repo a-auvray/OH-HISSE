@@ -96,7 +96,7 @@ def test_fin_de_bloc() -> None:
             seances_prevues=18,
             seances_realisees=16,
             exercices=("Tractions", "Dips"),
-            objectif=OBJECTIF,
+            objectifs=(OBJECTIF,),
             progression=(("Tractions", 44.0, 48.8), ("Dips", None, None)),
             rpe_moyen=8.2,
         )

@@ -68,10 +68,10 @@ cd backend
 uv run python scripts/creer_compte.py
 ```
 
-Puis, dans **Streetlifting → Blocs**, importe un bloc (un exemple : `docs/exemples/bloc-force.json`).
+Puis, dans **Streetlifting → Blocs**, importe un bloc (exemples : `docs/exemples/`).
 Le bloc se **colle directement** (Ctrl+V dans la zone, ou bouton « Coller ») : un aperçu montre ce qui a été compris et ce
-qui a été deviné, puis « Importer ce bloc » enregistre. Le texte n'a pas besoin d'être exact. Un `objectif` dans le bloc est
-créé dans **Objectifs** et rattaché, ou retrouvé s'il existe déjà.
+qui a été deviné, puis « Importer ce bloc » enregistre. Le texte n'a pas besoin d'être exact. Les `objectifs` du
+bloc, un par mouvement, sont créés dans **Objectifs** et rattachés, ou retrouvés s'ils existent déjà.
 
 ## Noter une séance
 

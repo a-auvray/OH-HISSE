@@ -271,7 +271,7 @@ describe('la planche analysée', () => {
   })
 
   it('range les assises franchies dans le bloc en cours ce jour-là', () => {
-    const blocs = [bloc({ id: 4, objectif_id: o.id, debut: iso(60), fin: iso(120), type: 'volume' })]
+    const blocs = [bloc({ id: 4, objectifs_ids: [o.id], debut: iso(60), fin: iso(120), type: 'volume' })]
     const avec = analyser(o, evolution, blocs, iso(100))
     expect(avec.blocs.map((b) => b.repere)).toEqual(['B1'])
     expect(avec.assises[4]?.bloc?.id).toBe(4)
@@ -285,7 +285,7 @@ describe('la planche analysée', () => {
       [
         bloc({ id: 2, debut: '2026-10-01', fin: null }),
         bloc({ id: 1, debut: '2026-09-01' }),
-        bloc({ id: 3, objectif_id: 99 }),
+        bloc({ id: 3, objectifs_ids: [99] }),
       ],
       1,
     )

@@ -121,10 +121,9 @@ def test_l_objectif_du_json_est_cree_et_rattache(connecte: TestClient) -> None:
 
     assert reponse.status_code == 201
     lu = reponse.json()
-    assert lu["objectif_cree"] is True
-    assert lu["objectif_titre"] == "Traction lestée : +55 kg"
+    assert lu["objectifs_crees"] == ["Traction lestée : +55 kg"]
     [objectif] = objectifs(connecte)
-    assert lu["objectif_id"] == objectif["id"]
+    assert lu["objectifs_ids"] == [objectif["id"]]
     assert objectif["titre"] == "Traction lestée : +55 kg"
     assert objectif["exercice"] == "Traction lestée"
     assert objectif["valeur_cible_kg"] == 55
@@ -166,7 +165,7 @@ def test_le_titre_peut_etre_donne(connecte: TestClient) -> None:
 
     reponse = connecte.post("/api/streetlifting/blocs", json=bloc(objectif=objectif))
 
-    assert reponse.json()["objectif_titre"] == "Mon cap des 55"
+    assert reponse.json()["objectifs_crees"] == ["Mon cap des 55"]
 
 
 def test_une_cible_au_poids_du_corps_a_un_titre_lisible(connecte: TestClient) -> None:
@@ -174,7 +173,7 @@ def test_une_cible_au_poids_du_corps_a_un_titre_lisible(connecte: TestClient) ->
 
     reponse = connecte.post("/api/streetlifting/blocs", json=bloc(objectif=objectif))
 
-    assert reponse.json()["objectif_titre"] == "Dips lestés : au poids du corps"
+    assert reponse.json()["objectifs_crees"] == ["Dips lestés : au poids du corps"]
 
 
 def test_un_objectif_deja_present_est_retrouve_pas_duplique(connecte: TestClient) -> None:
@@ -182,8 +181,8 @@ def test_un_objectif_deja_present_est_retrouve_pas_duplique(connecte: TestClient
 
     second = connecte.post("/api/streetlifting/blocs", json=bloc(nom="Suite", objectif=OBJECTIF)).json()
 
-    assert second["objectif_cree"] is False
-    assert second["objectif_id"] == premier["objectif_id"]
+    assert (second["objectifs_crees"], second["objectifs_retrouves"]) == ([], ["Traction lestée : +55 kg"])
+    assert second["objectifs_ids"] == premier["objectifs_ids"]
     assert len(objectifs(connecte)) == 1
 
 
@@ -194,26 +193,24 @@ def test_un_objectif_de_meme_titre_est_retrouve(connecte: TestClient) -> None:
 
     second = connecte.post("/api/streetlifting/blocs", json=bloc(nom="Suite", objectif=decale)).json()
 
-    assert second["objectif_id"] == premier["objectif_id"]
+    assert second["objectifs_ids"] == premier["objectifs_ids"]
     assert len(objectifs(connecte)) == 1
 
 
 def test_un_objectif_abandonne_n_est_pas_ressuscite(connecte: TestClient) -> None:
     premier = connecte.post("/api/streetlifting/blocs", json=bloc(objectif=OBJECTIF)).json()
-    connecte.patch(f"/api/objectifs/{premier['objectif_id']}/statut", json={"statut": "abandonne"})
+    connecte.patch(f"/api/objectifs/{premier['objectifs_ids'][0]}/statut", json={"statut": "abandonne"})
 
     second = connecte.post("/api/streetlifting/blocs", json=bloc(nom="Retour", objectif=OBJECTIF)).json()
 
-    assert second["objectif_cree"] is True
-    assert second["objectif_id"] != premier["objectif_id"]
+    assert len(second["objectifs_crees"]) == 1
+    assert second["objectifs_ids"] != premier["objectifs_ids"]
 
 
 def test_sans_objectif_rien_n_est_cree(connecte: TestClient) -> None:
     lu = connecte.post("/api/streetlifting/blocs", json=bloc()).json()
 
-    assert lu["objectif_cree"] is False
-    assert lu["objectif_titre"] is None
-    assert lu["objectif_id"] is None
+    assert (lu["objectifs_ids"], lu["objectifs_crees"], lu["objectifs_retrouves"]) == ([], [], [])
     assert objectifs(connecte) == []
 
 
@@ -284,7 +281,7 @@ def test_ce_que_montre_l_apercu_s_importe_tel_quel(connecte: TestClient) -> None
     reponse = connecte.post("/api/streetlifting/blocs", json=lu["bloc"])
 
     assert reponse.status_code == 201
-    assert reponse.json()["objectif_titre"] == "Traction lestée : +60 kg"
+    assert reponse.json()["objectifs_crees"] == ["Traction lestée : +60 kg"]
 
 
 def test_l_apercu_d_un_texte_casse_dit_ou_corriger(connecte: TestClient) -> None:

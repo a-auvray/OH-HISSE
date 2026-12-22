@@ -6,6 +6,8 @@ import { PeseeRapide } from './PeseeRapide'
 import styles from './SeanceDuJour.module.css'
 import ui from './ui.module.css'
 import { useSeanceDuJour } from './useSeanceDuJour'
+import { RenfoPrevu } from './RenfoPrevu'
+import { cransDuBloc } from './chronologie'
 
 const TYPES: Record<string, string> = {
   force: 'Force',
@@ -42,6 +44,7 @@ export function SeanceDuJour() {
   }
 
   const { bloc } = seance
+  const crans = cransDuBloc(bloc.numero, bloc.total)
   return (
     <section className={styles.page}>
       <div className={styles.bandeau}>
@@ -53,12 +56,9 @@ export function SeanceDuJour() {
           <span className={ui.etiquette}>
             Séance {bloc.numero} / {bloc.total}
           </span>
-          <div className={styles.crans} style={{ gridTemplateColumns: `repeat(${bloc.total}, 1fr)` }}>
-            {Array.from({ length: bloc.total }, (_, i) => (
-              <span
-                key={i}
-                data-etat={i < bloc.numero - 1 ? 'fait' : i === bloc.numero - 1 ? 'courant' : 'a-venir'}
-              />
+          <div className={styles.crans} style={{ gridTemplateColumns: `repeat(${crans.length}, 1fr)` }}>
+            {crans.map((etat, i) => (
+              <span key={i} data-etat={etat} />
             ))}
           </div>
         </div>
@@ -137,6 +137,8 @@ export function SeanceDuJour() {
           </motion.li>
         ))}
       </ol>
+
+      <RenfoPrevu renfo={seance.renfo} />
 
       <div className={styles.lancer}>
         <button

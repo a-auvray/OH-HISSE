@@ -92,6 +92,9 @@ export function formulaireVierge(exerciceId?: number): Formulaire {
   }
 }
 
+const versRenfo = (renfo: SeanceDuJour['renfo']): LigneRenfo[] =>
+  (renfo ?? []).map((r) => ({ cle: nouvelleCle(), exercice_id: r.exercice_id, series: r.series }))
+
 /** Pré-remplit avec la séance proposée : le prévu reste affiché à côté du réalisé. */
 export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
   return {
@@ -101,7 +104,7 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
     note: '',
     bloc_id: seance.bloc?.id ?? null,
     rang_modele: seance.bloc?.rang_modele ?? null,
-    renfo: [],
+    renfo: versRenfo(seance.renfo),
     groupes: seance.propositions.map((p) => {
       const prevu: Prevu = { reps: p.reps, lest: p.lest_kg ?? null, rpe: p.rpe_cible }
       return {
@@ -131,6 +134,7 @@ export function depuisPrevue(prevue: SeancePrevue): Formulaire {
     nom: '',
     bloc_id: prevue.bloc_id,
     rang_modele: prevue.rang_modele,
+    renfo: versRenfo(prevue.renfo),
     groupes: prevue.exercices.map((e) => ({
       cle: nouvelleCle(),
       exercice_id: e.exercice_id,

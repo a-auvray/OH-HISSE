@@ -1,11 +1,12 @@
 import { Link, useNavigate } from 'react-router'
 
 import { charge, kg, nombre } from '../../../commun/format'
-import { TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
+import { cransDuBloc, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Panneau } from '../../Panneau'
 import styles from './SeanceDuJour.module.css'
+import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
 
 /**
  * La séance du jour comme un relevé d'imprimeur : les strates du bloc (une par
@@ -38,6 +39,7 @@ export function SeanceDuJourEstampe() {
       </section>
     )
   }
+  const crans = cransDuBloc(bloc.numero, bloc.total)
 
   return (
     <section className={styles.page}>
@@ -54,12 +56,9 @@ export function SeanceDuJourEstampe() {
           aria-valuenow={bloc.numero}
           aria-valuetext={`Séance ${bloc.numero} sur ${bloc.total}`}
         >
-          <ol style={{ gridTemplateColumns: `repeat(${bloc.total}, 1fr)` }}>
-            {Array.from({ length: bloc.total }, (_, i) => (
-              <li
-                key={i}
-                data-etat={i < bloc.numero - 1 ? 'fait' : i === bloc.numero - 1 ? 'courant' : 'a-venir'}
-              />
+          <ol style={{ gridTemplateColumns: `repeat(${crans.length}, 1fr)` }}>
+            {crans.map((etat, i) => (
+              <li key={i} data-etat={etat} />
             ))}
           </ol>
           <span>
@@ -143,6 +142,8 @@ export function SeanceDuJourEstampe() {
           </li>
         ))}
       </ol>
+
+      <RenfoPrevu renfo={seance.renfo} />
 
       <div className={styles.lancer}>
         <button

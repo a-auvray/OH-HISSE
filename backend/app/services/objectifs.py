@@ -5,7 +5,7 @@ import datetime as dt
 from fastapi import HTTPException, status
 from sqlmodel import Session, col, select
 
-from app.models import Bloc, Exercice, Objectif, Utilisateur
+from app.models import Bloc, BlocObjectif, Exercice, Objectif, Utilisateur
 from app.schemas.objectifs import BlocAssocie, ObjectifLu, Progression
 from app.services import streetlifting as service
 from app.services import vie_courante
@@ -80,7 +80,12 @@ def progression(
 def lecture(session: Session, utilisateur: Utilisateur, objectif: Objectif) -> ObjectifLu:
     jour = vie_courante.aujourdhui()
     exercice = session.get(Exercice, objectif.exercice_id)
-    blocs = session.exec(select(Bloc).where(Bloc.objectif_id == objectif.id).order_by(col(Bloc.debut))).all()
+    blocs = session.exec(
+        select(Bloc)
+        .join(BlocObjectif, col(BlocObjectif.bloc_id) == Bloc.id)
+        .where(BlocObjectif.objectif_id == objectif.id)
+        .order_by(col(Bloc.debut))
+    ).all()
     assert objectif.id is not None and exercice is not None  # noqa: S101
     return ObjectifLu(
         id=objectif.id,
