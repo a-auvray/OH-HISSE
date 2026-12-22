@@ -106,7 +106,12 @@ function GroupeExercice({
   const externe = exercice?.charge_externe ?? false
   const auPoidsDeCorps = module === 'poids_de_corps'
   const avecPrise = aUnePrise(exercice?.slug)
+  const enTest = module === 'test'
   const avecBackoff = !auPoidsDeCorps
+  // La case du milieu : back-off d'ordinaire, montée en charge dans un test.
+  const aPart = enTest ? ('montee' as const) : ('backoff' as const)
+  const nomAPart = enTest ? 'Échauffement' : 'Back-off'
+  const travail = groupe.series.filter((s) => s.typeSerie !== 'montee')
   const prevu = groupe.series.find((s) => s.prevu)?.prevu
   const numero = rang(groupe.cle)
 
@@ -166,24 +171,29 @@ function GroupeExercice({
             </optgroup>
           )}
         </select>
-        <select
-          className={ui.champ}
-          aria-label={`Méthode, exercice ${numero}`}
-          value={groupe.methode ?? ''}
-          onChange={(e) =>
-            changerGroupe(groupe.cle, (g) => ({ ...g, methode: (e.target.value || null) as Methode | null }))
-          }
-        >
-          <option value="">Séries normales</option>
-          {METHODES.map((m) => (
-            <option key={m.valeur} value={m.valeur}>
-              {m.nom}
-            </option>
-          ))}
-        </select>
+        {!enTest && (
+          <select
+            className={ui.champ}
+            aria-label={`Méthode, exercice ${numero}`}
+            value={groupe.methode ?? ''}
+            onChange={(e) =>
+              changerGroupe(groupe.cle, (g) => ({
+                ...g,
+                methode: (e.target.value || null) as Methode | null,
+              }))
+            }
+          >
+            <option value="">Séries normales</option>
+            {METHODES.map((m) => (
+              <option key={m.valeur} value={m.valeur}>
+                {m.nom}
+              </option>
+            ))}
+          </select>
+        )}
         {prevu && (
           <p className={styles.prevu}>
-            Prévu : {groupe.series.length} × {prevu.reps} · RPE {nombre(prevu.rpe)} ·{' '}
+            Prévu : {travail.length} × {prevu.reps} · RPE {nombre(prevu.rpe)} ·{' '}
             {prevu.lest === null ? 'charge à choisir' : charge(prevu.lest, externe)}
           </p>
         )}
@@ -208,7 +218,7 @@ function GroupeExercice({
             {!auPoidsDeCorps && <th scope="col">{externe ? 'Charge (kg)' : 'Lest (kg)'}</th>}
             <th scope="col">RPE</th>
             {avecPrise && <th scope="col">Prise</th>}
-            {avecBackoff && <th scope="col">Back-off</th>}
+            {avecBackoff && <th scope="col">{nomAPart}</th>}
             <th scope="col">Échec</th>
             <th scope="col">
               <span className="sr-only">Actions</span>
@@ -221,6 +231,7 @@ function GroupeExercice({
               key={ligne.cle}
               data-echec={ligne.echec || undefined}
               data-backoff={ligne.typeSerie === 'backoff' || undefined}
+              data-montee={ligne.typeSerie === 'montee' || undefined}
             >
               <td className={styles.numero}>{i + 1}</td>
               <td>
@@ -298,10 +309,10 @@ function GroupeExercice({
                   <input
                     type="checkbox"
                     className={styles.coche}
-                    aria-label={`Back-off, série ${i + 1}`}
-                    checked={ligne.typeSerie === 'backoff'}
+                    aria-label={`${nomAPart}, série ${i + 1}`}
+                    checked={ligne.typeSerie === aPart}
                     onChange={(e) =>
-                      changerLigne(ligne.cle, { typeSerie: e.target.checked ? 'backoff' : 'travail' })
+                      changerLigne(ligne.cle, { typeSerie: e.target.checked ? aPart : 'travail' })
                     }
                   />
                 </td>

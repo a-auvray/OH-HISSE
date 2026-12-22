@@ -4,6 +4,7 @@ export const LIBELLES_MODULES: Record<Module, { nom: string; aide: string }> = {
   force: { nom: 'Force', aide: 'Lourd, sur un exercice principal' },
   volume: { nom: 'Volume', aide: 'Plus léger, plus de séries ; isolation' },
   poids_de_corps: { nom: 'Poids de corps', aide: 'Tractions, pompes, dips, squats' },
+  test: { nom: 'Test 1RM', aide: 'La tentative compte dans ton max, la montée en charge non' },
 }
 
 export const PRISES: readonly { valeur: Prise; nom: string; court: string }[] = [

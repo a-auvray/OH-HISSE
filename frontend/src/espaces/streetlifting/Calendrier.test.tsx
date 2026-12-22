@@ -44,6 +44,19 @@ const PREVUE = {
   exercices: [{ exercice_id: 1, series: 4, reps: 3, rpe_cible: 7, charge_kg: 30 }],
 }
 
+const TEST_PREVU = {
+  ...PREVUE,
+  rang_modele: 7,
+  titre: 'Test 1RM Traction',
+  type_seance: 'test',
+  consigne: 'TEST 1RM : montée 30x3, 45, puis 47.5',
+  echauffement: [
+    { exercice_id: 1, exercice: 'T', series: 1, reps: 3, charge_kg: 30, charge_externe: false },
+    { exercice_id: 1, exercice: 'T', series: 1, reps: 1, charge_kg: 45, charge_externe: false },
+  ],
+  exercices: [{ exercice_id: 1, series: 1, reps: 1, rpe_cible: 9, charge_kg: 47.5 }],
+}
+
 function Arrivee() {
   return <p data-testid="arrivee">{JSON.stringify(useLocation().state)}</p>
 }
@@ -52,7 +65,7 @@ describe('Calendrier', () => {
   beforeEach(() => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
       const url = requete instanceof Request ? requete.url : String(requete)
-      if (url.includes('/planning')) return Response.json([PREVUE])
+      if (url.includes('/planning')) return Response.json([PREVUE, TEST_PREVU])
       if (url.includes('/seances')) return Response.json([FAITE])
       if (url.includes('/exercices')) {
         return Response.json([{ id: 1, nom: 'Traction lestée', charge_externe: false }])
@@ -105,5 +118,21 @@ describe('Calendrier', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Faire cette séance' }))
 
     expect(screen.getByTestId('arrivee')).toHaveTextContent('"bloc_id":4')
+  })
+
+  it('donne au test 1RM son type, le même titre partout, et sa montée en charge à part', async () => {
+    rendreCalendrier()
+
+    const case_ = await screen.findByRole('button', { name: /Test 1RM Traction/ })
+    expect(case_).toHaveAttribute('data-type', 'test')
+    expect(screen.getByRole('list', { name: 'Légende' })).toHaveTextContent('Test 1RM')
+
+    await userEvent.click(case_)
+    const panneau = screen.getByRole('dialog', { name: 'Séance prévue : Test 1RM Traction' })
+    expect(within(panneau).getByRole('heading')).toHaveTextContent('Test 1RM Traction')
+    expect(panneau).toHaveTextContent('Test 1RM · Pic avant max')
+    expect(panneau).toHaveTextContent('Échauffement, montée en charge : 3 × +30 kg · 1 × +45 kg')
+    expect(within(panneau).getAllByRole('listitem')).toHaveLength(1)
+    expect(within(panneau).getByRole('listitem')).toHaveTextContent('1 × 1 · +47,5 kg')
   })
 })

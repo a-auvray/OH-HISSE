@@ -1,5 +1,6 @@
 """Import d'un bloc : exercices reconnus par leur nom, séries en texte, objectif créé depuis le JSON."""
 
+import json
 from typing import Any
 
 import pytest
@@ -267,6 +268,7 @@ def test_l_apercu_lit_un_texte_imparfait_sans_rien_enregistrer(connecte: TestCli
     assert lu["bloc"]["nom"] == "Pull cap 60"
     assert lu["bloc"]["seances"][0]["exercices"] == [
         {"exercice": "traction", "series": 5, "reps": 3, "rpe_cible": 8.0, "charge_kg": None, "methode": None}
+        | {"echauffement": False}
     ]
     assert lu["noms"]["traction"] == "Traction lestée"
     assert any("espaces invisibles" in a for a in lu["avertissements"])
@@ -290,3 +292,17 @@ def test_l_apercu_d_un_texte_casse_dit_ou_corriger(connecte: TestClient) -> None
     assert lu["bloc"] is None
     assert lu["erreurs"][0]["ligne"] == 3
     assert lu["erreurs"][0]["correction"]
+
+
+@pytest.mark.parametrize("ecrit", ["test", "Test 1RM", "test-max", "1RM"])
+def test_l_import_comprend_une_seance_de_test(connecte: TestClient, ecrit: str) -> None:
+    lignes = [
+        {"exercice": "traction", "series": 1, "reps": 3, "charge_kg": 30, "echauffement": True},
+        {"exercice": "traction", "series": 1, "reps": 1, "charge_kg": 47.5},
+    ]
+    bloc = {"nom": "Pic", "seances": [{"nom": "Jour J", "type_seance": ecrit, "exercices": lignes}]}
+
+    [seance] = apercu(connecte, json.dumps(bloc))["bloc"]["seances"]
+
+    assert seance["type_seance"] == "test"
+    assert [e["echauffement"] for e in seance["exercices"]] == [True, False]

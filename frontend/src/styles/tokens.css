@@ -71,6 +71,7 @@
   --rayon: 14px;
   --rayon-petit: 8px;
   /* Une couleur par type de séance, la même partout (saisie, calendrier, blocs). */
+  --type-test: #8a3fc4;
   --type-force: #d2352c;
   --type-volume: #1f6fd0;
   --type-poids-de-corps: #1f8a4c;

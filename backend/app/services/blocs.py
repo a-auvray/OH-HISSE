@@ -15,9 +15,11 @@ from app.schemas.blocs import (
     AvancementBloc,
     BlocImporte,
     BlocLu,
+    ExerciceDuProgramme,
     ExercicePrevuLu,
     FormeDuJour,
     ObjectifDuBloc,
+    PalierPrevu,
     PoidsUtilise,
     ProblemeImport,
     Proposition,
@@ -229,6 +231,45 @@ def est_actif(bloc: Bloc, realisees: int, jour: dt.date) -> bool:
     return bloc.debut <= jour and (bloc.fin is None or bloc.fin >= jour) and realisees < total(bloc)
 
 
+def _separer_montee(lignes: list[ExerciceDuProgramme], texte: str) -> list[ExerciceDuProgramme]:
+    """« 4–5×1, montée 30x3, 37.5, 42.5, 45, puis 47.5 / 50 » : quatre paliers, puis les tentatives.
+
+    Seulement si le programme n'a qu'une ligne, sans charge ni palier déclarés : sinon il a déjà tout dit.
+    """
+    if len(lignes) != 1 or lignes[0].charge_kg is not None or lignes[0].echauffement:
+        return lignes
+    montee = titres.lire_montee(texte)
+    if montee is None:
+        return lignes
+    ligne = lignes[0]
+    return [
+        ligne.model_copy(
+            update={"series": 1, "reps": reps, "charge_kg": kg, "rpe_cible": None, "echauffement": True}
+        )
+        for kg, reps in montee.paliers
+    ] + [
+        ligne.model_copy(update={"series": 1, "reps": 1, "charge_kg": kg})
+        for kg in montee.tentatives or (None,)
+    ]
+
+
+def _paliers(
+    modele: SeanceDuProgramme, connus: dict[str, tuple[int, str]], externes: frozenset[int]
+) -> list[PalierPrevu]:
+    return [
+        PalierPrevu(
+            exercice_id=connus[e.exercice][0],
+            exercice=connus[e.exercice][1],
+            series=e.series_min,
+            reps=e.reps,
+            charge_kg=e.charge_kg,
+            charge_externe=connus[e.exercice][0] in externes,
+        )
+        for e in modele.exercices
+        if e.echauffement and e.exercice in connus
+    ]
+
+
 def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProgramme:
     """La séance programmée avec sa date, son type, ses charges et son titre court.
 
@@ -236,9 +277,15 @@ def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProg
     VOLUME : 4×6 @ 12,5 kg »). Rien n'est réécrit en base : un bloc déjà importé en profite aussi.
     """
     modele = SeanceDuProgramme.model_validate(brut)
-    lue = titres.lire_consigne(" ".join(filter(None, [modele.nom, modele.consigne])), debut)
+    texte = " ".join(filter(None, [modele.nom, modele.consigne]))
+    lue = titres.lire_consigne(texte, debut)
+    type_seance = modele.type_seance or lue.type_seance
+    # « test » écrit dans une séance sans aucun single : une séance lourde, pas une recherche de max.
+    if type_seance == "test" and modele.type_seance is None and all(e.reps > 1 for e in modele.exercices):
+        type_seance = "force"
+    lignes = _separer_montee(modele.exercices, texte) if type_seance == "test" else modele.exercices
     exercices = []
-    for rang, ligne in enumerate(modele.exercices):
+    for rang, ligne in enumerate(lignes):
         charge = ligne.charge_kg
         # Les charges de la consigne vont aux lignes dans l'ordre ; « sans lest » vaut pour toutes.
         if charge is None:
@@ -259,10 +306,11 @@ def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProg
                 series_max=e.series_max,
                 charge=e.charge_kg,
                 methode=e.methode,
+                montee=e.echauffement,
             )
             for e in exercices
         ],
-        type_impose=modele.type_seance or lue.type_seance,
+        type_impose=type_seance,
         renfo=[noms.get(r.exercice, r.exercice) for r in modele.renfo],
     )
     date = modele.date or lue.date
@@ -303,6 +351,7 @@ def planning(
     """
     connus = slugs_vers_ids(session, utilisateur)
     noms = {slug: nom for slug, (_, nom) in connus.items()}
+    externes = service.exercices_externes(session, utilisateur)
     prevues: list[SeancePrevue] = []
     for bloc in blocs(session, utilisateur):
         if bloc.fin is not None and bloc.fin < jour:
@@ -337,8 +386,9 @@ def planning(
                             methode=e.methode,
                         )
                         for e in modele.exercices
-                        if e.exercice in connus
+                        if e.exercice in connus and not e.echauffement
                     ],
+                    echauffement=_paliers(modele, connus, externes),
                     renfo=_renfo_prevu(modele, connus),
                 )
             )
@@ -436,7 +486,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
     externes = service.exercices_externes(session, utilisateur)
     catalogue = service.exercices_par_id(session, utilisateur)
     propositions = []
-    for ligne in modele.exercices:
+    for ligne in (e for e in modele.exercices if not e.echauffement):
         exercice_id, nom = exercices[ligne.exercice]
         externe = exercice_id in externes
         base = service.poids_pris_en_compte(externe, pdc)
@@ -445,7 +495,9 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         )
         forme = forme_pour(etat, ligne.exercice, sommeil_h)
         if forme.raison_recuperation:
-            consignes.append(f"{nom} — {forme.raison_recuperation}")
+            raison = f"{nom} — {forme.raison_recuperation}"
+            if raison not in consignes:  # deux lignes du même exercice : une seule fois
+                consignes.append(raison)
         if catalogue[exercice_id].categorie == "poids_de_corps":
             # Pas de charge à calculer : seuls les séries et le RPE visé s'ajustent à la forme.
             souple = proposer(prevu, bloc.type, [], 0.0, forme, regles)  # type: ignore[arg-type]
@@ -525,6 +577,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         consigne=modele.consigne,
         type_seance=modele.type_seance,
         poids=PoidsUtilise(kg=pdc.kg, a_jour=pdc.a_jour) if pdc else None,
+        echauffement=_paliers(modele, exercices, externes),
         propositions=propositions,
         renfo=_renfo_prevu(modele, exercices),
         forme=FormeDuJour(sommeil_h=sommeil_h, recuperation_restant_h=etat.restant_h, consignes=consignes),

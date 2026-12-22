@@ -19,9 +19,9 @@ Rpe = Annotated[float, Field(ge=6, le=10), AfterValidator(_demi_point)]
 
 
 Prise = Literal["supination", "pronation", "neutre"]
-TypeSerie = Literal["travail", "backoff"]
+TypeSerie = Literal["travail", "backoff", "montee"]
 Categorie = Literal["principal", "renfo", "poids_de_corps"]
-Module = Literal["force", "volume", "poids_de_corps"]
+Module = Literal["test", "force", "volume", "poids_de_corps"]
 
 
 class ExerciceLu(BaseModel):
@@ -50,6 +50,12 @@ class SerieEcrite(BaseModel):
     reps_prevues: int | None = Field(default=None, ge=0, le=100)
     lest_prevu_kg: float | None = Field(default=None, ge=0, le=600)
     rpe_cible: Rpe | None = None
+
+    @model_validator(mode="after")
+    def _montee_d_un_test(self) -> Self:
+        if self.type_serie == "montee" and self.module != "test":
+            raise ValueError("Une montée en charge n'existe que dans un test 1RM.")
+        return self
 
     @model_validator(mode="after")
     def _une_prise_par_repetition(self) -> Self:

@@ -81,6 +81,10 @@
   transform: translateY(-2px);
 }
 
+.seance[data-type='test'] {
+  --couleur: var(--type-test);
+}
+
 .seance[data-type='volume'] {
   --couleur: var(--type-volume);
 }

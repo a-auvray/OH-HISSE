@@ -9,6 +9,7 @@ reps_reference = 10
 reps_plafond = 20
 tau_h = 35.0          # hypothèse : constante de temps de récupération, chaque dose doublée ajoute ~24 h
 rir_sans_rpe = 2.0    # hypothèse : série saisie sans RPE
+rir_montee = 4.0      # hypothèse : montée en charge d'un test sans RPE, comptée facile (RPE 6)
 rir_renfo = 2.0       # hypothèse : renfo proche de l'échec, compté à RPE 8
 reps_renfo = 10       # hypothèse : le renfo ne saisit pas les répétitions
 

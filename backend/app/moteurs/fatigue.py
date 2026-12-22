@@ -59,6 +59,7 @@ class SerieDosee:
     prise: str | None = None
     lest_kg: float | None = None  # lest ou charge à la barre ; None : inconnu (aucune correction)
     prises: tuple[str | None, ...] = ()  # cluster à prises mêlées : une par répétition
+    montee: bool = False  # échauffement d'un test : facile, sauf RPE noté
 
 
 @dataclass(frozen=True)
@@ -153,7 +154,8 @@ def reserve(serie: SerieDosee, regles: dict[str, Any] | None = None) -> float:
     if serie.echec:
         return 0.0
     if serie.rpe is None:
-        return float((regles or regles_muscles())["modele"]["rir_sans_rpe"])
+        modele = (regles or regles_muscles())["modele"]
+        return float(modele["rir_montee" if serie.montee else "rir_sans_rpe"])
     return 10 - serie.rpe
 
 

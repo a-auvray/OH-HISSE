@@ -72,11 +72,11 @@ describe('Saisie par modules', () => {
   const module = (nom: string) => screen.getByRole('region', { name: nom })
   const valider = () => userEvent.click(screen.getByRole('button', { name: 'Valider la séance' }))
 
-  it('commence vide, avec les trois modules à un clic et des modèles', async () => {
+  it('commence vide, avec les quatre modules à un clic et des modèles', async () => {
     await ouvrir()
 
-    const ajouts = screen.getAllByRole('button', { name: /^\+ (Force|Volume|Poids de corps)/ })
-    expect(ajouts).toHaveLength(3)
+    const ajouts = screen.getAllByRole('button', { name: /^\+ (Force|Volume|Poids de corps|Test 1RM)/ })
+    expect(ajouts).toHaveLength(4)
     expect(screen.getByRole('group', { name: 'Modèles de séance' })).toHaveTextContent('Poids de corps')
     expect(screen.queryByRole('region', { name: 'Force' })).not.toBeInTheDocument()
   })
@@ -115,6 +115,27 @@ describe('Saisie par modules', () => {
       prise: 'neutre',
       module: 'poids_de_corps',
     })
+  })
+
+  it('saisit un test 1RM : la montée en charge à part, puis la tentative', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Test 1RM/ }))
+    const test = within(module('Test 1RM'))
+
+    expect(test.queryByLabelText('Méthode, exercice 1')).not.toBeInTheDocument()
+    expect(test.getByLabelText('Échauffement, série 1')).toBeChecked()
+    expect(test.getByLabelText('Échauffement, série 4')).not.toBeChecked()
+    await userEvent.type(test.getByLabelText('Lest, série 1'), '30')
+    await userEvent.type(test.getByLabelText('Lest, série 4'), '47,5')
+    await valider()
+
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series.map((s) => [s.type_serie, s.reps, s.lest_kg, s.module])).toEqual([
+      ['montee', 3, 30, 'test'],
+      ['montee', 1, 0, 'test'],
+      ['montee', 1, 0, 'test'],
+      ['travail', 1, 47.5, 'test'],
+    ])
   })
 
   it('demande la prise répétition par répétition dans un cluster, et garde la case échec', async () => {
@@ -193,8 +214,13 @@ describe('Saisie par modules', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Retirer le module Volume' }))
 
     expect(screen.queryByRole('region', { name: 'Volume' })).not.toBeInTheDocument()
-    const boutons = screen.getAllByRole('button', { name: /^\+ (Force|Volume|Poids de corps)/ })
-    expect(boutons.map((b) => b.getAttribute('data-module'))).toEqual(['force', 'volume', 'poids_de_corps'])
+    const boutons = screen.getAllByRole('button', { name: /^\+ (Force|Volume|Poids de corps|Test 1RM)/ })
+    expect(boutons.map((b) => b.getAttribute('data-module'))).toEqual([
+      'force',
+      'volume',
+      'poids_de_corps',
+      'test',
+    ])
   })
 
   it('demande confirmation avant de jeter un module déjà noté', async () => {

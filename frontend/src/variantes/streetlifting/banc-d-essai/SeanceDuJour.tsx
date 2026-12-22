@@ -24,6 +24,7 @@ import {
 } from './modele'
 import { Reglette } from './Reglette'
 import styles from './SeanceDuJour.module.css'
+import { MonteeEnCharge } from '../../../espaces/streetlifting/MonteeEnCharge'
 import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
 
 /** Le cartouche du mors du haut, commun aux états de la page. */
@@ -229,6 +230,8 @@ export function SeanceDuJourBanc() {
               </Link>
             </aside>
           )}
+
+          <MonteeEnCharge paliers={donneesSeance.echauffement} />
 
           <ol className={styles.rangees}>
             {lignes.map(({ proposition: p, series }, i) => {

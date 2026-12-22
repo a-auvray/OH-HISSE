@@ -8,6 +8,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Test 1RM : un vrai type de séance, violet, titré « Test 1RM Traction ». La montée en charge est un échauffement, à part de la tentative, et ne compte pas dans le max.
 - Cluster de tractions : la prise se choisit répétition par répétition, s'affiche dans le détail de la séance et compte dans la fatigue par muscle.
 - Un programme pour plusieurs mouvements : un objectif par mouvement dans le même bloc, isolation en nombre de séries, jusqu'à 200 séances datées. Exemple : `docs/exemples/programme-plusieurs-objectifs.json`. L'ancien format marche toujours.
 - Classements entre amis : cercles rejoints par un code, quatre tableaux par trimestre (force, progression, semaines en mer, kilomètres nagés), son propre calcul détaillé, partage réglable. Les cartes de rang montrent maintenant leur calcul.

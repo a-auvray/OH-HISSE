@@ -197,7 +197,10 @@ def _exercice(
         resultat.avertissements.append(f"{lieu} : ligne illisible, ignorée.")
         return None
     champs = _champs(
-        brut, ("exercice", "series", "reps", "rpe_cible", "charge_kg", "methode"), lieu, resultat
+        brut,
+        ("exercice", "series", "reps", "rpe_cible", "charge_kg", "methode", "echauffement"),
+        lieu,
+        resultat,
     )
     nom = _texte(champs.get("exercice"))
     if not nom:
@@ -221,6 +224,8 @@ def _exercice(
     charges = _nombres(champs.get("charge_kg"))
     if charges and 0 <= charges[0] <= 600:
         propre["charge_kg"] = charges[0]
+    if champs.get("echauffement") is True:
+        propre["echauffement"] = True
     if ecrite := _texte(champs.get("methode")):
         if methode := _methode(ecrite):
             propre["methode"] = methode
@@ -291,9 +296,10 @@ def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> l
             propre["renfo"] = renfo[: limites["renfo_par_seance"]]
         if date := _date(champs.get("date_seance")):
             propre["date"] = date.isoformat()
-        type_voulu = sans_accents(str(champs.get("type_seance") or "")).replace(" ", "_")
-        if type_voulu in ("force", "volume", "poids_de_corps"):
-            propre["type_seance"] = type_voulu
+        type_voulu = re.sub(r"[^a-z0-9]+", "_", sans_accents(str(champs.get("type_seance") or "")))
+        types: dict[str, list[str]] = regles_import()["types_de_seance"]
+        if connu := next((t for t, noms in types.items() if type_voulu.strip("_") in noms), None):
+            propre["type_seance"] = connu
         if isinstance(consigne := champs.get("consigne"), str) and consigne.strip():
             propre["consigne"] = consigne.strip()[:600]
         seances.append(propre)

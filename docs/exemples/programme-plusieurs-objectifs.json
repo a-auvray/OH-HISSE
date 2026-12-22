@@ -88,6 +88,17 @@
         { "exercice": "traction", "series": 3, "reps": 1, "rpe_cible": 9, "charge_kg": 45 },
         { "exercice": "developpe-couche", "series": 3, "reps": 2, "rpe_cible": 9 }
       ]
+    },
+    {
+      "nom": "Test traction",
+      "date": "2027-03-27",
+      "type_seance": "test",
+      "exercices": [
+        { "exercice": "traction", "series": 1, "reps": 3, "charge_kg": 35, "echauffement": true },
+        { "exercice": "traction", "series": 1, "reps": 1, "charge_kg": 45, "echauffement": true },
+        { "exercice": "traction", "series": 1, "reps": 1, "charge_kg": 50, "echauffement": true },
+        { "exercice": "traction", "series": 1, "reps": 1, "charge_kg": 55, "rpe_cible": 10 }
+      ]
     }
   ]
 }

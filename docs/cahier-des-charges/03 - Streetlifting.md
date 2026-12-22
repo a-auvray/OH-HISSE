@@ -121,6 +121,8 @@ statut: brouillon
 
 La prise (supination, pronation, neutre) se choisit à chaque série de tractions. Dans un **cluster** de tractions, elle se choisit répétition par répétition ; la fatigue par muscle en tient compte. Une série de **back-off** compte dans la fatigue, jamais dans le 1RM ni dans l'auto-régulation.
 
+**Types de séance** : test 1RM (violet), force (rouge), volume (bleu), poids de corps (vert). Un test s'intitule « Test 1RM Traction » ; sa **montée en charge** est un échauffement : elle compte dans la fatigue (comme facile, sauf RPE noté), jamais dans le max.
+
 **Format d'un bloc** (fichier JSON importé) : la suite des séances se répète `cycles` fois, sans jour fixe, ou chaque séance porte sa `date` (alors `cycles` vaut 1). Jusqu'à 200 séances et 100 répétitions par série. `"series": [3, 5]` est une plage dans laquelle l'algorithme choisit.
 
 ```json
@@ -145,6 +147,7 @@ La prise (supination, pronation, neutre) se choisit à chaque série de traction
 
 - **Plusieurs objectifs** (22/12/2026) : un par mouvement, chacun avec sa cible et sa date. L'ancien format, avec un seul `objectif`, marche toujours.
 - **Isolation** : dans les mêmes séances, sous `renfo` ou parmi les exercices ; seul le nombre de séries compte.
+- **Test 1RM** (22/12/2026) : `"type_seance": "test"`. Les paliers de la montée en charge portent `"echauffement": true`, la tentative non. Un programme écrit en toutes lettres (« TEST 1RM : montée 30x3, 37.5, 42.5, 45, puis 47.5 / 50 ») est compris aussi.
 - **Un seul bloc en cours** : la séance du jour vient du bloc commencé le plus récemment. Un programme complet tient donc dans un bloc, pas dans trois.
 - Au-delà de 12 répétitions, la table RPE ne dit plus rien : la charge part de ce qui a été fait, ou reste à choisir.
 - Exemples : `docs/exemples/programme-plusieurs-objectifs.json` (complet) et `docs/exemples/bloc-force.json` (ancien format).

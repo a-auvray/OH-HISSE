@@ -69,7 +69,8 @@ button {
 }
 
 /* Explication des chiffres de l'analyse, commune à tous les thèmes. */
-.renfo-prevu {
+.renfo-prevu,
+.montee-prevue {
   max-width: 70ch;
   margin-block: var(--espace-3);
 }
