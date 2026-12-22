@@ -24,6 +24,18 @@ soit +41,3 kg de lest.
 | Le ressenti est moins juste loin de l'échec et avec beaucoup de répétitions | Zourdos et al., 2021, _J Strength Cond Res_, [doi:10.1519/JSC.0000000000002995](https://openrepository.aut.ac.nz/items/efef3b25-6701-4fb5-bb82-55fcd2a26027) |
 | Les formules à répétitions sous-estiment le max au soulevé de terre de 9 à 14 % | LeSuer et al., 1997, _J Strength Cond Res_ (**lue par des sources secondaires seulement**) |
 
+## Quelles séries mesurent un max (22/12/2026)
+
+RPE 7 au moins (ou échec), **et** répétitions faites + en réserve ≤ 10. Au-delà, l'appli n'affiche pas de max.
+
+- **Appui :** Reynolds, Gordon et Robergs, 2006, _J Strength Cond Res_ 20(3):584-592
+  ([PDF](https://www.unm.edu/~rrobergs/478RMStrengthPrediction.pdf)) : 70 adultes,
+  développé couché à la barre et presse à cuisses, séries menées à l'échec. Le 5RM prédit le mieux le max
+  (développé : R² 0,993 à 5 répétitions, 0,976 à 10, 0,955 à 20), et ils recommandent de ne pas dépasser
+  10 répétitions pour les équations linéaires.
+- **Hypothèses :** l'étendre aux tractions, dips, muscle-up et soulevé de terre, et à une table qui n'est pas linéaire ; compter les
+  répétitions en réserve dans la limite de 10 (l'étude porte sur des séries menées à l'échec).
+
 ## Ce qui n'est pas validé par une étude
 
 - **La table générale** (traction, dips, muscle-up, soulevé de terre) est celle de Mike Tuchscherer : un

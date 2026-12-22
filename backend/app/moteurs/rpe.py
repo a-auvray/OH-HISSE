@@ -8,10 +8,15 @@ pourcentage du 1RM. Elle ne dépend en fait que de l'**effort équivalent** :
 5 reps à RPE 8 et 7 reps à RPE 10 valent toutes deux un effort de 7, soit 81,1 %.
 """
 
+import tomllib
 from dataclasses import dataclass
 from itertools import pairwise
 from math import floor
+from pathlib import Path
 from typing import Literal
+
+with (Path(__file__).parent / "regles" / "autoregulation.toml").open("rb") as _f:
+    _ESTIMATION = tomllib.load(_f)["estimation"]
 
 # % du 1RM pour un effort équivalent de 1 à 16 (ligne « RPE 10 » de la table, prolongée).
 POURCENTAGES = (
@@ -34,10 +39,10 @@ POURCENTAGES = (
 )
 
 RPE_MIN, RPE_MAX = 6.0, 10.0
-# En dessous de ce RPE (4 répétitions ou plus en réserve), le ressenti est trop imprécis pour mesurer un
-# maximum : une séance légère au poids du corps « ferait baisser » le 1RM et les charges proposées ensuite.
-# Choix de modélisation (07/12/2026), à calibrer avec des maxima réellement testés.
-RPE_MIN_ESTIMATION = 7.0
+# Une série mesure un maximum si elle est assez dure (RPE minimal) **et** assez courte (répétitions faites +
+# en réserve). Raisons et sources : `regles/autoregulation.toml` et docs/recherche/max-estime.md.
+RPE_MIN_ESTIMATION = float(_ESTIMATION["rpe_min"])
+EFFORT_MAX_ESTIMATION = float(_ESTIMATION["effort_max"])
 REPS_MAX = 12
 
 
@@ -105,23 +110,31 @@ def e1rm_total(serie: Serie, poids_du_corps_kg: float, exercice: str | None = No
     return (poids_du_corps_kg + serie.lest_kg) / pourcentage
 
 
+def mesure_un_max(serie: Serie) -> bool:
+    """Assez près de l'échec et assez courte pour que la table dise quelque chose du maximum.
+
+    12 répétitions à RPE 7 en « valent » 15 : une répétition d'erreur sur le ressenti y déplace le max de
+    près de 7 kg, et la table n'y décrit plus la force maximale.
+    """
+    rpe = 10.0 if serie.echec else serie.rpe
+    if serie.methode or rpe is None:
+        return False
+    return rpe >= RPE_MIN_ESTIMATION and serie.reps + (10 - rpe) <= EFFORT_MAX_ESTIMATION
+
+
 def serie_de_reference(
-    series: list[Serie],
-    poids_du_corps_kg: float,
-    rpe_min: float = RPE_MIN_ESTIMATION,
-    exercice: str | None = None,
+    series: list[Serie], poids_du_corps_kg: float, exercice: str | None = None
 ) -> tuple[Serie, float] | None:
     """La série qui mesure le max d'une séance, et ce max : la plus lourde, la première à ce poids.
 
     Pas la plus flatteuse : prendre le meilleur résultat de toutes les séries gonfle le max, car le RPE des
     séries suivantes est souvent sous-évalué. Les charges lourdes et la première série, faite fraîche, sont
-    les plus informatives. Seules les séries assez dures comptent (RPE ≥ `rpe_min`, ou échec).
+    les plus informatives. Seules comptent les séries qui mesurent un maximum (`mesure_un_max`).
     """
     candidates = [
         (s, e)
         for s in series
-        if (s.echec or (s.rpe is not None and s.rpe >= rpe_min))
-        and (e := e1rm_total(s, poids_du_corps_kg, exercice)) is not None
+        if mesure_un_max(s) and (e := e1rm_total(s, poids_du_corps_kg, exercice)) is not None
     ]
     if not candidates:
         return None
@@ -129,14 +142,9 @@ def serie_de_reference(
     return max(candidates, key=lambda c: c[0].lest_kg)
 
 
-def meilleur_e1rm(
-    series: list[Serie],
-    poids_du_corps_kg: float,
-    rpe_min: float = RPE_MIN_ESTIMATION,
-    exercice: str | None = None,
-) -> float | None:
+def meilleur_e1rm(series: list[Serie], poids_du_corps_kg: float, exercice: str | None = None) -> float | None:
     """1RM estimé d'une séance, d'après sa série de référence."""
-    reference = serie_de_reference(series, poids_du_corps_kg, rpe_min, exercice)
+    reference = serie_de_reference(series, poids_du_corps_kg, exercice)
     return reference[1] if reference else None
 
 
@@ -198,3 +206,8 @@ def en_lest(e1rm_total_kg: float, poids_du_corps_kg: float) -> float:
 def arrondir(kg: float, pas: float) -> float:
     """Arrondit au pas de lest disponible (1,25 kg par défaut)."""
     return round(round(kg / pas) * pas, 2)
+
+
+def arrondir_dessous(kg: float, pas: float) -> float:
+    """Le plus grand multiple du pas qui ne dépasse pas `kg` : pour une limite, pas pour une cible."""
+    return round(floor(kg / pas + 1e-9) * pas, 2)

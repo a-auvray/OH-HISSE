@@ -176,7 +176,7 @@ export function AnalyseBanc() {
             ) : (
               a.evolution.etat === 'pret' && (
                 <p className={`${styles.reserve} ${styles.vide}`}>
-                  La courbe caractéristique demande un RPE sur au moins une série{etPesee}.
+                  La courbe caractéristique demande une série courte et dure, notée en RPE{etPesee}.
                 </p>
               )
             )}
@@ -210,7 +210,8 @@ export function AnalyseBanc() {
             )}
             {a.evolution.etat === 'pret' && points.length === 0 && (
               <p className={`${styles.reserve} ${styles.vide}`}>
-                Pas encore de données pour ce choix. Le 1RM demande un RPE sur au moins une série{etPesee}.
+                Pas encore de données pour ce choix. Le 1RM demande une série courte et dure, notée en RPE
+                {etPesee}.
               </p>
             )}
             {points.length > 0 && (

@@ -9,19 +9,22 @@ Si la dernière séance a été plus facile que prévu, le 1RM estimé monte et 
 charge suit ; plus dure, elle baisse. Des garde-fous bornent les variations,
 et chaque décision est justifiée en une phrase.
 
+Sans série qui mesure un max (cf. `rpe.mesure_un_max`), aucun max n'est inventé : la
+charge part de ce qui a vraiment été soulevé, sur au moins autant de répétitions.
+
 L'algorithme n'ajuste que la charge et le nombre de séries dans la plage du
 bloc : le programme (exercices, répétitions) reste celui de l'utilisateur.
 """
 
 import tomllib
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 from statistics import mean
 from typing import Literal
 
-from app.moteurs.rpe import RPE_MIN, Serie, arrondir, meilleur_e1rm, pourcentage_1rm
+from app.moteurs.rpe import Serie, arrondir, arrondir_dessous, meilleur_e1rm, pourcentage_1rm
 
 TypeBloc = Literal["force", "volume", "deload", "specifique"]
 
@@ -42,6 +45,8 @@ class Regles:
     sommeil_court_h: float
     sommeil_tres_court_h: float
     rpe_plafond_si_epuise: float
+    premiere_fois_semaines: int
+    ajustement_sans_max_kg: float
 
     def rpe_par_defaut(self, type_bloc: TypeBloc, reps: int) -> float:
         colonne = "force" if type_bloc == "specifique" else type_bloc
@@ -69,6 +74,8 @@ def charger_regles(chemin: Path = FICHIER_REGLES) -> Regles:
         sommeil_court_h=brut["forme"]["sommeil_court_h"],
         sommeil_tres_court_h=brut["forme"]["sommeil_tres_court_h"],
         rpe_plafond_si_epuise=brut["forme"]["rpe_plafond_si_epuise"],
+        premiere_fois_semaines=brut["premiere_fois"]["semaines"],
+        ajustement_sans_max_kg=brut["sans_max"]["ajustement_kg"],
     )
 
 
@@ -152,12 +159,75 @@ def rpe_txt(valeur: float) -> str:
     return f"{valeur:g}".replace(".", ",")
 
 
-def _e1rm(performance: Performance, seuil: float | None, exercice: str | None = None) -> float | None:
-    """1RM de la séance ; `seuil` None : le seuil ordinaire (séries assez dures), sinon ce RPE minimal."""
-    series = list(performance.series)
-    if seuil is None:
-        return meilleur_e1rm(series, performance.poids_du_corps_kg, exercice=exercice)
-    return meilleur_e1rm(series, performance.poids_du_corps_kg, seuil, exercice)
+def _e1rm(performance: Performance, exercice: str | None = None) -> float | None:
+    return meilleur_e1rm(list(performance.series), performance.poids_du_corps_kg, exercice)
+
+
+# Ce qui prouve qu'on sait faire N répétitions enchaînées à cette charge. « pause » et « tempo » rendent la
+# série plus dure, pas plus facile ; un cluster ne prouve qu'une répétition, une négative n'en prouve aucune.
+METHODES_ENCHAINEES = frozenset({None, "pause", "tempo"})
+
+
+def _prouve(serie: Serie, reps: int) -> bool:
+    if serie.methode in METHODES_ENCHAINEES:
+        return serie.reps >= reps
+    return serie.methode == "cluster" and reps == 1 and serie.reps >= 1
+
+
+def _recentes(historique: list[Performance], jour: date | None, regles: Regles) -> list[Performance]:
+    """Les séances des dernières semaines ; à défaut, la dernière connue."""
+    jour = jour or historique[-1].date
+    limite = jour - timedelta(weeks=regles.premiere_fois_semaines)
+    return [p for p in historique if p.date > limite] or historique[-1:]
+
+
+def _plus_lourde(performances: list[Performance]) -> tuple[Performance, Serie] | None:
+    """La charge totale la plus lourde vraiment soulevée (une négative ne compte pas)."""
+    faites = [(p, s) for p in performances for s in p.series if s.reps >= 1 and s.methode != "negative"]
+    return max(faites, key=lambda f: f[0].poids_du_corps_kg + f[1].lest_kg, default=None)
+
+
+def _sans_max(
+    prevu: ExercicePrevu,
+    rpe_cible: float,
+    historique: list[Performance],
+    derniere: Performance | None,
+    poids_du_corps_kg: float,
+    jour: date | None,
+    regles: Regles,
+) -> tuple[float | None, str]:
+    """Charge totale et raison quand aucune séance ne mesure un max : on repart du réel, sans extrapoler."""
+    pas = regles.ajustement_sans_max_kg
+    if derniere is not None:
+        # Le lest suit le poids du corps du jour, comme avec un max : c'est la charge totale qui est gardée.
+        total = derniere.poids_du_corps_kg + max(s.lest_kg for s in derniere.series if _prouve(s, prevu.reps))
+        effort = derniere.rpe_moyen
+        meme = "Même charge totale" if poids_du_corps_kg else "Même charge"
+        if derniere.a_echoue:
+            return total - pas, f"{kg(pas)} de moins : la dernière fois, tu es allé à l'échec"
+        if effort is None:
+            return total, f"{meme} que la dernière fois : elle n'a pas été notée en effort (RPE)"
+        note = f"(effort {rpe_txt(round(effort, 1))}/10, {rpe_txt(rpe_cible)} visé)"
+        if effort < rpe_cible - regles.tolerance_rpe:
+            return total + pas, f"{kg(pas)} de plus : la dernière fois était facile {note}"
+        if effort > rpe_cible + regles.tolerance_rpe:
+            return total - pas, f"{kg(pas)} de moins : la dernière fois était dure {note}"
+        return total, f"{meme} : la dernière fois, l'effort était le bon {note}"
+
+    preuves = [
+        (p.poids_du_corps_kg + s.lest_kg, s)
+        for p in _recentes(historique, jour, regles)
+        for s in p.series
+        if _prouve(s, prevu.reps)
+    ]
+    if not preuves:
+        return None, (
+            f"Pas de max fiable, et jamais {prevu.reps} répétitions d'affilée récemment : choisis la charge"
+        )
+    total, serie = max(preuves, key=lambda c: c[0])
+    fait = f"{serie.reps} répétition{'s' if serie.reps > 1 else ''}"
+    charge = "au poids du corps" if serie.lest_kg == 0 and poids_du_corps_kg else f"à {kg(serie.lest_kg)}"
+    return total, f"Pas de max fiable : on reste sur ce que tu as déjà soulevé ({fait} {charge})"
 
 
 def _cible_selon_sommeil(rpe: float, forme: Forme, regles: Regles, raisons: list[str]) -> float:
@@ -205,10 +275,12 @@ def proposer(
     poids_du_corps_kg: float,
     forme: Forme | None = None,
     regles: Regles | None = None,
+    jour: date | None = None,
 ) -> Proposition:
     """Propose séries, répétitions, RPE cible et lest pour un exercice du programme.
 
     `historique` : les séances passées sur cet exercice, de la plus ancienne à la plus récente.
+    `jour` : le jour de la séance proposée (par défaut, celui de la dernière séance connue).
     """
     regles = regles or charger_regles()
     forme = forme or Forme()
@@ -217,26 +289,24 @@ def proposer(
     rpe_cible = prevu.rpe_cible or regles.rpe_par_defaut(type_bloc, prevu.reps)
     rpe_cible = _cible_selon_forme(rpe_cible, forme, regles, raisons)
 
-    # Le 1RM vient de la dernière séance assez dure pour le mesurer, tous formats confondus ; à défaut
-    # (que des séries faciles), de la dernière estimable, plutôt que de ne rien proposer.
-    seuil_estimation: float | None = None
-    reference = None
-    for seuil in (None, RPE_MIN):
-        reference = next(
-            (p for p in reversed(historique) if _e1rm(p, seuil, prevu.exercice) is not None),
-            None,
-        )
-        if reference is not None:
-            seuil_estimation = seuil
-            break
+    # Le 1RM vient de la dernière séance qui en mesure un, tous formats confondus. Aucune : pas de max.
+    reference = next((p for p in reversed(historique) if _e1rm(p, prevu.exercice) is not None), None)
     # … mais les comparaisons (garde-fous, séries, justification) se font dans le même format :
     # des triples lourds ne disent rien de la charge d'une série de 8.
-    # Une séance légère au poids du corps n'est pas la « dernière fois » d'une séance lestée.
-    meme_format = [
-        p
-        for p in historique
-        if p.reps_max == prevu.reps and (p.lest_max > 0 or _e1rm(p, None, prevu.exercice) is not None)
-    ]
+    if reference is None:
+        # Sans max, la charge repart de cette séance : il faut de vraies répétitions enchaînées.
+        meme_format = [
+            p
+            for p in historique
+            if p.reps_max == prevu.reps and any(_prouve(s, prevu.reps) for s in p.series)
+        ]
+    else:
+        # Une séance légère au poids du corps n'est pas la « dernière fois » d'une séance lestée.
+        meme_format = [
+            p
+            for p in historique
+            if p.reps_max == prevu.reps and (p.lest_max > 0 or _e1rm(p, prevu.exercice) is not None)
+        ]
     derniere = meme_format[-1] if meme_format else None
 
     series = _series(prevu, derniere, rpe_cible, regles)
@@ -248,16 +318,11 @@ def proposer(
         series = max(1, round(series * (1 - regles.reduction_series_deload)))
         raisons.append("Bloc de décharge : un tiers de séries en moins")
 
-    if reference is None:
+    if not historique:
         raisons.append(
             "Aucune séance notée en effort (RPE) : choisis la charge, l'appli prendra le relais ensuite"
         )
         return Proposition(prevu.exercice, series, prevu.reps, rpe_cible, None, tuple(raisons))
-
-    e1rm = _e1rm(reference, seuil_estimation, prevu.exercice)
-    pourcentage = pourcentage_1rm(prevu.reps, rpe_cible, prevu.exercice)
-    assert e1rm is not None and pourcentage is not None  # noqa: S101  (garantis ci-dessus)
-    total = e1rm * pourcentage
 
     echecs_consecutifs = 0
     for performance in reversed(meme_format):
@@ -265,28 +330,53 @@ def proposer(
             break
         echecs_consecutifs += 1
 
-    if derniere is not None:
-        # Garde-fous, par rapport à la charge la plus lourde de la dernière séance de ce format.
-        precedent = derniere.charge_max_totale
-        if echecs_consecutifs >= regles.echecs_avant_deload:
-            total = precedent * (1 - regles.baisse_deload)
-            raisons.append(
-                f"{round(regles.baisse_deload * 100)} % de moins : "
-                f"{echecs_consecutifs} séances de suite avec un échec"
-            )
-        else:
+    plafond: float | None = None  # à ne pas dépasser, même par l'arrondi
+    if derniere is not None and echecs_consecutifs >= regles.echecs_avant_deload:
+        total = derniere.charge_max_totale * (1 - regles.baisse_deload)
+        raisons.append(
+            f"{round(regles.baisse_deload * 100)} % de moins : "
+            f"{echecs_consecutifs} séances de suite avec un échec"
+        )
+    elif reference is None:
+        reel, raison = _sans_max(prevu, rpe_cible, historique, derniere, poids_du_corps_kg, jour, regles)
+        raisons.insert(0, raison)
+        if reel is None:
+            return Proposition(prevu.exercice, series, prevu.reps, rpe_cible, None, tuple(raisons))
+        total = reel
+    else:
+        e1rm = _e1rm(reference, prevu.exercice)
+        pourcentage = pourcentage_1rm(prevu.reps, rpe_cible, prevu.exercice)
+        assert e1rm is not None and pourcentage is not None  # noqa: S101  (garantis ci-dessus)
+        total = e1rm * pourcentage
+        if derniere is not None:
+            # Garde-fou, par rapport à la charge la plus lourde de la dernière séance de ce format.
+            precedent = derniere.charge_max_totale
             haut, bas = precedent * (1 + regles.variation_max), precedent * (1 - regles.variation_max)
             if not bas <= total <= haut:
                 total = min(max(total, bas), haut)
                 raisons.append(
                     f"On ne bouge pas de plus de {round(regles.variation_max * 100)} % d'une séance à l'autre"
                 )
+        elif (lourde := _plus_lourde(_recentes(historique, jour, regles))) is not None:
+            # Premier essai du format : le calcul seul ne suffit pas à monter bien au-dessus du réel.
+            performance, serie = lourde
+            plafond = (performance.poids_du_corps_kg + serie.lest_kg) * (1 + regles.variation_max)
+            if total > plafond:
+                total = plafond
+                raisons.append(
+                    f"Pas plus de {round(regles.variation_max * 100)} % au-dessus de ta charge la plus "
+                    f"lourde des {regles.premiere_fois_semaines} dernières semaines ({kg(serie.lest_kg)})"
+                )
 
     lest = arrondir(total - poids_du_corps_kg, regles.pas_de_lest_kg)
+    if plafond is not None and poids_du_corps_kg + lest > plafond:
+        lest = arrondir_dessous(plafond - poids_du_corps_kg, regles.pas_de_lest_kg)
     if lest < 0:
         lest = 0.0
         raisons.append("Au poids du corps : la charge calculée est inférieure à ton poids")
 
+    if reference is None:
+        return Proposition(prevu.exercice, series, prevu.reps, rpe_cible, lest, tuple(raisons))
     if derniere is None:
         format_ = f"{prevu.reps} répétition{'s' if prevu.reps > 1 else ''}"
         raisons.insert(0, f"Première fois à {format_} : calculée d'après ton max estimé")

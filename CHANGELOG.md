@@ -25,6 +25,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Exercices au poids du corps (pompes, tractions, dips, muscle-up, squat), noms explicites (« Traction lestée »…) et module de saisie sur chaque série ; l'import de bloc distingue lest et poids du corps.
 
 ### Modifié
+- Max estimé : une série longue ou loin de l'échec n'en donne plus (répétitions faites + en réserve ≤ 10). Sans max fiable, l'appli montre la charge réelle et part d'elle pour proposer la suite. Premier essai d'un format : jamais plus de 5 % au-dessus de la charge la plus lourde des 6 dernières semaines.
 - Lancement local environ 3,5 fois plus rapide (5,4 s → 1,6 s mesurés de bout en bout) : l'interface n'est reconstruite que si une source a changé, les migrations ne sont jouées que si la base n'est pas à jour (et elle est sauvegardée avant), la sauvegarde n'est faite que si la base a changé, tout tourne dans un seul processus Python, et `uv sync` ne repasse que si les dépendances ont changé (sans réseau, l'installation existante est gardée).
 - Le journal de lancement porte le temps écoulé de chaque étape.
 - `Oh Hisse.exe` (à reconstruire) affiche une fenêtre « démarre… » et sonde le serveur toutes les 150 ms au lieu de 500.

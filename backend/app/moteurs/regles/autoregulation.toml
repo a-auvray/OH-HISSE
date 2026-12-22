@@ -31,3 +31,20 @@ tolerance_rpe = 0.5
 sommeil_court_h = 6.0         # en dessous : cible de RPE −1
 sommeil_tres_court_h = 4.0    # en dessous : pas de tentative de max (RPE plafonné)
 rpe_plafond_si_epuise = 8.0
+
+# Quelles séries mesurent un maximum (validé le 22/12/2026).
+[estimation]
+# RPE 7 au moins (3 répétitions en réserve) : en dessous, le ressenti est trop imprécis. Hypothèse.
+rpe_min = 7.0
+# Répétitions faites + en réserve : 10 au plus. Au-delà, l'estimation n'est plus fiable (Reynolds et al.,
+# 2006, développé couché et presse à l'échec ; étendu aux autres mouvements par hypothèse).
+effort_max = 10
+
+# Premier essai d'un format, avec un max fiable : la charge totale ne dépasse pas la plus lourde des
+# dernières semaines de plus de `variation_max`. Hypothèse de prudence.
+[premiere_fois]
+semaines = 6
+
+# Sans max fiable : on part de ce qui a vraiment été soulevé, ajusté de ce pas selon le RPE. Hypothèse.
+[sans_max]
+ajustement_kg = 2.5

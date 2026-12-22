@@ -23,6 +23,7 @@ from app.schemas.streetlifting import (
     PointEvolution,
     Record,
     RenfoLu,
+    SansMax,
     SeanceEcrite,
     SeanceLue,
     SerieLue,
@@ -273,7 +274,7 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
 
 def max_explique(
     session: Session, utilisateur: Utilisateur, exercice_id: int, jour: dt.date
-) -> MaxExplique | None:
+) -> MaxExplique | SansMax | None:
     """Le max affiché par l'analyse (le meilleur des quatre dernières semaines), et son calcul."""
     cible = exercices_par_id(session, utilisateur)[exercice_id]
     mesures = []
@@ -283,21 +284,30 @@ def max_explique(
         )
         if reference:
             mesures.append((performance, *reference))
-    if not mesures:
-        return None
-    recentes = [m for m in mesures if m[0].date > jour - dt.timedelta(weeks=4)] or [mesures[-1]]
-    performance, serie, _ = max(recentes, key=lambda m: m[2] - m[0].poids_du_corps_kg)
-    e = rpe.expliquer(serie, performance.poids_du_corps_kg, cible.slug)
-    assert e is not None  # noqa: S101  (la série de référence est estimable)
-    base = performance.poids_du_corps_kg
     faites = [
         (s, seance.date)
         for seance in seances(session, utilisateur)
         for s in seance.series
         if s.exercice_id == exercice_id and s.reps >= 1
     ]
+    if not faites:
+        return None
     # La plus lourde ; à charge égale, le plus de répétitions.
     lourde, le = max(faites, key=lambda f: (f[0].lest_kg, f[0].reps))
+    if not mesures:
+        return SansMax(
+            charge_externe=cible.charge_externe,
+            reel_kg=lourde.lest_kg,
+            reel_reps=lourde.reps,
+            reel_date=le,
+            effort_max=int(rpe.EFFORT_MAX_ESTIMATION),
+            rpe_min=rpe.RPE_MIN_ESTIMATION,
+        )
+    recentes = [m for m in mesures if m[0].date > jour - dt.timedelta(weeks=4)] or [mesures[-1]]
+    performance, serie, _ = max(recentes, key=lambda m: m[2] - m[0].poids_du_corps_kg)
+    e = rpe.expliquer(serie, performance.poids_du_corps_kg, cible.slug)
+    assert e is not None  # noqa: S101  (la série de référence est estimable)
+    base = performance.poids_du_corps_kg
     return MaxExplique(
         seances_mesurees=len(mesures),
         reel_kg=lourde.lest_kg,

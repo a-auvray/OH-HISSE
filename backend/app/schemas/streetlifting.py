@@ -138,6 +138,17 @@ class PointEvolution(BaseModel):
     charge_externe: bool = False
 
 
+class SansMax(BaseModel):
+    """Des séries existent, mais aucune ne mesure un max : seul le réel est montré, sans estimation."""
+
+    charge_externe: bool
+    reel_kg: float  # la charge la plus lourde réellement soulevée
+    reel_reps: int
+    reel_date: dt.date
+    effort_max: int  # au-delà (répétitions faites + en réserve), une série ne mesure plus un max
+    rpe_min: float
+
+
 class MaxExplique(BaseModel):
     """Le max estimé actuel d'un exercice, avec le calcul qui y mène."""
 

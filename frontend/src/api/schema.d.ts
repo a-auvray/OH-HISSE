@@ -345,7 +345,7 @@ export interface paths {
     }
     /**
      * Max Explique
-     * @description Le max estimé actuel et le détail de son calcul ; null sans série assez dure et pesée.
+     * @description Le max estimé et son calcul ; le réel seul si aucune série n'en mesure un ; null sans série.
      */
     get: operations['max_explique_api_streetlifting_max__exercice_id__get']
     put?: never
@@ -2118,6 +2118,27 @@ export interface components {
       /** Id */
       id: number
     }
+    /**
+     * SansMax
+     * @description Des séries existent, mais aucune ne mesure un max : seul le réel est montré, sans estimation.
+     */
+    SansMax: {
+      /** Charge Externe */
+      charge_externe: boolean
+      /** Reel Kg */
+      reel_kg: number
+      /** Reel Reps */
+      reel_reps: number
+      /**
+       * Reel Date
+       * Format: date
+       */
+      reel_date: string
+      /** Effort Max */
+      effort_max: number
+      /** Rpe Min */
+      rpe_min: number
+    }
     /** SeanceDuJour */
     SeanceDuJour: {
       bloc: components['schemas']['AvancementBloc'] | null
@@ -3519,7 +3540,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['MaxExplique'] | null
+          'application/json': components['schemas']['MaxExplique'] | components['schemas']['SansMax'] | null
         }
       }
       /** @description Unprocessable Content */

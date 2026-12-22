@@ -356,7 +356,7 @@ function Bilan({ seance, exercices }: { seance: SeanceLue; exercices: Exercice[]
         </ul>
       ) : (
         <p className={styles.sansRecord}>
-          Aucun 1RM estimé : il faut un RPE sur au moins une série, et une pesée.
+          Aucun 1RM estimé : il faut une série courte et dure, notée en RPE, et une pesée.
         </p>
       )}
       <Impact seance={seance} />
