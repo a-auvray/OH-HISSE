@@ -60,7 +60,8 @@ def test_l_exemple_a_plusieurs_objectifs_s_importe_tel_quel(connecte: TestClient
     assert (apercu["erreurs"], apercu["avertissements"]) == ([], [])
     assert reponse.status_code == 201
     lu = reponse.json()
-    assert (len(lu["objectifs_ids"]), lu["seances_total"]) == (3, 8)
+    assert (len(lu["objectifs_ids"]), lu["seances_total"]) == (3, 9)
+    assert lu["seances"][-1]["titre"] == "Test 1RM Traction"
     assert [o["blocs"][0]["id"] for o in connecte.get("/api/objectifs").json()] == [lu["id"]] * 3
     # Le même fichier, envoyé sans passer par l'aperçu, est déjà au format exact.
     assert connecte.post("/api/streetlifting/blocs", json=json.loads(texte)).status_code == 201

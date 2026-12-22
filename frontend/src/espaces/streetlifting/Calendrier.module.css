@@ -155,6 +155,10 @@
 }
 
 /* Une couleur par type de séance, mêlée à l'encre du thème pour rester lisible. */
+[data-type='test'] {
+  --couleur-type: color-mix(in oklab, var(--type-test) 78%, var(--texte));
+}
+
 [data-type='force'] {
   --couleur-type: color-mix(in oklab, var(--type-force) 82%, var(--texte));
 }

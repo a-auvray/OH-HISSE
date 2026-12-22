@@ -118,7 +118,8 @@ def mesure_un_max(serie: Serie) -> bool:
     près de 7 kg, et la table n'y décrit plus la force maximale.
     """
     rpe = 10.0 if serie.echec else serie.rpe
-    if serie.methode or rpe is None:
+    # Une tentative ratée (0 répétition) ne mesure rien, et n'efface pas le single réussi juste avant.
+    if serie.methode or rpe is None or serie.reps < 1:
         return False
     return rpe >= RPE_MIN_ESTIMATION and serie.reps + (10 - rpe) <= EFFORT_MAX_ESTIMATION
 

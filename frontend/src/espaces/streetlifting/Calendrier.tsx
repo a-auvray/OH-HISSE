@@ -16,6 +16,7 @@ import {
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import { blocDuJour, grilleDuMois, type PeriodeBloc, TYPES_BLOC } from './chronologie'
 import styles from './Calendrier.module.css'
+import { MonteeEnCharge } from './MonteeEnCharge'
 import { TYPES_SEANCE } from './types'
 import ui from './ui.module.css'
 
@@ -221,11 +222,12 @@ function Detail({
 
   const nom = (id: number) => exercices.find((e) => e.id === id)?.nom ?? '?'
   const externe = (id: number) => exercices.find((e) => e.id === id)?.charge_externe ?? false
-  const groupes: { exercice_id: number; series: SeanceLue['series'] }[] = []
+  const groupes: { exercice_id: number; montee: boolean; series: SeanceLue['series'] }[] = []
   for (const s of seance.series) {
     const dernier = groupes.at(-1)
-    if (dernier?.exercice_id === s.exercice_id) dernier.series.push(s)
-    else groupes.push({ exercice_id: s.exercice_id, series: [s] })
+    const montee = s.type_serie === 'montee'
+    if (dernier?.exercice_id === s.exercice_id && dernier.montee === montee) dernier.series.push(s)
+    else groupes.push({ exercice_id: s.exercice_id, montee, series: [s] })
   }
 
   return (
@@ -275,7 +277,11 @@ function Detail({
 
         {groupes.map((g, i) => (
           <div key={i} className={styles.groupe}>
-            <h3>{nom(g.exercice_id)}</h3>
+            <h3>
+              {nom(g.exercice_id)}
+              {g.montee && ' · échauffement'}
+              {!g.montee && g.series[0]?.module === 'test' && ' · tentative'}
+            </h3>
             <ol>
               {g.series.map((s) => (
                 <li key={s.id} data-echec={s.echec || undefined}>
@@ -365,6 +371,7 @@ function DetailPrevue({
           {TYPES_SEANCE[prevue.type_seance]} · {prevue.bloc_nom}
         </p>
         {prevue.consigne && <p className={styles.note}>{prevue.consigne}</p>}
+        <MonteeEnCharge paliers={prevue.echauffement} />
         <ul className={styles.programme}>
           {prevue.exercices.map((e, i) => (
             <li key={i}>

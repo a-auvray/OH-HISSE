@@ -6,6 +6,7 @@ import { PeseeRapide } from './PeseeRapide'
 import styles from './SeanceDuJour.module.css'
 import ui from './ui.module.css'
 import { useSeanceDuJour } from './useSeanceDuJour'
+import { MonteeEnCharge } from './MonteeEnCharge'
 import { RenfoPrevu } from './RenfoPrevu'
 import { cransDuBloc } from './chronologie'
 
@@ -99,6 +100,8 @@ export function SeanceDuJour() {
           </Link>
         </div>
       )}
+
+      <MonteeEnCharge paliers={seance.echauffement} />
 
       <ol className={styles.exercices}>
         {seance.propositions.map((p, i) => (

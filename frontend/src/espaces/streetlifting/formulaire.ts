@@ -15,9 +15,9 @@ export type Prise = NonNullable<SerieEcrite['prise']>
 export type TypeSerie = SerieEcrite['type_serie']
 /** Ce qui change la nature d'une série ; null : série normale. */
 export type Methode = NonNullable<SerieEcrite['methode']>
-/** Les trois temps d'une séance. Aucun n'est obligatoire. */
+/** Les temps d'une séance. Aucun n'est obligatoire. */
 export type Module = NonNullable<SerieEcrite['module']>
-export const MODULES: readonly Module[] = ['force', 'volume', 'poids_de_corps']
+export const MODULES: readonly Module[] = ['force', 'volume', 'poids_de_corps', 'test']
 
 export interface LigneSerie {
   cle: string
@@ -28,7 +28,7 @@ export interface LigneSerie {
   prise: Prise | null // tractions seulement
   /** Cluster à prises mêlées : une par répétition (`prise` est alors null). Absent : `prise` vaut pour toutes. */
   prises?: (Prise | null)[] | null
-  typeSerie: TypeSerie // « backoff » : jamais dans le 1RM ni l'auto-régulation
+  typeSerie: TypeSerie // « backoff » et « montee » (échauffement d'un test) : jamais dans le 1RM ni l'auto-régulation
   prevu: Prevu | null
 }
 
@@ -98,6 +98,35 @@ export function formulaireVierge(exerciceId?: number): Formulaire {
 const versRenfo = (renfo: SeanceDuJour['renfo']): LigneRenfo[] =>
   (renfo ?? []).map((r) => ({ cle: nouvelleCle(), exercice_id: r.exercice_id, series: r.series }))
 
+/** Où ranger une ligne d'une séance de test : le single se tente, le reste est une séance ordinaire. */
+const moduleDuTest = (reps: number): Module => (reps === 1 ? 'test' : reps > 5 ? 'volume' : 'force')
+
+/**
+ * Range la montée en charge d'un test avec sa tentative. Une seule tentative est pré-remplie : la suivante
+ * dépend de la première, et une charge jamais tentée ne doit pas s'enregistrer comme faite.
+ */
+function avecMontee(groupes: Groupe[], paliers: SeanceDuJour['echauffement']): Groupe[] {
+  const ranges: Groupe[] = []
+  for (const groupe of groupes) {
+    const test = groupe.module === 'test'
+    if (test && ranges.some((g) => g.module === 'test' && g.exercice_id === groupe.exercice_id)) continue
+    const montee = test
+      ? (paliers ?? [])
+          .filter((p) => p.exercice_id === groupe.exercice_id)
+          .flatMap((p) =>
+            Array.from({ length: p.series }, () => ({
+              ...ligneVide(),
+              reps: String(p.reps),
+              lest: p.charge_kg == null ? '' : String(p.charge_kg),
+              typeSerie: 'montee' as const,
+            })),
+          )
+      : []
+    ranges.push(test ? { ...groupe, series: [...montee, ...groupe.series.slice(0, 1)] } : groupe)
+  }
+  return ranges
+}
+
 /** Pré-remplit avec la séance proposée : le prévu reste affiché à côté du réalisé. */
 export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
   return {
@@ -108,25 +137,33 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
     bloc_id: seance.bloc?.id ?? null,
     rang_modele: seance.bloc?.rang_modele ?? null,
     renfo: versRenfo(seance.renfo),
-    groupes: seance.propositions.map((p) => {
-      const prevu: Prevu = { reps: p.reps, lest: p.lest_kg ?? null, rpe: p.rpe_cible }
-      return {
-        cle: nouvelleCle(),
-        exercice_id: p.exercice_id,
-        methode: p.methode ?? null,
-        module: seance.bloc?.type === 'volume' ? ('volume' as const) : ('force' as const),
-        series: Array.from({ length: p.series }, () => ({
+    groupes: avecMontee(
+      seance.propositions.map((p) => {
+        const prevu: Prevu = { reps: p.reps, lest: p.lest_kg ?? null, rpe: p.rpe_cible }
+        return {
           cle: nouvelleCle(),
-          reps: String(p.reps),
-          lest: p.lest_kg === null || p.lest_kg === undefined ? '' : String(p.lest_kg),
-          rpe: '',
-          echec: false,
-          prise: null,
-          typeSerie: 'travail',
-          prevu,
-        })),
-      }
-    }),
+          exercice_id: p.exercice_id,
+          methode: p.methode ?? null,
+          module:
+            seance.type_seance === 'test'
+              ? moduleDuTest(p.reps)
+              : seance.bloc?.type === 'volume'
+                ? ('volume' as const)
+                : ('force' as const),
+          series: Array.from({ length: p.series }, () => ({
+            cle: nouvelleCle(),
+            reps: String(p.reps),
+            lest: p.lest_kg === null || p.lest_kg === undefined ? '' : String(p.lest_kg),
+            rpe: '',
+            echec: false,
+            prise: null,
+            typeSerie: 'travail' as const,
+            prevu,
+          })),
+        }
+      }),
+      seance.echauffement,
+    ),
   }
 }
 
@@ -138,18 +175,21 @@ export function depuisPrevue(prevue: SeancePrevue): Formulaire {
     bloc_id: prevue.bloc_id,
     rang_modele: prevue.rang_modele,
     renfo: versRenfo(prevue.renfo),
-    groupes: prevue.exercices.map((e) => ({
-      cle: nouvelleCle(),
-      exercice_id: e.exercice_id,
-      module: prevue.type_seance,
-      methode: e.methode ?? null,
-      series: Array.from({ length: e.series }, () => ({
-        ...ligneVide(),
-        reps: String(e.reps),
-        lest: e.charge_kg == null ? '' : String(e.charge_kg),
-        prevu: e.rpe_cible == null ? null : { reps: e.reps, lest: e.charge_kg ?? null, rpe: e.rpe_cible },
+    groupes: avecMontee(
+      prevue.exercices.map((e) => ({
+        cle: nouvelleCle(),
+        exercice_id: e.exercice_id,
+        module: prevue.type_seance === 'test' ? moduleDuTest(e.reps) : prevue.type_seance,
+        methode: e.methode ?? null,
+        series: Array.from({ length: e.series }, () => ({
+          ...ligneVide(),
+          reps: String(e.reps),
+          lest: e.charge_kg == null ? '' : String(e.charge_kg),
+          prevu: e.rpe_cible == null ? null : { reps: e.reps, lest: e.charge_kg ?? null, rpe: e.rpe_cible },
+        })),
       })),
-    })),
+      prevue.echauffement,
+    ),
   }
 }
 
@@ -310,7 +350,13 @@ export function recopier(
   return series.map((s, i) => {
     if (i < depart) return s
     if (i === depart) return { ...s, [champ]: valeur }
-    suit = suit && s[champ] === ancienne && s.rpe === '' && s.typeSerie === 'travail'
+    // La montée en charge change à chaque palier : elle ne se recopie pas, ni vers la tentative.
+    suit =
+      suit &&
+      series[depart]?.typeSerie !== 'montee' &&
+      s[champ] === ancienne &&
+      s.rpe === '' &&
+      s.typeSerie === 'travail'
     return suit ? { ...s, [champ]: valeur } : s
   })
 }
@@ -345,6 +391,21 @@ export const MODELES: readonly {
 ]
 
 export function groupeNeuf(module: Module, exerciceId: number, series = 3, reps = ''): Groupe {
+  if (module === 'test') {
+    // Une montée en charge courante : un triple, deux singles, puis la tentative.
+    const lignes: [string, TypeSerie][] = [
+      ['3', 'montee'],
+      ['1', 'montee'],
+      ['1', 'montee'],
+      ['1', 'travail'],
+    ]
+    return {
+      cle: nouvelleCle(),
+      exercice_id: exerciceId,
+      module,
+      series: lignes.map(([r, typeSerie]) => ({ ...ligneVide(), reps: r, lest: '', typeSerie })),
+    }
+  }
   return {
     cle: nouvelleCle(),
     exercice_id: exerciceId,

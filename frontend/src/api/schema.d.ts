@@ -1367,6 +1367,11 @@ export interface components {
       methode?:
         | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
         | null
+      /**
+       * Echauffement
+       * @description Test 1RM : palier de la montée en charge, pas la tentative
+       */
+      echauffement?: boolean
     }
     /** ExerciceLu */
     ExerciceLu: {
@@ -1864,6 +1869,24 @@ export interface components {
        */
       statut: 'en_cours' | 'atteint' | 'abandonne'
     }
+    /**
+     * PalierPrevu
+     * @description Un palier de la montée en charge d'un test : un échauffement, à part de la tentative.
+     */
+    PalierPrevu: {
+      /** Exercice Id */
+      exercice_id: number
+      /** Exercice */
+      exercice: string
+      /** Series */
+      series: number
+      /** Reps */
+      reps: number
+      /** Charge Kg */
+      charge_kg: number | null
+      /** Charge Externe */
+      charge_externe: boolean
+    }
     /** Partage */
     Partage: {
       /** Streetlifting */
@@ -2157,8 +2180,10 @@ export interface components {
       /** Consigne */
       consigne?: string | null
       /** Type Seance */
-      type_seance?: ('force' | 'volume' | 'poids_de_corps') | null
+      type_seance?: ('test' | 'force' | 'volume' | 'poids_de_corps') | null
       poids: components['schemas']['PoidsUtilise'] | null
+      /** Echauffement */
+      echauffement?: components['schemas']['PalierPrevu'][]
       /** Propositions */
       propositions: components['schemas']['Proposition'][]
       /** Renfo */
@@ -2186,7 +2211,7 @@ export interface components {
        */
       date_fin?: string | null
       /** Type Seance */
-      type_seance?: ('force' | 'volume' | 'poids_de_corps') | null
+      type_seance?: ('test' | 'force' | 'volume' | 'poids_de_corps') | null
       /** Consigne */
       consigne?: string | null
       /**
@@ -2252,7 +2277,7 @@ export interface components {
        * Type Seance
        * @enum {string}
        */
-      type_seance?: 'force' | 'volume' | 'poids_de_corps'
+      type_seance?: 'test' | 'force' | 'volume' | 'poids_de_corps'
       /** Impact */
       impact?: components['schemas']['ImpactMuscle'][]
     }
@@ -2280,9 +2305,11 @@ export interface components {
        * Type Seance
        * @enum {string}
        */
-      type_seance: 'force' | 'volume' | 'poids_de_corps'
+      type_seance: 'test' | 'force' | 'volume' | 'poids_de_corps'
       /** Consigne */
       consigne: string | null
+      /** Echauffement */
+      echauffement?: components['schemas']['PalierPrevu'][]
       /** Exercices */
       exercices: components['schemas']['ExercicePrevuLu'][]
       /** Renfo */
@@ -2363,9 +2390,9 @@ export interface components {
        * @default travail
        * @enum {string}
        */
-      type_serie: 'travail' | 'backoff'
+      type_serie: 'travail' | 'backoff' | 'montee'
       /** Module */
-      module?: ('force' | 'volume' | 'poids_de_corps') | null
+      module?: ('test' | 'force' | 'volume' | 'poids_de_corps') | null
       /** Methode */
       methode?:
         | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
@@ -2407,9 +2434,9 @@ export interface components {
        * @default travail
        * @enum {string}
        */
-      type_serie: 'travail' | 'backoff'
+      type_serie: 'travail' | 'backoff' | 'montee'
       /** Module */
-      module?: ('force' | 'volume' | 'poids_de_corps') | null
+      module?: ('test' | 'force' | 'volume' | 'poids_de_corps') | null
       /** Methode */
       methode?:
         | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')

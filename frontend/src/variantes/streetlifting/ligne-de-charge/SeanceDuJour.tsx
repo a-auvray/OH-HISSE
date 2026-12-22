@@ -30,6 +30,7 @@ import { type EtatPoutre, Poutre } from './Poutre'
 import styles from './SeanceDuJour.module.css'
 import { useCentres } from './useCentres'
 import { useReferences } from './useReferences'
+import { MonteeEnCharge } from '../../../espaces/streetlifting/MonteeEnCharge'
 import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
 
 /** Hauteur de la zone où les plaques pendent, entre le haut de l'échelle et son bas. */
@@ -226,6 +227,8 @@ function SeanceEnCours({
                 }
               />
             )}
+
+            <MonteeEnCharge paliers={seance.echauffement} />
 
             {actuelle && charge && (
               <>

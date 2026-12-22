@@ -852,3 +852,18 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Fatigue :** chaque répétition pèse autant, avec la répartition de sa prise. Un cluster mêlé est donc la moyenne de ses répétitions.
 - Les clusters des 8 et 21/12 ne sont pas modifiés ici : ils se corrigent à l'écran (Calendrier → la séance → Modifier). Essayé sur une copie : seuls les prises et l'effort par muscle changent (fléchisseurs du coude du 21/12 : 1,22 → 1,43 série équivalente).
 - Corrigé au passage : passer une traction avec prise vers un autre exercice faisait refuser la séance.
+
+---
+
+## 22/12/2026 — Le test 1RM, un vrai type de séance
+
+**Branche :** `feat/type-test`
+
+- Type `test`, violet (`--type-test`), dans le calendrier, sa légende, le panneau, la carte d'accueil et la liste des blocs. Titre : « Test 1RM Traction ».
+- **Le test du 2 janvier, déjà importé, est relu** sans rien réécrire en base : « montée 30x3, 37.5, 42.5, 45, puis 47.5 / 50 si fluide » donne quatre paliers et deux tentatives. Sans le mot « montée » suivi de charges, rien n'est séparé.
+- « 85 % du 1RM » ou « singles » ne font pas un test ; « test » dans une séance sans single non plus.
+- **Saisie :** module « Test 1RM », avec une case « Échauffement » à la place de « Back-off ». Une seule tentative est pré-remplie : la seconde (« si fluide ») dépend de la première, et ne doit pas s'enregistrer comme faite par oubli.
+- **Max :** la montée en charge n'y entre pas. Une tentative ratée (0 répétition, échec) n'efface plus le single réussi juste avant.
+- **Récupération :** la montée sans RPE compte comme facile (RPE 6, hypothèse) au lieu de RPE 8. Le test du 2 janvier demande ainsi environ 36 h, la valeur annoncée par la recherche pour des singles lourds, au lieu de 50 h. Un single seul, sans montée, reste à 0 h : une répétition isolée fatigue peu le muscle, et le modèle ne mesure que lui.
+- Migration `a6d4e8b2f913` : elle élargit deux contrôles sur PostgreSQL. Sur SQLite ils n'ont jamais existé : rien ne change dans la base.
+- Vu à l'écran dans les quatre thèmes et les deux variantes.

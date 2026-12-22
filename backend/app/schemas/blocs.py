@@ -14,7 +14,7 @@ TypeBloc = Literal["force", "volume", "deload", "specifique"]
 
 
 class ExerciceDuProgramme(BaseModel):
-    model_config = champs_facultatifs("charge_kg", "methode")
+    model_config = champs_facultatifs("charge_kg", "methode", "echauffement")
 
     exercice: str = Field(description="Identifiant de l'exercice : traction, dips, muscle-up…")
     # Un nombre fixe, ou une plage [min, max] dans laquelle l'algorithme choisit.
@@ -25,6 +25,10 @@ class ExerciceDuProgramme(BaseModel):
         default=None, ge=0, le=600, description="Charge prévue (lest, ou barre) ; sinon l'appli la calcule"
     )
     methode: Methode | None = Field(default=None, description="cluster, echelle, degressive… sinon vide")
+
+    echauffement: bool = Field(
+        default=False, description="Test 1RM : palier de la montée en charge, pas la tentative"
+    )
 
     @field_validator("series", mode="before")
     @classmethod
@@ -243,10 +247,21 @@ class RenfoPrevu(BaseModel):
     series: int
 
 
+class PalierPrevu(BaseModel):
+    """Un palier de la montée en charge d'un test : un échauffement, à part de la tentative."""
+
+    exercice_id: int
+    exercice: str
+    series: int
+    reps: int
+    charge_kg: float | None  # None : au ressenti
+    charge_externe: bool
+
+
 class SeancePrevue(BaseModel):
     """Une séance programmée, datée, pas encore faite."""
 
-    model_config = champs_facultatifs("renfo")
+    model_config = champs_facultatifs("renfo", "echauffement")
 
     bloc_id: int
     bloc_nom: str
@@ -256,18 +271,20 @@ class SeancePrevue(BaseModel):
     titre: str
     type_seance: TypeSeance
     consigne: str | None
+    echauffement: list[PalierPrevu] = Field(default_factory=list)
     exercices: list[ExercicePrevuLu]
     renfo: list[RenfoPrevu] = Field(default_factory=list)
 
 
 class SeanceDuJour(BaseModel):
-    model_config = champs_facultatifs("consigne", "type_seance", "renfo")
+    model_config = champs_facultatifs("consigne", "type_seance", "renfo", "echauffement")
 
     bloc: AvancementBloc | None
     nom: str | None
     consigne: str | None = None
     type_seance: TypeSeance | None = None
     poids: PoidsUtilise | None
+    echauffement: list[PalierPrevu] = Field(default_factory=list)
     propositions: list[Proposition]
     renfo: list[RenfoPrevu] = Field(default_factory=list)
     message: str | None = None

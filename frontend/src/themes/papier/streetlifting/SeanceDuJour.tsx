@@ -7,6 +7,7 @@ import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Compteur } from '../Compteur'
 import styles from './SeanceDuJour.module.css'
+import { MonteeEnCharge } from '../../../espaces/streetlifting/MonteeEnCharge'
 import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
 
 const EXPO = [0.16, 1, 0.3, 1] as const
@@ -108,6 +109,8 @@ export function SeanceDuJourPapier() {
           </Link>
         </aside>
       )}
+
+      <MonteeEnCharge paliers={seance.echauffement} />
 
       <ol className={styles.exercices}>
         {seance.propositions.map((p, i) => (

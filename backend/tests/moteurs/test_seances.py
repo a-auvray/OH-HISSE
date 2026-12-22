@@ -4,7 +4,7 @@ import datetime as dt
 
 import pytest
 
-from app.moteurs.seances import Ligne, lire_consigne, resumer
+from app.moteurs.seances import Ligne, Montee, lire_consigne, lire_montee, resumer
 
 DEBUT = dt.date(2026, 12, 7)
 
@@ -105,7 +105,7 @@ PROGRAMME = [
     ),
     (
         "8 — Sam. 2 janv. | Salle | TEST 1RM : montée 30x3, 37.5, 42.5, 45",
-        (dt.date(2027, 1, 2), None, "force", None),
+        (dt.date(2027, 1, 2), None, "test", None),
     ),
 ]
 
@@ -131,3 +131,83 @@ def test_chaque_charge_ecrite_va_a_sa_ligne() -> None:
     texte = "5 — Lun. 21 déc. | Salle | LOURD : 3 clusters de 3×1 @ 32,5 kg, puis 1 single @ 37,5 kg"
 
     assert lire_consigne(texte, DEBUT).charges == (32.5, 37.5)
+
+
+# --- Test 1RM --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("texte", ["TEST 1RM traction", "Test max", "Sam. 2 janv. : test", "test de max PDC"])
+def test_un_test_est_un_type_a_part(texte: str) -> None:
+    assert lire_consigne(texte, DEBUT).type_seance == "test"
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [
+        ("LOURD : 3×3 à 85 % du 1RM", "force"),
+        ("Pic : singles", "force"),
+        ("Test de reps au poids du corps", "poids_de_corps"),
+        ("Test max reps pompes", None),
+        ("Protestation", None),
+    ],
+)
+def test_parler_du_1rm_n_est_pas_le_tester(texte: str, attendu: str | None) -> None:
+    assert lire_consigne(texte, DEBUT).type_seance == attendu
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [
+        (
+            "TEST 1RM : montée 30x3, 37.5, 42.5, 45, puis 47.5 / 50 si fluide",
+            Montee(((30, 3), (37.5, 1), (42.5, 1), (45, 1)), (47.5, 50)),
+        ),
+        ("montée : 3×30 kg, 37,5 kg, 42,5 kg puis 47,5", Montee(((30, 3), (37.5, 1), (42.5, 1)), (47.5,))),
+        (
+            "échauffement en charge 20x5 → 30x3 → 40, puis 45 ou 47.5",
+            Montee(((20, 5), (30, 3), (40, 1)), (45, 47.5)),
+        ),
+        # Le repos n'est pas une tentative, et sans charge écrite on n'en invente pas.
+        ("montée 30x3, 40, puis 5 min de repos", Montee(((30, 3), (40, 1)), ())),
+        ("montée 30, 40", Montee(((30, 1), (40, 1)), ())),
+        ("PDC explosif : 4×3, montée rapide, descente 2 s", None),
+        ("TEST 1RM à 47.5", None),
+    ],
+)
+def test_la_montee_en_charge_se_separe_de_la_tentative(texte: str, attendu: Montee | None) -> None:
+    assert lire_montee(texte) == attendu
+
+
+def test_le_titre_d_un_test_dit_ce_qui_est_teste_pas_la_montee() -> None:
+    paliers = [
+        Ligne("traction", "T", 3, charge=30, montee=True),
+        Ligne("traction", "T", 1, charge=45, montee=True),
+    ]
+    tentative = Ligne("traction", "T", 1, charge=47.5)
+
+    prevu = resumer([*paliers, tentative], type_impose="test")
+    sans_montee = resumer([Ligne("traction", "T", 1, series=4, series_max=5)], type_impose="test")
+
+    assert (prevu.titre, prevu.type_seance) == ("Test 1RM Traction", "test")
+    assert sans_montee.titre == "Test 1RM Traction"
+
+
+def test_un_test_fait_garde_son_titre_avec_le_reste_de_la_seance() -> None:
+    lignes = [
+        Ligne("traction", "T", 3, charge=30, module="test", montee=True),
+        Ligne("traction", "T", 1, charge=47.5, module="test"),
+        *faites("dips", "Dips", 3, 8, 10),
+    ]
+
+    resume = resumer(lignes)
+
+    assert (resume.titre, resume.type_seance) == ("Test 1RM Traction + Dips 3×8", "test")
+
+
+def test_deux_mouvements_testes() -> None:
+    lignes = [
+        Ligne("traction", "T", 1, charge=45, module="test"),
+        Ligne("dips", "D", 1, charge=60, module="test"),
+    ]
+
+    assert resumer(lignes).titre == "Test 1RM Traction + Dips"

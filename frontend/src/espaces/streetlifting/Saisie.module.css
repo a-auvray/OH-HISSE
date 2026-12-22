@@ -1,5 +1,6 @@
 .saisie {
   /* Une couleur par module, mêlée à l'encre du thème : elle reste lisible en clair comme en sombre. */
+  --module-test: color-mix(in oklab, var(--type-test) 76%, var(--texte));
   --module-force: color-mix(in oklab, var(--type-force) 80%, var(--texte));
   --module-volume: color-mix(in oklab, var(--type-volume) 76%, var(--texte));
   --module-pdc: color-mix(in oklab, var(--type-poids-de-corps) 76%, var(--texte));
@@ -125,6 +126,10 @@
 
 /* --- Modules --- */
 
+[data-module='test'] {
+  --teinte-module: var(--module-test);
+}
+
 [data-module='force'] {
   --teinte-module: var(--module-force);
 }
@@ -233,7 +238,8 @@
   accent-color: var(--teinte-module);
 }
 
-.series tr[data-backoff] td {
+.series tr[data-backoff] td,
+.series tr[data-montee] td {
   opacity: 0.72;
 }
 

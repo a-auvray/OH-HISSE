@@ -90,9 +90,10 @@ class Serie(SQLModel, table=True):
         CheckConstraint(
             "prise IS NULL OR prise IN ('supination', 'pronation', 'neutre')", name="ck_serie_prise"
         ),
-        CheckConstraint("type_serie IN ('travail', 'backoff')", name="ck_serie_type_serie"),
+        CheckConstraint("type_serie IN ('travail', 'backoff', 'montee')", name="ck_serie_type_serie"),
         CheckConstraint(
-            "module IS NULL OR module IN ('force', 'volume', 'poids_de_corps')", name="ck_serie_module"
+            "module IS NULL OR module IN ('test', 'force', 'volume', 'poids_de_corps')",
+            name="ck_serie_module",
         ),
     )
 
@@ -111,6 +112,7 @@ class Serie(SQLModel, table=True):
     prises: list[str | None] | None = Field(default=None, sa_column=Column(JSON(none_as_null=True)))
     # « backoff » : série plus légère, placée où l'on veut dans la séance. Elle compte dans la fatigue,
     # jamais dans le 1RM estimé, les records ni l'auto-régulation.
+    # « montee » : montée en charge d'un test 1RM, un échauffement. Mêmes règles que « backoff ».
     type_serie: str = Field(default="travail", max_length=10)
     # Cluster, échelle… (NULL : série normale). Validée par le schéma, sans contrainte en base.
     methode: str | None = Field(default=None, max_length=12)

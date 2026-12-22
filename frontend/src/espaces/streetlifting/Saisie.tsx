@@ -93,6 +93,7 @@ export function Saisie() {
     force: deCategorie('principal'),
     volume: deCategorie('principal'),
     poids_de_corps: deCategorie('poids_de_corps'),
+    test: deCategorie('principal'),
   }
   const renfo = deCategorie('renfo')
   const disponibles = MODULES.filter((m) => choix[m].length > 0)

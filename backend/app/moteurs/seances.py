@@ -4,6 +4,7 @@ Fonctions pures, partagées par le calendrier, la séance du jour, les blocs et 
 porte partout le même titre (« Traction 5×5 PDC ») et la même couleur.
 
 Règles (demandées le 07/12/2026) :
+- une séance de test est un type à part : son titre dit « Test 1RM Traction », jamais sa montée en charge ;
 - dès qu'il y a un exercice de force, la séance est une séance de force ; sinon volume, sinon poids de corps ;
 - à la charge, 5 répétitions ou moins, c'est de la force ; 6 et plus, du volume ;
 - un exercice lestable fait sans lest est « au poids du corps » (suffixe PDC) ; lesté, aucun suffixe.
@@ -16,7 +17,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-TypeSeance = Literal["force", "volume", "poids_de_corps"]
+TypeSeance = Literal["test", "force", "volume", "poids_de_corps"]
 # Ce qui change la nature d'une série : elle ne se lit plus comme des répétitions enchaînées.
 Methode = Literal["cluster", "echelle", "degressive", "rest_pause", "myo_reps", "pause", "tempo", "negative"]
 NOMS_METHODES: dict[Methode, str] = {
@@ -70,6 +71,7 @@ class Ligne:
     charge: float | None = None  # lest, ou charge à la barre ; None : pas encore choisie
     module: str | None = None
     backoff: bool = False
+    montee: bool = False  # montée en charge d'un test : un échauffement
     methode: str | None = None
 
 
@@ -84,6 +86,8 @@ def au_poids_du_corps(ligne: Ligne) -> bool:
 
 
 def type_de_ligne(ligne: Ligne) -> TypeSeance:
+    if ligne.module == "test":
+        return "test"
     # Sans lest, c'est du poids du corps même saisi dans le module Force.
     if au_poids_du_corps(ligne):
         return "poids_de_corps"
@@ -107,11 +111,30 @@ def _format(lignes: Sequence[Ligne]) -> str:
     return " + ".join(morceaux)
 
 
+def _exercices_testes(lignes: Sequence[Ligne], type_impose: TypeSeance | None) -> dict[str, str]:
+    """Les mouvements dont on cherche le max : ceux du module Test, ou les singles d'une séance de test."""
+    retenues = [
+        ligne
+        for ligne in lignes
+        if ligne.module == "test" or (type_impose == "test" and (ligne.reps == 1 or ligne.montee))
+    ]
+    if type_impose == "test" and not retenues:
+        retenues = list(lignes)[:1]
+    return {ligne.slug: NOMS_COURTS.get(ligne.slug, ligne.nom) for ligne in retenues}
+
+
 def resumer(
     lignes: Sequence[Ligne], type_impose: TypeSeance | None = None, renfo: Sequence[str] = ()
 ) -> Resume:
     """Le titre et le type d'une séance. `type_impose` vient d'un programme qui le dit lui-même."""
-    travail = [ligne for ligne in lignes if not ligne.backoff] or list(lignes)
+    teste = _exercices_testes(lignes, type_impose)
+    # La montée en charge n'est pas le contenu de la séance : elle ne s'écrit pas dans le titre.
+    faits = [ligne for ligne in lignes if not ligne.montee and ligne.slug not in teste]
+    travail = [ligne for ligne in faits if not ligne.backoff] or faits
+    if teste:
+        titre = f"Test 1RM {' + '.join(teste.values())}"
+        reste = resumer(travail, renfo=renfo) if travail else None
+        return Resume(f"{titre} + {reste.titre}" if reste else titre, "test")
     if not travail:
         return Resume(f"Renfo : {', '.join(renfo[:3])}" if renfo else "Séance", "volume")
 
@@ -173,6 +196,14 @@ _JOUR = re.compile(rf"\b(\d{{1,2}})(?:er)?\s+({_MOIS})\b")
 _CHARGE = re.compile(r"@\s*\+?\s*(\d+(?:[.,]\d+)?)\s*kg")
 
 
+# « TEST 1RM », « test de max », « test traction », mais pas « test de reps » ni « 80 % du 1RM ».
+_TEST = re.compile(r"\btests?\b(?!\s+(?:de\s+|d')?(?:reps?|repetitions?|endurance|volume|max\s+reps?)\b)")
+# Une charge : « 30 », « 37.5 », « 42,5 ». La virgule n'est décimale que devant une fraction de disque.
+_KG = r"\d{1,3}(?:[.,](?:00?|25|50?|75)(?!\d))?"
+_PALIER = re.compile(rf"\s*(?:a\s+)?\+?({_KG})\s*(?:kg)?(?:\s*x\s*({_KG})\s*(?:kg)?)?\s*(?:reps?\b)?")
+_SEPARATEUR = re.compile(r"\s*(?:->|[,;/>-]|\bou\b|\bet\b)")
+
+
 def _sans_accents(texte: str) -> str:
     return unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower()
 
@@ -205,14 +236,64 @@ def lire_consigne(texte: str, reference: dt.date) -> Consigne:
         date = _dater(int(m[1]), MOIS[m[2]], reference)
 
     type_seance: TypeSeance | None = None
-    if re.search(r"\bpdc\b|poids d[eu] corps|sans lest", simple):
+    if _TEST.search(simple):
+        type_seance = "test"
+    elif re.search(r"\bpdc\b|poids d[eu] corps|sans lest", simple):
         type_seance = "poids_de_corps"
     elif re.search(r"\bvolume\b|hypertroph", simple):
         type_seance = "volume"
-    elif re.search(r"\blourd|\bforce\b|\btest\b|\b1rm\b|\bactivation\b|\bsingles?\b|\bpic\b", simple):
+    elif re.search(r"\blourd|\bforce\b|\b1rm\b|\bactivation\b|\bsingles?\b|\bpic\b", simple):
         type_seance = "force"
 
     charges = tuple(float(c.replace(",", ".")) for c in _CHARGE.findall(simple))
     charge = charges[0] if charges else (0.0 if type_seance == "poids_de_corps" else None)
     methode = next((m for m, motif in _METHODES_ECRITES if re.search(motif, simple)), None)
     return Consigne(date, date_fin, type_seance, charge, charges, methode)
+
+
+# --- La montée en charge d'un test, écrite en toutes lettres --------------------------
+
+
+@dataclass(frozen=True)
+class Montee:
+    paliers: tuple[tuple[float, int], ...]  # (charge, répétitions), dans l'ordre
+    tentatives: tuple[float, ...]  # vide : le texte ne dit pas quelle charge tenter
+
+
+def _paliers(texte: str) -> tuple[tuple[float, int], ...]:
+    """« 30x3, 37.5, 42.5 » : les charges qui se suivent, une répétition par défaut."""
+    lus: list[tuple[float, int]] = []
+    position = 0
+    while m := _PALIER.match(texte, position):
+        a = float(m[1].replace(",", "."))
+        b = float(m[2].replace(",", ".")) if m[2] else 1.0
+        # « 30x3 » ou « 3x30 » : la charge est le plus grand des deux.
+        charge, reps = max(a, b), min(a, b)
+        if m[2] is None:
+            charge, reps = a, 1.0
+        lus.append((charge, max(1, int(reps))))
+        suite = _SEPARATEUR.match(texte, m.end())
+        if not suite:
+            break
+        position = suite.end()
+    return tuple(lus)
+
+
+def lire_montee(texte: str) -> Montee | None:
+    """« montée 30x3, 37.5, 42.5, 45, puis 47.5 / 50 si fluide » : l'échauffement, puis les tentatives.
+
+    Rien n'est deviné : sans le mot « montée » (ou « échauffement ») suivi de charges, on ne sépare rien.
+    """
+    simple = _sans_accents(texte.replace("—", "-").replace("–", "-").replace("×", "x").replace("→", ">"))
+    m = re.search(r"\b(?:montee|echauffement)(?:\s+en\s+charge)?\s*:?", simple)
+    if not m:
+        return None
+    suite = simple[m.end() :]
+    avant, _, apres = suite.partition("puis")
+    paliers = _paliers(avant)
+    if not paliers:
+        return None
+    # « puis 3 min de repos » n'est pas une tentative : elle est au moins aussi lourde que la montée.
+    sommet = max(charge for charge, _ in paliers)
+    tentatives = tuple(c for c, reps in _paliers(apres) if reps == 1 and c >= sommet)
+    return Montee(paliers, tentatives)

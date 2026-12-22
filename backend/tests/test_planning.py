@@ -112,3 +112,82 @@ def test_une_seance_faite_porte_son_titre_et_son_type(connecte: TestClient) -> N
 
     assert (lue["titre"], lue["type_seance"]) == ("Traction 5×5 PDC", "poids_de_corps")
     assert lue["nom"] == "Tractions 5X5 PDC"  # le nom saisi est conservé
+
+
+# --- Test 1RM --------------------------------------------------------------------------
+
+TEST_ECRIT = "TEST 1RM : montée 30x3, 37.5, 42.5, 45, puis 47.5 / 50 si fluide"
+
+
+def seance_de_test(date: str, **extra: Any) -> dict[str, Any]:
+    ligne = {"exercice": "traction", "series": [4, 5], "reps": 1, "rpe_cible": 9}
+    return {"nom": TEST_ECRIT, "date": date, "exercices": [ligne], **extra}
+
+
+def test_un_test_deja_importe_a_son_type_et_sa_montee_a_part(connecte: TestClient) -> None:
+    importer(connecte, seance_de_test(dans(0)))
+
+    [prevue] = planning(connecte)
+    jour = connecte.get("/api/streetlifting/seance-du-jour").json()
+
+    assert (prevue["titre"], prevue["type_seance"]) == ("Test 1RM Traction", "test")
+    assert prevue["consigne"] == TEST_ECRIT
+    for vue in (prevue, jour):
+        assert [(p["reps"], p["charge_kg"]) for p in vue["echauffement"]] == [
+            (3, 30),
+            (1, 37.5),
+            (1, 42.5),
+            (1, 45),
+        ]
+    assert [(e["series"], e["reps"], e["charge_kg"]) for e in prevue["exercices"]] == [
+        (1, 1, 47.5),
+        (1, 1, 50),
+    ]
+    assert (jour["nom"], jour["type_seance"]) == ("Test 1RM Traction", "test")
+    assert [p["lest_kg"] for p in jour["propositions"]] == [47.5, 50]
+
+
+def test_un_test_declare_avec_ses_paliers(connecte: TestClient) -> None:
+    paliers = [
+        {"exercice": "dips", "series": 1, "reps": 3, "charge_kg": 40, "echauffement": True},
+        {"exercice": "dips", "series": 1, "reps": 1, "charge_kg": 60},
+        {"exercice": "traction", "series": 3, "reps": 8, "charge_kg": 5},
+    ]
+    importer(connecte, {"nom": "Dips", "type_seance": "test", "date": dans(2), "exercices": paliers})
+
+    [prevue] = planning(connecte)
+
+    assert (prevue["titre"], prevue["type_seance"]) == ("Test 1RM Dips + Traction 3×8", "test")
+    assert [p["charge_kg"] for p in prevue["echauffement"]] == [40]
+    assert [e["charge_kg"] for e in prevue["exercices"]] == [60, 5]
+
+
+def test_le_mot_test_sans_single_reste_une_seance_lourde(connecte: TestClient) -> None:
+    importer(connecte, seance_prevue(dans(2), nom="Test de forme"))
+
+    assert planning(connecte)[0]["type_seance"] == "force"
+
+
+def test_un_test_fait_la_tentative_compte_la_montee_non(connecte: TestClient) -> None:
+    connecte.post("/api/vie-courante/pesees", json={"date": dans(-1), "poids_kg": 77})
+    base = {"exercice_id": TRACTION, "module": "test"}
+    series = [
+        {**base, "type_serie": "montee", "reps": 3, "lest_kg": 30, "rpe": 8},  # vaudrait un max de +43
+        {**base, "type_serie": "montee", "reps": 1, "lest_kg": 45},
+        {**base, "reps": 1, "lest_kg": 47.5, "rpe": 10},
+        {**base, "reps": 0, "lest_kg": 50, "echec": True},  # tentative ratée
+    ]
+
+    lue = connecte.post("/api/streetlifting/seances", json={"date": dans(0), "series": series}).json()
+
+    assert (lue["titre"], lue["type_seance"]) == ("Test 1RM Traction", "test")
+    assert [r["e1rm_lest_kg"] for r in lue["records"]] == [47.5]
+
+
+def test_une_montee_en_charge_n_existe_que_dans_un_test(connecte: TestClient) -> None:
+    serie = {"exercice_id": TRACTION, "reps": 3, "lest_kg": 30, "type_serie": "montee", "module": "force"}
+
+    assert (
+        connecte.post("/api/streetlifting/seances", json={"date": dans(0), "series": [serie]}).status_code
+        == 422
+    )

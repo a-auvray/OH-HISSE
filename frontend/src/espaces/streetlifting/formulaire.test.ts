@@ -379,3 +379,71 @@ describe('prise de chaque répétition d’un cluster', () => {
     expect(ecrites([quatre], null)?.[0]?.[1]).toBeUndefined()
   })
 })
+
+describe('test 1RM', () => {
+  const PALIER = {
+    exercice_id: 1,
+    exercice: 'Tractions',
+    series: 1,
+    reps: 3,
+    charge_kg: 30,
+    charge_externe: false,
+  }
+  const attendu = [
+    ['montee', '3', '30'],
+    ['montee', '1', '45'],
+    ['travail', '1', '47.5'],
+  ]
+  const echauffement = [PALIER, { ...PALIER, reps: 1, charge_kg: 45 }]
+  const lignes = (f: ReturnType<typeof depuisPrevue>) =>
+    f.groupes[0]?.series.map((s) => [s.typeSerie, s.reps, s.lest])
+
+  it('pré-remplit la montée et une seule tentative depuis le calendrier', () => {
+    const tentative = { exercice_id: 1, series: 1, reps: 1, rpe_cible: 9, charge_kg: 47.5 }
+    const f = depuisPrevue({
+      bloc_id: 4,
+      bloc_nom: 'Pic',
+      rang_modele: 7,
+      date: '2027-01-02',
+      date_fin: null,
+      titre: 'Test 1RM Traction',
+      type_seance: 'test',
+      consigne: null,
+      echauffement,
+      exercices: [
+        tentative,
+        { ...tentative, charge_kg: 50 },
+        { ...tentative, exercice_id: 2, series: 3, reps: 8, charge_kg: 10 },
+      ],
+    })
+
+    expect(lignes(f)).toEqual(attendu)
+    expect(f.groupes.map((g) => [g.exercice_id, g.module, g.series.length])).toEqual([
+      [1, 'test', 3],
+      [2, 'volume', 3],
+    ])
+  })
+
+  it('fait de même depuis la séance du jour', () => {
+    const [p] = SEANCE_DU_JOUR.propositions
+    if (!p) throw new Error('proposition absente')
+    const propositions = [
+      { ...p, series: 1, lest_kg: 47.5 },
+      { ...p, series: 1, lest_kg: 50 },
+    ]
+
+    const f = depuisSeanceDuJour({ ...SEANCE_DU_JOUR, type_seance: 'test', echauffement, propositions })
+
+    expect(lignes(f)).toEqual(attendu)
+    expect(f.groupes).toHaveLength(1)
+  })
+
+  it('ne recopie pas un palier vers la tentative', () => {
+    const series = [
+      { ...ligneVide(), cle: 'm', typeSerie: 'montee' as const },
+      { ...ligneVide(), cle: 't' },
+    ]
+
+    expect(recopier(series, 'm', 'lest', '30').map((s) => s.lest)).toEqual(['30', '0'])
+  })
+})

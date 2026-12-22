@@ -32,6 +32,8 @@ from app.schemas.streetlifting import (
 
 TRAVAIL = "travail"
 BACKOFF = "backoff"
+MONTEE = "montee"  # échauffement d'un test : jamais dans le max
+MODULE_TEST = "test"
 # Exercices dont la prise (supination, pronation, neutre) a un sens.
 EXERCICES_AVEC_PRISE = frozenset({"traction", "traction-pdc"})
 
@@ -132,7 +134,14 @@ def exercices_par_id(session: Session, utilisateur: Utilisateur) -> dict[int, Ex
 def serie_dosee(serie: Serie, slug: str) -> SerieDosee:
     """La série telle que le moteur de fatigue la lit."""
     return SerieDosee(
-        slug, serie.reps, serie.rpe, serie.echec, serie.prise, serie.lest_kg, tuple(serie.prises or ())
+        slug,
+        serie.reps,
+        serie.rpe,
+        serie.echec,
+        serie.prise,
+        serie.lest_kg,
+        tuple(serie.prises or ()),
+        montee=serie.type_serie == MONTEE,
     )
 
 
@@ -162,6 +171,7 @@ def resume(seance: Seance, catalogue: dict[int, Exercice]) -> titres.Resume:
             charge=s.lest_kg,
             module=s.module,
             backoff=s.type_serie == BACKOFF,
+            montee=s.type_serie == MONTEE,
             methode=s.methode,
         )
         for s in seance.series

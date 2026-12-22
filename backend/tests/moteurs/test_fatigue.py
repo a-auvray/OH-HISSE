@@ -363,3 +363,16 @@ def test_un_cluster_a_prises_melees_est_la_moyenne_de_ses_repetitions() -> None:
 
     assert mele == pytest.approx({m: (2 * pro[m] + sup[m]) / 3 for m in pro})
     assert uniforme == pytest.approx(pro)
+
+
+def test_un_test_1rm_avec_sa_montee_se_recupere_en_un_jour_et_demi() -> None:
+    """Conforme au modèle validé (36 h après des singles lourds) ; la montée non notée compte comme facile."""
+    montee = [
+        SerieDosee("traction", reps, None, lest_kg=kg, montee=True)
+        for reps, kg in ((3, 30), (1, 37.5), (1, 42.5), (1, 45))
+    ]
+    tentative = SerieDosee("traction", 1, 10, lest_kg=47.5)
+
+    assert etat(seance((*montee, tentative))).restant_h == pytest.approx(36, abs=1)
+    notee = SerieDosee("traction", 3, 8, lest_kg=30, montee=True)
+    assert fatigue.reserve(notee) == 2  # un RPE noté l'emporte
