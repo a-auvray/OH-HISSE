@@ -825,3 +825,17 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Sommeil :** moins de 4 h n'est plus traité plus doucement que 5 h.
 - **Récupération :** plus de saut à 1,25 kg de lest ni à la 6e répétition. J'avais proposé d'estomper le « lourd » de 5 à 8 répétitions : la batterie y trouvait encore un creux, d'où une règle plus simple.
 - **Objectifs :** une cible atteinte le reste.
+
+---
+
+## 22/12/2026 — Un programme pour plusieurs mouvements
+
+**Branche :** `feat/objectifs-multiples`
+
+- **Plusieurs objectifs par bloc**, un par mouvement. Le lien unique `bloc.objectif_id` devient la table `blocobjectif` (migration `e2d7b9a4c150`). La migration recrée la table `bloc` : elle refuse de tourner si les clés étrangères sont actives, car chaque séance y perdrait son bloc. Essayée aller, retour, aller sur une copie de la vraie base : mêmes séances, mêmes séries.
+- **Isolation acceptée** dans les séances d'un bloc, en nombre de séries, et reprise dans la saisie.
+- **Limites :** 200 séances (14 avant) et 100 répétitions (12 avant). Des séances toutes datées sans `cycles` ne se répètent pas.
+- Au-delà de 12 répétitions au lest, le calcul de charge plantait (la table s'arrête là) : il part maintenant du réel.
+- Un programme long répétait la même remarque à chaque séance : elle n'est écrite qu'une fois, avec son nombre. Au-delà de 24 séances, un cran de l'avancement en représente plusieurs.
+- **Choix :** un seul bloc en cours à la fois, comme avant. Avec plusieurs objectifs, un programme complet tient dans un bloc.
+- L'ancien format et les anciens exports « Mes données » passent toujours.

@@ -26,12 +26,19 @@ INSERT INTO nuit (utilisateur_id, date, heures) VALUES (1, '2026-11-16', 8.0);
 INSERT INTO seance (id, utilisateur_id, date) VALUES (1, 1, '2026-11-16');
 INSERT INTO serie (seance_id, exercice_id, ordre, reps, lest_kg, rpe, echec, type_serie)
     VALUES (1, 1, 0, 5, 20.0, 8.0, 0, 'travail');
+INSERT INTO objectif
+    (id, utilisateur_id, titre, type, exercice_id, valeur_cible_kg, date_cible, principal, statut)
+    VALUES (1, 1, 'Cap', 'max', 1, 50, '2027-01-01', 1, 'en_cours');
+INSERT INTO bloc (id, utilisateur_id, nom, type, cycles, programme, debut, objectif_id)
+    VALUES (1, 1, 'Pic', 'force', 1, '[]', '2026-11-01', 1),
+    (2, 1, 'Libre', 'force', 1, '[]', '2026-11-01', NULL);
+UPDATE seance SET bloc_id = 1, rang_modele = 0;
 INSERT INTO spot (id, utilisateur_id, nom, latitude, longitude, ordre)
     VALUES (1, 1, 'Plage', 49.3, -0.3, 0);
 INSERT INTO sortiemer (utilisateur_id, spot_id, type, debut, duree_min, conditions_relevees)
     VALUES (1, 1, 'nage', '2026-11-16 12:00:00', 30, 0);
 """
-TABLES = ("utilisateur", "pesee", "nuit", "seance", "serie", "spot", "sortiemer")
+TABLES = ("utilisateur", "pesee", "nuit", "seance", "serie", "spot", "sortiemer", "objectif", "bloc")
 
 
 def alembic(base: Path, *args: str) -> None:
@@ -61,8 +68,15 @@ def test_les_invitations_gardent_tout_et_nomment_l_administrateur(tmp_path: Path
     connexion = sqlite3.connect(base)
     comptes = connexion.execute("select id, est_admin, version_session from utilisateur order by id")
     assert comptes.fetchall() == [(1, 1, 0), (2, 0, 0)]
+    # Le bloc garde son objectif (devenu une ligne à part) et la séance garde son bloc.
+    assert connexion.execute("select bloc_id, objectif_id from blocobjectif").fetchall() == [(1, 1)]
+    assert connexion.execute("select bloc_id, rang_modele from seance").fetchall() == [(1, 0)]
     assert connexion.execute("PRAGMA foreign_key_check").fetchall() == []
     connexion.close()
 
     alembic(base, "downgrade", "c4f1a8d36e57")  # revenir en arrière ne doit rien perdre non plus
     assert compter(base) == avant
+    connexion = sqlite3.connect(base)
+    assert connexion.execute("select id, objectif_id from bloc order by id").fetchall() == [(1, 1), (2, None)]
+    assert connexion.execute("select bloc_id from seance").fetchall() == [(1,)]
+    connexion.close()

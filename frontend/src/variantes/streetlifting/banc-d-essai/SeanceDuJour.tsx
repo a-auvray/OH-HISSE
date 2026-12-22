@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 
 import type { SeanceDuJour } from '../../../api/types'
 import { aujourdhui, charge, chargeSansUnite, kg, nombre } from '../../../commun/format'
-import { TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
+import { cransDuBloc, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Etincelle } from '../../../themes/Etincelle'
@@ -24,6 +24,7 @@ import {
 } from './modele'
 import { Reglette } from './Reglette'
 import styles from './SeanceDuJour.module.css'
+import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
 
 /** Le cartouche du mors du haut, commun aux états de la page. */
 const ENTETE_PAR_DEFAUT = <span>Essai du jour</span>
@@ -92,6 +93,7 @@ export function SeanceDuJourBanc() {
     return points ? referenceDepuis(points) : null
   }
 
+  const crans = cransDuBloc(bloc.numero, bloc.total)
   const lignes = donneesSeance.propositions.map((p) => {
     const reference = referenceDe(p.exercice_id)
     return { proposition: p, series: seriesPrevues(p, poidsDuCorps, reference?.e1rmTotal ?? null) }
@@ -140,12 +142,9 @@ export function SeanceDuJourBanc() {
             aria-valuenow={bloc.numero}
             aria-valuetext={`Séance ${bloc.numero} sur ${bloc.total}`}
           >
-            <ol style={{ gridTemplateColumns: `repeat(${bloc.total}, minmax(0, 1fr))` }}>
-              {Array.from({ length: bloc.total }, (_, i) => (
-                <li
-                  key={i}
-                  data-etat={i < bloc.numero - 1 ? 'fait' : i === bloc.numero - 1 ? 'courant' : 'a-venir'}
-                />
+            <ol style={{ gridTemplateColumns: `repeat(${crans.length}, minmax(0, 1fr))` }}>
+              {crans.map((etat, i) => (
+                <li key={i} data-etat={etat} />
               ))}
             </ol>
             <span>
@@ -295,6 +294,8 @@ export function SeanceDuJourBanc() {
               )
             })}
           </ol>
+
+          <RenfoPrevu renfo={donneesSeance.renfo} />
 
           <div className={styles.lancer}>
             <button

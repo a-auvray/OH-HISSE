@@ -9,13 +9,23 @@ const BLOC = {
   nom: 'Force',
   type: 'force',
   cycles: 2,
-  objectif: { exercice: 'traction', valeur_cible_kg: 55, date_cible: '2027-02-15' },
-  seances: [{ nom: 'A', exercices: [{ exercice: 'traction', series: [3, 5], reps: 5, rpe_cible: 8 }] }],
+  objectifs: [
+    { exercice: 'traction', valeur_cible_kg: 55, date_cible: '2027-02-15' },
+    { exercice: 'dips', valeur_cible_kg: 70, date_cible: '2027-03-01' },
+  ],
+  seances: [
+    {
+      nom: 'A',
+      date: '2027-01-04',
+      exercices: [{ exercice: 'traction', series: [3, 5], reps: 5, rpe_cible: 8 }],
+      renfo: [{ exercice: 'curl', series: 3 }],
+    },
+  ],
 }
 
 const APERCU = {
   bloc: BLOC,
-  noms: { traction: 'Tractions' },
+  noms: { traction: 'Tractions', dips: 'Dips', curl: 'Curl' },
   avertissements: ['Texte réparé : espaces invisibles du copier-coller retirés.'],
   erreurs: [],
 }
@@ -28,12 +38,12 @@ const IMPORTE = {
   seances: [],
   debut: '2026-12-07',
   fin: null,
-  objectif_id: 3,
+  objectifs_ids: [3, 4],
   seances_realisees: 0,
   seances_total: 2,
   actif: true,
-  objectif_cree: true,
-  objectif_titre: '55 kg de lest aux tractions',
+  objectifs_crees: ['55 kg de lest aux tractions', 'Dips : +70 kg'],
+  objectifs_retrouves: [],
 }
 
 describe('Blocs : import', () => {
@@ -66,7 +76,10 @@ describe('Blocs : import', () => {
     const bloc = await screen.findByRole('region', { name: 'Aperçu du bloc' })
     expect(within(bloc).getByRole('heading', { name: 'Force' })).toBeInTheDocument()
     expect(bloc).toHaveTextContent('Tractions 3–5×5 RPE 8')
+    expect(bloc).toHaveTextContent('Curl 3 séries')
+    expect(bloc).toHaveTextContent('4 janv.')
     expect(bloc).toHaveTextContent('Objectif : Tractions, 55 kg')
+    expect(bloc).toHaveTextContent('Objectif : Dips, 70 kg')
     expect(bloc).toHaveTextContent('1 point à vérifier')
     expect(envois).toEqual([{ url: '/api/streetlifting/blocs/apercu', corps: { texte: '{ mon bloc }' } }])
   })
@@ -78,7 +91,7 @@ describe('Blocs : import', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Importer ce bloc' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '« Force » importé : 2 séances. Objectif « 55 kg de lest aux tractions » créé et rattaché.',
+      '« Force » importé : 2 séances. Créé et rattaché : « 55 kg de lest aux tractions », « Dips : +70 kg ».',
     )
     expect(envois[1]).toEqual({ url: '/api/streetlifting/blocs', corps: BLOC })
     expect(zone()).toHaveValue('')
@@ -163,7 +176,7 @@ describe('Blocs : import', () => {
       envois.push({ url: new URL(r.url).pathname, corps: await r.json() })
       return r.url.endsWith('/apercu')
         ? apercu()
-        : Response.json({ ...IMPORTE, objectif_cree: false, objectif_titre: null }, { status: 201 })
+        : Response.json({ ...IMPORTE, objectifs_crees: ['Dips : +70 kg'] }, { status: 201 })
     })
     rendre(<Blocs />, { adresse: '/objectifs/blocs?objectif=7' })
     expect(await screen.findByText('Traction +45 kg')).toBeInTheDocument()
@@ -171,8 +184,10 @@ describe('Blocs : import', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Importer ce bloc' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Rattaché à l’objectif « Traction +45 kg ».')
-    expect(envois[1]?.corps).toMatchObject({ objectif_id: 7, objectif: null })
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Rattaché, déjà existant : « Traction +45 kg ».',
+    )
+    expect(envois[1]?.corps).toMatchObject({ objectif_id: 7, objectifs: BLOC.objectifs })
   })
 
   it('oublie l’aperçu dès que le texte change', async () => {
@@ -183,5 +198,42 @@ describe('Blocs : import', () => {
     fireEvent.change(zone(), { target: { value: '{ autre }' } })
 
     expect(screen.queryByRole('region', { name: 'Aperçu du bloc' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Blocs : objectifs, un par mouvement', () => {
+  const objectif = (id: number, titre: string, exercice_id: number) => ({ id, titre, exercice_id })
+  let modifications: unknown[]
+
+  beforeEach(() => {
+    modifications = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const r = requete instanceof Request ? requete : new Request(String(requete))
+      if (r.method === 'PATCH') {
+        modifications.push(await r.json())
+        return Response.json(IMPORTE)
+      }
+      return Response.json(
+        r.url.endsWith('/api/objectifs')
+          ? [objectif(3, 'Traction +55', 1), objectif(4, 'Dips +70', 2), objectif(5, 'Traction +60', 1)]
+          : [IMPORTE],
+      )
+    })
+  })
+
+  it('en choisir un autre pour le même mouvement remplace le premier, sans toucher aux autres', async () => {
+    rendre(<Blocs />)
+
+    await userEvent.selectOptions(await screen.findByLabelText('Rattacher un objectif'), 'Traction +60')
+
+    expect(modifications).toEqual([{ rouvrir: false, objectifs_ids: [4, 5] }])
+  })
+
+  it('se détache un par un', async () => {
+    rendre(<Blocs />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Détacher Traction +55' }))
+
+    expect(modifications).toEqual([{ rouvrir: false, objectifs_ids: [4] }])
   })
 })

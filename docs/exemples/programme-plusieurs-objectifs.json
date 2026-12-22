@@ -1,0 +1,93 @@
+{
+  "nom": "Printemps 2027 — tractions, dips, développé",
+  "type": "force",
+  "cycles": 1,
+  "debut": "2027-01-04",
+  "objectifs": [
+    { "exercice": "traction", "valeur_cible_kg": 55, "date_cible": "2027-03-27", "principal": true },
+    { "exercice": "dips", "valeur_cible_kg": 70, "date_cible": "2027-04-03" },
+    { "exercice": "developpe-couche", "valeur_cible_kg": 105, "date_cible": "2027-04-10" }
+  ],
+  "seances": [
+    {
+      "nom": "Tirage lourd",
+      "date": "2027-01-04",
+      "exercices": [
+        { "exercice": "traction", "series": [3, 5], "reps": 3, "rpe_cible": 8 },
+        { "exercice": "dips", "series": 4, "reps": 5, "rpe_cible": 7.5 }
+      ],
+      "renfo": [
+        { "exercice": "curl", "series": 3 },
+        { "exercice": "elevations-laterales", "series": 3 }
+      ]
+    },
+    {
+      "nom": "Développé et volume",
+      "date": "2027-01-06",
+      "exercices": [
+        { "exercice": "developpe-couche", "series": 4, "reps": 5, "rpe_cible": 8 },
+        { "exercice": "traction", "series": 3, "reps": 8, "rpe_cible": 7 }
+      ],
+      "renfo": [
+        { "exercice": "extension-triceps", "series": 3 }
+      ]
+    },
+    {
+      "nom": "Clusters",
+      "date": "2027-01-09",
+      "exercices": [
+        { "exercice": "traction", "series": 4, "reps": 3, "rpe_cible": 8.5, "methode": "cluster" },
+        { "exercice": "dips", "series": 3, "reps": 8, "rpe_cible": 7 }
+      ],
+      "renfo": [
+        { "exercice": "curl", "series": 3 }
+      ]
+    },
+    {
+      "nom": "Tirage lourd",
+      "date": "2027-02-01",
+      "exercices": [
+        { "exercice": "traction", "series": [3, 5], "reps": 2, "rpe_cible": 8.5 },
+        { "exercice": "dips", "series": 4, "reps": 3, "rpe_cible": 8 }
+      ],
+      "renfo": [
+        { "exercice": "curl", "series": 3 }
+      ]
+    },
+    {
+      "nom": "Développé lourd",
+      "date": "2027-02-03",
+      "exercices": [
+        { "exercice": "developpe-couche", "series": 5, "reps": 3, "rpe_cible": 8.5 },
+        { "exercice": "traction", "series": 3, "reps": 6, "rpe_cible": 7.5 }
+      ],
+      "renfo": [
+        { "exercice": "extension-triceps", "series": 3 }
+      ]
+    },
+    {
+      "nom": "Semaine allégée",
+      "date": "2027-03-01",
+      "exercices": [
+        { "exercice": "traction", "series": 2, "reps": 3, "rpe_cible": 6 },
+        { "exercice": "developpe-couche", "series": 2, "reps": 5, "rpe_cible": 6 }
+      ]
+    },
+    {
+      "nom": "Pompes et poids du corps",
+      "date": "2027-03-03",
+      "exercices": [
+        { "exercice": "pompes", "series": 3, "reps": 20 },
+        { "exercice": "traction-pdc", "series": 4, "reps": 5, "rpe_cible": 6 }
+      ]
+    },
+    {
+      "nom": "Dernier lourd avant le pic",
+      "date": "2027-03-15",
+      "exercices": [
+        { "exercice": "traction", "series": 3, "reps": 1, "rpe_cible": 9, "charge_kg": 45 },
+        { "exercice": "developpe-couche", "series": 3, "reps": 2, "rpe_cible": 9 }
+      ]
+    }
+  ]
+}

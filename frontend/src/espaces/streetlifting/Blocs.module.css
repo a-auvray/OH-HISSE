@@ -166,6 +166,12 @@
   font-size: 0.85rem;
 }
 
+.modeles[data-long] {
+  max-height: 26rem;
+  overflow-y: auto;
+  padding-right: var(--espace-2);
+}
+
 .modeles li {
   display: grid;
 }
@@ -178,16 +184,31 @@
 
 .piedBloc {
   display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: var(--espace-3);
   padding-top: var(--espace-3);
   border-top: 1px dashed var(--filet);
 }
 
-.objectif {
+.objectifs {
+  flex-basis: 100%;
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.objectifs ul {
+  list-style: none;
+  padding: 0;
   display: grid;
   gap: var(--espace-1);
-  margin-right: auto;
+}
+
+.objectifs li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-3);
 }
 
 .reponse {
@@ -207,6 +228,11 @@
   border: 1px solid var(--filet);
   border-radius: var(--rayon-carte);
   background: var(--creux);
+}
+
+.objectifsLus {
+  list-style: none;
+  padding: 0;
 }
 
 .resume {

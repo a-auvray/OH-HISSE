@@ -5,20 +5,24 @@ import { type ApercuBloc, messageErreur, type ObjectifLu } from '../../api/types
 import { dateCourte, nombre } from '../../commun/format'
 import { METHODES } from './modules'
 import styles from './Blocs.module.css'
-import { TYPES_BLOC } from './chronologie'
+import { SEANCES_VISIBLES, TYPES_BLOC } from './chronologie'
 import ui from './ui.module.css'
 
 const EXEMPLE = `{
-  "nom": "Force — cap 55 kg",
+  "nom": "Printemps — trois mouvements",
   "type": "force",
-  "cycles": 6,
-  "objectif": { "exercice": "traction", "valeur_cible_kg": 55, "date_cible": "2027-02-15" },
+  "cycles": 1,
+  "objectifs": [
+    { "exercice": "traction", "valeur_cible_kg": 55, "date_cible": "2027-03-27" },
+    { "exercice": "dips", "valeur_cible_kg": 70, "date_cible": "2027-04-03" }
+  ],
   "seances": [
-    { "nom": "A — Tirage lourd",
+    { "nom": "Haut du corps lourd", "date": "2027-01-04",
       "exercices": [
         { "exercice": "traction", "series": [3, 5], "reps": 3, "rpe_cible": 8 },
         { "exercice": "dips", "series": 4, "reps": 3, "rpe_cible": 7.5, "methode": "cluster" }
-      ] }
+      ],
+      "renfo": [{ "exercice": "curl", "series": 3 }] }
   ]
 }`
 
@@ -116,20 +120,20 @@ export function ImportBloc({
     setEnCours(true)
     try {
       const { data, error } = await api.POST('/api/streetlifting/blocs', {
-        // L'objectif choisi l'emporte sur celui que le texte décrirait.
-        body: objectif ? { ...apercu.bloc, objectif: null, objectif_id: objectif.id } : apercu.bloc,
+        // L'objectif choisi l'emporte sur celui que le texte décrirait pour le même mouvement.
+        body: objectif ? { ...apercu.bloc, objectif_id: objectif.id } : apercu.bloc,
       })
       if (!data) {
         setErreur(messageErreur(error, 'Import impossible.'))
         return
       }
-      const suite = data.objectif_titre
-        ? data.objectif_cree
-          ? ` Objectif « ${data.objectif_titre} » créé et rattaché.`
-          : ` Rattaché à l’objectif existant « ${data.objectif_titre} ».`
-        : objectif
-          ? ` Rattaché à l’objectif « ${objectif.titre} ».`
-          : ''
+      const suite = [
+        phraseObjectifs('Créé et rattaché', data.objectifs_crees ?? []),
+        phraseObjectifs('Rattaché, déjà existant', [
+          ...(objectif ? [objectif.titre] : []),
+          ...(data.objectifs_retrouves ?? []),
+        ]),
+      ].join('')
       setApercu(null)
       setTexte('')
       setSucces(`« ${data.nom} » importé : ${data.seances_total} séances.${suite}`)
@@ -231,13 +235,24 @@ export function ImportBloc({
           Une ligne peut même s’écrire <code>"Traction 5x3 RPE 8"</code>.
         </p>
         <p>
-          <code>objectif</code> est facultatif : il est créé dans la section Objectifs et rattaché au bloc, ou
-          retrouvé s’il existe déjà. Cible en lest, ou à la barre pour le développé couché et le soulevé de
-          terre.
+          <code>objectifs</code> est facultatif : un par mouvement, chacun avec sa cible et sa date. Ils sont
+          créés dans la section Objectifs et rattachés au bloc, ou retrouvés s’ils existent déjà. Cible en
+          lest, ou à la barre pour le développé couché et le soulevé de terre. L’ancien format, avec un seul{' '}
+          <code>objectif</code>, marche toujours.
+        </p>
+        <p>
+          L’isolation (curl, triceps, élévations, squat) se met dans les mêmes séances, sous{' '}
+          <code>renfo</code> ou parmi les exercices : seul son nombre de séries compte. Un programme va
+          jusqu’à 200 séances ; avec une <code>date</code> sur chacune, mets <code>"cycles": 1</code>.
         </p>
       </details>
     </>
   )
+}
+
+function phraseObjectifs(debut: string, titres: string[]): string {
+  if (titres.length === 0) return ''
+  return ` ${debut} : ${titres.map((t) => `« ${t} »`).join(', ')}.`
 }
 
 interface PropsApercu {
@@ -271,29 +286,35 @@ function Apercu({ apercu, enCours, importer, annuler }: PropsApercu) {
             {TYPES_BLOC[bloc.type]} · {bloc.cycles} cycle{bloc.cycles > 1 ? 's' : ''} · {bloc.seances.length}{' '}
             séance{bloc.seances.length > 1 ? 's' : ''} par cycle
           </p>
-          <ol className={styles.modeles}>
+          {(bloc.objectifs ?? []).length > 0 && (
+            <ul className={styles.objectifsLus} aria-label="Objectifs du bloc">
+              {(bloc.objectifs ?? []).map((o) => (
+                <li key={o.exercice}>
+                  Objectif : {nomDe(o.exercice)}, {nombre(o.valeur_cible_kg)} kg pour le{' '}
+                  {dateCourte(o.date_cible)}
+                </li>
+              ))}
+            </ul>
+          )}
+          <ol className={styles.modeles} data-long={bloc.seances.length > SEANCES_VISIBLES || undefined}>
             {bloc.seances.map((s, i) => (
               <li key={i}>
                 <strong>{s.nom}</strong>
                 <span>
-                  {s.exercices
-                    .map((e) => {
+                  {s.date ? `${dateCourte(s.date)} · ` : ''}
+                  {[
+                    ...(s.exercices ?? []).map((e) => {
                       const series = Array.isArray(e.series) ? `${e.series[0]}–${e.series[1]}` : e.series
                       const rpe = e.rpe_cible != null ? ` RPE ${nombre(e.rpe_cible)}` : ''
                       const methode = METHODES.find((m) => m.valeur === e.methode)?.nom.toLowerCase()
                       return `${nomDe(e.exercice)} ${series}×${e.reps}${methode ? ` ${methode}` : ''}${rpe}`
-                    })
-                    .join(' · ')}
+                    }),
+                    ...(s.renfo ?? []).map((r) => `${nomDe(r.exercice)} ${r.series} séries`),
+                  ].join(' · ')}
                 </span>
               </li>
             ))}
           </ol>
-          {bloc.objectif && (
-            <p className={styles.resume}>
-              Objectif : {nomDe(bloc.objectif.exercice)}, {nombre(bloc.objectif.valeur_cible_kg)} kg pour le{' '}
-              {dateCourte(bloc.objectif.date_cible)}
-            </p>
-          )}
         </>
       )}
 

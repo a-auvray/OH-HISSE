@@ -224,30 +224,31 @@ class FaitsBloc:
     seances_prevues: int
     seances_realisees: int
     exercices: tuple[str, ...]
-    objectif: FaitsObjectif | None
+    objectifs: tuple[FaitsObjectif, ...]  # un par mouvement
     # (exercice, 1RM en lest au début du bloc, à la fin)
     progression: tuple[tuple[str, float | None, float | None], ...]
     rpe_moyen: float | None
+    datees: bool = False  # vrai : chaque séance a son jour
 
 
 def debut_de_bloc(f: FaitsBloc) -> Briefing:
     lignes = [
-        f"{_pluriel(f.seances_prevues, 'séance')} prévues, sans jour fixe",
+        f"{_pluriel(f.seances_prevues, 'séance')} prévues, {'datées' if f.datees else 'sans jour fixe'}",
         f"Exercices : {', '.join(f.exercices)}",
     ]
     sections = [Section("streetlifting", "Le bloc", majuscule(f.type), tuple(lignes))]
-    if f.objectif:
+    for objectif in f.objectifs:
         reste = (
-            f"Il reste {_n(f.objectif.cible_kg - f.objectif.e1rm_lest_kg)} kg à gagner"
-            if f.objectif.e1rm_lest_kg is not None
+            f"Il reste {_n(objectif.cible_kg - objectif.e1rm_lest_kg)} kg à gagner"
+            if objectif.e1rm_lest_kg is not None
             else "Premier 1RM estimé à venir"
         )
         sections.append(
             Section(
                 "objectifs",
                 "Objectif du bloc",
-                f"Cible {_n(f.objectif.cible_kg)} kg",
-                (f.objectif.titre, reste),
+                f"Cible {_n(objectif.cible_kg)} kg",
+                (objectif.titre, reste),
             )
         )
     return Briefing(
@@ -278,14 +279,15 @@ def fin_de_bloc(f: FaitsBloc) -> Briefing:
             tuple(lignes_1rm) or ("Pas assez de RPE notés pour estimer",),
         ),
     ]
-    if f.objectif and f.objectif.pourcentage is not None:
-        sections.append(
-            Section(
-                "objectifs",
-                "Objectif",
-                f"{f.objectif.pourcentage:.0f} %",
-                (f.objectif.titre, f"J−{f.objectif.jours_restants}"),
+    for objectif in f.objectifs:
+        if objectif.pourcentage is not None:
+            sections.append(
+                Section(
+                    "objectifs",
+                    "Objectif",
+                    f"{objectif.pourcentage:.0f} %",
+                    (objectif.titre, f"J−{objectif.jours_restants}"),
+                )
             )
-        )
     periode = f"Du {date_longue(f.debut)}" + (f" au {date_longue(f.fin)}" if f.fin else "")
     return Briefing("fin-bloc", f"Fin de bloc : {f.nom}", periode, tuple(sections))

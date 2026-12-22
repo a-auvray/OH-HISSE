@@ -5,7 +5,7 @@ import type { SeanceDuJour as DonneesSeance } from '../../../api/types'
 import { charge as chargeEcrite, chargeSansUnite, dateCourte, kg, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
 import { echeance } from '../../../espaces/objectifs/useObjectifs'
-import { agreger, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
+import { cransDuBloc, agreger, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Etincelle } from '../../../themes/Etincelle'
@@ -30,6 +30,7 @@ import { type EtatPoutre, Poutre } from './Poutre'
 import styles from './SeanceDuJour.module.css'
 import { useCentres } from './useCentres'
 import { useReferences } from './useReferences'
+import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
 
 /** Hauteur de la zone où les plaques pendent, entre le haut de l'échelle et son bas. */
 const HAUTEUR_PLAN = 340
@@ -107,6 +108,7 @@ function SeanceEnCours({
   recharger: () => void
 }) {
   const naviguer = useNavigate()
+  const crans = cransDuBloc(bloc.numero, bloc.total)
   const [choix, setChoix] = useState<string | null>(null)
   const [survol, setSurvol] = useState<string | null>(null)
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -205,13 +207,10 @@ function SeanceEnCours({
               aria-valuemax={bloc.total}
               aria-valuenow={bloc.numero}
               aria-valuetext={`Séance ${bloc.numero} sur ${bloc.total}`}
-              style={{ gridTemplateColumns: `repeat(${bloc.total}, minmax(0, 1fr))` }}
+              style={{ gridTemplateColumns: `repeat(${crans.length}, minmax(0, 1fr))` }}
             >
-              {Array.from({ length: bloc.total }, (_, i) => (
-                <span
-                  key={i}
-                  data-etat={i < bloc.numero - 1 ? 'fait' : i === bloc.numero - 1 ? 'courant' : 'a-venir'}
-                />
+              {crans.map((etat, i) => (
+                <span key={i} data-etat={etat} />
               ))}
             </div>
             <p className={styles.bloc}>{bloc.nom}</p>
@@ -321,6 +320,8 @@ function SeanceEnCours({
                 </Link>
               </aside>
             )}
+
+            <RenfoPrevu renfo={seance.renfo} />
 
             <div className={styles.lancer}>
               <button

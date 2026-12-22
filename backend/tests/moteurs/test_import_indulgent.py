@@ -215,7 +215,7 @@ def test_les_noms_de_champs_en_francais_ou_en_anglais() -> None:
         ('"Dips : 4 x 8 RPE 7"', {"exercice": "dips", "series": 4, "reps": 8, "rpe_cible": 7.0}),
         ('{"exercice": "dips", "series": "4x8"}', {"exercice": "dips", "series": 4, "reps": 8}),
         ('{"exercice": "dips", "series": 3, "reps": "8-10"}', {"exercice": "dips", "series": 3, "reps": 8}),
-        ('{"exercice": "dips", "series": 30, "reps": 20}', {"exercice": "dips", "series": 20, "reps": 12}),
+        ('{"exercice": "dips", "series": 30, "reps": 200}', {"exercice": "dips", "series": 20, "reps": 100}),
         (
             '{"exercice": "dips", "series": 3, "reps": 5, "rpe": "RIR 2"}',
             {"exercice": "dips", "series": 3, "reps": 5, "rpe_cible": 8.0},
@@ -234,7 +234,7 @@ def test_series_reps_et_rpe_de_toutes_les_facons(ligne: str, attendu: dict[str, 
     assert premier(texte) == attendu
 
 
-def test_un_exercice_inconnu_ou_de_renfo_est_ecarte_et_annonce() -> None:
+def test_un_exercice_inconnu_est_ecarte_et_l_isolation_comptee_en_series() -> None:
     texte = (
         '{"nom": "x", "type": "force", "cycles": 1, "seances": [{"nom": "A", "exercices": '
         '["Rowing 4x8", "Curl 3x10", "Traction 3x5"]}, {"nom": "B", "exercices": ["Rowing 3x8"]}]}'
@@ -245,9 +245,10 @@ def test_un_exercice_inconnu_ou_de_renfo_est_ecarte_et_annonce() -> None:
     assert resultat.bloc is not None
     assert [s["nom"] for s in resultat.bloc["seances"]] == ["A"]
     assert [e["exercice"] for e in resultat.bloc["seances"][0]["exercices"]] == ["traction"]
+    assert resultat.bloc["seances"][0]["renfo"] == [{"exercice": "curl", "series": 3}]
     texte_des_avertissements = " ".join(resultat.avertissements)
     assert "« Rowing » inconnu" in texte_des_avertissements
-    assert "renfo" in texte_des_avertissements
+    assert "seul le nombre de séries est retenu" in texte_des_avertissements
     assert "B : aucun exercice utilisable" in texte_des_avertissements
 
 
@@ -290,30 +291,30 @@ def test_un_objectif_ecrit_en_phrase() -> None:
     resultat = avec_objectif('"55 kg de lest aux tractions"')
 
     assert resultat.bloc is not None
-    assert resultat.bloc["objectif"] == {
-        "exercice": "traction",
-        "valeur_cible_kg": 55.0,
-        "date_cible": "2027-03-01",
-        "titre": "55 kg de lest aux tractions",
-    }
+    assert resultat.bloc["objectifs"] == [
+        {
+            "exercice": "traction",
+            "valeur_cible_kg": 55.0,
+            "date_cible": "2027-03-01",
+            "titre": "55 kg de lest aux tractions",
+        }
+    ]
 
 
 def test_un_objectif_avec_date_a_la_francaise_et_charge_en_texte() -> None:
     resultat = avec_objectif('{"exercice": "Développé couché", "cible": "140 kg", "date": "15/04/2027"}')
 
     assert resultat.bloc is not None
-    assert resultat.bloc["objectif"] == {
-        "exercice": "developpe-couche",
-        "valeur_cible_kg": 140.0,
-        "date_cible": "2027-04-15",
-    }
+    assert resultat.bloc["objectifs"] == [
+        {"exercice": "developpe-couche", "valeur_cible_kg": 140.0, "date_cible": "2027-04-15"}
+    ]
 
 
 def test_un_objectif_sans_charge_est_ecarte_sans_bloquer_le_bloc() -> None:
     resultat = avec_objectif('{"exercice": "traction"}')
 
     assert resultat.bloc is not None
-    assert "objectif" not in resultat.bloc
+    assert "objectifs" not in resultat.bloc
     assert any("objectif ignoré" in a for a in resultat.avertissements)
 
 
@@ -321,4 +322,53 @@ def test_une_charge_nulle_n_a_pas_de_sens_a_la_barre() -> None:
     resultat = avec_objectif('{"exercice": "deadlift", "valeur_cible_kg": 0}')
 
     assert resultat.bloc is not None
-    assert "objectif" not in resultat.bloc
+    assert "objectifs" not in resultat.bloc
+
+
+def test_plusieurs_objectifs_un_seul_par_mouvement() -> None:
+    resultat = passer(
+        PROPRE[:-1] + ', "objectifs": ["55 kg de lest aux tractions", "Développé couché à 105 kg", '
+        '"60 kg de lest aux tractions"]}'
+    )
+
+    assert resultat.bloc is not None
+    vises = [(o["exercice"], o["valeur_cible_kg"]) for o in resultat.bloc["objectifs"]]
+    assert vises == [("traction", 55.0), ("developpe-couche", 105.0)]
+    assert any("un seul par mouvement" in a for a in resultat.avertissements)
+
+
+# --- Programme de plusieurs mois -----------------------------------------------------
+
+
+def test_un_programme_date_de_cent_seances_passe_en_entier_et_ne_se_repete_pas() -> None:
+    lignes = ", ".join(
+        f'{{"nom": "S{i}", "date": "{JOUR + dt.timedelta(days=2 * i)}", "exercices": ["dips 3x5"]}}'
+        for i in range(100)
+    )
+
+    bloc = bloc_de(f'{{"nom": "Long", "type": "force", "seances": [{lignes}]}}')
+
+    assert (len(bloc["seances"]), bloc["cycles"]) == (100, 1)
+
+
+def test_l_isolation_seule_ou_a_part_est_gardee() -> None:
+    bloc = bloc_de(
+        '{"nom": "x", "type": "force", "cycles": 1, "seances": ['
+        '{"nom": "A", "exercices": ["traction 3x5"], "renfo": [{"exercice": "curl", "series": 4}]},'
+        '{"nom": "B", "exercices": [{"exercice": "curl", "series": 2}]}]}'
+    )
+
+    assert [s.get("renfo") for s in bloc["seances"]] == [
+        [{"exercice": "curl", "series": 4}],
+        [{"exercice": "curl", "series": 2}],
+    ]
+    assert bloc["seances"][1]["exercices"] == []
+
+
+def test_une_remarque_repetee_a_chaque_seance_n_est_ecrite_qu_une_fois() -> None:
+    seances = ", ".join(f'{{"nom": "S{i}", "exercices": ["dips 3x5", "Rowing 3x5"]}}' for i in range(50))
+
+    resultat = passer(f'{{"nom": "x", "type": "force", "cycles": 1, "seances": [{seances}]}}')
+
+    [remarque] = resultat.avertissements
+    assert remarque.startswith("S0, ligne 2, et 49 autres fois : « Rowing » inconnu")

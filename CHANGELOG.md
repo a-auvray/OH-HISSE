@@ -8,6 +8,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Un programme pour plusieurs mouvements : un objectif par mouvement dans le même bloc, isolation en nombre de séries, jusqu'à 200 séances datées. Exemple : `docs/exemples/programme-plusieurs-objectifs.json`. L'ancien format marche toujours.
 - Classements entre amis : cercles rejoints par un code, quatre tableaux par trimestre (force, progression, semaines en mer, kilomètres nagés), son propre calcul détaillé, partage réglable. Les cartes de rang montrent maintenant leur calcul.
 - Niveaux et rangs, en tête de « Mes succès » : un niveau d'assiduité (points plafonnés par semaine, de Mousse à Capitaine) et un rang de force par mouvement (Novice à Élite, charge rapportée au poids du corps) avec ce qui manque pour le suivant. Repères femmes au choix dans « Mon compte ».
 - Succès et badges : 53 succès (force, régularité, mer, vie courante, objectifs, dont la tempête, secrète), une vitrine « Mes succès » (★ en bas à droite) avec progression, et une annonce quand on en débloque. Rien en mer ne récompense le danger.
@@ -18,7 +19,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Nouveaux exercices communs : développé couché et soulevé de terre (charge externe seule, sans poids du corps).
 - Développé couché et soulevé de terre à part entière : 1RM, records, courbes, séance du jour, auto-régulation, objectifs et import de bloc se calculent sur la charge à la barre seule, sans pesée requise. La cible d'un objectif y est la charge à la barre (et non un lest) ; elle s'affiche « kg à la barre ».
 - Le plafond de charge passe de 300 à 600 kg.
-- Le renfo ne se programme pas dans un bloc importé, et on ne vise pas de 1RM dessus.
+- On ne vise pas de 1RM sur le renfo.
 - Moteur de fatigue par muscle (13 muscles, prise, back-off, renfo), ses réglages (`muscles.toml`) et leurs sources (`docs/recuperation-par-muscle.md`). Pas encore branché sur les écrans.
 - La récupération est calculée muscle par muscle : la jauge suit le pire des gros muscles, la séance du jour est allégée exercice par exercice, back-off et renfo comptent dans la fatigue, l'eau froide devient un avertissement, et une hausse brutale du volume d'un muscle est signalée.
 - Vie courante (vue classique) : temps restant muscle par muscle. Chaque séance renvoie ce qu'elle a coûté à chaque muscle. Répartition des pompes et fiche de sources par exercice.

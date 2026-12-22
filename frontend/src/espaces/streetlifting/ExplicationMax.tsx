@@ -113,10 +113,10 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
       <details>
         <summary>Comment ce chiffre est calculé</summary>
         <p>
-          Séance du {dateCourte(m.date)}.{' '}
+          Séance du {dateCourte(m.date)} :{' '}
           {m.charge_externe
-            ? 'Seule la barre compte, pas ton poids.'
-            : `Ton poids (${nombre(m.poids_du_corps_kg ?? 0)} kg) compte dans la charge.`}
+            ? 'seule la barre compte, pas ton poids.'
+            : `ton poids (${nombre(m.poids_du_corps_kg ?? 0)} kg) compte dans la charge.`}
         </p>
         <ol>
           {lignes.map(({ serie: s, fois }) => (

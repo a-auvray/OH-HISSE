@@ -358,7 +358,7 @@ function DetailPrevue({
           {TYPES_SEANCE[prevue.type_seance]} · {prevue.bloc_nom}
         </p>
         {prevue.consigne && <p className={styles.note}>{prevue.consigne}</p>}
-        <ul className={styles.records}>
+        <ul className={styles.programme}>
           {prevue.exercices.map((e, i) => (
             <li key={i}>
               <span className={ui.etiquette}>{exercice(e.exercice_id)?.nom}</span>
@@ -367,6 +367,12 @@ function DetailPrevue({
                 {e.charge_kg != null && ` · ${charge(e.charge_kg, exercice(e.exercice_id)?.charge_externe)}`}
                 {e.rpe_cible != null && ` · RPE ${nombre(e.rpe_cible)}`}
               </span>
+            </li>
+          ))}
+          {(prevue.renfo ?? []).map((r) => (
+            <li key={r.exercice_id}>
+              <span className={ui.etiquette}>{r.exercice}</span>
+              <span>{r.series} séries</span>
             </li>
           ))}
         </ul>

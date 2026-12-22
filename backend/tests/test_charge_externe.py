@@ -185,13 +185,15 @@ def test_un_bloc_peut_programmer_developpe_et_souleve_par_leur_nom(connecte: Tes
     ]
 
 
-def test_le_renfo_ne_se_programme_pas_dans_un_bloc(connecte: TestClient) -> None:
+def test_l_isolation_se_programme_en_nombre_de_series(connecte: TestClient) -> None:
     reponse = connecte.post(
         "/api/streetlifting/blocs", json=bloc([{"exercice": "Curl", "series": 3, "reps": 10}])
     )
-    assert reponse.status_code == 422
-    assert "Curl" in reponse.json()["detail"]
-    assert connecte.get("/api/streetlifting/blocs").json() == []
+    assert reponse.status_code == 201
+    [seance] = reponse.json()["seances"]
+    assert (seance["exercices"], seance["renfo"]) == ([], [{"exercice": "curl", "series": 3}])
+    du_jour = connecte.get("/api/streetlifting/seance-du-jour").json()
+    assert [(r["exercice"], r["series"]) for r in du_jour["renfo"]] == [("Curl", 3)]
 
 
 def test_l_objectif_d_un_bloc_au_developpe_porte_la_charge_a_la_barre(connecte: TestClient) -> None:

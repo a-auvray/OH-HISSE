@@ -25,6 +25,7 @@ from statistics import mean
 from typing import Literal
 
 from app.moteurs.rpe import (
+    REPS_MAX,
     Serie,
     arrondir,
     arrondir_dessous,
@@ -345,6 +346,8 @@ def proposer(
     if derniere is not None and not enchainee:
         # La table du max suppose des répétitions enchaînées : un cluster avance par petits pas.
         reference = None
+    if prevu.reps > REPS_MAX:
+        reference = None  # au-delà de 12 répétitions, la table ne dit plus rien : on part du réel
 
     series = _series(prevu, derniere, rpe_cible, regles)
     if forme.series_au_minimum and series > prevu.series_min:

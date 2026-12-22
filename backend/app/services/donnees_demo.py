@@ -10,7 +10,19 @@ from zoneinfo import ZoneInfo
 
 from sqlmodel import Session, select
 
-from app.models import Bloc, CheatMeal, Exercice, Nuit, Objectif, Pesee, Seance, Serie, SortieMer, Utilisateur
+from app.models import (
+    Bloc,
+    BlocObjectif,
+    CheatMeal,
+    Exercice,
+    Nuit,
+    Objectif,
+    Pesee,
+    Seance,
+    Serie,
+    SortieMer,
+    Utilisateur,
+)
 from app.services.marine import spots
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -132,10 +144,11 @@ def peupler(session: Session, utilisateur: Utilisateur, aujourdhui: dt.date) -> 
         cycles=4,
         programme=PROGRAMME,
         debut=jour(20),
-        objectif_id=objectif.id,
     )
     session.add(bloc)
     session.flush()
+    assert bloc.id is not None and objectif.id is not None  # noqa: S101
+    session.add(BlocObjectif(bloc_id=bloc.id, objectif_id=objectif.id))
 
     for jours_avant, rang, faites, ressenti in SEANCES:
         seance = Seance(

@@ -21,6 +21,7 @@ TABLES = (
     "spot",
     "objectif",
     "bloc",
+    "blocobjectif",
     "seance",
     "serie",
     "renfoseance",
@@ -106,6 +107,7 @@ def _inserer(session: Session, utilisateur_id: int, donnees: dict[str, Any]) -> 
         nouveaux["exercice"] = {i: i for i in communs.values()}
 
     remis: dict[str, int] = {}
+    donnees = {**donnees, "blocobjectif": _liens_des_blocs(donnees)}
     for nom in TABLES:
         table = _table(nom)
         for ligne in donnees.get(nom) or []:
@@ -124,12 +126,25 @@ def _inserer(session: Session, utilisateur_id: int, donnees: dict[str, Any]) -> 
             if nom == "exercice" and (existant := _deja_la(session, utilisateur_id, champs["slug"])):
                 nouveaux[nom][ancien] = existant
                 continue
+            if nom == "blocobjectif" and None in (champs.get("bloc_id"), champs.get("objectif_id")):
+                raise ValueError("lien de bloc incomplet")
             resultat = session.connection().execute(table.insert().values(**champs))
             cle = resultat.inserted_primary_key
             assert cle is not None  # noqa: S101
             nouveaux[nom][ancien] = cle[0]
             remis[nom] = remis.get(nom, 0) + 1
     return remis
+
+
+def _liens_des_blocs(donnees: dict[str, Any]) -> list[dict[str, Any]]:
+    """Les objectifs de chaque bloc ; un export d'avant n'en avait qu'un, écrit dans le bloc."""
+    if isinstance(liens := donnees.get("blocobjectif"), list):
+        return liens
+    return [
+        {"id": i, "bloc_id": bloc["id"], "objectif_id": bloc["objectif_id"]}
+        for i, bloc in enumerate(donnees.get("bloc") or [], start=1)
+        if bloc.get("objectif_id") is not None
+    ]
 
 
 def _deja_la(session: Session, utilisateur_id: int, slug: str) -> int | None:
