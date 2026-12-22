@@ -79,7 +79,7 @@ function Mouvement({ mouvement: m }: { mouvement: MaxReel }) {
 
       {m.plus_lourde && (
         <p className={styles.detail}>
-          {m.actuel ? 'Plus lourd depuis, mais en série' : 'Le plus lourd soulevé'} :{' '}
+          {m.actuel ? 'Plus lourd, mais en série' : 'Le plus lourd soulevé'} :{' '}
           <strong>
             {charge(m.plus_lourde.charge_kg, m.charge_externe)} × {m.plus_lourde.reps}
           </strong>
