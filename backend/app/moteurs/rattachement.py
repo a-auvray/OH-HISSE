@@ -1,0 +1,132 @@
+"""Reconnaît, parmi les séances faites, celles que le programme avait prévues.
+
+Fonctions pures. Règles et raisons : docs/recherche/adaptation-du-programme.md, seuils dans
+`regles/adaptation.toml`. Ce que l'utilisateur a choisi lui-même l'emporte toujours.
+"""
+
+import datetime as dt
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+
+from app.moteurs.adaptation import Regles, charger_regles
+from app.moteurs.autoregulation import METHODES_ENCHAINEES
+from app.moteurs.seances import Ligne, au_poids_du_corps
+
+
+def mouvement(slug: str) -> str:
+    """Une traction reste une traction, rangée au lest ou au poids du corps."""
+    return slug.removesuffix("-pdc")
+
+
+def genre(ligne: Ligne) -> str:
+    """Ce qui se compare : un cluster, du poids du corps, des séries lestées."""
+    if ligne.methode not in METHODES_ENCHAINEES:
+        return str(ligne.methode)
+    return "poids_de_corps" if au_poids_du_corps(ligne) else "charge"
+
+
+@dataclass(frozen=True)
+class Attendue:
+    """Une séance du programme, à sa place dans la suite (0 = la première)."""
+
+    position: int
+    rang: int
+    debut: dt.date | None = None
+    fin: dt.date | None = None
+    # Son mouvement principal ; None : que de l'isolation, elle ne se reconnaît pas toute seule.
+    mouvement: str | None = None
+    genre: str | None = None
+    reps: int = 0
+
+
+@dataclass(frozen=True)
+class Faite:
+    cle: int
+    date: dt.date
+    series: tuple[tuple[str, str, int], ...]  # (mouvement, genre, répétitions)
+
+
+def _ecart_reps(attendue: Attendue, faite: Faite, regles: Regles) -> int | None:
+    """L'écart de répétitions si la séance correspond, sinon None."""
+    ecarts = [
+        abs(reps - attendue.reps)
+        for m, g, reps in faite.series
+        if (m, g) == (attendue.mouvement, attendue.genre)
+    ]
+    ecart = min(ecarts, default=None)
+    return ecart if ecart is not None and ecart <= regles.ecart_reps else None
+
+
+def _jours_d_ecart(attendue: Attendue, date: dt.date) -> int:
+    assert attendue.debut is not None  # noqa: S101
+    fin = attendue.fin or attendue.debut
+    return max(0, (attendue.debut - date).days, (date - fin).days)
+
+
+def attribuer(
+    attendues: Sequence[Attendue],
+    choisies: Mapping[int, int | None],
+    faites: Iterable[Faite],
+    regles: Regles | None = None,
+) -> dict[int, int]:
+    """Clé de séance → position dans le programme.
+
+    `choisies` : les séances rattachées à la main (clé → rang, None si le rang est inconnu), dans l'ordre.
+    `faites` : les autres, à reconnaître.
+    """
+    regles = regles or charger_regles()
+    prises: dict[int, int] = {}
+    libres = {a.position: a for a in attendues}
+
+    def prendre(cle: int, position: int) -> None:
+        prises[cle] = position
+        del libres[position]
+
+    for cle, rang in choisies.items():
+        place = next((a.position for a in attendues if a.position in libres and a.rang == rang), None)
+        if place is None:  # rang inconnu ou déjà fait : la séance compte quand même pour une
+            place = next(iter(libres), None)
+        if place is not None:
+            prendre(cle, place)
+
+    faites = sorted(faites, key=lambda f: (f.date, f.cle))
+    paires = sorted(
+        (_jours_d_ecart(a, f.date), ecart, a.position, f.cle)
+        for f in faites
+        for a in libres.values()
+        if a.debut is not None and (ecart := _ecart_reps(a, f, regles)) is not None
+    )
+    for jours, _, position, cle in paires:
+        if jours <= regles.tolerance_jours and position in libres and cle not in prises:
+            prendre(cle, position)
+
+    # Sans date, seule la séance suivante de la liste peut être reconnue.
+    for faite in faites:
+        suivante = next((a for a in libres.values() if a.debut is None), None)
+        if faite.cle not in prises and suivante and _ecart_reps(suivante, faite, regles) is not None:
+            prendre(faite.cle, suivante.position)
+    return prises
+
+
+def prochaine(
+    attendues: Sequence[Attendue], prises: Iterable[int], jour: dt.date, regles: Regles | None = None
+) -> int | None:
+    """La position de la séance à faire, ou None si le programme est fini.
+
+    Une séance datée se rattrape pendant `tolerance_jours`, sauf si une séance suivante est déjà faite.
+    """
+    regles = regles or charger_regles()
+    faites = set(prises)
+    derniere = max(faites, default=-1)
+    possibles = []
+    for a in attendues:
+        if a.position in faites:
+            continue
+        if a.debut is not None:
+            retard = (jour - (a.fin or a.debut)).days
+            if retard > regles.tolerance_jours or (retard > 0 and derniere > a.position):
+                continue
+            if a.debut <= jour and retard <= 0:
+                return a.position
+        possibles.append(a.position)
+    return possibles[0] if possibles else None

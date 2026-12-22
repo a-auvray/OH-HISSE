@@ -18,7 +18,7 @@ from app.schemas.streetlifting import (
     SeanceLue,
 )
 from app.services import streetlifting as service
-from app.services import vie_courante
+from app.services import suivi, vie_courante
 
 routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 
@@ -40,8 +40,10 @@ def lister_seances(
 ) -> list[SeanceLue]:
     pesees = service.pesees(session, utilisateur)
     catalogue = service.exercices_par_id(session, utilisateur)
+    reconnues = suivi.seances_reconnues(session, utilisateur, vie_courante.aujourdhui())
     return [
-        service.vers_lecture(s, pesees, catalogue) for s in service.seances(session, utilisateur, debut, fin)
+        service.vers_lecture(s, pesees, catalogue, reconnues.get(s.id or 0))
+        for s in service.seances(session, utilisateur, debut, fin)
     ]
 
 
@@ -52,8 +54,12 @@ def lire_seance(seance_id: int, utilisateur: UtilisateurDep, session: SessionDep
 
 
 def _lecture(session: SessionDep, utilisateur: UtilisateurDep, seance: Seance) -> SeanceLue:
+    reconnues = suivi.seances_reconnues(session, utilisateur, vie_courante.aujourdhui())
     return service.vers_lecture(
-        seance, service.pesees(session, utilisateur), service.exercices_par_id(session, utilisateur)
+        seance,
+        service.pesees(session, utilisateur),
+        service.exercices_par_id(session, utilisateur),
+        reconnues.get(seance.id or 0),
     )
 
 
@@ -64,6 +70,7 @@ def _remplir(seance: Seance, donnees: SeanceEcrite) -> None:
     seance.note = donnees.note
     seance.bloc_id = donnees.bloc_id
     seance.rang_modele = donnees.rang_modele
+    seance.hors_programme = donnees.hors_programme
     seance.series = [Serie(ordre=i, **s.model_dump()) for i, s in enumerate(donnees.series)]
     seance.renfo = [RenfoSeance(**r.model_dump()) for r in donnees.renfo]
 
@@ -117,7 +124,8 @@ def max_explique(
 @routeur.get("/max-reels")
 def max_reels(utilisateur: UtilisateurDep, session: SessionDep) -> list[MaxReel]:
     """Les max vraiment faits, sur une répétition : jamais une estimation."""
-    return service.max_reels(session, utilisateur)
+    reconnues = suivi.seances_reconnues(session, utilisateur, vie_courante.aujourdhui())
+    return service.max_reels(session, utilisateur, {cle: s.bloc for cle, s in reconnues.items()})
 
 
 @routeur.get("/evolution/{exercice_id}", responses={422: {}})

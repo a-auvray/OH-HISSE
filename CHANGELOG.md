@@ -8,6 +8,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Le programme s'adapte : une séance saisie à la main est reconnue comme celle qui était prévue ; deux séances plus dures (ou plus faciles) que prévu changent les charges à venir, avec la raison en une phrase ; l'objectif peut être revu, sans jamais remplacer le tien. Une seule mauvaise séance ou une mauvaise nuit ne changent rien.
+- Reprise plus légère après deux semaines ou plus sans un mouvement.
 - Objectifs : un onglet « Max » pour les max vraiment faits, sur une répétition (mouvement, charge, date, programme), sans aucune estimation.
 - Test 1RM : un vrai type de séance, violet, titré « Test 1RM Traction ». La montée en charge est un échauffement, à part de la tentative, et ne compte pas dans le max.
 - Cluster de tractions : la prise se choisit répétition par répétition, s'affiche dans le détail de la séance et compte dans la fatigue par muscle.

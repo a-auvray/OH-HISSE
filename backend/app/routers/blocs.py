@@ -18,7 +18,7 @@ from app.schemas.blocs import (
     TexteDeBloc,
 )
 from app.services import blocs as service
-from app.services import vie_courante
+from app.services import suivi, vie_courante
 
 routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 
@@ -26,7 +26,11 @@ routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 @routeur.get("/blocs")
 def lister_blocs(utilisateur: UtilisateurDep, session: SessionDep) -> list[BlocLu]:
     jour = vie_courante.aujourdhui()
-    return [service.vers_lecture(session, b, jour) for b in service.blocs(session, utilisateur)]
+    tous = suivi.suivis(session, utilisateur, jour)
+    return [
+        service.vers_lecture(session, utilisateur, b, jour, tous[b.id or 0])
+        for b in service.blocs(session, utilisateur)
+    ]
 
 
 @routeur.post("/blocs/apercu")
@@ -67,7 +71,7 @@ def importer_bloc(donnees: BlocImporte, utilisateur: UtilisateurDep, session: Se
     service.rattacher(session, bloc, objectifs)
     session.commit()
     session.refresh(bloc)
-    lu = service.vers_lecture(session, bloc, vie_courante.aujourdhui())
+    lu = service.vers_lecture(session, utilisateur, bloc, vie_courante.aujourdhui())
     lu.objectifs_crees, lu.objectifs_retrouves = crees, retrouves
     return lu
 
@@ -89,7 +93,7 @@ def modifier_bloc(
     session.add(bloc)
     session.commit()
     session.refresh(bloc)
-    return service.vers_lecture(session, bloc, vie_courante.aujourdhui())
+    return service.vers_lecture(session, utilisateur, bloc, vie_courante.aujourdhui())
 
 
 @routeur.delete("/blocs/{bloc_id}", status_code=status.HTTP_204_NO_CONTENT, responses={404: {}})

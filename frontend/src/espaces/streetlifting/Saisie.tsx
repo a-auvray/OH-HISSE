@@ -28,6 +28,7 @@ import {
   nouvelleCle,
   versEcriture,
 } from './formulaire'
+import { ChoixProgramme, SeanceReconnue } from './ChoixProgramme'
 import { LIBELLES_MODULES } from './modules'
 import { SEANCE_DU_JOUR } from './onglets'
 import { SectionModule } from './SectionModule'
@@ -54,6 +55,8 @@ export function Saisie() {
     if (etatNavigation?.prevue) return depuisPrevue(etatNavigation.prevue)
     return etatNavigation?.seanceDuJour ? depuisSeanceDuJour(etatNavigation.seanceDuJour) : formulaireVierge()
   })
+  // La séance du programme que l'appli a reconnue dans celle qu'on modifie.
+  const [reconnue, setReconnue] = useState<SeanceLue['programme']>(null)
   const [problemes, setProblemes] = useState<string[]>([])
   const [enCours, setEnCours] = useState(false)
   const [bilan, setBilan] = useState<SeanceLue | null>(null)
@@ -67,8 +70,10 @@ export function Saisie() {
       .GET('/api/streetlifting/seances/{seance_id}', { params: { path: { seance_id: Number(id) } } })
       .then(({ data, error }) => {
         if (!actif) return
-        if (data) setFormulaire(depuisSeance(data))
-        else setProblemes([messageErreur(error, 'Séance introuvable.')])
+        if (data) {
+          setFormulaire(depuisSeance(data))
+          setReconnue(data.programme ?? null)
+        } else setProblemes([messageErreur(error, 'Séance introuvable.')])
       })
     return () => {
       actif = false
@@ -250,6 +255,14 @@ export function Saisie() {
           />
         </label>
 
+        <ChoixProgramme
+          className={styles.champRecap}
+          lien={formulaire}
+          date={formulaire.date}
+          reconnue={reconnue}
+          changer={changer}
+        />
+
         <fieldset className={styles.ressenti}>
           <legend>Ressenti global</legend>
           <div className={styles.notes}>
@@ -337,6 +350,7 @@ function Bilan({ seance, exercices }: { seance: SeanceLue; exercices: Exercice[]
     >
       <p className={ui.etiquette}>Séance enregistrée · {dateLongue(seance.date)}</p>
       <h2 className={ui.titre}>{seance.nom ?? 'Bien joué'}</h2>
+      <SeanceReconnue programme={seance.programme} />
       {seance.records.length > 0 ? (
         <ul className={styles.records}>
           {seance.records.map((r, i) => (

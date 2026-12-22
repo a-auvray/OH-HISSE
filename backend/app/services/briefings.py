@@ -147,13 +147,14 @@ def hebdomadaire(session: Session, utilisateur: Utilisateur, decalage: int = 0) 
 
 def du_bloc(session: Session, utilisateur: Utilisateur, bloc: Bloc, moment: str) -> briefing.Briefing:
     aujourdhui = vie_courante.maintenant().date()
-    lu = blocs.vers_lecture(session, bloc, aujourdhui)
+    lu = blocs.vers_lecture(session, utilisateur, bloc, aujourdhui)
+    faites = {f.seance_id for f in lu.faites}
     noms = {e.slug: e.nom for e in streetlifting.exercices_accessibles(session, utilisateur)}
     slugs = list(dict.fromkeys(ex.exercice for s in lu.seances for ex in s.exercices))
     fin = bloc.fin or aujourdhui
 
     seances_du_bloc = [
-        s for s in streetlifting.seances(session, utilisateur, bloc.debut, fin) if s.bloc_id == bloc.id
+        s for s in streetlifting.seances(session, utilisateur, bloc.debut, fin) if s.id in faites
     ]
     rpes = [
         10.0 if x.echec else x.rpe for s in seances_du_bloc for x in s.series if x.echec or x.rpe is not None

@@ -12,7 +12,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, or_, select
 
-from app.models import Bloc, Exercice, Pesee, Seance, Serie, Utilisateur
+from app.models import Exercice, Pesee, Seance, Serie, Utilisateur
 from app.moteurs import fatigue, poids, rpe
 from app.moteurs import seances as titres
 from app.moteurs.autoregulation import Performance
@@ -29,6 +29,7 @@ from app.schemas.streetlifting import (
     SansMax,
     SeanceEcrite,
     SeanceLue,
+    SeanceReconnue,
     SerieDuMax,
     SerieLue,
 )
@@ -108,8 +109,12 @@ def seances(
     return list(session.exec(requete).all())
 
 
+def serie_moteur(s: Serie) -> rpe.Serie:
+    return rpe.Serie(s.reps, s.lest_kg, s.rpe, s.echec, s.methode)
+
+
 def _series_moteur(series: list[Serie]) -> list[rpe.Serie]:
-    return [rpe.Serie(s.reps, s.lest_kg, s.rpe, s.echec, s.methode) for s in series]
+    return [serie_moteur(s) for s in series]
 
 
 def _par_exercice(seance: Seance) -> dict[int, list[Serie]]:
@@ -196,7 +201,10 @@ def poids_pris_en_compte(externe: bool, pdc: poids.PoidsDuCorps | None, part: fl
 
 
 def vers_lecture(
-    seance: Seance, toutes_pesees: list[poids.Pesee], catalogue: dict[int, Exercice]
+    seance: Seance,
+    toutes_pesees: list[poids.Pesee],
+    catalogue: dict[int, Exercice],
+    reconnue: SeanceReconnue | None = None,
 ) -> SeanceLue:
     """Séance telle que l'API la renvoie, avec le poids du jour et les 1RM estimés."""
     pdc = poids.poids_a_la_date(toutes_pesees, seance.date)
@@ -227,6 +235,8 @@ def vers_lecture(
         note=seance.note,
         bloc_id=seance.bloc_id,
         rang_modele=seance.rang_modele,
+        hors_programme=seance.hors_programme,
+        programme=reconnue,
         series=[SerieLue.model_validate(s, from_attributes=True) for s in seance.series],
         renfo=[RenfoLu.model_validate(r, from_attributes=True) for r in seance.renfo],
         poids_du_corps_kg=pdc.kg if pdc else None,
@@ -316,13 +326,11 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
     return points
 
 
-def max_reels(session: Session, utilisateur: Utilisateur) -> list[MaxReel]:
+def max_reels(session: Session, utilisateur: Utilisateur, blocs: dict[int, str]) -> list[MaxReel]:
     """Les charges vraiment soulevées, par mouvement. Aucun calcul : seul un single fait est un max.
 
     La montée en charge d'un test compte : si la tentative rate, le dernier palier passé est le vrai max.
     """
-    blocs = session.exec(select(Bloc).where(Bloc.utilisateur_id == utilisateur.id)).all()
-    noms_blocs = {bloc.id: bloc.nom for bloc in blocs}
     levees: defaultdict[int, list[ChargeSoulevee]] = defaultdict(list)
     for seance in seances(session, utilisateur):  # de la plus ancienne à la plus récente
         assert seance.id is not None  # noqa: S101
@@ -335,7 +343,7 @@ def max_reels(session: Session, utilisateur: Utilisateur) -> list[MaxReel]:
                         rpe=10.0 if serie.echec else serie.rpe,
                         date=seance.date,
                         seance_id=seance.id,
-                        bloc=noms_blocs.get(seance.bloc_id),
+                        bloc=blocs.get(seance.id),
                     )
                 )
     resultat = []

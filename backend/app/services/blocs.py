@@ -1,15 +1,16 @@
 """Blocs d'entraînement et séance du jour."""
 
 import datetime as dt
+from collections.abc import Callable
 
 from fastapi import HTTPException, status
 from pydantic import ValidationError
-from sqlmodel import Session, col, func, or_, select
+from sqlmodel import Session, col, select
 
-from app.models import Bloc, BlocObjectif, Exercice, Objectif, Seance, Utilisateur
-from app.moteurs import fatigue, import_bloc, lecture_json, poids, recuperation, sommeil
-from app.moteurs import seances as titres
-from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, index_prochaine_seance, proposer
+from app.models import Bloc, BlocObjectif, Exercice, Objectif, Utilisateur
+from app.moteurs import adaptation, fatigue, import_bloc, lecture_json, poids, recuperation
+from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, kg, proposer
+from app.moteurs.rattachement import mouvement
 from app.schemas.blocs import (
     ApercuBloc,
     AvancementBloc,
@@ -27,11 +28,13 @@ from app.schemas.blocs import (
     RenfoPrevu,
     SeanceDuJour,
     SeanceDuProgramme,
+    SeanceFaiteDuBloc,
     SeancePrevue,
 )
 from app.services import objectifs as service_objectifs
 from app.services import streetlifting as service
-from app.services import vie_courante
+from app.services import suivi, vie_courante
+from app.services.programme import enrichir
 
 
 def slugs_vers_ids(session: Session, utilisateur: Utilisateur) -> dict[str, tuple[int, str]]:
@@ -218,43 +221,23 @@ def rattacher(session: Session, bloc: Bloc, objectifs: list[Objectif]) -> None:
     session.add(bloc)
 
 
-def nb_realisees(session: Session, bloc: Bloc) -> int:
-    requete = select(func.count()).select_from(Seance).where(Seance.bloc_id == bloc.id)
-    return int(session.exec(requete).one())
-
-
 def total(bloc: Bloc) -> int:
     return len(bloc.programme) * bloc.cycles
 
 
-def est_actif(bloc: Bloc, realisees: int, jour: dt.date) -> bool:
-    return bloc.debut <= jour and (bloc.fin is None or bloc.fin >= jour) and realisees < total(bloc)
-
-
-def _separer_montee(lignes: list[ExerciceDuProgramme], texte: str) -> list[ExerciceDuProgramme]:
-    """« 4–5×1, montée 30x3, 37.5, 42.5, 45, puis 47.5 / 50 » : quatre paliers, puis les tentatives.
-
-    Seulement si le programme n'a qu'une ligne, sans charge ni palier déclarés : sinon il a déjà tout dit.
-    """
-    if len(lignes) != 1 or lignes[0].charge_kg is not None or lignes[0].echauffement:
-        return lignes
-    montee = titres.lire_montee(texte)
-    if montee is None:
-        return lignes
-    ligne = lignes[0]
-    return [
-        ligne.model_copy(
-            update={"series": 1, "reps": reps, "charge_kg": kg, "rpe_cible": None, "echauffement": True}
-        )
-        for kg, reps in montee.paliers
-    ] + [
-        ligne.model_copy(update={"series": 1, "reps": 1, "charge_kg": kg})
-        for kg in montee.tentatives or (None,)
-    ]
+def est_actif(suivi_du_bloc: suivi.Suivi, jour: dt.date) -> bool:
+    """Commencé, pas clos, et il reste une séance à faire."""
+    bloc = suivi_du_bloc.bloc
+    return (
+        bloc.debut <= jour and (bloc.fin is None or bloc.fin >= jour) and suivi_du_bloc.prochaine is not None
+    )
 
 
 def _paliers(
-    modele: SeanceDuProgramme, connus: dict[str, tuple[int, str]], externes: frozenset[int]
+    modele: SeanceDuProgramme,
+    connus: dict[str, tuple[int, str]],
+    externes: frozenset[int],
+    adaptee: Callable[[ExerciceDuProgramme], suivi.ChargeAdaptee | None],
 ) -> list[PalierPrevu]:
     return [
         PalierPrevu(
@@ -262,75 +245,12 @@ def _paliers(
             exercice=connus[e.exercice][1],
             series=e.series_min,
             reps=e.reps,
-            charge_kg=e.charge_kg,
+            charge_kg=charge.kg if (charge := adaptee(e)) else None,
             charge_externe=connus[e.exercice][0] in externes,
         )
         for e in modele.exercices
         if e.echauffement and e.exercice in connus
     ]
-
-
-def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProgramme:
-    """La séance programmée avec sa date, son type, ses charges et son titre court.
-
-    Ce que le programme ne dit pas dans des champs est lu dans le nom de la séance (« Ven. 11 déc. |
-    VOLUME : 4×6 @ 12,5 kg »). Rien n'est réécrit en base : un bloc déjà importé en profite aussi.
-    """
-    modele = SeanceDuProgramme.model_validate(brut)
-    texte = " ".join(filter(None, [modele.nom, modele.consigne]))
-    lue = titres.lire_consigne(texte, debut)
-    type_seance = modele.type_seance or lue.type_seance
-    # « test » écrit dans une séance sans aucun single : une séance lourde, pas une recherche de max.
-    if type_seance == "test" and modele.type_seance is None and all(e.reps > 1 for e in modele.exercices):
-        type_seance = "force"
-    lignes = _separer_montee(modele.exercices, texte) if type_seance == "test" else modele.exercices
-    exercices = []
-    for rang, ligne in enumerate(lignes):
-        charge = ligne.charge_kg
-        # Les charges de la consigne vont aux lignes dans l'ordre ; « sans lest » vaut pour toutes.
-        if charge is None:
-            if rang < len(lue.charges):
-                charge = lue.charges[rang]
-            elif lue.charge == 0:
-                charge = 0.0
-        # « 3 clusters de 3×1, puis 1 single » : la méthode écrite ne touche pas les lignes à 1 répétition.
-        methode = ligne.methode or (lue.methode if ligne.reps > 1 else None)
-        exercices.append(ligne.model_copy(update={"charge_kg": charge, "methode": methode}))
-    resume = titres.resumer(
-        [
-            titres.Ligne(
-                e.exercice,
-                noms.get(e.exercice, e.exercice),
-                e.reps,
-                series=e.series_min,
-                series_max=e.series_max,
-                charge=e.charge_kg,
-                methode=e.methode,
-                montee=e.echauffement,
-            )
-            for e in exercices
-        ],
-        type_impose=type_seance,
-        renfo=[noms.get(r.exercice, r.exercice) for r in modele.renfo],
-    )
-    date = modele.date or lue.date
-    return modele.model_copy(
-        update={
-            "exercices": exercices,
-            "date": date,
-            "date_fin": modele.date_fin or (lue.date_fin if modele.date is None else None),
-            "type_seance": resume.type_seance,
-            "titre": resume.titre,
-            "consigne": modele.consigne or (modele.nom if modele.nom != resume.titre else None),
-        }
-    )
-
-
-def _noms_par_slug(session: Session, utilisateur_id: int) -> dict[str, str]:
-    requete = select(Exercice).where(
-        or_(col(Exercice.utilisateur_id).is_(None), Exercice.utilisateur_id == utilisateur_id)
-    )
-    return {e.slug: e.nom for e in session.exec(requete).all()}
 
 
 def _renfo_prevu(modele: SeanceDuProgramme, connus: dict[str, tuple[int, str]]) -> list[RenfoPrevu]:
@@ -339,6 +259,23 @@ def _renfo_prevu(modele: SeanceDuProgramme, connus: dict[str, tuple[int, str]]) 
         for r in modele.renfo
         if r.exercice in connus
     ]
+
+
+def _adaptation(
+    suites: dict[str, suivi.SuiteDuMouvement],
+    externes: frozenset[int],
+    connus: dict[str, tuple[int, str]],
+    pdc: poids.PoidsDuCorps | None,
+    repris: set[str],
+) -> Callable[[ExerciceDuProgramme], suivi.ChargeAdaptee | None]:
+    """La charge à mettre pour chaque ligne d'une séance à venir."""
+
+    def adaptee(ligne: ExerciceDuProgramme) -> suivi.ChargeAdaptee | None:
+        externe = ligne.exercice in connus and connus[ligne.exercice][0] in externes
+        base = service.poids_pris_en_compte(externe, pdc)
+        return suivi.charge_adaptee(ligne, suites, base, reprise=mouvement(ligne.exercice) not in repris)
+
+    return adaptee
 
 
 def planning(
@@ -350,19 +287,27 @@ def planning(
     avant aujourd'hui ne programment plus rien.
     """
     connus = slugs_vers_ids(session, utilisateur)
-    noms = {slug: nom for slug, (_, nom) in connus.items()}
     externes = service.exercices_externes(session, utilisateur)
+    pdc = poids.poids_a_la_date(service.pesees(session, utilisateur), jour)
     prevues: list[SeancePrevue] = []
+    tous = suivi.suivis(session, utilisateur, jour)
     for bloc in blocs(session, utilisateur):
         if bloc.fin is not None and bloc.fin < jour:
             continue
         assert bloc.id is not None  # noqa: S101
-        faites = set(session.exec(select(Seance.rang_modele).where(Seance.bloc_id == bloc.id)).all())
-        for rang, brut in enumerate(bloc.programme):
-            modele = enrichir(brut, bloc.debut, noms)
+        en_cours = tous[bloc.id]
+        faites = en_cours.rangs_faits
+        suites = suivi.adapter(session, utilisateur, en_cours, jour)
+        repris: set[str] = set()  # la reprise après une coupure n'allège que la première séance
+        for rang, modele in enumerate(en_cours.modeles):
             if modele.date is None or rang in faites or (modele.date_fin or modele.date) < jour:
                 continue
             quand = max(modele.date, jour)
+            adaptee = _adaptation(suites, externes, connus, pdc, repris)
+            repris = repris | {mouvement(e.exercice) for e in modele.exercices}
+            charges = [
+                (e, adaptee(e)) for e in modele.exercices if e.exercice in connus and not e.echauffement
+            ]
             if not debut <= quand <= fin:
                 continue
             assert modele.titre is not None and modele.type_seance is not None  # noqa: S101
@@ -382,35 +327,49 @@ def planning(
                             series=e.series_min,
                             reps=e.reps,
                             rpe_cible=e.rpe_cible,
-                            charge_kg=e.charge_kg,
+                            charge_kg=charge.kg if charge else None,
+                            charge_ecrite_kg=charge.ecrite_kg if charge else None,
                             methode=e.methode,
                         )
-                        for e in modele.exercices
-                        if e.exercice in connus and not e.echauffement
+                        for e, charge in charges
                     ],
-                    echauffement=_paliers(modele, connus, externes),
+                    adaptations=list(
+                        dict.fromkeys(
+                            r for _, c in charges if c and c.ecrite_kg is not None for r in c.raisons
+                        )
+                    ),
+                    echauffement=_paliers(modele, connus, externes, adaptee),
                     renfo=_renfo_prevu(modele, connus),
                 )
             )
     return sorted(prevues, key=lambda p: (p.date, p.bloc_id, p.rang_modele))
 
 
-def vers_lecture(session: Session, bloc: Bloc, jour: dt.date) -> BlocLu:
-    realisees = nb_realisees(session, bloc)
-    noms = _noms_par_slug(session, bloc.utilisateur_id)
+def vers_lecture(
+    session: Session, utilisateur: Utilisateur, bloc: Bloc, jour: dt.date, lu: suivi.Suivi | None = None
+) -> BlocLu:
+    """`lu` : l'avancement déjà calculé, pour ne pas le refaire à chaque bloc d'une liste."""
     assert bloc.id is not None  # noqa: S101
+    lu = lu or suivi.suivis(session, utilisateur, jour)[bloc.id]
+    actif = est_actif(lu, jour)
     return BlocLu(
         id=bloc.id,
         nom=bloc.nom,
         type=bloc.type,
         cycles=bloc.cycles,
-        seances=[enrichir(s, bloc.debut, noms) for s in bloc.programme],
+        seances=lu.modeles,
         debut=bloc.debut,
         fin=bloc.fin,
         objectifs_ids=[lien.objectif_id for lien in bloc.objectifs],
-        seances_realisees=realisees,
+        seances_realisees=len(lu.faites),
         seances_total=total(bloc),
-        actif=est_actif(bloc, realisees, jour),
+        actif=actif,
+        faites=[
+            SeanceFaiteDuBloc(rang_modele=position % len(lu.modeles), seance_id=s.id, date=s.date)
+            for position, s in sorted(lu.faites.items())
+            if s.id is not None
+        ],
+        adaptations=suivi.phrases(suivi.adapter(session, utilisateur, lu, jour)) if actif else [],
     )
 
 
@@ -423,23 +382,15 @@ def blocs(session: Session, utilisateur: Utilisateur) -> list[Bloc]:
     return list(session.exec(requete).all())
 
 
-def bloc_actif(session: Session, utilisateur: Utilisateur, jour: dt.date) -> Bloc | None:
+def bloc_actif(session: Session, utilisateur: Utilisateur, jour: dt.date) -> suivi.Suivi | None:
     """Le bloc en cours le plus récent (en cas de chevauchement, le dernier commencé l'emporte)."""
-    return next(
-        (b for b in blocs(session, utilisateur) if est_actif(b, nb_realisees(session, b), jour)), None
-    )
+    return next((s for s in suivi.suivis(session, utilisateur, jour).values() if est_actif(s, jour)), None)
 
 
-def _recuperation_du_jour(
-    session: Session, utilisateur: Utilisateur, jour: dt.date
-) -> tuple[fatigue.EtatMusculaire, float | None]:
-    """État de chaque muscle et sommeil de la nuit, au moment où la séance se prépare."""
+def _instant(jour: dt.date) -> dt.datetime:
+    """Le moment où la séance se prépare : maintenant, ou midi un autre jour."""
     instant = vie_courante.maintenant()
-    if jour != instant.date():
-        instant = dt.datetime.combine(jour, dt.time(12), vie_courante.PARIS)
-    donnees = vie_courante.donnees(session, utilisateur, instant)
-    nuit = sommeil.tendance(donnees.nuits, jour).derniere_nuit
-    return vie_courante.etat_musculaire(donnees, instant), nuit.heures if nuit else None
+    return instant if jour == instant.date() else dt.datetime.combine(jour, dt.time(12), vie_courante.PARIS)
 
 
 def forme_pour(etat: fatigue.EtatMusculaire, exercice: str, sommeil_h: float | None) -> Forme:
@@ -459,9 +410,21 @@ def forme_pour(etat: fatigue.EtatMusculaire, exercice: str, sommeil_h: float | N
     )
 
 
+def _baisse_du_jour(forme: Forme, sommeil_court_h: float, *, test: bool) -> tuple[float, str | None]:
+    """Un peu moins aujourd'hui après une nuit courte ou sans récupération ; les deux ne s'ajoutent pas."""
+    if test:
+        return 0.0, None  # un test garde ses charges : la forme du jour prévient déjà
+    baisse = adaptation.charger_regles().baisse_du_jour
+    if forme.sommeil_h is not None and forme.sommeil_h < sommeil_court_h:
+        return baisse, f"{adaptation.pourcent(baisse)} de moins aujourd'hui seulement : nuit courte"
+    if forme.rpe_baisse or forme.rpe_plafond is not None:
+        return baisse, f"{adaptation.pourcent(baisse)} de moins aujourd'hui seulement : pas encore récupéré"
+    return 0.0, None
+
+
 def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) -> SeanceDuJour:
-    bloc = bloc_actif(session, utilisateur, jour)
-    if bloc is None:
+    en_cours = bloc_actif(session, utilisateur, jour)
+    if en_cours is None:
         return SeanceDuJour(
             bloc=None,
             nom=None,
@@ -470,15 +433,14 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
             message="Aucun bloc en cours : importe un bloc pour recevoir ta séance du jour.",
         )
 
-    realisees = nb_realisees(session, bloc)
-    rang = index_prochaine_seance(realisees, len(bloc.programme), bloc.cycles)
-    assert rang is not None and bloc.id is not None  # noqa: S101  (le bloc est actif)
+    bloc, rang = en_cours.bloc, en_cours.rang
+    assert rang is not None and en_cours.prochaine is not None and bloc.id is not None  # noqa: S101
     pdc = poids.poids_a_la_date(service.pesees(session, utilisateur), jour)
     exercices = slugs_vers_ids(session, utilisateur)
-    noms = {slug: nom for slug, (_, nom) in exercices.items()}
-    modele = enrichir(bloc.programme[rang], bloc.debut, noms)
+    modele = en_cours.modeles[rang]
     regles = charger_regles()
-    etat, sommeil_h = _recuperation_du_jour(session, utilisateur, jour)
+    etat, sommeil_h = suivi.forme_du_jour(session, utilisateur, _instant(jour))
+    suites = suivi.adapter(session, utilisateur, en_cours, jour)
     consignes: list[str] = []
     if sommeil_h is not None and sommeil_h < regles.sommeil_court_h:
         consignes.append(f"Nuit de {sommeil_h:g} h : séance adaptée")
@@ -514,8 +476,18 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
                 )
             )
             continue
-        if ligne.charge_kg is not None:
-            # Le programme donne la charge : c'est elle, l'appli n'en calcule pas une autre.
+        baisse, raison_du_jour = _baisse_du_jour(
+            forme, regles.sommeil_court_h, test=modele.type_seance == "test"
+        )
+        charge = suivi.charge_adaptee(
+            ligne, suites, base, reprise=True, baisse_du_jour=baisse, raison_du_jour=raison_du_jour
+        )
+        if charge is not None:
+            # Le programme donne la charge : c'est elle, adaptée si tes séances le demandent.
+            origine = "C'est la charge écrite dans ton programme"
+            if charge.ecrite_kg is not None:
+                origine = f"Ton programme écrivait {'' if externe else '+'}{kg(charge.ecrite_kg)}"
+            justifications = [*charge.raisons, origine] if charge.ecrite_kg else [origine, *charge.raisons]
             propositions.append(
                 Proposition(
                     methode=ligne.methode,
@@ -524,9 +496,10 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
                     series=ligne.series_min,
                     reps=ligne.reps,
                     rpe_cible=ligne.rpe_cible or regles.rpe_par_defaut(bloc.type, ligne.reps),  # type: ignore[arg-type]
-                    lest_kg=ligne.charge_kg,
+                    lest_kg=charge.kg,
                     charge_externe=externe,
-                    justifications=["C'est la charge écrite dans ton programme"]
+                    charge_ecrite_kg=charge.ecrite_kg,
+                    justifications=justifications
                     + ([forme.raison_recuperation] if forme.raison_recuperation else []),
                 )
             )
@@ -569,7 +542,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
             id=bloc.id,
             nom=bloc.nom,
             type=bloc.type,
-            numero=realisees + 1,
+            numero=en_cours.prochaine + 1,
             total=total(bloc),
             rang_modele=rang,
         ),
@@ -577,7 +550,9 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
         consigne=modele.consigne,
         type_seance=modele.type_seance,
         poids=PoidsUtilise(kg=pdc.kg, a_jour=pdc.a_jour) if pdc else None,
-        echauffement=_paliers(modele, exercices, externes),
+        echauffement=_paliers(
+            modele, exercices, externes, _adaptation(suites, externes, exercices, pdc, set())
+        ),
         propositions=propositions,
         renfo=_renfo_prevu(modele, exercices),
         forme=FormeDuJour(sommeil_h=sommeil_h, recuperation_restant_h=etat.restant_h, consignes=consignes),

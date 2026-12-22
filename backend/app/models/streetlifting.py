@@ -3,7 +3,7 @@
 import datetime as dt
 from typing import Any
 
-from sqlalchemy import JSON, CheckConstraint, Column, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, Column, UniqueConstraint, false
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.models.commun import Personnel
@@ -74,6 +74,8 @@ class Seance(Personnel, table=True):
     bloc_id: int | None = Field(default=None, foreign_key="bloc.id", ondelete="SET NULL", index=True)
     # Rang de la séance type dans le programme du bloc, si elle en vient.
     rang_modele: int | None = None
+    # Choix de l'utilisateur : ne pas la reconnaître comme une séance prévue.
+    hors_programme: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
 
     series: list["Serie"] = Relationship(  # noqa: UP037  (Serie est déclarée plus bas)
         sa_relationship_kwargs={"cascade": "all, delete-orphan", "order_by": "Serie.ordre"},

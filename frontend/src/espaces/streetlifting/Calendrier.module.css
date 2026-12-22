@@ -315,3 +315,13 @@
   display: flex;
   gap: var(--espace-3);
 }
+
+/* La charge n'est plus celle écrite dans le programme : dire pourquoi. */
+.adaptation {
+  padding-left: var(--espace-3);
+  border-left: 3px solid var(--accent);
+}
+
+.ecrite {
+  color: var(--texte-doux);
+}

@@ -1,0 +1,42 @@
+# Adaptation de la suite d'un programme. Raisons, sources et hypothèses :
+# docs/recherche/adaptation-du-programme.md. Modifier ces valeurs ne demande pas de toucher au code.
+
+# Reconnaître, dans une séance enregistrée, celle qui était prévue.
+[rattachement]
+tolerance_jours = 2
+ecart_reps = 1
+
+# Écart entre ce qui était prévu et ce qui a été fait (0.03 = 3 %, environ un point de RPE).
+[jugement]
+seuil = 0.03
+rpe_informatif = 7.0      # une séance visée et faite plus facile que ça n'apprend rien
+
+# Une mauvaise séance, ou une tendance ?
+[tendance]
+seances = 3
+jours = 28
+poids_necessaire = 1.5    # deux séances pleines, ou une pleine et une atténuée
+poids_attenue = 0.5       # la journée explique la séance : nuit courte, mauvais ressenti, pas récupéré
+baisse_max = 0.05
+hausse_max = 0.025
+total_min = -0.15
+total_max = 0.10
+
+# Ce qui explique une mauvaise séance.
+[attenuantes]
+sommeil_h = 6.0
+ressenti = 4
+recuperation_h = 24.0
+
+# Le jour même : la plus forte des deux raisons (nuit courte, pas récupéré), jamais leur somme.
+[jour]
+baisse = 0.02
+
+[objectif]
+progres_par_semaine = 0.005
+seances = 3
+jours = 28
+rpe_cluster_dur = 9.0
+marge_hausse_kg = 2.5
+baisse_max = 0.10
+hausse_max = 0.05

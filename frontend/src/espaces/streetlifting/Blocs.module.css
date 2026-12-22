@@ -282,3 +282,13 @@
   grid-column: 1 / -1;
   color: var(--texte-doux);
 }
+
+.adaptations {
+  list-style: none;
+  display: grid;
+  gap: var(--espace-1);
+  margin: 0;
+  padding: 0 0 0 var(--espace-3);
+  border-left: 3px solid var(--accent);
+  font-size: 0.88rem;
+}

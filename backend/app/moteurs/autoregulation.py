@@ -55,6 +55,8 @@ class Regles:
     rpe_plafond_si_epuise: float
     premiere_fois_semaines: int
     ajustement_sans_max_kg: float
+    # (jours sans le mouvement, baisse de la charge totale), triés par jours croissants
+    coupure: tuple[tuple[int, float], ...] = ()
 
     def rpe_par_defaut(self, type_bloc: TypeBloc, reps: int) -> float:
         colonne = "force" if type_bloc == "specifique" else type_bloc
@@ -84,7 +86,14 @@ def charger_regles(chemin: Path = FICHIER_REGLES) -> Regles:
         rpe_plafond_si_epuise=brut["forme"]["rpe_plafond_si_epuise"],
         premiere_fois_semaines=brut["premiere_fois"]["semaines"],
         ajustement_sans_max_kg=brut["sans_max"]["ajustement_kg"],
+        coupure=tuple(sorted((c["jours"], c["baisse"]) for c in brut["coupure"])),
     )
+
+
+def baisse_apres_coupure(jours: int | None, regles: Regles | None = None) -> float:
+    """Ce qu'on retire à la charge totale après `jours` sans le mouvement (0.05 = 5 %)."""
+    paliers = (regles or charger_regles()).coupure
+    return max((baisse for seuil, baisse in paliers if jours is not None and jours >= seuil), default=0.0)
 
 
 # --- Entrées et sorties ------------------------------------------------------------
@@ -167,6 +176,11 @@ def kg(valeur: float) -> str:
 
 def rpe_txt(valeur: float) -> str:
     return f"{valeur:g}".replace(".", ",")
+
+
+def phrase_coupure(jours: int, baisse: float) -> str:
+    pourcent = f"{baisse * 100:g}".replace(".", ",")
+    return f"Reprise après {jours} jours sans ce mouvement : {pourcent} % de moins"
 
 
 def _e1rm(performance: Performance, exercice: str | None = None) -> float | None:
@@ -372,12 +386,17 @@ def proposer(
     # La baisse ne joue qu'une fois : après elle, il faut de nouveau deux échecs.
     a_soulager = echecs_consecutifs > 0 and echecs_consecutifs % regles.echecs_avant_deload == 0
 
+    repos = (jour - historique[-1].date).days if jour else 0
+    coupure = baisse_apres_coupure(repos, regles)
+
     # Bornes de la charge totale, à respecter même après l'arrondi.
     plafond: float | None = None
     plancher: float | None = None
     deja: tuple[float, Serie] | None = None
     if derniere is not None and a_soulager:
-        total = derniere.charge_max_totale * (1 - regles.baisse_deload)
+        # Deux échecs puis une coupure : la plus forte des deux baisses, pas leur somme.
+        coupure = coupure if coupure > regles.baisse_deload else 0.0
+        total = derniere.charge_max_totale * (1 - (0.0 if coupure else regles.baisse_deload))
         raisons.append(
             f"{round(regles.baisse_deload * 100)} % de moins : "
             f"{regles.echecs_avant_deload} séances de suite avec un échec"
@@ -415,7 +434,14 @@ def proposer(
                     f"lourde des {regles.premiere_fois_semaines} dernières semaines ({kg(serie.lest_kg)})"
                 )
 
-    if derniere is not None and not derniere.a_echoue and type_bloc != "deload":
+    if coupure:
+        # Même si le calcul demandait plus : on ne reprend pas au-dessus de la dernière fois.
+        if derniere is not None and reference is not None:
+            total = min(total, derniere.charge_max_totale)
+        total *= 1 - coupure
+        plafond, plancher = total, None
+        raisons.append(phrase_coupure(repos, coupure))
+    elif derniere is not None and not derniere.a_echoue and type_bloc != "deload":
         # Depuis cette séance, une série plus longue est peut-être passée plus lourd sans plus d'effort.
         deja = _deja_fait([p for p in historique if p.date > derniere.date], prevu, rpe_cible)
         if deja is not None and deja[0] > total:
@@ -471,14 +497,3 @@ def _pourquoi(
     if reference.date != derniere.date:
         return f"{sens} : d'après ton max estimé du {reference.date:%d/%m}"
     return f"{sens} : pour viser un effort de {rpe_txt(rpe_cible)}/10"
-
-
-def index_prochaine_seance(nb_realisees: int, nb_modeles: int, cycles: int) -> int | None:
-    """Rang de la prochaine séance dans la suite du bloc, ou None si le bloc est terminé.
-
-    Jours flexibles (décision du CDC) : la suite avance à chaque séance réalisée,
-    quel que soit le jour.
-    """
-    if nb_modeles == 0 or nb_realisees >= nb_modeles * cycles:
-        return None
-    return nb_realisees % nb_modeles

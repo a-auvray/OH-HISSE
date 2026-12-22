@@ -33,7 +33,8 @@ export function Blocs() {
           <h1 className={`${ui.titre} ${styles.titre}`}>Blocs</h1>
           <p className={styles.explication}>
             Les programmes qui mènent à tes objectifs : une suite de séances, répétée une ou plusieurs fois.
-            La séance du jour avance à chaque séance réalisée ; les séances datées vont au calendrier.
+            La séance du jour avance à chaque séance réalisée ; les séances datées vont au calendrier. Une
+            séance que tu saisis toi-même est reconnue d’après l’exercice et la date.
           </p>
         </div>
         <ImportBloc
@@ -77,6 +78,14 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
   const [confirmer, setConfirmer] = useState(false)
   const chemin = { params: { path: { bloc_id: bloc.id } } }
   const avancement = bloc.seances_total ? bloc.seances_realisees / bloc.seances_total : 0
+
+  /** « Faite le 12 déc. · » : pour vérifier d'un coup d'œil ce que l'appli a reconnu. */
+  const faiteLe = (rang_modele: number) => {
+    const dates = (bloc.faites ?? [])
+      .filter((f) => f.rang_modele === rang_modele)
+      .map((f) => dateCourte(f.date))
+    return dates.length ? <b>Faite le {dates.join(', ')} · </b> : null
+  }
 
   async function modifier(corps: { objectifs_ids?: number[]; fin?: string; rouvrir?: boolean }) {
     await api.PATCH('/api/streetlifting/blocs/{bloc_id}', {
@@ -123,11 +132,20 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
         </span>
       </div>
 
+      {(bloc.adaptations ?? []).length > 0 && (
+        <ul className={styles.adaptations} aria-label="Ce que tes séances changent à la suite">
+          {(bloc.adaptations ?? []).map((phrase) => (
+            <li key={phrase}>{phrase}</li>
+          ))}
+        </ul>
+      )}
+
       <ol className={styles.modeles} data-long={bloc.seances.length > SEANCES_VISIBLES || undefined}>
         {bloc.seances.map((s, i) => (
           <li key={i} data-type={s.type_seance}>
             <strong>{s.titre ?? s.nom}</strong>
             <span>
+              {faiteLe(i)}
               {s.date ? `${dateCourte(s.date)} · ` : ''}
               {s.consigne ?? s.nom}
             </span>

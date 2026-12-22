@@ -48,3 +48,21 @@ semaines = 6
 # Sans max fiable : on part de ce qui a vraiment été soulevé, ajusté de ce pas selon le RPE. Hypothèse.
 [sans_max]
 ajustement_kg = 2.5
+
+# Reprise après une coupure : combien de jours sans le mouvement, et la baisse de la charge totale pour la
+# première séance. Hypothèse prudente (docs/recherche/adaptation-du-programme.md).
+[[coupure]]
+jours = 14
+baisse = 0.025
+
+[[coupure]]
+jours = 28
+baisse = 0.05
+
+[[coupure]]
+jours = 56
+baisse = 0.10
+
+[[coupure]]
+jours = 182
+baisse = 0.15

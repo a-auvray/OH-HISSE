@@ -16,6 +16,7 @@ import {
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import { blocDuJour, grilleDuMois, type PeriodeBloc, TYPES_BLOC } from './chronologie'
 import styles from './Calendrier.module.css'
+import { SeanceReconnue } from './ChoixProgramme'
 import { MonteeEnCharge } from './MonteeEnCharge'
 import { TYPES_SEANCE } from './types'
 import ui from './ui.module.css'
@@ -264,6 +265,8 @@ function Detail({
           {seance.poids_du_corps_kg && <span>Poids du corps {kg(seance.poids_du_corps_kg, 1)}</span>}
         </p>
 
+        <SeanceReconnue programme={seance.programme} />
+
         {seance.records.length > 0 && (
           <ul className={styles.records}>
             {seance.records.map((r) => (
@@ -371,6 +374,11 @@ function DetailPrevue({
           {TYPES_SEANCE[prevue.type_seance]} · {prevue.bloc_nom}
         </p>
         {prevue.consigne && <p className={styles.note}>{prevue.consigne}</p>}
+        {(prevue.adaptations ?? []).map((raison) => (
+          <p key={raison} className={styles.adaptation}>
+            {raison}
+          </p>
+        ))}
         <MonteeEnCharge paliers={prevue.echauffement} />
         <ul className={styles.programme}>
           {prevue.exercices.map((e, i) => (
@@ -380,6 +388,12 @@ function DetailPrevue({
                 {e.series} × {e.reps}
                 {e.charge_kg != null && ` · ${charge(e.charge_kg, exercice(e.exercice_id)?.charge_externe)}`}
                 {e.rpe_cible != null && ` · RPE ${nombre(e.rpe_cible)}`}
+                {e.charge_ecrite_kg != null && (
+                  <span className={styles.ecrite}>
+                    {' '}
+                    (écrit : {charge(e.charge_ecrite_kg, exercice(e.exercice_id)?.charge_externe)})
+                  </span>
+                )}
               </span>
             </li>
           ))}

@@ -17,7 +17,6 @@ from sqlalchemy.orm import Session as SessionSql
 from sqlmodel import Session, col, func, select
 
 from app.models import (
-    Bloc,
     Nuit,
     Objectif,
     SortieMer,
@@ -28,7 +27,7 @@ from app.models import (
 from app.models.commun import Personnel
 from app.moteurs import classements, niveaux, poids, recommandations
 from app.moteurs import succes as moteur
-from app.services import blocs, marine, streetlifting, vie_courante
+from app.services import blocs, marine, streetlifting, suivi, vie_courante
 
 PARIS = ZoneInfo("Europe/Paris")
 VENT_PLAUSIBLE_KMH = 200  # au-delà, c'est une faute de frappe, pas une tempête
@@ -115,7 +114,6 @@ def histoire(session: Session, utilisateur: Utilisateur, jour: dt.date) -> moteu
         )
         rang = int(session.exec(requete).one())
     objectifs = session.exec(select(Objectif).where(Objectif.utilisateur_id == moi)).all()
-    mes_blocs = session.exec(select(Bloc).where(Bloc.utilisateur_id == moi)).all()
     actuel = poids.poids_a_la_date(streetlifting.pesees(session, utilisateur), jour)
     return moteur.Histoire(
         aujourdhui=jour,
@@ -131,7 +129,11 @@ def histoire(session: Session, utilisateur: Utilisateur, jour: dt.date) -> moteu
         ),
         objectifs=len(objectifs),
         objectifs_atteints=sum(1 for o in objectifs if o.statut == "atteint"),
-        blocs_termines=sum(1 for b in mes_blocs if blocs.nb_realisees(session, b) >= blocs.total(b)),
+        blocs_termines=sum(
+            1
+            for s in suivi.suivis(session, utilisateur, jour).values()
+            if len(s.faites) >= blocs.total(s.bloc)
+        ),
         poids_actuel_kg=actuel.kg if actuel else None,
         poids_max_kg=max((p.poids_kg for p in streetlifting.pesees(session, utilisateur)), default=None),
     )

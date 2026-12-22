@@ -192,8 +192,9 @@ def propose(
     bloc: TypeBloc = "force",
     rpe: float | None = None,
     forme: Forme | None = None,
+    jour: dt.date = JOUR,
 ) -> Proposition:
-    return proposer(ExercicePrevu(exercice, 3, 5, reps, rpe), bloc, historique, pdc, forme, jour=JOUR)
+    return proposer(ExercicePrevu(exercice, 3, 5, reps, rpe), bloc, historique, pdc, forme, jour=jour)
 
 
 @par_exercice
@@ -276,7 +277,7 @@ def test_une_serie_d_echecs_ne_retire_10_pourcent_qu_une_fois_sur_deux() -> None
     for semaine in range(4):
         jour = AVANT - dt.timedelta(days=4 * (5 - semaine))
         historique.append(seance(3, charges[-1], None, jour=jour, echec=True))
-        charges.append(propose(historique, 3).lest_kg or 0.0)
+        charges.append(propose(historique, 3, jour=jour + dt.timedelta(days=4)).lest_kg or 0.0)
     baisses = [1 - (77 + apres) / (77 + avant) for avant, apres in pairwise(charges)]
     # Avant : 10 % à chaque échec dès le deuxième, et le poids du corps en quatre séances.
     assert [round(b, 1) for b in baisses] == [0.0, 0.1, 0.0, 0.1]
@@ -328,7 +329,6 @@ def test_un_cluster_ne_change_pas_la_charge_des_series_normales() -> None:
     assert propose([normale, seance(3, 35, 9, methode="cluster")], 3).lest_kg == propose([normale], 3).lest_kg
 
 
-@pytest.mark.xfail(strict=True, reason="écart 9 : une coupure de plusieurs mois ne change rien à la charge")
 def test_une_longue_coupure_allege_la_reprise() -> None:
     recente = propose([seance(5, 20, 8.5)], 5).lest_kg
     ancienne = propose([seance(5, 20, 8.5, jour=JOUR - dt.timedelta(weeks=26))], 5).lest_kg

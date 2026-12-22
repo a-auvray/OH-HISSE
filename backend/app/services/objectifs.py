@@ -8,7 +8,7 @@ from sqlmodel import Session, col, select
 from app.models import Bloc, BlocObjectif, Exercice, Objectif, Utilisateur
 from app.schemas.objectifs import BlocAssocie, ObjectifLu, Progression
 from app.services import streetlifting as service
-from app.services import vie_courante
+from app.services import suivi, vie_courante
 
 # Le 1RM « actuel » : le meilleur estimé sur les quatre dernières semaines.
 FENETRE_PROGRESSION = dt.timedelta(weeks=4)
@@ -101,6 +101,7 @@ def lecture(session: Session, utilisateur: Utilisateur, objectif: Objectif) -> O
         statut=objectif.statut,
         jours_restants=(objectif.date_cible - jour).days,
         progression=progression(session, utilisateur, objectif, jour),
+        revision=suivi.reviser_objectif(session, utilisateur, objectif, exercice, list(blocs), jour),
         blocs=[BlocAssocie(id=b.id, nom=b.nom) for b in blocs if b.id is not None],
     )
 

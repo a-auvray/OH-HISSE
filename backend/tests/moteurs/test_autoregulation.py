@@ -7,7 +7,6 @@ from app.moteurs.autoregulation import (
     Forme,
     Performance,
     charger_regles,
-    index_prochaine_seance,
     proposer,
 )
 from app.moteurs.rpe import Serie
@@ -196,14 +195,6 @@ def test_nuit_tres_courte_pas_de_tentative_de_max() -> None:
 
     assert proposition.rpe_cible == 8.0
     assert any("pas d'essai de maximum" in j for j in proposition.justifications)
-
-
-@pytest.mark.parametrize(
-    ("realisees", "attendu"),
-    [(0, 0), (1, 1), (2, 2), (3, 0), (7, 1), (9, None)],
-)
-def test_la_suite_du_bloc_avance_a_chaque_seance(realisees: int, attendu: int | None) -> None:
-    assert index_prochaine_seance(realisees, nb_modeles=3, cycles=3) == attendu
 
 
 def test_un_autre_format_ne_bride_pas_la_charge() -> None:
