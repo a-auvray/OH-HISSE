@@ -38,10 +38,15 @@ export function EspaceStreetlifting() {
 
       <div className={styles.contenu}>
         <Routes>
-          <Route index element={<Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={SeanceDuJour} />} />
+          <Route index element={<Calendrier />} />
+          <Route
+            path="seance-du-jour"
+            element={<Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={SeanceDuJour} />}
+          />
           <Route path="saisie" element={<SaisieNeuve />} />
           <Route path="saisie/:id" element={<SaisieNeuve />} />
-          <Route path="calendrier" element={<Calendrier />} />
+          {/* L’ancienne adresse du calendrier. */}
+          <Route path="calendrier" element={<Navigate to="/streetlifting" replace />} />
           <Route path="analyse" element={<Vue espace="streetlifting" nom="Analyse" parDefaut={Analyse} />} />
           <Route path="blocs" element={<Navigate to="/objectifs/blocs" replace />} />
         </Routes>

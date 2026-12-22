@@ -29,6 +29,7 @@ import {
   versEcriture,
 } from './formulaire'
 import { LIBELLES_MODULES } from './modules'
+import { SEANCE_DU_JOUR } from './onglets'
 import { SectionModule } from './SectionModule'
 import styles from './Saisie.module.css'
 import ui from './ui.module.css'
@@ -159,7 +160,7 @@ export function Saisie() {
     await api.DELETE('/api/streetlifting/seances/{seance_id}', {
       params: { path: { seance_id: Number(id) } },
     })
-    naviguer('/streetlifting/calendrier')
+    naviguer('/streetlifting')
   }
 
   return (
@@ -362,10 +363,10 @@ function Bilan({ seance, exercices }: { seance: SeanceLue; exercices: Exercice[]
       )}
       <Impact seance={seance} />
       <div className={styles.suite}>
-        <Link className={ui.principal} to="/streetlifting">
+        <Link className={ui.principal} to={SEANCE_DU_JOUR}>
           Séance suivante
         </Link>
-        <Link className={ui.bouton} to="/streetlifting/calendrier">
+        <Link className={ui.bouton} to="/streetlifting">
           Voir le calendrier
         </Link>
       </div>

@@ -64,15 +64,16 @@ export function EspaceStreetliftingCommun({
   return (
     <Coque espace="streetlifting" titre="Streetlifting" onglets={ONGLETS_STREET}>
       <Routes>
+        <Route index element={<Calendrier />} />
         <Route
-          index
+          path="seance-du-jour"
           element={
             <Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={vues.SeanceDuJour ?? SeanceDuJour} />
           }
         />
         <Route path="saisie" element={<SaisieNeuve />} />
         <Route path="saisie/:id" element={<SaisieNeuve />} />
-        <Route path="calendrier" element={<Calendrier />} />
+        <Route path="calendrier" element={<Navigate to="/streetlifting" replace />} />
         <Route
           path="analyse"
           element={<Vue espace="streetlifting" nom="Analyse" parDefaut={vues.Analyse ?? Analyse} />}

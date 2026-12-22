@@ -867,3 +867,13 @@ Décidé avec la carte blanche du 07/12/2026 :
 - **Récupération :** la montée sans RPE compte comme facile (RPE 6, hypothèse) au lieu de RPE 8. Le test du 2 janvier demande ainsi environ 36 h, la valeur annoncée par la recherche pour des singles lourds, au lieu de 50 h. Un single seul, sans montée, reste à 0 h : une répétition isolée fatigue peu le muscle, et le modèle ne mesure que lui.
 - Migration `a6d4e8b2f913` : elle élargit deux contrôles sur PostgreSQL. Sur SQLite ils n'ont jamais existé : rien ne change dans la base.
 - Vu à l'écran dans les quatre thèmes et les deux variantes.
+
+---
+
+## 22/12/2026 — Le calendrier en premier
+
+**Branche :** `feat/calendrier-en-premier`
+
+- `/streetlifting` ouvre le calendrier, premier onglet, dans tous les thèmes. La séance du jour est à `/streetlifting/seance-du-jour`.
+- **Liens de l'accueil :** entrer dans l'espace mène au calendrier. Les liens qui parlent de la séance du jour (la carte du jour « Voir la séance », la ligne du briefing, « Séance suivante » après une saisie) mènent à la séance du jour, pas au calendrier.
+- L'ancienne adresse `/streetlifting/calendrier` renvoie au nouvel endroit.

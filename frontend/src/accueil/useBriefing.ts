@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { chargeSansUnite, nombre } from '../commun/format'
 import { useDonnees } from '../commun/useDonnees'
 import type { IdEspace } from '../espaces/espaces'
+import { SEANCE_DU_JOUR } from '../espaces/streetlifting/onglets'
 import { useSession } from '../session/contexte'
 import { phraseDuJour } from './phrase'
 
@@ -56,7 +57,7 @@ export function indicateursDuBriefing(donnees: DonneesBriefing | null): Indicate
     {
       espace: 'streetlifting',
       libelle: 'Séance du jour',
-      chemin: '/streetlifting',
+      chemin: SEANCE_DU_JOUR,
       valeur: seance?.nom ?? null,
       detail: seance?.bloc
         ? `Séance ${seance.bloc.numero} / ${seance.bloc.total} · ${seance.propositions.length} exercices`

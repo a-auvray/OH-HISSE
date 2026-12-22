@@ -28,6 +28,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Exercices au poids du corps (pompes, tractions, dips, muscle-up, squat), noms explicites (« Traction lestée »…) et module de saisie sur chaque série ; l'import de bloc distingue lest et poids du corps.
 
 ### Modifié
+- Streetlifting s'ouvre sur le calendrier ; la séance du jour garde son onglet, et l'accueil y mène directement.
 - Max d'une séance : la moyenne de ses séries, avec le calcul de chacune à l'écran ; une répétition à la limite fait foi seule. Charges, récupération, sommeil et objectifs : onze incohérences corrigées (`docs/recherche/coherence-des-formules.md`).
 - Max estimé : une série longue ou loin de l'échec n'en donne plus (répétitions faites + en réserve ≤ 10). Sans max fiable, l'appli montre la charge réelle et part d'elle pour proposer la suite. Premier essai d'un format : jamais plus de 5 % au-dessus de la charge la plus lourde des 6 dernières semaines.
 - Lancement local environ 3,5 fois plus rapide (5,4 s → 1,6 s mesurés de bout en bout) : l'interface n'est reconstruite que si une source a changé, les migrations ne sont jouées que si la base n'est pas à jour (et elle est sauvegardée avant), la sauvegarde n'est faite que si la base a changé, tout tourne dans un seul processus Python, et `uv sync` ne repasse que si les dépendances ont changé (sans réseau, l'installation existante est gardée).
@@ -53,6 +54,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Accueil : lien vers le briefing du jour complet.
 
 ### Modifié
+- Streetlifting s'ouvre sur le calendrier ; la séance du jour garde son onglet, et l'accueil y mène directement.
 - Versions du backend et du frontend alignées sur les tags (0.5.0) : `/api/sante` donne la vraie version.
 
 ## [0.4.0] — 2026-11-18 — Vie courante et croisements
@@ -96,6 +98,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Briefing de l'accueil : séance du jour et objectif principal.
 
 ### Modifié
+- Streetlifting s'ouvre sur le calendrier ; la séance du jour garde son onglet, et l'accueil y mène directement.
 - Les sous-pages d'un espace ne font plus glisser tout l'écran.
 - Les espaces Streetlifting et Objectifs sont chargés à la demande.
 
@@ -118,6 +121,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Note de recherche sur les API externes et prototype de comparaison des marées (phase 0).
 
 ### Modifié
+- Streetlifting s'ouvre sur le calendrier ; la séance du jour garde son onglet, et l'accueil y mène directement.
 - Cahier des charges : décisions de la phase 0 (nom, stack, formule du 1RM, mode démo, source des marées).
 - Dossier `docs/Cahier des charges` renommé en `docs/cahier-des-charges`.
 

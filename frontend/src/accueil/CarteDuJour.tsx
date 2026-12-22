@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { charge, nombre } from '../commun/format'
 import { echeance } from '../espaces/objectifs/useObjectifs'
+import { SEANCE_DU_JOUR } from '../espaces/streetlifting/onglets'
 import { TYPES_SEANCE } from '../espaces/streetlifting/types'
 import styles from './CarteDuJour.module.css'
 import type { DonneesBriefing } from './useBriefing'
@@ -44,7 +45,7 @@ export function CarteDuJour({
         <p className={styles.salut}>{salut}</p>
 
         {seance?.bloc ? (
-          <Link to="/streetlifting" className={styles.seance} data-type={type}>
+          <Link to={SEANCE_DU_JOUR} className={styles.seance} data-type={type}>
             <span className={styles.type}>
               {TYPES_SEANCE[type]} · séance {seance.bloc.numero} sur {seance.bloc.total}
             </span>
