@@ -26,6 +26,7 @@ statut: brouillon
 **Données affichées :**
 - Progression actuelle vs cible (ex. 1RM estimé 48 kg / 55 kg)
 - Temps restant, blocs associés
+- **Cible revue** à la baisse ou à la hausse, quand le programme montre une vraie tendance, avec sa raison. La cible fixée reste enregistrée et affichée.
 
 **Croisements :**
 - envoie → [[03 - Streetlifting#Organisation par blocs|blocs du calendrier]] et [[07 - Transversal#Dashboard d'accueil|dashboard d'accueil]]

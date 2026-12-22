@@ -56,6 +56,8 @@ export interface Formulaire {
   note: string
   bloc_id: number | null
   rang_modele: number | null
+  /** Choisi à la main : ne pas la reconnaître comme une séance prévue. */
+  hors_programme?: boolean
   groupes: Groupe[]
   renfo: LigneRenfo[]
 }
@@ -230,6 +232,7 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
     note: seance.note ?? '',
     bloc_id: seance.bloc_id ?? null,
     rang_modele: seance.rang_modele ?? null,
+    hors_programme: seance.hors_programme ?? false,
     groupes,
     renfo: (seance.renfo ?? []).map((r) => ({
       cle: nouvelleCle(),
@@ -282,6 +285,7 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
     note: formulaire.note.trim() || null,
     bloc_id: formulaire.bloc_id,
     rang_modele: formulaire.rang_modele,
+    ...(formulaire.hors_programme ? { hors_programme: true } : {}),
     series,
     renfo: formulaire.renfo.map((r) => ({ exercice_id: r.exercice_id, series: r.series })),
   }

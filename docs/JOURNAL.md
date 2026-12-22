@@ -917,3 +917,30 @@ Décidé avec la carte blanche du 07/12/2026 :
 - Sans répétition unique, l'écran le dit et montre la série la plus lourde (« +30 kg × 3 »), sans l'appeler un max. **C'est le cas de tous les mouvements aujourd'hui** : l'historique ne contient aucun single. Le test du 2 janvier donnera le premier.
 - Un single facile (l'activation du 28/12, à RPE 6) s'affichera comme max réel jusqu'au test : c'est la charge la plus lourde faite une fois. Son RPE est écrit à côté.
 - **Laissé de côté :** saisir à la main un ancien max. Le « max actuel » déclaré dans un objectif (+40 kg) reste dans la fiche de l'objectif : il est déclaré, pas enregistré dans une séance.
+
+---
+
+## 22/12/2026 — Le programme s'adapte à ce qui a été fait
+
+**Branche :** `feat/adaptation-programme`
+
+Règles, seuils, sources et effet sur l'historique : `docs/recherche/adaptation-du-programme.md`, écrit avant le code.
+
+- **Séance reconnue :** une séance saisie à la main est rapprochée de celle qui était prévue (mouvement, nature, répétitions à une près, 2 jours de tolérance). Aucun lien n'est écrit en base ; le choix « Séance du programme » de la saisie permet de corriger ou de dire « hors programme ». Le bloc passe de 0/8 à 3/8, et la séance du jour du 8 au 23 décembre.
+- **Suite adaptée :** deux séances plus dures que prévu sur les trois dernières baissent les charges à venir (5 % au plus), deux plus faciles les montent (2,5 % au plus). Une seule ne change rien, et l'appli le dit.
+- **Sommeil, ressenti, récupération :** ils divisent par deux le poids d'une séance dure, et retirent 2 % le jour même. Ils ne changent jamais le programme à eux seuls.
+- **Coupure (écart n° 9) :** la reprise est plus légère, pour les charges écrites comme pour les charges calculées.
+- **Objectif :** une cible revue s'affiche à côté de la tienne, qui n'est jamais modifiée.
+- **Le programme écrit ne change pas en base.** Tout est rejoué à la lecture : corriger une séance corrige la suite.
+- Migration `b7e3f5a9c264` : une colonne `seance.hors_programme`, fausse partout. Essayée sur une copie de la vraie base.
+
+**Sur l'historique réel :** −5 % depuis le 21/12, à cause des clusters du 8 et du 21. 23/12 : +15 → +10 kg ; 28/12 : +30 → +25 ; tentatives du 02/01 : 47,5 / 50 → 41,25 / 43,75 ; objectif : +45 → +40 kg.
+
+**Erreurs déjà faites, évitées ici :** baisser à chaque échec (écart n° 3) ; comparer un cluster à des séries normales (n° 8) ; annoncer une raison déduite de la charge (n° 7).
+
+**À savoir**
+- Un programme dont toutes les dates sont passées est maintenant « fini » ; avant, il restait actif jusqu'à la dernière séance faite.
+- « Séance 6 / 8 » donne la place dans le programme, pas le nombre de séances faites (3 / 8, dans Blocs).
+- La consigne recopiée du programme garde ses charges d'origine : c'est ton texte. La charge à mettre est à côté.
+- La jauge de l'objectif vise toujours la cible d'origine.
+- Vu à l'écran dans les quatre thèmes et les quatre variantes.

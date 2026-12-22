@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router'
 
+import { CibleRevueCourte } from './CibleRevue'
 import { DepartObjectif } from './DepartObjectif'
 import type { Exercice, ObjectifEcrit } from '../../api/types'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../commun/format'
@@ -209,6 +210,7 @@ export function Objectifs() {
                 {o.progression ? chargeSansUnite(o.progression.e1rm_lest_kg, o.charge_externe) : '—'} /{' '}
                 {nombre(o.valeur_cible_kg)} kg · {o.exercice}
               </p>
+              <CibleRevueCourte objectif={o} />
               <div className={styles.actionsCarte}>
                 {o.statut === 'en_cours' ? (
                   <button type="button" className={styles.bouton} onClick={() => void mettreEnAvant(o)}>

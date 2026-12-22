@@ -5,7 +5,7 @@ Chaque formule est balayée sur toute sa plage (1 à 12 répétitions, RPE 6 à 
 exploration ; l'essentiel reste dans la suite automatique : `backend/tests/moteurs/test_coherence.py` et
 `backend/tests/test_coherence_objectifs.py`.
 
-**Onze écarts sur douze sont corrigés** (validés par l'utilisateur le 22/12/2026). Le n° 9, la longue coupure,
+**Les douze écarts sont corrigés** (validés par l'utilisateur le 22/12/2026). Le n° 9, la longue coupure,
 est traité avec l'adaptation du programme. Chacun garde son test.
 
 ## Ce qui est cohérent
@@ -36,7 +36,7 @@ est traité avec l'adaptation du programme. Chacun garde son test.
 | 6 | Garde-fou de ±5 % | jusqu'à +6,25 % (40 kg au développé : 42,5) ; 9 % des cas | arrondi au plus proche après la limite | arrondir vers l'intérieur de la limite |
 | 7 | Phrase affichée | « la dernière fois était dure (effort 6/10) » ; 2 à 3 % des cas | elle est déduite de la charge, pas de l'effort | ne citer l'effort que s'il explique le changement ; sinon citer la vraie cause |
 | 8 | Clusters et séries normales de 3 | après un cluster à +35, les séries de 3 passent de +25 à +30 | même nombre de répétitions = même format | comparer les clusters entre eux seulement |
-| 9 | Longue coupure | même charge après 1 semaine ou 1 an | la date de la dernière séance n'entre pas dans le calcul | à traiter avec l'adaptation du programme (priorité 9) |
+| 9 | Longue coupure | même charge après 1 semaine ou 1 an | la date de la dernière séance n'entre pas dans le calcul | reprise plus légère selon la durée, de −2,5 % (2 semaines) à −15 % (6 mois) ; voir `adaptation-du-programme.md` |
 | 10 | 5 × 5 tractions RPE 8 | 39,5 h au poids du corps, 61 h avec 1,25 kg | tout lest compte « lourd » | le facteur monte avec le lest, plein à 20 kg (hypothèse) : 41 h avec 1,25 kg |
 | 11 | 5 puis 6 répétitions, même lest et RPE | 61 h pour 5 × 5, 54 h pour 5 × 6 | le « lourd » s'arrête net après 5 | une série plus longue ne pèse jamais moins que 5 répétitions à la même charge et à la même réserve (l'estomper de 5 à 8 laissait encore un creux) |
 | 12 | Objectif atteint | plus atteint quatre semaines après | seul le meilleur max des 4 dernières semaines compte | une cible atteinte le reste |

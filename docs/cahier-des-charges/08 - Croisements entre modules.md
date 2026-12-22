@@ -103,6 +103,7 @@ V4 -.-> ACC
 | Carnet de sortie | Type, durée, température de l'eau | Récupération | Ajoute la fatigue d'une sortie |
 | Carnet de sortie | Type, durée, température de l'eau | Cheat meal | Une sortie en eau froide compte comme un effort |
 | Suivi du sommeil | Heures dormies | Génération de séance | Allège la séance ou reporte un max |
+| Séances faites | Écart au prévu, échecs, RPE, ressenti | Suite du programme et objectifs | Allège ou alourdit les séances à venir, revoit la cible |
 | Récupération | État de récupération | Génération de séance | Ajuste l'intensité proposée |
 | Récupération | Besoin de récup active | Assistant de sortie | Propose une baignade de récupération |
 | Objectifs | Cible, date, blocs | Blocs du calendrier | Structure la programmation |

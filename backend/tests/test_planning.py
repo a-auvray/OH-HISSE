@@ -76,6 +76,7 @@ def test_le_planning_donne_titre_type_et_charge(connecte: TestClient) -> None:
         "reps": 3,
         "rpe_cible": None,
         "charge_kg": 30,
+        "charge_ecrite_kg": None,
         "methode": None,
     }
 

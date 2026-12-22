@@ -5,7 +5,7 @@ import datetime as dt
 from app.moteurs import rpe
 from app.moteurs.import_bloc import ExerciceConnu, normaliser
 from app.moteurs.seances import lire_consigne
-from app.services.blocs import enrichir
+from app.services.programme import enrichir
 
 JOUR = dt.date(2026, 12, 8)
 NOMS = {"traction": "Traction lestée"}

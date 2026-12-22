@@ -124,6 +124,16 @@ statut: brouillon
 - Sommeil insuffisant ou récupération incomplète → séance allégée, ou tentative de max reportée.
 - ~~❓ D'où vient la structure de base d'une séance ?~~ → du fichier JSON du bloc (ci-dessous).
 
+### Adaptation de la suite du programme (22/12/2026)
+- **Séance reconnue :** même mouvement, même nature, répétitions à une près, à 2 jours près. Se corrige dans la saisie.
+- **Tendance :** 2 séances sur les 3 dernières (28 jours). Baisse de 5 % au plus, hausse de 2,5 % au plus ; en tout, entre −15 et +10 %.
+- **Une seule mauvaise séance ne change rien.** Nuit courte, mauvais ressenti ou récupération incomplète divisent son poids par deux.
+- **Le jour même :** 2 % de moins après une nuit courte ou sans récupération, sauf pour un test.
+- **Coupure :** reprise allégée de 2,5 % (2 semaines) à 15 % (6 mois), pour la première séance.
+- Le programme importé n'est jamais modifié ; chaque changement tient en une phrase.
+
+Seuils : `moteurs/regles/adaptation.toml`. Raisons, sources, hypothèses : `docs/recherche/adaptation-du-programme.md`.
+
 ### Règles validées (18/11/2026)
 
 **Exercices de base** (décision du 07/12/2026) :

@@ -120,6 +120,27 @@ describe('Calendrier', () => {
     expect(screen.getByTestId('arrivee')).toHaveTextContent('"bloc_id":4')
   })
 
+  it('dit pourquoi une charge n’est plus celle du programme', async () => {
+    const raison = '5 % de moins que ton programme : 2 séances plus dures que prévu (8/12 et 21/12)'
+    const [ligne] = PREVUE.exercices
+    const adaptee = {
+      ...PREVUE,
+      adaptations: [raison],
+      exercices: [{ ...ligne, charge_kg: 25, charge_ecrite_kg: 30 }],
+    }
+    vi.mocked(globalThis.fetch).mockImplementation(async (requete) => {
+      const url = requete instanceof Request ? requete.url : String(requete)
+      return Response.json(url.includes('/planning') ? [adaptee] : [])
+    })
+    rendreCalendrier()
+
+    await userEvent.click(await screen.findByRole('button', { name: /Traction 4×3/ }))
+
+    const dialogue = screen.getByRole('dialog')
+    expect(dialogue).toHaveTextContent('4 × 3 · +25 kg · RPE 7 (écrit : +30 kg)')
+    expect(within(dialogue).getByText(raison)).toBeInTheDocument()
+  })
+
   it('donne au test 1RM son type, le même titre partout, et sa montée en charge à part', async () => {
     rendreCalendrier()
 

@@ -175,8 +175,14 @@ class BlocModifie(BaseModel):
     rouvrir: bool = Field(default=False, description="Annule la clôture du bloc")
 
 
+class SeanceFaiteDuBloc(BaseModel):
+    rang_modele: int
+    seance_id: int
+    date: dt.date
+
+
 class BlocLu(BaseModel):
-    model_config = champs_facultatifs("objectifs_crees", "objectifs_retrouves")
+    model_config = champs_facultatifs("objectifs_crees", "objectifs_retrouves", "faites", "adaptations")
 
     id: int
     nom: str
@@ -189,13 +195,16 @@ class BlocLu(BaseModel):
     seances_realisees: int
     seances_total: int
     actif: bool
+    faites: list[SeanceFaiteDuBloc] = Field(default_factory=list)
+    # Ce qui change dans la suite du programme, une phrase par mouvement.
+    adaptations: list[str] = Field(default_factory=list)
     # Renseignés seulement dans la réponse à l'import : les titres des objectifs créés, ou déjà là.
     objectifs_crees: list[str] = Field(default_factory=list)
     objectifs_retrouves: list[str] = Field(default_factory=list)
 
 
 class Proposition(BaseModel):
-    model_config = champs_facultatifs("charge_externe", "methode")
+    model_config = champs_facultatifs("charge_externe", "methode", "charge_ecrite_kg")
 
     exercice_id: int
     exercice: str
@@ -205,6 +214,7 @@ class Proposition(BaseModel):
     lest_kg: float | None  # lest, ou charge à la barre si `charge_externe`
     charge_externe: bool = False
     methode: Methode | None = None
+    charge_ecrite_kg: float | None = None  # celle du programme, si l'appli l'a adaptée
     justifications: list[str]
 
 
@@ -231,9 +241,10 @@ class FormeDuJour(BaseModel):
 
 
 class ExercicePrevuLu(BaseModel):
-    model_config = champs_facultatifs("methode")
+    model_config = champs_facultatifs("methode", "charge_ecrite_kg")
 
     methode: Methode | None = None
+    charge_ecrite_kg: float | None = None  # celle du programme, si l'appli l'a adaptée
     exercice_id: int
     series: int
     reps: int
@@ -261,7 +272,7 @@ class PalierPrevu(BaseModel):
 class SeancePrevue(BaseModel):
     """Une séance programmée, datée, pas encore faite."""
 
-    model_config = champs_facultatifs("renfo", "echauffement")
+    model_config = champs_facultatifs("renfo", "echauffement", "adaptations")
 
     bloc_id: int
     bloc_nom: str
@@ -273,6 +284,7 @@ class SeancePrevue(BaseModel):
     consigne: str | None
     echauffement: list[PalierPrevu] = Field(default_factory=list)
     exercices: list[ExercicePrevuLu]
+    adaptations: list[str] = Field(default_factory=list)  # pourquoi les charges ne sont pas celles écrites
     renfo: list[RenfoPrevu] = Field(default_factory=list)
 
 

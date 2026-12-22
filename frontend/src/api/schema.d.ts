@@ -1145,6 +1145,10 @@ export interface components {
       seances_total: number
       /** Actif */
       actif: boolean
+      /** Faites */
+      faites?: components['schemas']['SeanceFaiteDuBloc'][]
+      /** Adaptations */
+      adaptations?: string[]
       /** Objectifs Crees */
       objectifs_crees?: string[]
       /** Objectifs Retrouves */
@@ -1440,6 +1444,8 @@ export interface components {
       methode?:
         | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
         | null
+      /** Charge Ecrite Kg */
+      charge_ecrite_kg?: number | null
       /** Exercice Id */
       exercice_id: number
       /** Series */
@@ -1915,6 +1921,7 @@ export interface components {
       /** Jours Restants */
       jours_restants: number
       progression: components['schemas']['Progression'] | null
+      revision?: components['schemas']['RevisionObjectif'] | null
       /** Blocs */
       blocs: components['schemas']['BlocAssocie'][]
     }
@@ -2103,6 +2110,8 @@ export interface components {
       methode?:
         | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
         | null
+      /** Charge Ecrite Kg */
+      charge_ecrite_kg?: number | null
       /** Justifications */
       justifications: string[]
     }
@@ -2228,6 +2237,23 @@ export interface components {
       series: number
     }
     /**
+     * RevisionObjectif
+     * @description Ce que tes séances disent de la cible. Celle d'origine n'est jamais modifiée.
+     */
+    RevisionObjectif: {
+      /** Cible Kg */
+      cible_kg: number
+      /** Niveau Kg */
+      niveau_kg: number
+      /**
+       * Sens
+       * @enum {string}
+       */
+      sens: 'baisse' | 'hausse'
+      /** Raison */
+      raison: string
+    }
+    /**
      * SansMax
      * @description Des séries existent, mais aucune ne mesure un max : seul le réel est montré, sans estimation.
      */
@@ -2313,10 +2339,27 @@ export interface components {
       bloc_id?: number | null
       /** Rang Modele */
       rang_modele?: number | null
+      /**
+       * Hors Programme
+       * @description Vrai : l'appli ne la reconnaît pas comme une séance prévue
+       */
+      hors_programme?: boolean
       /** Series */
       series?: components['schemas']['SerieEcrite'][]
       /** Renfo */
       renfo?: components['schemas']['RenfoEcrit'][]
+    }
+    /** SeanceFaiteDuBloc */
+    SeanceFaiteDuBloc: {
+      /** Rang Modele */
+      rang_modele: number
+      /** Seance Id */
+      seance_id: number
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
     }
     /** SeanceLue */
     SeanceLue: {
@@ -2337,6 +2380,9 @@ export interface components {
       bloc_id: number | null
       /** Rang Modele */
       rang_modele: number | null
+      /** Hors Programme */
+      hors_programme?: boolean
+      programme?: components['schemas']['SeanceReconnue'] | null
       /** Series */
       series: components['schemas']['SerieLue'][]
       /** Renfo */
@@ -2388,8 +2434,30 @@ export interface components {
       echauffement?: components['schemas']['PalierPrevu'][]
       /** Exercices */
       exercices: components['schemas']['ExercicePrevuLu'][]
+      /** Adaptations */
+      adaptations?: string[]
       /** Renfo */
       renfo?: components['schemas']['RenfoPrevu'][]
+    }
+    /**
+     * SeanceReconnue
+     * @description La séance du programme à laquelle correspond une séance faite.
+     */
+    SeanceReconnue: {
+      /** Bloc Id */
+      bloc_id: number
+      /** Bloc */
+      bloc: string
+      /** Rang Modele */
+      rang_modele: number
+      /** Titre */
+      titre: string
+      /** Date */
+      date: string | null
+      /** Date Fin */
+      date_fin: string | null
+      /** Automatique */
+      automatique: boolean
     }
     /** SectionLue */
     SectionLue: {

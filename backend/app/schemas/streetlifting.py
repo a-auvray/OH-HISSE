@@ -86,12 +86,17 @@ class RenfoLu(RenfoEcrit):
 
 
 class SeanceEcrite(BaseModel):
+    model_config = champs_facultatifs("hors_programme")
+
     date: dt.date
     nom: str | None = Field(default=None, max_length=120)
     ressenti: int | None = Field(default=None, ge=1, le=10)
     note: str | None = Field(default=None, max_length=2000)
     bloc_id: int | None = None
     rang_modele: int | None = Field(default=None, ge=0)
+    hors_programme: bool = Field(
+        default=False, description="Vrai : l'appli ne la reconnaît pas comme une séance prévue"
+    )
     series: list[SerieEcrite] = Field(default_factory=list, max_length=80)
     renfo: list[RenfoEcrit] = Field(default_factory=list, max_length=10)
 
@@ -99,6 +104,8 @@ class SeanceEcrite(BaseModel):
     def _au_moins_un_travail(self) -> Self:
         if not self.series and not self.renfo:
             raise ValueError("Une séance contient au moins une série ou un exercice de renfo.")
+        if self.hors_programme and self.bloc_id is not None:
+            raise ValueError("Une séance est rattachée au programme, ou hors programme, pas les deux.")
         return self
 
 
@@ -127,8 +134,20 @@ class ImpactMuscle(BaseModel):
     series_equivalentes: float
 
 
+class SeanceReconnue(BaseModel):
+    """La séance du programme à laquelle correspond une séance faite."""
+
+    bloc_id: int
+    bloc: str
+    rang_modele: int
+    titre: str
+    date: dt.date | None  # le jour prévu
+    date_fin: dt.date | None
+    automatique: bool  # reconnue par l'appli, sinon choisie par l'utilisateur
+
+
 class SeanceLue(BaseModel):
-    model_config = champs_facultatifs("impact", "titre", "type_seance")
+    model_config = champs_facultatifs("impact", "titre", "type_seance", "hors_programme", "programme")
 
     id: int
     date: dt.date
@@ -137,6 +156,8 @@ class SeanceLue(BaseModel):
     note: str | None
     bloc_id: int | None
     rang_modele: int | None
+    hors_programme: bool = False
+    programme: SeanceReconnue | None = None
     series: list[SerieLue]
     renfo: list[RenfoLu]
     poids_du_corps_kg: float | None

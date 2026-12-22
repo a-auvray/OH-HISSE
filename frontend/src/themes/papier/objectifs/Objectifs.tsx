@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { CibleRevueCourte } from '../../../espaces/objectifs/CibleRevue'
 import { DepartObjectif } from '../../../espaces/objectifs/DepartObjectif'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../../commun/format'
 import { echeance, useObjectifs } from '../../../espaces/objectifs/useObjectifs'
@@ -163,6 +164,7 @@ export function ObjectifsPapier() {
                   {o.progression ? chargeSansUnite(o.progression.e1rm_lest_kg, o.charge_externe) : '—'} /{' '}
                   {nombre(o.valeur_cible_kg)} kg · {o.exercice}
                 </p>
+                <CibleRevueCourte objectif={o} />
                 <div className={styles.actionsAutre}>
                   {o.statut === 'en_cours' ? (
                     <button type="button" className={styles.bouton} onClick={() => void mettreEnAvant(o)}>

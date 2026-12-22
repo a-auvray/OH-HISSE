@@ -177,11 +177,11 @@ def test_la_suite_du_bloc_avance_a_chaque_seance_realisee(connecte: TestClient) 
     assert premiere["nom"] == "Traction 3–5×5"  # le titre court, calculé
     assert premiere["propositions"][0]["lest_kg"] is None  # pas encore d'historique
 
-    realiser(connecte, identifiant, 0, "2026-11-03", rpe=7)
+    realiser(connecte, identifiant, 0, "2026-11-08", rpe=7)
     deuxieme = du_jour(connecte)
     assert (deuxieme["consigne"], deuxieme["bloc"]["numero"]) == ("B", 2)
 
-    realiser(connecte, identifiant, 1, "2026-11-05")
+    realiser(connecte, identifiant, 1, "2026-11-10")
     troisieme = du_jour(connecte)
     assert troisieme["consigne"] == "A"  # deuxième cycle
     traction = troisieme["propositions"][0]

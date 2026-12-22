@@ -51,8 +51,17 @@ class BlocAssocie(BaseModel):
     nom: str
 
 
+class RevisionObjectif(BaseModel):
+    """Ce que tes séances disent de la cible. Celle d'origine n'est jamais modifiée."""
+
+    cible_kg: float
+    niveau_kg: float
+    sens: Literal["baisse", "hausse"]
+    raison: str
+
+
 class ObjectifLu(ObjectifEcrit):
-    model_config = champs_facultatifs("charge_externe", "depart_kg")
+    model_config = champs_facultatifs("charge_externe", "depart_kg", "revision")
 
     id: int
     statut: StatutObjectif
@@ -60,4 +69,5 @@ class ObjectifLu(ObjectifEcrit):
     charge_externe: bool = False
     jours_restants: int
     progression: Progression | None
+    revision: RevisionObjectif | None = None
     blocs: list[BlocAssocie]

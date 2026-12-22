@@ -237,3 +237,27 @@ describe('Blocs : objectifs, un par mouvement', () => {
     expect(modifications).toEqual([{ rouvrir: false, objectifs_ids: [4] }])
   })
 })
+
+describe('Blocs : où en est le programme', () => {
+  it('montre les séances reconnues et ce qui change dans la suite', async () => {
+    const phrase = 'Traction lestée : 5 % de moins que ton programme'
+    const suivi = {
+      ...IMPORTE,
+      seances: [
+        { nom: 'A', titre: 'Traction 4×6', date: '2026-12-11', consigne: 'VOLUME', exercices: [] },
+        { nom: 'B', titre: 'Traction 3×5', date: '2026-12-23', exercices: [] },
+      ],
+      faites: [{ rang_modele: 0, seance_id: 4, date: '2026-12-12' }],
+      adaptations: [phrase],
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const url = requete instanceof Request ? requete.url : String(requete)
+      return Response.json(url.endsWith('/blocs') ? [suivi] : [])
+    })
+    rendre(<Blocs />)
+
+    expect(await screen.findByText(phrase)).toBeInTheDocument()
+    expect(screen.getByText(/VOLUME/)).toHaveTextContent('Faite le 12 déc. · 11 déc. · VOLUME')
+    expect(screen.getAllByText(/Faite le/)).toHaveLength(1)
+  })
+})

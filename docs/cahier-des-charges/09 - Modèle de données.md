@@ -51,6 +51,7 @@ erDiagram
         date date
         string statut "prevue ou realisee"
         int ressenti "1 a 10"
+        bool hors_programme "choix : ne pas la reconnaitre"
     }
     PESEE {
         int id PK

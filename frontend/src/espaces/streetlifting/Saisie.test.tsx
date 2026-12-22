@@ -56,6 +56,7 @@ describe('Saisie par modules', () => {
         envois.push((await r.json()) as Corps)
         return Response.json(ENREGISTREE, { status: 201 })
       }
+      if (r.url.includes('/streetlifting/blocs')) return Response.json([])
       if (r.url.includes('/vie-courante/poids')) return Response.json({ kg: 75, a_jour: true })
       return Response.json(exercices)
     })
