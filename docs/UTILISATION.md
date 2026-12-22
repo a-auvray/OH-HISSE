@@ -79,7 +79,7 @@ bloc, un par mouvement, sont créés dans **Objectifs** et rattachés, ou retrou
    estimé (le premier jour, sans historique, tu choisis la charge).
 2. **Commencer la séance** ouvre la saisie préremplie : renseigne le lest, le RPE de chaque série, ajoute
    ou retire des séries, puis **Valider**.
-3. Le **calendrier** montre la séance suivante, **Analyse** trace tes progrès.
+3. Le **calendrier**, premier onglet de Streetlifting, montre la séance suivante, **Analyse** trace tes progrès.
 4. Une séance déjà notée se corrige depuis le calendrier.
 
 ## Marine
