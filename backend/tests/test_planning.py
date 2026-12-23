@@ -39,10 +39,14 @@ def planning(client: TestClient) -> list[dict[str, Any]]:
     return liste
 
 
-def test_seules_les_seances_a_venir_sont_au_planning(connecte: TestClient) -> None:
+def test_une_seance_manquee_attend_au_planning_a_sa_place(connecte: TestClient) -> None:
     importer(connecte, seance_prevue(dans(-3)), seance_prevue(dans(2)), seance_prevue(dans(9)))
 
-    assert [(p["date"], p["rang_modele"]) for p in planning(connecte)] == [(dans(2), 1), (dans(9), 2)]
+    assert [(p["date"], p["statut"]) for p in planning(connecte)] == [
+        (dans(-3), "a_rattraper"),
+        (dans(2), "prevue"),
+        (dans(9), "prevue"),
+    ]
 
 
 def test_une_plage_en_cours_reste_au_planning_aujourd_hui(connecte: TestClient) -> None:

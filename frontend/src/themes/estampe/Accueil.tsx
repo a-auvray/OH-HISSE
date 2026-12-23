@@ -6,6 +6,7 @@ import { CarteDuJour } from '../../accueil/CarteDuJour'
 import { useBriefing } from '../../accueil/useBriefing'
 import { chargeSansUnite, nombre } from '../../commun/format'
 import type { IdEspace } from '../../espaces/espaces'
+import { nomEtJour } from '../../espaces/streetlifting/changements'
 import { useTheme } from '../contexte'
 import { useTon } from '../ton'
 import styles from './Accueil.module.css'
@@ -66,7 +67,7 @@ export function AccueilEstampe() {
       cote: 'gauche',
       nom: 'Streetlifting',
       chiffre: seance?.bloc ? `S${seance.bloc.numero}/${seance.bloc.total}` : '—',
-      detail: seance?.nom ?? 'aucun bloc en cours',
+      detail: nomEtJour(seance) ?? 'aucun bloc en cours',
       progression: {
         libelle: 'Avancement du bloc',
         valeur: seance?.bloc?.numero ?? 0,

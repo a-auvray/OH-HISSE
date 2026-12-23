@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { charge, nombre } from '../commun/format'
+import { charge, dateCourte, nombre } from '../commun/format'
 import { echeance } from '../espaces/objectifs/useObjectifs'
 import { SEANCE_DU_JOUR } from '../espaces/streetlifting/onglets'
 import { TYPES_SEANCE } from '../espaces/streetlifting/types'
@@ -29,6 +29,7 @@ export function CarteDuJour({
 }) {
   const seance = donnees?.seance
   const premiere = seance?.propositions[0]
+  const retards = seance?.a_rattraper?.length ?? 0
   const vie = donnees?.vie
   const mer = donnees?.mer
   const objectif =
@@ -48,6 +49,7 @@ export function CarteDuJour({
           <Link to={SEANCE_DU_JOUR} className={styles.seance} data-type={type}>
             <span className={styles.type}>
               {TYPES_SEANCE[type]} · séance {seance.bloc.numero} sur {seance.bloc.total}
+              {seance.prevue_le && ` · ${dateCourte(seance.prevue_le)}`}
             </span>
             <h1 className={styles.titre}>{seance.nom}</h1>
             {premiere && (
@@ -58,7 +60,7 @@ export function CarteDuJour({
                 <small>effort visé {nombre(premiere.rpe_cible)}/10</small>
               </span>
             )}
-            <span className={styles.aller}>Voir la séance →</span>
+            <span className={styles.aller}>{retards > 0 && `${retards} à rattraper · `}Voir la séance →</span>
           </Link>
         ) : (
           <Link to="/streetlifting/saisie" className={styles.seance}>

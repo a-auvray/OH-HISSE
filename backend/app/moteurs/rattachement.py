@@ -37,6 +37,8 @@ class Attendue:
     mouvement: str | None = None
     genre: str | None = None
     reps: int = 0
+    # On y a renoncé : ni à faire, ni reconnue toute seule (mais on peut encore la choisir à la main).
+    abandonnee: bool = False
 
 
 @dataclass(frozen=True)
@@ -85,7 +87,7 @@ def attribuer(
     for cle, rang in choisies.items():
         place = next((a.position for a in attendues if a.position in libres and a.rang == rang), None)
         if place is None:  # rang inconnu ou déjà fait : la séance compte quand même pour une
-            place = next(iter(libres), None)
+            place = next((p for p, a in libres.items() if not a.abandonnee), None)
         if place is not None:
             prendre(cle, place)
 
@@ -94,7 +96,7 @@ def attribuer(
         (_jours_d_ecart(a, f.date), ecart, a.position, f.cle)
         for f in faites
         for a in libres.values()
-        if a.debut is not None and (ecart := _ecart_reps(a, f, regles)) is not None
+        if a.debut is not None and not a.abandonnee and (ecart := _ecart_reps(a, f, regles)) is not None
     )
     for jours, _, position, cle in paires:
         if jours <= regles.tolerance_jours and position in libres and cle not in prises:
@@ -102,7 +104,7 @@ def attribuer(
 
     # Sans date, seule la séance suivante de la liste peut être reconnue.
     for faite in faites:
-        suivante = next((a for a in libres.values() if a.debut is None), None)
+        suivante = next((a for a in libres.values() if a.debut is None and not a.abandonnee), None)
         if faite.cle not in prises and suivante and _ecart_reps(suivante, faite, regles) is not None:
             prendre(faite.cle, suivante.position)
     return prises
@@ -113,18 +115,22 @@ def prochaine(
 ) -> int | None:
     """La position de la séance à faire, ou None si le programme est fini.
 
-    Une séance datée se rattrape pendant `tolerance_jours`, sauf si une séance suivante est déjà faite.
+    Une séance datée reste proposée `tolerance_jours`, sauf si une séance suivante est déjà faite : elle
+    attend ensuite dans « à rattraper », sans retenir la suite. Une séance décalée prend sa nouvelle place.
     """
     regles = regles or charger_regles()
     faites = set(prises)
-    derniere = max(faites, default=-1)
+    # Les séances datées se suivent dans l'ordre des jours ; celles sans date gardent leur place.
+    datees = iter(sorted((a for a in attendues if a.debut is not None), key=lambda a: (a.debut, a.position)))
+    ordre = [a if a.debut is None else next(datees) for a in attendues]
+    derniere = max((n for n, a in enumerate(ordre) if a.position in faites), default=-1)
     possibles = []
-    for a in attendues:
-        if a.position in faites:
+    for n, a in enumerate(ordre):
+        if a.position in faites or a.abandonnee:
             continue
         if a.debut is not None:
             retard = (jour - (a.fin or a.debut)).days
-            if retard > regles.tolerance_jours or (retard > 0 and derniere > a.position):
+            if retard > regles.tolerance_jours or (retard > 0 and derniere > n):
                 continue
             if a.debut <= jour and retard <= 0:
                 return a.position

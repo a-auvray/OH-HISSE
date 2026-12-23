@@ -166,6 +166,38 @@ class ApercuBloc(BaseModel):
     erreurs: list[ProblemeImport]
 
 
+class ChangementDemande(BaseModel):
+    """Décaler ou abandonner une séance prévue, ou annuler le dernier changement."""
+
+    action: Literal["deplacer", "abandonner", "annuler"]
+    au: dt.date | None = Field(default=None, description="Le nouveau jour, pour « deplacer »")
+    confirme: bool = Field(default=False, description="Vrai : les avertissements ont été lus")
+
+
+class ChangementFait(BaseModel):
+    applique: bool  # faux : rien n'est enregistré, il faut confirmer
+    avertissements: list[str] = Field(default_factory=list)
+
+
+class ChangementLu(BaseModel):
+    """Une ligne du journal d'une séance prévue."""
+
+    action: Literal["deplacer", "abandonner"]
+    du: dt.date | None
+    au: dt.date | None
+    fait_le: dt.datetime
+    annule: bool
+
+
+class SeanceChangee(BaseModel):
+    """Où en est une séance prévue qu'on a décalée ou abandonnée."""
+
+    rang_modele: int
+    abandonnee: bool
+    prevue_le: dt.date | None  # la date écrite dans le programme
+    journal: list[ChangementLu]
+
+
 class BlocModifie(BaseModel):
     nom: str | None = Field(default=None, min_length=1, max_length=120)
     objectifs_ids: list[int] | None = Field(
@@ -182,7 +214,9 @@ class SeanceFaiteDuBloc(BaseModel):
 
 
 class BlocLu(BaseModel):
-    model_config = champs_facultatifs("objectifs_crees", "objectifs_retrouves", "faites", "adaptations")
+    model_config = champs_facultatifs(
+        "objectifs_crees", "objectifs_retrouves", "faites", "adaptations", "changements"
+    )
 
     id: int
     nom: str
@@ -196,6 +230,7 @@ class BlocLu(BaseModel):
     seances_total: int
     actif: bool
     faites: list[SeanceFaiteDuBloc] = Field(default_factory=list)
+    changements: list[SeanceChangee] = Field(default_factory=list)
     # Ce qui change dans la suite du programme, une phrase par mouvement.
     adaptations: list[str] = Field(default_factory=list)
     # Renseignés seulement dans la réponse à l'import : les titres des objectifs créés, ou déjà là.
@@ -272,12 +307,15 @@ class PalierPrevu(BaseModel):
 class SeancePrevue(BaseModel):
     """Une séance programmée, datée, pas encore faite."""
 
-    model_config = champs_facultatifs("renfo", "echauffement", "adaptations")
+    model_config = champs_facultatifs(
+        "renfo", "echauffement", "adaptations", "statut", "prevue_le", "journal"
+    )
 
     bloc_id: int
     bloc_nom: str
     rang_modele: int
-    date: dt.date  # le jour où la montrer : jamais dans le passé
+    # Le jour où la montrer. Dans le passé seulement si elle est à rattraper ou abandonnée.
+    date: dt.date
     date_fin: dt.date | None
     titre: str
     type_seance: TypeSeance
@@ -286,10 +324,24 @@ class SeancePrevue(BaseModel):
     exercices: list[ExercicePrevuLu]
     adaptations: list[str] = Field(default_factory=list)  # pourquoi les charges ne sont pas celles écrites
     renfo: list[RenfoPrevu] = Field(default_factory=list)
+    statut: Literal["prevue", "a_rattraper", "abandonnee"] = "prevue"
+    prevue_le: dt.date | None = None  # la date écrite dans le programme, si la séance a été décalée
+    journal: list[ChangementLu] = Field(default_factory=list)
+
+
+class SeanceEnRetard(BaseModel):
+    """Une séance dont le jour est passé, ni faite, ni décalée, ni abandonnée."""
+
+    bloc_id: int
+    rang_modele: int
+    titre: str
+    date: dt.date
 
 
 class SeanceDuJour(BaseModel):
-    model_config = champs_facultatifs("consigne", "type_seance", "renfo", "echauffement")
+    model_config = champs_facultatifs(
+        "consigne", "type_seance", "renfo", "echauffement", "prevue_le", "a_rattraper"
+    )
 
     bloc: AvancementBloc | None
     nom: str | None
@@ -301,6 +353,8 @@ class SeanceDuJour(BaseModel):
     renfo: list[RenfoPrevu] = Field(default_factory=list)
     message: str | None = None
     forme: FormeDuJour | None = None
+    prevue_le: dt.date | None = None  # son jour, s'il n'est pas aujourd'hui
+    a_rattraper: list[SeanceEnRetard] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _coherence(self) -> Self:

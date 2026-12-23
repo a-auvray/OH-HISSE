@@ -13,12 +13,14 @@ from app.schemas.blocs import (
     BlocImporte,
     BlocLu,
     BlocModifie,
+    ChangementDemande,
+    ChangementFait,
     SeanceDuJour,
     SeancePrevue,
     TexteDeBloc,
 )
 from app.services import blocs as service
-from app.services import suivi, vie_courante
+from app.services import changements, suivi, vie_courante
 
 routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 
@@ -96,6 +98,15 @@ def modifier_bloc(
     return service.vers_lecture(session, utilisateur, bloc, vie_courante.aujourdhui())
 
 
+@routeur.post("/blocs/{bloc_id}/seances/{rang}/changement", responses={404: {}, 422: {}})
+def changer_seance(
+    bloc_id: int, rang: int, donnees: ChangementDemande, utilisateur: UtilisateurDep, session: SessionDep
+) -> ChangementFait:
+    """Décale ou abandonne une séance prévue, ou annule. Prévient d'abord s'il y a de quoi."""
+    a_moi(session, Bloc, bloc_id, utilisateur)
+    return changements.changer(session, utilisateur, bloc_id, rang, donnees)
+
+
 @routeur.delete("/blocs/{bloc_id}", status_code=status.HTTP_204_NO_CONTENT, responses={404: {}})
 def supprimer_bloc(bloc_id: int, utilisateur: UtilisateurDep, session: SessionDep) -> None:
     """Supprime le bloc ; ses séances réalisées sont conservées (détachées du bloc)."""
@@ -107,8 +118,16 @@ def supprimer_bloc(bloc_id: int, utilisateur: UtilisateurDep, session: SessionDe
 def planning(
     utilisateur: UtilisateurDep, session: SessionDep, debut: dt.date, fin: dt.date
 ) -> list[SeancePrevue]:
-    """Les séances programmées à venir, pour le calendrier."""
+    """Les séances programmées pas encore faites, pour le calendrier : à venir, à rattraper, abandonnées."""
     return service.planning(session, utilisateur, debut, fin, vie_courante.aujourdhui())
+
+
+@routeur.get("/a-rattraper")
+def a_rattraper(utilisateur: UtilisateurDep, session: SessionDep) -> list[SeancePrevue]:
+    """Les séances passées, ni faites ni abandonnées, quel que soit le mois affiché."""
+    jour = vie_courante.aujourdhui()
+    toutes = service.planning(session, utilisateur, dt.date.min, jour, jour)
+    return [p for p in toutes if p.statut == "a_rattraper"]
 
 
 @routeur.get("/seance-du-jour")

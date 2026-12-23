@@ -36,6 +36,8 @@ statut: brouillon
 - Naviguer de mois en mois
 - Cliquer sur un jour pour ouvrir la séance réalisée
 - 💡 Filtrer par exercice
+- Décaler une séance prévue (glisser, ou date choisie dans son panneau), l'abandonner, annuler. Un conflit prévient sans bloquer
+- Une séance manquée reste « à rattraper » tant qu'elle n'est ni faite, ni décalée, ni abandonnée
 
 **Données affichées :**
 - Séances réalisées, avec la pastille de ressenti

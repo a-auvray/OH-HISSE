@@ -81,6 +81,7 @@ bloc, un par mouvement, sont créés dans **Objectifs** et rattachés, ou retrou
    ou retire des séries, puis **Valider**.
 3. Le **calendrier**, premier onglet de Streetlifting, montre la séance suivante, **Analyse** trace tes progrès.
 4. Une séance déjà notée se corrige depuis le calendrier.
+5. Une séance prévue se **décale** : glisse-la vers un autre jour, ou ouvre-la et choisis une date. Tu peux aussi l'abandonner, et annuler. Une séance manquée reste affichée « à rattraper » jusqu'à ta décision.
 
 ## Marine
 

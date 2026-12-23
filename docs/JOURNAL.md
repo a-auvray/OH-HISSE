@@ -980,3 +980,28 @@ Aucun chiffre n'est enregistré, donc rien à recalculer. Le calcul est juste, m
 | +39 kg | niveau actuel (cible revue) | moyenne des deux mesures (+40,6), limitée par le cluster fait à fond le 21 décembre |
 
 La fiche de l'objectif le dit maintenant, avec les dates et les chiffres du moment (« D'où viennent ces chiffres »). La base contient des efforts de 9, 8 et 8 pour le 1er décembre ; avec 9, 9 et 9, le max serait de +41,3 kg.
+
+---
+
+## 23/12/2026 — Décaler, rattraper ou abandonner une séance
+
+**Branche :** `feat/decaler-seance` (retours de review du 23/12, point 1)
+
+- **Avant :** la date venait du programme importé, sans moyen de la changer. Une séance non faite quittait le calendrier dès le lendemain, et la séance du jour deux jours après. Deux séances de la semaine du 14 au 20/12 avaient disparu ainsi.
+- **Maintenant :** une séance prévue se glisse vers un autre jour, ou se décale depuis son panneau (clavier, doigt). Une séance dont le jour est passé reste à sa place, « à rattraper », tant qu'elle n'est ni faite, ni décalée, ni abandonnée. Une séance abandonnée reste montrée, barrée.
+- **Rien n'est réécrit :** une table à part (`changementseance`) garde chaque déplacement, avec l'ancienne date, la nouvelle et l'annulation éventuelle. Le programme importé reste tel quel. Annuler défait le dernier changement, puis le précédent.
+- **Avertir sans bloquer :** jour déjà pris, séance déjà faite ce jour-là, muscles pas encore remis avant ou après, ordre du programme inversé, test 1RM après l'échéance. L'appli le dit, puis laisse faire.
+- **« Trop proche » :** même moteur de récupération que la jauge. On suppose les séances prévues faites comme écrites, à 18 h, et on regarde s'il reste assez de fatigue pour alléger la séance. C'est une estimation. En plus, la veille et le lendemain d'une séance de force ou d'un test du même mouvement sont toujours signalés, même si le calcul ne voit pas de fatigue.
+
+### Où la nouvelle date compte
+
+| Endroit | Effet |
+|---|---|
+| Calendrier, séance du jour, accueil, briefing | adaptés : ils montrent le nouveau jour, et disent quand la prochaine séance n'est pas pour aujourd'hui |
+| Reconnaissance d'une séance saisie | adaptée : elle est comparée à la nouvelle date |
+| Ordre des séances et charges à venir | adaptés : la suite se calcule dans l'ordre des jours |
+| Blocs, choix de la séance à la saisie | adaptés : nouvelle date, avec la date d'origine |
+| Récupération, objectifs, courbes, records | rien à changer : ils ne lisent que les séances faites, à leur date réelle |
+| Export et suppression du compte | rien à changer : ils prennent toute nouvelle table |
+
+Migration `c8f4a6b1d375`, qui ajoute seulement une table. Essayée dans les deux sens sur une copie de la vraie base : toutes les tables existantes sont identiques.

@@ -1,0 +1,93 @@
+.decaler {
+  display: grid;
+  gap: var(--espace-3);
+  padding-top: var(--espace-4);
+  border-top: 1px solid var(--filet);
+}
+
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espace-3);
+}
+
+.ligne label {
+  display: grid;
+  gap: 4px;
+}
+
+.avertissements {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: var(--espace-3) var(--espace-4) var(--espace-3) var(--espace-8);
+  border: 1px solid color-mix(in oklab, var(--alerte) 55%, transparent);
+  border-radius: var(--rayon-carte);
+  background: color-mix(in oklab, var(--alerte) 12%, transparent);
+  color: var(--texte);
+  font-size: 0.9rem;
+}
+
+.journal {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--texte-doux);
+  font-size: 0.85rem;
+}
+
+.journal li[data-annule] {
+  text-decoration: line-through;
+}
+
+.rattraper {
+  display: grid;
+  gap: var(--espace-3);
+  margin-bottom: var(--espace-4);
+  padding: var(--espace-4);
+  border: 1px solid color-mix(in oklab, var(--alerte) 55%, var(--filet));
+  border-left-width: 5px;
+  border-radius: var(--rayon-carte);
+  background: color-mix(in oklab, var(--alerte) 9%, var(--surface));
+  color: var(--texte);
+}
+
+.rattraper h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.rattraper > ul {
+  display: grid;
+  gap: var(--espace-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rattraper > ul > li {
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.rattraper > ul > li > .ligne {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.plusTard {
+  margin-bottom: var(--espace-4);
+  color: var(--texte-doux);
+}
+
+.plusTard b {
+  color: var(--texte);
+}
+
+/* La vue du thème garde la mise en page qu'elle avait sans cette enveloppe. */
+.vue {
+  display: contents;
+}

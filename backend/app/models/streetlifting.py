@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import JSON, CheckConstraint, Column, UniqueConstraint, false
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.core.base_de_donnees import DateHeureUTC, maintenant
 from app.models.commun import Personnel
 
 
@@ -61,6 +62,26 @@ class BlocObjectif(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     bloc_id: int = Field(foreign_key="bloc.id", ondelete="CASCADE", index=True)
     objectif_id: int = Field(foreign_key="objectif.id", ondelete="CASCADE", index=True)
+
+
+class ChangementSeance(Personnel, table=True):
+    """Une séance prévue qu'on a décalée ou abandonnée. Le programme du bloc, lui, n'est jamais réécrit.
+
+    C'est un journal : on n'efface rien. Le dernier changement non annulé d'un rang dit où en est la séance.
+    """
+
+    __table_args__ = (
+        CheckConstraint("action IN ('deplacer', 'abandonner')", name="ck_changementseance_action"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    bloc_id: int = Field(foreign_key="bloc.id", ondelete="CASCADE", index=True)
+    rang: int  # place de la séance dans le programme
+    action: str = Field(max_length=12)
+    du: dt.date | None = None  # où elle était
+    au: dt.date | None = None  # où elle va ; NULL : abandonnée
+    fait_le: dt.datetime = Field(default_factory=maintenant, sa_type=DateHeureUTC)
+    annule_le: dt.datetime | None = Field(default=None, sa_type=DateHeureUTC)
 
 
 class Seance(Personnel, table=True):
