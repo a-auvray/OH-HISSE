@@ -209,6 +209,7 @@
   flex-direction: column;
   justify-content: center;
   min-height: 0;
+  container-type: size;
   --carte-fond: color-mix(in srgb, #fff 45%, var(--dalle));
   --carte-rayon: 5px;
 }
@@ -266,4 +267,47 @@
 
 [data-ton='soir'] .centre {
   --carte-fond: color-mix(in srgb, #fff 8%, var(--dalle));
+}
+
+/* ---------- Écran étroit : une colonne, sans la dalle dessinée ---------- */
+@media (max-width: 1099px) {
+  .dalle {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+    padding: 64px 20px 72px;
+  }
+
+  .dalle > canvas {
+    display: none;
+  }
+
+  .centre,
+  .plaque[data-cote] {
+    position: static;
+    width: min(100%, 720px);
+    height: auto;
+    margin-inline: auto;
+  }
+
+  .centre {
+    order: -1;
+    container-type: inline-size;
+  }
+
+  .plaque a {
+    position: static;
+    padding: 0;
+  }
+
+  .etiquette {
+    width: 100%;
+  }
+
+  .detail {
+    max-width: none;
+  }
 }

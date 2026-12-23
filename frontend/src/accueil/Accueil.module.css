@@ -12,11 +12,11 @@
 .croix {
   position: relative;
   z-index: 1;
-  height: 100vh;
-  min-height: 720px;
+  min-height: max(100vh, 720px);
   display: grid;
   grid-template-columns: minmax(240px, 1fr) minmax(560px, 1.7fr) minmax(240px, 1fr);
-  grid-template-rows: auto 1fr auto;
+  /* Le centre n'est jamais plus petit que son contenu : s'il manque de la place, la page défile. */
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
   grid-template-areas:
     '. haut .'
     'gauche centre droite'
@@ -27,7 +27,6 @@
 
 .croix > div {
   display: grid;
-  min-height: 0;
 }
 
 .haut {
@@ -51,4 +50,28 @@
 .droite {
   grid-row: 1 / -1;
   padding: 72px 0;
+}
+
+/* Écran étroit : une colonne, le briefing d'abord. */
+@media (max-width: 1099px) {
+  .croix {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'centre' 'gauche' 'haut' 'droite' 'bas';
+    max-width: 760px;
+    margin-inline: auto;
+    padding: var(--espace-4);
+    padding-bottom: 72px;
+  }
+
+  .gauche,
+  .droite {
+    grid-row: auto;
+    padding: 0;
+  }
+
+  .gauche > *,
+  .droite > * {
+    min-height: 170px;
+  }
 }

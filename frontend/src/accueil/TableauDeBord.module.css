@@ -143,3 +143,38 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Fenêtre peu haute : le briefing se resserre pour tenir entre ses deux voisins sans faire défiler. */
+@media (max-height: 860px) and (min-width: 1100px) {
+  .tableau {
+    gap: var(--espace-3);
+    padding: var(--espace-4) var(--espace-6);
+  }
+
+  .salut {
+    font-size: 1.7rem;
+  }
+
+  .indicateur {
+    gap: 0;
+    padding: var(--espace-2) var(--espace-4);
+  }
+
+  .indicateur[data-rempli] .valeur {
+    font-size: 1.3rem;
+  }
+
+  .deconnexion {
+    padding-block: 3px;
+  }
+}
+
+@media (max-width: 600px) {
+  .tableau {
+    padding: var(--espace-4);
+  }
+
+  .indicateurs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

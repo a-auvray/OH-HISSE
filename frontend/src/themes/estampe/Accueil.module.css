@@ -220,6 +220,7 @@
   flex-direction: column;
   justify-content: center;
   min-height: 0;
+  container-type: size;
   --carte-fond: color-mix(in srgb, #fff 55%, var(--fond-estampe));
   --carte-rayon: 0;
 }
@@ -282,4 +283,40 @@
 
 [data-ton='soir'] .reserve {
   --carte-fond: color-mix(in srgb, #fff 8%, var(--fond-estampe));
+}
+
+/* ---------- Écran étroit : une colonne, sans les fils ---------- */
+@media (max-width: 1099px) {
+  .feuille {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+    padding: 64px 20px 72px;
+  }
+
+  .feuille > canvas {
+    display: none;
+  }
+
+  .reserve,
+  .bord[data-cote] {
+    position: static;
+    translate: none;
+    width: min(100%, 720px);
+    margin-inline: auto;
+    justify-items: start;
+    text-align: left;
+  }
+
+  .reserve {
+    order: -1;
+    container-type: inline-size;
+  }
+
+  .detail {
+    max-width: none;
+  }
 }

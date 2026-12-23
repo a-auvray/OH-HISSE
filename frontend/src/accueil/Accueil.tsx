@@ -23,7 +23,7 @@ export function Accueil() {
   }, [utilisateurId])
 
   return (
-    <main className={styles.accueil}>
+    <main className={styles.accueil} data-accueil>
       <Lueurs intensite={0.45} />
       <div className={styles.croix}>
         {ESPACES.map((espace, i) => (
