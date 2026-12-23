@@ -111,6 +111,36 @@ button {
   text-transform: none;
 }
 
+/* D'où viennent les chiffres d'un objectif : un détail à déplier, sous le départ. */
+.calcul-max {
+  max-width: 60ch;
+  margin-top: 6px;
+  color: var(--texte-doux);
+  font-family: var(--police-texte, inherit);
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+
+.calcul-max summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.calcul-max ul {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+  padding-left: 1.1em;
+}
+
+.calcul-max strong {
+  color: var(--texte);
+}
+
 .depart-objectif {
   display: flex;
   gap: 6px;
@@ -133,6 +163,20 @@ button {
 .explication-max summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+/* Une série qui n'est pas classique (cluster, échelle…) se reconnaît partout à cette étiquette. */
+.etiquette-methode {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1.5px solid currentcolor;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  vertical-align: 1px;
 }
 
 .explication-max-reel {

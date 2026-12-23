@@ -8,6 +8,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Objectifs : « D'où viennent ces chiffres » explique, sur chaque fiche, pourquoi l'Analyse, la progression et le niveau actuel ne donnent pas le même max.
 - Accueil : dans les quatre thèmes, il s'empile en une colonne sur téléphone, tablette ou avec un fort zoom, au lieu de déborder en largeur. Les autres écrans restent prévus pour l'ordinateur.
 - Le programme s'adapte : une séance saisie à la main est reconnue comme celle qui était prévue ; deux séances plus dures (ou plus faciles) que prévu changent les charges à venir, avec la raison en une phrase ; l'objectif peut être revu, sans jamais remplacer le tien. Une seule mauvaise séance ou une mauvaise nuit ne changent rien.
 - Reprise plus légère après deux semaines ou plus sans un mouvement.
@@ -42,6 +43,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Le hachage factice de `core/securite.py` n'est plus calculé à l'import (≈ 0,2 s de moins à chaque démarrage et à chaque lancement des tests).
 
 ### Corrigé
+- Onglet Max et Analyse : un cluster porte son étiquette et se montre à part de la série classique la plus lourde ; la règle est écrite à l'écran. Une négative (descente seule) ne compte plus comme une charge soulevée, ni ici ni dans les succès, rangs et classements.
 - Accueil : les blocs du haut et du bas ne chevauchent plus la carte du centre sur une fenêtre large et peu haute. La carte se règle sur la place qu'elle a, et non plus sur la hauteur de l'écran.
 - Marine : les erreurs passagères du premier affichage sont absorbées. Les trois relevés Open-Meteo partent en parallèle avec un délai court (3 s de connexion, 6 s de lecture), un échec passager est retenté une fois, des demandes simultanées ne font qu'un appel, le cache est réchauffé au démarrage et la page Marine réessaie avant d'afficher une erreur.
 

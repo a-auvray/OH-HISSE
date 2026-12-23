@@ -17,7 +17,7 @@ from app.moteurs.autoregulation import baisse_apres_coupure, charger_regles, kg,
 from app.moteurs.rattachement import Attendue, mouvement
 from app.moteurs.rpe import arrondir, e1rm_seance
 from app.schemas.blocs import ExerciceDuProgramme, SeanceDuProgramme
-from app.schemas.objectifs import RevisionObjectif
+from app.schemas.objectifs import CalculMax, MesureMax, RevisionObjectif
 from app.schemas.streetlifting import SeanceReconnue
 from app.services import streetlifting as service
 from app.services import vie_courante
@@ -317,6 +317,52 @@ def phrases(suites: dict[str, SuiteDuMouvement]) -> list[str]:
 # --- L'objectif ------------------------------------------------------------------------
 
 
+def _mesures(
+    session: Session, utilisateur: Utilisateur, exercice: Exercice, jour: dt.date
+) -> tuple[list[Mesure], list[Mesure], dict[dt.date, float]]:
+    """Les max estimés séance par séance, ce que prouvent les clusters durs, et le poids compté par jour."""
+    assert exercice.id is not None  # noqa: S101
+    regles = adaptation.charger_regles()
+    mesures, clusters, corps = [], [], {}
+    for p in service.performances(session, utilisateur, exercice.id, avant=jour):
+        corps[p.date] = p.poids_du_corps_kg
+        if (total := e1rm_seance(list(p.series), p.poids_du_corps_kg, exercice.slug)) is not None:
+            mesures.append(Mesure(p.date, total))
+        durs = [
+            c
+            for s in p.series
+            if (c := adaptation.capacite_cluster(s, p.poids_du_corps_kg, exercice.slug, regles)) is not None
+        ]
+        if durs:
+            clusters.append(Mesure(p.date, min(durs)))
+    return mesures, clusters, corps
+
+
+def calcul_du_max(
+    session: Session, utilisateur: Utilisateur, objectif: Objectif, exercice: Exercice, jour: dt.date
+) -> CalculMax | None:
+    """Les chiffres qui décrivent le même mouvement (Analyse, progression, niveau), et d'où vient chacun."""
+    mesures, clusters, corps = _mesures(session, utilisateur, exercice, jour)
+    pdc = service.poids_pris_en_compte(
+        exercice.charge_externe, poids.poids_a_la_date(service.pesees(session, utilisateur), jour)
+    )
+    if not mesures or pdc is None:
+        return None
+
+    def lue(m: Mesure) -> MesureMax:
+        return MesureMax(date=m.date, max_kg=round(m.total_kg - corps[m.date], 1))
+
+    recentes = [m for m in mesures if m.date > jour - dt.timedelta(weeks=4)] or [mesures[-1]]
+    niveau = adaptation.niveau_actuel(mesures, clusters, jour)
+    return CalculMax(
+        meilleure=max(map(lue, recentes), key=lambda m: m.max_kg),
+        compte_depuis=objectif.depart_le if objectif.depart_kg is not None else None,
+        niveau_kg=None if niveau is None else max(0.0, round(niveau.total_kg - pdc, 1)),
+        niveau_mesures=[] if niveau is None else [lue(m) for m in niveau.mesures],
+        niveau_plafond=lue(niveau.plafond) if niveau and niveau.plafond else None,
+    )
+
+
 def reviser_objectif(
     session: Session,
     utilisateur: Utilisateur,
@@ -339,18 +385,7 @@ def reviser_objectif(
     )
     if decision is None or pdc is None or m is None or m.suite.facteur == 1:
         return None
-    regles = adaptation.charger_regles()
-    mesures, clusters = [], []
-    for p in service.performances(session, utilisateur, objectif.exercice_id, avant=jour):
-        if (total := e1rm_seance(list(p.series), p.poids_du_corps_kg, exercice.slug)) is not None:
-            mesures.append(Mesure(p.date, total))
-        durs = [
-            c
-            for s in p.series
-            if (c := adaptation.capacite_cluster(s, p.poids_du_corps_kg, exercice.slug, regles)) is not None
-        ]
-        if durs:
-            clusters.append(Mesure(p.date, min(durs)))
+    mesures, clusters, _ = _mesures(session, utilisateur, exercice, jour)
     revision = adaptation.reviser(
         pdc + objectif.valeur_cible_kg,
         "baisse" if m.suite.facteur < 1 else "hausse",

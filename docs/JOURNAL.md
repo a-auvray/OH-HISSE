@@ -956,3 +956,27 @@ Règles, seuils, sources et effet sur l'historique : `docs/recherche/adaptation-
 - **Écrans étroits :** sous 1100 px, l'accueil passe en une colonne, la carte du jour d'abord. `html:has([data-accueil])` lève la largeur minimale pour lui seul.
 - Mesuré dans les quatre thèmes, de 390 à 3440 px de large et de 600 à 1300 px de haut : aucun recouvrement.
 - **Laissé de côté :** les autres écrans gardent leur largeur minimale de 1100 px.
+
+---
+
+## 23/12/2026 — Le cluster porte son nom
+
+**Branche :** `fix/max-lisible` (retours de review du 23/12, point 4)
+
+- **Avant :** « le plus lourd soulevé » prenait la charge la plus haute, toutes méthodes confondues. Les 3 × 30 kg du 8 et du 21/12 s'affichaient comme une série normale, alors que ce sont des clusters.
+- **Maintenant :** la série classique la plus lourde (+22 kg × 5) sert de référence. Le cluster plus lourd est affiché à côté, avec son étiquette. « Pause » et « tempo » restent des séries classiques : ils rendent la série plus dure, pas plus facile.
+- **Le cluster compte-t-il ?** Ni comme max réel, ni dans le max estimé (c'était déjà le cas). Un cluster fait à fond peut seulement plafonner le niveau actuel de l'objectif. Il prouve une répétition à sa charge, donc il compte pour les rangs.
+- **Négatives :** une descente freinée passait pour une charge soulevée, et même pour un max réel si elle faisait une répétition. Corrigé. Tes séances n'en contiennent aucune.
+- Aucune migration : rien de tout cela n'est enregistré, tout est relu depuis les séances.
+
+### Le max de +43,8 kg, expliqué (point 2)
+
+Aucun chiffre n'est enregistré, donc rien à recalculer. Le calcul est juste, mais trois écrans montraient trois valeurs sans dire pourquoi :
+
+| Chiffre | Où | D'où il vient |
+|---|---|---|
+| +43,8 kg | Analyse | la meilleure séance des quatre dernières semaines, le 1er décembre |
+| +37,3 kg | progression de l'objectif | même calcul, mais seulement depuis le 8 décembre, jour où le max de départ a été indiqué |
+| +39 kg | niveau actuel (cible revue) | moyenne des deux mesures (+40,6), limitée par le cluster fait à fond le 21 décembre |
+
+La fiche de l'objectif le dit maintenant, avec les dates et les chiffres du moment (« D'où viennent ces chiffres »). La base contient des efforts de 9, 8 et 8 pour le 1er décembre ; avec 9, 9 et 9, le max serait de +41,3 kg.

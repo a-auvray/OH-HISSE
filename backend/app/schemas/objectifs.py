@@ -60,8 +60,23 @@ class RevisionObjectif(BaseModel):
     raison: str
 
 
+class MesureMax(BaseModel):
+    date: dt.date
+    max_kg: float  # tel qu'affiché : lest, ou charge à la barre
+
+
+class CalculMax(BaseModel):
+    """D'où viennent les chiffres du mouvement : l'Analyse, la progression et le niveau actuel diffèrent."""
+
+    meilleure: MesureMax  # la meilleure séance des quatre dernières semaines : le max de l'Analyse
+    compte_depuis: dt.date | None  # la progression ne regarde que les séances depuis ce jour
+    niveau_kg: float | None  # sert à revoir la cible ; None : aucune mesure récente
+    niveau_mesures: list[MesureMax]
+    niveau_plafond: MesureMax | None  # un cluster fait à fond, plus récent, qui limite la moyenne
+
+
 class ObjectifLu(ObjectifEcrit):
-    model_config = champs_facultatifs("charge_externe", "depart_kg", "revision")
+    model_config = champs_facultatifs("charge_externe", "depart_kg", "revision", "calcul")
 
     id: int
     statut: StatutObjectif
@@ -70,4 +85,5 @@ class ObjectifLu(ObjectifEcrit):
     jours_restants: int
     progression: Progression | None
     revision: RevisionObjectif | None = None
+    calcul: CalculMax | None = None
     blocs: list[BlocAssocie]

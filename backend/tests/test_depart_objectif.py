@@ -123,3 +123,36 @@ def test_une_estimation_qui_depasse_deja_la_cible_demande_le_max_reel(connecte: 
 
     assert progression["depart_a_preciser"] is True
     assert (progression["pourcentage"], progression["cible_atteinte"]) == (0, False)
+
+
+def test_l_objectif_dit_d_ou_viennent_ses_chiffres(connecte: TestClient) -> None:
+    """+43,8 dans l'Analyse, +37,3 dans l'objectif : le même calcul, sur des séances différentes."""
+    peser(connecte)
+    seance(connecte, 20, 45)
+    objectif = viser(connecte, depart_kg=40)
+    seance(connecte, 0, 42)
+
+    (lu,) = connecte.get("/api/objectifs").json()
+    calcul = lu["calcul"]
+
+    assert objectif["calcul"]["meilleure"]["max_kg"] == 45
+    assert lu["progression"]["e1rm_lest_kg"] == 42
+    assert calcul["meilleure"] == {"date": il_y_a(20), "max_kg": 45}
+    assert calcul["compte_depuis"] == il_y_a(0)
+    assert [m["max_kg"] for m in calcul["niveau_mesures"]] == [45, 42]
+    assert (calcul["niveau_kg"], calcul["niveau_plafond"]) == (43.5, None)
+
+
+def test_sans_mesure_il_n_y_a_rien_a_expliquer(connecte: TestClient) -> None:
+    peser(connecte)
+    assert viser(connecte, depart_kg=40)["calcul"] is None
+
+
+def test_une_vieille_mesure_donne_un_max_mais_pas_de_niveau(connecte: TestClient) -> None:
+    peser(connecte, 200)
+    seance(connecte, 150, 45)
+
+    calcul = viser(connecte)["calcul"]
+
+    assert calcul["meilleure"]["max_kg"] == 45
+    assert (calcul["niveau_kg"], calcul["compte_depuis"]) == (None, None)

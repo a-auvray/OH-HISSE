@@ -75,6 +75,22 @@ describe('Calcul du max estimé', () => {
     expect(calcul).not.toHaveTextContent('lest')
   })
 
+  it('étiquette le cluster, à côté de la série classique ou à sa place', async () => {
+    const coupee = { charge_kg: 30, reps: 3, rpe: 9, date: '2026-12-08', methode: 'cluster' }
+    repondre({ ...TRACTION, reel_coupee: coupee })
+    const { unmount } = render(<ExplicationMax exerciceId={1} />)
+    const reel = await screen.findByLabelText('Réellement soulevé')
+    expect(reel).toHaveTextContent('en série classique +22 kg × 5')
+    expect(reel).toHaveTextContent('À part Cluster+30 kg × 3')
+    unmount()
+
+    repondre({ ...TRACTION, reel_kg: 30, reel_reps: 3, reel_methode: 'cluster' })
+    render(<ExplicationMax exerciceId={1} />)
+    expect(await screen.findByLabelText('Réellement soulevé')).toHaveTextContent(
+      'Le plus lourd soulevé Cluster+30 kg × 3',
+    )
+  })
+
   it('fait la moyenne des séries, et regroupe les séries identiques', async () => {
     const facile = { ...SERIE, rpe: 8, en_reserve: 2, effort: 7, pourcentage: 81.1, max_kg: 45.1 }
     repondre({ ...TRACTION, series: [SERIE, facile, facile], max_kg: 43.8 })

@@ -14,6 +14,7 @@ from app.moteurs.adaptation import (
     charger_regles,
     expliquer,
     expliquer_surveillance,
+    niveau_actuel,
     reviser,
     suivre,
 )
@@ -255,6 +256,22 @@ def test_l_objectif_reel_descend_avec_la_tendance() -> None:
     assert revision is not None
     assert revision.niveau_total_kg == pytest.approx(115.9, abs=0.05)
     assert revision.cible_total_kg == pytest.approx(116.8, abs=0.05)
+
+
+def test_le_niveau_dit_de_quoi_il_est_fait() -> None:
+    cluster = Mesure(dt.date(2026, 12, 21), 115.9)
+    plafonne = niveau_actuel(MESURES, [cluster], AUJOURD_HUI)
+    assert plafonne is not None
+    assert (plafonne.total_kg, plafonne.mesures, plafonne.plafond) == (115.9, tuple(MESURES), cluster)
+
+    # Un cluster au-dessus de la moyenne ne plafonne rien : on ne le cite pas.
+    libre = niveau_actuel(MESURES, [Mesure(cluster.date, 130)], AUJOURD_HUI)
+    assert libre is not None and libre.plafond is None
+    assert libre.total_kg == pytest.approx(117.55)
+
+    seul = niveau_actuel([], [cluster], AUJOURD_HUI)
+    assert seul is not None and (seul.total_kg, seul.mesures) == (115.9, ())
+    assert niveau_actuel([], [], AUJOURD_HUI) is None
 
 
 def test_un_cluster_ancien_ne_plafonne_pas_une_mesure_plus_recente() -> None:

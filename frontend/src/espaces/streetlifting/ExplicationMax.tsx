@@ -4,9 +4,12 @@ import { messageErreur } from '../../api/types'
 import { dateCourte, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 
+import { EtiquetteMethode } from './EtiquetteMethode'
+
 const SEANCES_POUR_SE_FIER = 3
 
 type SerieDuMax = components['schemas']['SerieDuMax']
+type Reel = components['schemas']['SansMax'] | components['schemas']['MaxExplique']
 
 /** Les séries identiques tiennent sur une ligne : « 2 séries de 5 répétitions… ». */
 function regrouper(series: readonly SerieDuMax[]) {
@@ -19,6 +22,33 @@ function regrouper(series: readonly SerieDuMax[]) {
     else lignes.push({ serie, fois: 1 })
   }
   return lignes
+}
+
+/** Le plus lourd vraiment soulevé, le cluster à part : ses pauses le rendent plus facile à charge égale. */
+function PlusLourd({ reel: m, affiche }: { reel: Reel; affiche: (v: number) => string }) {
+  return (
+    <>
+      <div>
+        <dt>
+          Le plus lourd {m.reel_methode ? 'soulevé' : 'en série classique'}{' '}
+          <EtiquetteMethode methode={m.reel_methode} />
+        </dt>
+        <dd>
+          {affiche(m.reel_kg)} × {m.reel_reps}, le {dateCourte(m.reel_date)}
+        </dd>
+      </div>
+      {m.reel_coupee && (
+        <div>
+          <dt>
+            À part <EtiquetteMethode methode={m.reel_coupee.methode} />
+          </dt>
+          <dd>
+            {affiche(m.reel_coupee.charge_kg)} × {m.reel_coupee.reps}, le {dateCourte(m.reel_coupee.date)}
+          </dd>
+        </div>
+      )}
+    </>
+  )
 }
 
 /**
@@ -60,12 +90,7 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
           deviner ton max sans se tromper de beaucoup.
         </p>
         <dl className="explication-max-reel" aria-label="Réellement soulevé">
-          <div>
-            <dt>Le plus lourd soulevé</dt>
-            <dd>
-              {affiche(m.reel_kg)} × {m.reel_reps}, le {dateCourte(m.reel_date)}
-            </dd>
-          </div>
+          <PlusLourd reel={m} affiche={affiche} />
         </dl>
         <p>
           Une série compte à partir d’un effort de {nombre(m.rpe_min)}/10, si répétitions faites + répétitions
@@ -99,12 +124,7 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
         </p>
       )}
       <dl className="explication-max-reel" aria-label="Réellement soulevé">
-        <div>
-          <dt>Le plus lourd soulevé</dt>
-          <dd>
-            {affiche(m.reel_kg)} × {m.reel_reps}, le {dateCourte(m.reel_date)}
-          </dd>
-        </div>
+        <PlusLourd reel={m} affiche={affiche} />
         <div>
           <dt>Max réel (1 répétition)</dt>
           <dd>{m.single_kg == null ? 'jamais essayé' : affiche(m.single_kg)}</dd>
@@ -139,6 +159,10 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
           Le max affiché est le meilleur des quatre dernières semaines.
           {!m.mesure &&
             ' La fourchette suppose un ressenti faux d’une répétition, dans un sens ou dans l’autre.'}
+        </p>
+        <p>
+          Seules les séries classiques (répétitions enchaînées) entrent dans ce calcul. Un cluster n’y compte
+          pas : ses pauses rendent les répétitions plus faciles, et le max serait trop haut.
         </p>
         <p>
           {m.courbe === 'developpe'

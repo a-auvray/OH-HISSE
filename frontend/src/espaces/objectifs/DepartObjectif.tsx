@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../../api/client'
 import type { ObjectifLu } from '../../api/types'
 import { charge } from '../../commun/format'
+import { CalculMax } from './CalculMax'
 import { CibleRevue } from './CibleRevue'
 import { OBJECTIFS_MODIFIES } from './useObjectifs'
 
@@ -66,6 +67,7 @@ export function DepartObjectif({ objectif }: { objectif: ObjectifLu }) {
               </button>
             </>
           )}
+          <CalculMax objectif={objectif} />
         </dd>
       </div>
     </>

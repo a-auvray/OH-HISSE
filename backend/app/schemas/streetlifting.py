@@ -197,13 +197,20 @@ class PointEvolution(BaseModel):
     natures: list[PointNature] = []
 
 
-class ChargeSoulevee(BaseModel):
+class ChargeFaite(BaseModel):
     """Une charge vraiment soulevée : rien d'estimé ici."""
+
+    model_config = champs_facultatifs("methode")
 
     charge_kg: float  # lest, ou charge à la barre
     reps: int
     rpe: float | None
     date: dt.date
+    # Cluster, échelle… : les répétitions n'ont pas été enchaînées. Vide : série classique.
+    methode: Methode | None = None
+
+
+class ChargeSoulevee(ChargeFaite):
     seance_id: int
     bloc: str | None  # le programme de la séance ; None : hors programme
 
@@ -211,15 +218,28 @@ class ChargeSoulevee(BaseModel):
 class MaxReel(BaseModel):
     """Les max d'un mouvement faits sur une vraie répétition unique, jamais calculés."""
 
+    model_config = champs_facultatifs("plus_lourde_coupee")
+
     exercice_id: int
     exercice: str
     charge_externe: bool
     actuel: ChargeSoulevee | None  # None : jamais une répétition unique
     precedents: list[ChargeSoulevee]  # les max battus depuis, du plus récent au plus ancien
-    plus_lourde: ChargeSoulevee | None  # une série de plusieurs répétitions, plus lourde que le max
+    plus_lourde: ChargeSoulevee | None  # une série classique (répétitions enchaînées), plus lourde que le max
+    # Plus lourd encore, mais avec des pauses (cluster…) : montré à part, avec sa méthode.
+    plus_lourde_coupee: ChargeSoulevee | None = None
 
 
-class SansMax(BaseModel):
+class ReelSouleve(BaseModel):
+    """Le plus lourd soulevé, montré à côté du calcul : la série classique, et le cluster à part."""
+
+    model_config = champs_facultatifs("reel_methode", "reel_coupee")
+
+    reel_methode: Methode | None = None  # rempli seulement si aucune série classique n'existe
+    reel_coupee: ChargeFaite | None = None  # plus lourd, mais avec des pauses entre les répétitions
+
+
+class SansMax(ReelSouleve):
     """Des séries existent, mais aucune ne mesure un max : seul le réel est montré, sans estimation."""
 
     charge_externe: bool
@@ -244,7 +264,7 @@ class SerieDuMax(BaseModel):
     max_kg: float  # le même, tel qu'affiché
 
 
-class MaxExplique(BaseModel):
+class MaxExplique(ReelSouleve):
     """Le max estimé actuel d'un exercice, avec le calcul qui y mène."""
 
     date: dt.date

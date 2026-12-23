@@ -11,6 +11,7 @@ from app.moteurs.succes import (
     SerieFaite,
     SortieFaite,
     catalogue,
+    force_prouvee,
     nouveaux,
     statistiques,
 )
@@ -84,6 +85,11 @@ def test_rien_en_mer_ne_recompense_le_danger() -> None:
 def test_soixante_cinq_kilos_de_lest_souleves(lest: float, attendu: bool) -> None:
     faits = stats(seances=(seance(0, serie(reps=1, lest=lest, rpe=None)),))
     assert ("sl_traction_65" in obtenus(faits)) is attendu
+
+
+def test_une_negative_ne_prouve_aucune_force_mais_un_cluster_en_prouve_une() -> None:
+    assert force_prouvee(serie("traction", 3, 60, 9, methode="negative"), 77) is None
+    assert force_prouvee(serie("traction", 3, 30, 9, methode="cluster"), 77) == 30
 
 
 def test_un_1rm_estime_ne_valide_aucun_palier() -> None:

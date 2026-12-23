@@ -53,6 +53,26 @@ describe('MaxReels', () => {
     expect(screen.queryByText(/estimé \+/)).not.toBeInTheDocument()
   })
 
+  it('étiquette un cluster et le montre à part de la série classique', async () => {
+    servir([
+      {
+        exercice_id: 1,
+        exercice: 'Traction lestée',
+        charge_externe: false,
+        actuel: null,
+        precedents: [],
+        plus_lourde: levee(22, 5, '2026-12-01'),
+        plus_lourde_coupee: { ...levee(30, 3, '2026-12-08'), methode: 'cluster' },
+      },
+    ])
+    rendre(<MaxReels />)
+
+    const carte = await screen.findByRole('article', { name: 'Traction lestée' })
+    expect(carte).toHaveTextContent(/Le plus lourd en série classique : \+22 kg × 5/)
+    expect(carte).toHaveTextContent(/Cluster \+30 kg × 3 à RPE 9, .*8 décembre.*n’ont pas été enchaînées/)
+    expect(screen.getByText(/petites pauses entre les répétitions/)).toBeInTheDocument()
+  })
+
   it('sans répétition unique, pas de max : seulement le plus lourd soulevé', async () => {
     servir([
       {
@@ -68,7 +88,7 @@ describe('MaxReels', () => {
 
     const carte = await screen.findByRole('article', { name: 'Développé couché' })
     expect(carte).toHaveTextContent('Pas encore de max réel')
-    expect(carte).toHaveTextContent('Le plus lourd soulevé : 85 kg × 3 à RPE 9')
+    expect(carte).toHaveTextContent('Le plus lourd en série classique : 85 kg × 3 à RPE 9')
   })
 
   it.each(Object.entries(ESPACES))('est le troisième onglet d’Objectifs (%s)', async (_, Espace) => {
