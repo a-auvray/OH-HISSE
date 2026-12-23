@@ -318,6 +318,7 @@
   display: grid;
   align-content: center;
   min-height: 0;
+  container-type: size;
   --carte-fond: var(--surface);
 }
 .marine {
@@ -580,4 +581,53 @@
 .objectifs .note + .entrer,
 .ligneObjectif + .note {
   margin-top: 4px;
+}
+
+/* ---------- Écran étroit : une colonne, la carte du jour d'abord ---------- */
+@media (max-width: 1099px) {
+  .feuille {
+    --u: 0.72px;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  /* Chaque rubrique garde son lien « Entrer dans… » : les rabats n'ont plus de bord où se plier. */
+  .rabat {
+    display: none;
+  }
+
+  .centre {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'phrase' 'street' 'vie' 'marine' 'objectifs';
+    row-gap: 28px;
+    max-width: 720px;
+    margin-inline: auto;
+    padding: 64px 20px 72px;
+  }
+
+  .phrase {
+    container-type: inline-size;
+  }
+
+  .vie,
+  .objectifs {
+    padding-block: 0;
+    border: 0;
+  }
+
+  .ligneVie {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 8px;
+  }
+
+  .deconnexion {
+    max-width: none;
+  }
+
+  .ton {
+    max-width: none;
+  }
 }

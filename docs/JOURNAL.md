@@ -944,3 +944,15 @@ Règles, seuils, sources et effet sur l'historique : `docs/recherche/adaptation-
 - La consigne recopiée du programme garde ses charges d'origine : c'est ton texte. La charge à mettre est à côté.
 - La jauge de l'objectif vise toujours la cible d'origine.
 - Vu à l'écran dans les quatre thèmes et les quatre variantes.
+
+---
+
+## 23/12/2026 — Accueil : plus rien ne se chevauche
+
+**Branche :** `fix/accueil-chevauchement` (retours de review du 23/12, point 8)
+
+- **Cause :** la carte du centre ne se resserrait qu'en dessous de 860 px de haut, alors que la place qu'on lui laisse dépend du thème. En Papier, entre 860 et 950 px, elle dépassait de 3 à 18 px sur la récupération et l'objectif. En Classique, le briefing recouvrait « Objectifs » de 128 px sur une fenêtre de 730 px.
+- **Correction :** la carte mesure la case qu'on lui donne (`@container`), et non la fenêtre. En Classique, la rangée du centre n'est jamais plus petite que son contenu.
+- **Écrans étroits :** sous 1100 px, l'accueil passe en une colonne, la carte du jour d'abord. `html:has([data-accueil])` lève la largeur minimale pour lui seul.
+- Mesuré dans les quatre thèmes, de 390 à 3440 px de large et de 600 à 1300 px de haut : aucun recouvrement.
+- **Laissé de côté :** les autres écrans gardent leur largeur minimale de 1100 px.

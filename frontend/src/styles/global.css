@@ -13,6 +13,11 @@ html {
   min-width: 1100px;
 }
 
+/* L'accueil, lui, s'empile sur un écran étroit (téléphone, tablette, fort zoom du navigateur). */
+html:has([data-accueil]) {
+  min-width: 0;
+}
+
 body {
   min-height: 100vh;
   background: var(--fond);

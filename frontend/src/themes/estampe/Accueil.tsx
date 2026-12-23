@@ -96,7 +96,7 @@ export function AccueilEstampe() {
   ]
 
   return (
-    <main className={styles.feuille} data-ton={ton}>
+    <main className={styles.feuille} data-ton={ton} data-accueil>
       <Fils
         parametres={parametres}
         heure={maintenant.getHours() + maintenant.getMinutes() / 60}

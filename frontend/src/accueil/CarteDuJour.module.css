@@ -197,8 +197,11 @@
   background: #5b3f94;
 }
 
-/* Écran peu haut : tout se resserre, pour que le cadre reste dans sa case sans mordre sur ses voisins. */
-@media (max-height: 860px) {
+/*
+ * Case peu haute : tout se resserre, pour que le cadre ne morde pas sur ses voisins. On mesure la case
+ * (`container-type: size` dans chaque thème) et non la fenêtre : la place laissée au centre dépend du thème.
+ */
+@container (max-height: 480px) {
   .salut {
     display: none;
   }
@@ -224,5 +227,45 @@
   .etats a {
     padding-block: 2px;
     font-size: 0.8rem;
+  }
+}
+
+/* Case vraiment basse : une seule ligne d'états, sans leurs phrases. */
+@container (max-height: 275px) {
+  .carte {
+    margin-block: 6px;
+  }
+
+  .etats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .etats a {
+    grid-template-columns: 1fr;
+    padding: 3px;
+  }
+
+  .etats b {
+    display: none;
+  }
+
+  .quoi {
+    text-align: center;
+  }
+}
+
+/* Téléphone : l'état passe sous son nom, rien n'est tronqué. */
+@media (max-width: 480px) {
+  .etats a {
+    grid-template-columns: 5.4rem minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .pastille {
+    grid-row: 1 / span 2;
+  }
+
+  .etats b {
+    grid-column: 2;
   }
 }

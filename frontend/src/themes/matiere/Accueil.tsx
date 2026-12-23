@@ -93,7 +93,7 @@ export function AccueilMatiere() {
   ]
 
   return (
-    <main className={styles.dalle} data-ton={ton}>
+    <main className={styles.dalle} data-ton={ton} data-accueil>
       <Plaques parametres={parametres} animation={animation} />
 
       <header className={styles.marque}>

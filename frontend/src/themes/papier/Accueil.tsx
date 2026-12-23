@@ -97,7 +97,7 @@ export function AccueilPapier() {
   })
 
   return (
-    <main className={styles.feuille} data-ton={ton}>
+    <main className={styles.feuille} data-ton={ton} data-accueil>
       <div className={styles.papier} aria-hidden="true" />
 
       {RABATS.map(({ espace, cote, mot, libelle }, i) => (

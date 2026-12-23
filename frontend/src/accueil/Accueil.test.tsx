@@ -2,6 +2,10 @@ import { screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MOI, rendre } from '../test/rendu'
+import { FournisseurTheme } from '../themes/FournisseurTheme'
+import { AccueilEstampe } from '../themes/estampe/Accueil'
+import { AccueilMatiere } from '../themes/matiere/Accueil'
+import { AccueilPapier } from '../themes/papier/Accueil'
 import { Accueil } from './Accueil'
 
 describe('Accueil', () => {
@@ -41,6 +45,25 @@ describe('Accueil', () => {
     rendre(<Accueil />, { etat: { statut: 'connecte', utilisateur: { ...MOI, est_demo: true } } })
 
     expect(screen.queryByRole('button', { name: 'Se déconnecter' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Écran étroit', () => {
+  // `global.css` ne lève la largeur minimale de 1100 px que pour une page marquée `data-accueil`.
+  it.each([
+    ['Classique', Accueil],
+    ['Papier', AccueilPapier],
+    ['Matière', AccueilMatiere],
+    ['Estampe', AccueilEstampe],
+  ])('le thème %s marque son accueil pour qu’il puisse s’empiler', async (_, Page) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({}, { status: 404 }))
+    rendre(
+      <FournisseurTheme>
+        <Page />
+      </FournisseurTheme>,
+    )
+
+    expect(await screen.findByRole('main')).toHaveAttribute('data-accueil')
   })
 })
 
