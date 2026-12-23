@@ -102,6 +102,7 @@ def lecture(session: Session, utilisateur: Utilisateur, objectif: Objectif) -> O
         jours_restants=(objectif.date_cible - jour).days,
         progression=progression(session, utilisateur, objectif, jour),
         revision=suivi.reviser_objectif(session, utilisateur, objectif, exercice, list(blocs), jour),
+        calcul=suivi.calcul_du_max(session, utilisateur, objectif, exercice, jour),
         blocs=[BlocAssocie(id=b.id, nom=b.nom) for b in blocs if b.id is not None],
     )
 

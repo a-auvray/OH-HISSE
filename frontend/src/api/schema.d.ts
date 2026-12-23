@@ -1206,6 +1206,20 @@ export interface components {
       /** Seances Minimum */
       seances_minimum: number
     }
+    /**
+     * CalculMax
+     * @description D'où viennent les chiffres du mouvement : l'Analyse, la progression et le niveau actuel diffèrent.
+     */
+    CalculMax: {
+      meilleure: components['schemas']['MesureMax']
+      /** Compte Depuis */
+      compte_depuis: string | null
+      /** Niveau Kg */
+      niveau_kg: number | null
+      /** Niveau Mesures */
+      niveau_mesures: components['schemas']['MesureMax'][]
+      niveau_plafond: components['schemas']['MesureMax'] | null
+    }
     /** CercleLu */
     CercleLu: {
       /** Id */
@@ -1748,6 +1762,16 @@ export interface components {
       plus_lourde: components['schemas']['ChargeSoulevee'] | null
       plus_lourde_coupee?: components['schemas']['ChargeSoulevee'] | null
     }
+    /** MesureMax */
+    MesureMax: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /** Max Kg */
+      max_kg: number
+    }
     /** MouvementCalcule */
     MouvementCalcule: {
       /** Nom */
@@ -1950,6 +1974,7 @@ export interface components {
       jours_restants: number
       progression: components['schemas']['Progression'] | null
       revision?: components['schemas']['RevisionObjectif'] | null
+      calcul?: components['schemas']['CalculMax'] | null
       /** Blocs */
       blocs: components['schemas']['BlocAssocie'][]
     }

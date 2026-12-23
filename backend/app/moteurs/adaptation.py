@@ -266,16 +266,29 @@ class Revision:
     sens: Sens
 
 
-def _niveau(
-    mesures: Sequence[Mesure], clusters: Sequence[Mesure], jour: dt.date, regles: Regles
-) -> float | None:
+@dataclass(frozen=True)
+class Niveau:
+    """Le niveau actuel, et ce dont il est fait : de quoi refaire le calcul à la main."""
+
+    total_kg: float
+    mesures: tuple[Mesure, ...]  # celles dont on fait la moyenne
+    plafond: Mesure | None  # le cluster dur, plus récent, qui limite cette moyenne
+
+
+def niveau_actuel(
+    mesures: Sequence[Mesure], clusters: Sequence[Mesure], jour: dt.date, regles: Regles | None = None
+) -> Niveau | None:
     """Le niveau actuel : moyenne des dernières mesures, plafonnée par un cluster dur plus récent."""
+    regles = regles or charger_regles()
     limite = jour - dt.timedelta(days=regles.jours_niveau)
     recentes = [m for m in mesures if limite < m.date <= jour][-regles.seances_niveau :]
     depuis = recentes[-1].date if recentes else limite
-    plafonds = [c.total_kg for c in clusters if depuis < c.date <= jour]
-    candidats = [*plafonds, *([mean(m.total_kg for m in recentes)] if recentes else [])]
-    return min(candidats, default=None)
+    plafonds = [c for c in clusters if depuis < c.date <= jour]
+    plafond = min(plafonds, key=lambda c: c.total_kg, default=None)
+    moyenne = mean(m.total_kg for m in recentes) if recentes else None
+    if plafond is not None and (moyenne is None or plafond.total_kg < moyenne):
+        return Niveau(plafond.total_kg, tuple(recentes), plafond)
+    return None if moyenne is None else Niveau(moyenne, tuple(recentes), None)
 
 
 def capacite_cluster(serie: Serie, poids_kg: float, exercice: str | None, regles: Regles) -> float | None:
@@ -297,9 +310,10 @@ def reviser(
 ) -> Revision | None:
     """La cible que la tendance rend plus juste, ou None si celle d'origine tient."""
     regles = regles or charger_regles()
-    niveau = _niveau(mesures, clusters, jour, regles)
-    if niveau is None or echeance < jour:
+    lu = niveau_actuel(mesures, clusters, jour, regles)
+    if lu is None or echeance < jour:
         return None
+    niveau = lu.total_kg
     projection = niveau * (1 + regles.progres_par_semaine * (echeance - jour).days / 7)
     if sens == "baisse" and projection < cible_total_kg:
         cible = max(projection, cible_total_kg * (1 - regles.objectif_baisse_max))
