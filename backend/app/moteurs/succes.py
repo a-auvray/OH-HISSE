@@ -158,9 +158,10 @@ def _estimation(serie: SerieFaite, poids_kg: float) -> float | None:
 def force_prouvee(serie: SerieFaite, poids_kg: float | None) -> float | None:
     """Ce que la série prouve, en charge ajoutée ou à la barre : ce qui a réellement été soulevé.
 
-    Un max estimé ne valide ni palier, ni rang, ni classement : il faut avoir fait la répétition.
+    Un max estimé ne valide ni palier, ni rang, ni classement : il faut avoir fait la répétition. Un cluster
+    en prouve une ; une négative, freinée à la descente, n'en prouve aucune.
     """
-    return serie.lest_kg if serie.reps >= 1 else None
+    return serie.lest_kg if serie.reps >= 1 and serie.methode != "negative" else None
 
 
 def records(seances: tuple[SeanceFaite, ...]) -> list[tuple[dt.date, str]]:

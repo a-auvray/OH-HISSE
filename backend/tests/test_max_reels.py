@@ -39,9 +39,79 @@ def test_un_triple_n_est_pas_un_max(connecte: TestClient) -> None:
         "reps": 3,
         "rpe": 9,
         "date": "2026-12-08",
+        "methode": None,
         "seance_id": identifiant,
         "bloc": None,
     }
+    assert mouvement["plus_lourde_coupee"] is None
+
+
+def test_un_cluster_plus_lourd_est_montre_a_part_avec_son_nom(connecte: TestClient) -> None:
+    """L'historique du 23/12 : 3 × 30 kg en cluster passait pour la série la plus lourde."""
+    poster(connecte, "2026-12-01", serie(5, 22, rpe=9))
+    poster(connecte, "2026-12-08", serie(3, 30, rpe=9, methode="cluster"))
+
+    (mouvement,) = lire(connecte).values()
+
+    assert mouvement["actuel"] is None
+    lourde, coupee = mouvement["plus_lourde"], mouvement["plus_lourde_coupee"]
+    assert (lourde["charge_kg"], lourde["reps"], lourde["methode"]) == (22, 5, None)
+    assert (coupee["charge_kg"], coupee["reps"], coupee["methode"]) == (30, 3, "cluster")
+
+
+def test_un_cluster_pas_plus_lourd_ne_dit_rien(connecte: TestClient) -> None:
+    poster(connecte, "2026-12-01", serie(3, 30, methode="pause"), serie(4, 30, methode="cluster"))
+
+    (mouvement,) = lire(connecte).values()
+
+    # « Pause » rend la série plus dure : elle reste une série classique.
+    assert (mouvement["plus_lourde"]["charge_kg"], mouvement["plus_lourde"]["reps"]) == (30, 3)
+    assert mouvement["plus_lourde_coupee"] is None
+
+
+def test_un_cluster_moins_lourd_que_le_max_reel_est_tu(connecte: TestClient) -> None:
+    poster(connecte, "2026-12-01", serie(1, 40), serie(3, 35, methode="cluster"))
+
+    (mouvement,) = lire(connecte).values()
+
+    assert mouvement["actuel"]["charge_kg"] == 40
+    assert mouvement["plus_lourde"] is None and mouvement["plus_lourde_coupee"] is None
+
+
+def test_une_negative_ne_souleve_rien(connecte: TestClient) -> None:
+    poster(connecte, "2026-12-01", serie(1, 60, methode="negative", rpe=9), serie(5, 20, rpe=8))
+
+    (mouvement,) = lire(connecte).values()
+
+    assert mouvement["actuel"] is None
+    assert mouvement["plus_lourde"]["charge_kg"] == 20
+
+
+def expliquer(client: TestClient) -> dict[str, Any] | None:
+    reponse = client.get(f"/api/streetlifting/max/{TRACTION}", params={"jour": "2026-12-23"})
+    assert reponse.status_code == 200, reponse.text
+    corps: dict[str, Any] | None = reponse.json()
+    return corps
+
+
+def test_l_analyse_separe_aussi_le_cluster(connecte: TestClient) -> None:
+    poster(connecte, "2026-12-08", serie(3, 30, rpe=9, methode="cluster"))
+    seul = expliquer(connecte)
+    assert seul is not None
+    assert (seul["reel_kg"], seul["reel_methode"], seul["reel_coupee"]) == (30, "cluster", None)
+
+    poster(connecte, "2026-12-01", serie(12, 5, rpe=8))
+    avec = expliquer(connecte)
+    assert avec is not None
+    assert (avec["reel_kg"], avec["reel_methode"]) == (5, None)
+    assert (avec["reel_coupee"]["charge_kg"], avec["reel_coupee"]["methode"]) == (30, "cluster")
+
+
+def test_des_negatives_seules_n_expliquent_rien(connecte: TestClient) -> None:
+    poster(connecte, "2026-12-08", serie(3, 60, rpe=9, methode="negative"))
+
+    assert expliquer(connecte) is None
+    assert lire(connecte) == {}
 
 
 def test_le_max_et_ceux_qu_il_a_battus(connecte: TestClient) -> None:

@@ -7,6 +7,7 @@ données simples (`Serie`, `Performance`, `Pesee` des moteurs) et inversement.
 import datetime as dt
 from collections import defaultdict
 from statistics import mean
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import selectinload
@@ -15,9 +16,10 @@ from sqlmodel import Session, col, or_, select
 from app.models import Exercice, Pesee, Seance, Serie, Utilisateur
 from app.moteurs import fatigue, poids, rpe
 from app.moteurs import seances as titres
-from app.moteurs.autoregulation import Performance
+from app.moteurs.autoregulation import METHODES_ENCHAINEES, Performance
 from app.moteurs.fatigue import RenfoDose, SeanceDosee, SerieDosee
 from app.schemas.streetlifting import (
+    ChargeFaite,
     ChargeSoulevee,
     ImpactMuscle,
     MaxExplique,
@@ -326,6 +328,29 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
     return points
 
 
+def plus_lourdes[C: ChargeFaite](faites: list[C]) -> tuple[C | None, C | None]:
+    """La série classique la plus lourde, et celle à pauses (cluster…) qui la dépasse, s'il y en a une.
+
+    Trois répétitions coupées par des pauses sont plus faciles que trois répétitions d'affilée : les donner
+    pour « le plus lourd soulevé » sans le dire fausserait la comparaison. À charge égale, le plus de
+    répétitions.
+    """
+
+    def lourde(charges: list[C]) -> C | None:
+        return max(charges, key=lambda c: (c.charge_kg, c.reps), default=None)
+
+    classique = lourde([c for c in faites if c.methode in METHODES_ENCHAINEES])
+    coupee = lourde([c for c in faites if c.methode not in METHODES_ENCHAINEES])
+    if classique and coupee and coupee.charge_kg <= classique.charge_kg:
+        coupee = None
+    return classique, coupee
+
+
+def _soulevee(serie: Serie) -> bool:
+    """Au moins une répétition montée : une négative ne fait que descendre, elle ne soulève rien."""
+    return serie.reps >= 1 and serie.methode != "negative"
+
+
 def max_reels(session: Session, utilisateur: Utilisateur, blocs: dict[int, str]) -> list[MaxReel]:
     """Les charges vraiment soulevées, par mouvement. Aucun calcul : seul un single fait est un max.
 
@@ -335,13 +360,14 @@ def max_reels(session: Session, utilisateur: Utilisateur, blocs: dict[int, str])
     for seance in seances(session, utilisateur):  # de la plus ancienne à la plus récente
         assert seance.id is not None  # noqa: S101
         for serie in seance.series:
-            if serie.reps >= 1:
+            if _soulevee(serie):
                 levees[serie.exercice_id].append(
                     ChargeSoulevee(
                         charge_kg=serie.lest_kg,
                         reps=serie.reps,
                         rpe=10.0 if serie.echec else serie.rpe,
                         date=seance.date,
+                        methode=serie.methode,
                         seance_id=seance.id,
                         bloc=blocs.get(seance.id),
                     )
@@ -359,7 +385,8 @@ def max_reels(session: Session, utilisateur: Utilisateur, blocs: dict[int, str])
                     maxis.pop()
                 maxis.append(levee)
         actuel = maxis[-1] if maxis else None
-        lourde = max(faites, key=lambda x: (x.charge_kg, x.reps))
+        battre = actuel.charge_kg if actuel else float("-inf")
+        lourde, coupee = plus_lourdes([f for f in faites if f.charge_kg > battre])
         assert exercice.id is not None  # noqa: S101
         resultat.append(
             MaxReel(
@@ -368,7 +395,8 @@ def max_reels(session: Session, utilisateur: Utilisateur, blocs: dict[int, str])
                 charge_externe=exercice.charge_externe,
                 actuel=actuel,
                 precedents=maxis[-2::-1],
-                plus_lourde=lourde if actuel is None or lourde.charge_kg > actuel.charge_kg else None,
+                plus_lourde=lourde,
+                plus_lourde_coupee=coupee,
             )
         )
     return resultat
@@ -387,21 +415,32 @@ def max_explique(
         if explication:
             mesures.append((performance, explication))
     faites = [
-        (s, seance.date)
+        ChargeFaite(
+            charge_kg=s.lest_kg,
+            reps=s.reps,
+            rpe=10.0 if s.echec else s.rpe,
+            date=seance.date,
+            methode=s.methode,
+        )
         for seance in seances(session, utilisateur)
         for s in seance.series
-        if s.exercice_id == exercice_id and s.reps >= 1
+        if s.exercice_id == exercice_id and _soulevee(s)
     ]
-    if not faites:
+    classique, coupee = plus_lourdes(faites)
+    lourde = classique or coupee
+    if lourde is None:
         return None
-    # La plus lourde ; à charge égale, le plus de répétitions.
-    lourde, le = max(faites, key=lambda f: (f[0].lest_kg, f[0].reps))
+    reel: dict[str, Any] = {
+        "reel_kg": lourde.charge_kg,
+        "reel_reps": lourde.reps,
+        "reel_date": lourde.date,
+        "reel_methode": None if classique else lourde.methode,
+        "reel_coupee": coupee if classique else None,
+    }
     if not mesures:
         return SansMax(
+            **reel,
             charge_externe=cible.charge_externe,
-            reel_kg=lourde.lest_kg,
-            reel_reps=lourde.reps,
-            reel_date=le,
             effort_max=int(rpe.EFFORT_MAX_ESTIMATION),
             rpe_min=rpe.RPE_MIN_ESTIMATION,
         )
@@ -409,11 +448,9 @@ def max_explique(
     performance, e = max(recentes, key=lambda m: m[1].e1rm_total_kg - m[0].poids_du_corps_kg)
     base = performance.poids_du_corps_kg
     return MaxExplique(
+        **reel,
         seances_mesurees=len(mesures),
-        reel_kg=lourde.lest_kg,
-        reel_reps=lourde.reps,
-        reel_date=le,
-        single_kg=max((s.lest_kg for s, _ in faites if s.reps == 1), default=None),
+        single_kg=max((f.charge_kg for f in faites if f.reps == 1), default=None),
         date=performance.date,
         charge_externe=cible.charge_externe,
         poids_du_corps_kg=None if cible.charge_externe else round(base, 1),

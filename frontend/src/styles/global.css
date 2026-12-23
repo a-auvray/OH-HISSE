@@ -135,6 +135,20 @@ button {
   font-weight: 600;
 }
 
+/* Une série qui n'est pas classique (cluster, échelle…) se reconnaît partout à cette étiquette. */
+.etiquette-methode {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1.5px solid currentcolor;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
 .explication-max-reel {
   display: flex;
   flex-wrap: wrap;

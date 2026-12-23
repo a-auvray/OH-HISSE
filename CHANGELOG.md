@@ -42,6 +42,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Le hachage factice de `core/securite.py` n'est plus calculé à l'import (≈ 0,2 s de moins à chaque démarrage et à chaque lancement des tests).
 
 ### Corrigé
+- Onglet Max et Analyse : un cluster porte son étiquette et se montre à part de la série classique la plus lourde ; la règle est écrite à l'écran. Une négative (descente seule) ne compte plus comme une charge soulevée, ni ici ni dans les succès, rangs et classements.
 - Accueil : les blocs du haut et du bas ne chevauchent plus la carte du centre sur une fenêtre large et peu haute. La carte se règle sur la place qu'elle a, et non plus sur la hauteur de l'écran.
 - Marine : les erreurs passagères du premier affichage sont absorbées. Les trois relevés Open-Meteo partent en parallèle avec un délai court (3 s de connexion, 6 s de lecture), un échec passager est retenté une fois, des demandes simultanées ne font qu'un appel, le cache est réchauffé au démarrage et la page Marine réessaie avant d'afficher une erreur.
 

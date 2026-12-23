@@ -1226,9 +1226,27 @@ export interface components {
       nouveau: string
     }
     /**
-     * ChargeSoulevee
+     * ChargeFaite
      * @description Une charge vraiment soulevée : rien d'estimé ici.
      */
+    ChargeFaite: {
+      /** Charge Kg */
+      charge_kg: number
+      /** Reps */
+      reps: number
+      /** Rpe */
+      rpe: number | null
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /** Methode */
+      methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
+    }
+    /** ChargeSoulevee */
     ChargeSoulevee: {
       /** Charge Kg */
       charge_kg: number
@@ -1241,6 +1259,10 @@ export interface components {
        * Format: date
        */
       date: string
+      /** Methode */
+      methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
       /** Seance Id */
       seance_id: number
       /** Bloc */
@@ -1659,6 +1681,11 @@ export interface components {
      * @description Le max estimé actuel d'un exercice, avec le calcul qui y mène.
      */
     MaxExplique: {
+      /** Reel Methode */
+      reel_methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
+      reel_coupee?: components['schemas']['ChargeFaite'] | null
       /**
        * Date
        * Format: date
@@ -1719,6 +1746,7 @@ export interface components {
       /** Precedents */
       precedents: components['schemas']['ChargeSoulevee'][]
       plus_lourde: components['schemas']['ChargeSoulevee'] | null
+      plus_lourde_coupee?: components['schemas']['ChargeSoulevee'] | null
     }
     /** MouvementCalcule */
     MouvementCalcule: {
@@ -2258,6 +2286,11 @@ export interface components {
      * @description Des séries existent, mais aucune ne mesure un max : seul le réel est montré, sans estimation.
      */
     SansMax: {
+      /** Reel Methode */
+      reel_methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
+      reel_coupee?: components['schemas']['ChargeFaite'] | null
       /** Charge Externe */
       charge_externe: boolean
       /** Reel Kg */

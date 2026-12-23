@@ -277,6 +277,8 @@ def test_des_series_trop_longues_montrent_le_reel_sans_max(connecte: TestClient)
         "reel_kg": 15,
         "reel_reps": 12,
         "reel_date": "2026-11-16",
+        "reel_methode": None,
+        "reel_coupee": None,
         "effort_max": 10,
         "rpe_min": 7,
     }

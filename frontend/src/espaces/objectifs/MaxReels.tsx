@@ -3,6 +3,7 @@ import type { components } from '../../api/schema'
 import { messageErreur } from '../../api/types'
 import { charge, dateLongue, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
+import { EtiquetteMethode } from '../streetlifting/EtiquetteMethode'
 import ui from '../streetlifting/ui.module.css'
 import styles from './MaxReels.module.css'
 
@@ -26,6 +27,11 @@ export function MaxReels() {
         <p className={styles.explication}>
           Seulement ce que tu as vraiment soulevé, sur une seule répétition. Les max estimés, eux, sont dans
           l’onglet Analyse du Streetlifting.
+        </p>
+        <p className={styles.explication}>
+          « Série classique » veut dire répétitions enchaînées. Un <strong>cluster</strong> a des petites
+          pauses entre les répétitions : à charge égale, c’est plus facile. Il est donc montré à part, avec
+          son étiquette, et ne compte ni comme max réel, ni dans le max estimé.
         </p>
       </header>
 
@@ -79,11 +85,22 @@ function Mouvement({ mouvement: m }: { mouvement: MaxReel }) {
 
       {m.plus_lourde && (
         <p className={styles.detail}>
-          {m.actuel ? 'Plus lourd, mais en série' : 'Le plus lourd soulevé'} :{' '}
+          {m.actuel ? 'Plus lourd, mais en série classique' : 'Le plus lourd en série classique'} :{' '}
           <strong>
             {charge(m.plus_lourde.charge_kg, m.charge_externe)} × {m.plus_lourde.reps}
           </strong>
           {rpe(m.plus_lourde)}, {dateLongue(m.plus_lourde.date)}. {programme(m.plus_lourde)}.
+        </p>
+      )}
+
+      {m.plus_lourde_coupee && (
+        <p className={styles.detail}>
+          <EtiquetteMethode methode={m.plus_lourde_coupee.methode} />{' '}
+          <strong>
+            {charge(m.plus_lourde_coupee.charge_kg, m.charge_externe)} × {m.plus_lourde_coupee.reps}
+          </strong>
+          {rpe(m.plus_lourde_coupee)}, {dateLongue(m.plus_lourde_coupee.date)}.{' '}
+          {programme(m.plus_lourde_coupee)}. Plus lourd, mais les répétitions n’ont pas été enchaînées.
         </p>
       )}
 
