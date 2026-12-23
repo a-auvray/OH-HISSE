@@ -26,7 +26,7 @@ describe('Accueil du thème Papier', () => {
     }
     for (const [nom, chemin] of Object.entries(rabats)) {
       // jsdom applique aussi les règles « écran étroit », où les rabats cèdent la place aux liens « Entrer dans… ».
-      const lien = screen.getByRole('link', { name: `${nom} : ouvrir l’espace`, hidden: true })
+      const lien = screen.getByLabelText(`${nom} : ouvrir l’espace`)
       expect(lien).toHaveAttribute('href', chemin)
     }
   })
