@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router'
 import type { Conditions as DonneesConditions } from '../api/types'
 import { Aujourdhui } from '../espaces/vie-courante/Aujourdhui'
 import { Analyse } from '../espaces/streetlifting/Analyse'
+import { AvecRattrapage } from '../espaces/streetlifting/ARattraper'
 import { Assistant } from '../espaces/marine/Assistant'
 import { Blocs } from '../espaces/streetlifting/Blocs'
 import { Briefings } from '../espaces/vie-courante/Briefings'
@@ -69,7 +70,9 @@ export function EspaceStreetliftingCommun({
         <Route
           path="seance-du-jour"
           element={
-            <Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={vues.SeanceDuJour ?? SeanceDuJour} />
+            <AvecRattrapage>
+              <Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={vues.SeanceDuJour ?? SeanceDuJour} />
+            </AvecRattrapage>
           }
         />
         <Route path="saisie" element={<SaisieNeuve />} />

@@ -457,6 +457,26 @@ export interface paths {
     patch: operations['modifier_bloc_api_streetlifting_blocs__bloc_id__patch']
     trace?: never
   }
+  '/api/streetlifting/blocs/{bloc_id}/seances/{rang}/changement': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Changer Seance
+     * @description Décale ou abandonne une séance prévue, ou annule. Prévient d'abord s'il y a de quoi.
+     */
+    post: operations['changer_seance_api_streetlifting_blocs__bloc_id__seances__rang__changement_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/streetlifting/planning': {
     parameters: {
       query?: never
@@ -466,9 +486,29 @@ export interface paths {
     }
     /**
      * Planning
-     * @description Les séances programmées à venir, pour le calendrier.
+     * @description Les séances programmées pas encore faites, pour le calendrier : à venir, à rattraper, abandonnées.
      */
     get: operations['planning_api_streetlifting_planning_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/streetlifting/a-rattraper': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * A Rattraper
+     * @description Les séances passées, ni faites ni abandonnées, quel que soit le mois affiché.
+     */
+    get: operations['a_rattraper_api_streetlifting_a_rattraper_get']
     put?: never
     post?: never
     delete?: never
@@ -1147,6 +1187,8 @@ export interface components {
       actif: boolean
       /** Faites */
       faites?: components['schemas']['SeanceFaiteDuBloc'][]
+      /** Changements */
+      changements?: components['schemas']['SeanceChangee'][]
       /** Adaptations */
       adaptations?: string[]
       /** Objectifs Crees */
@@ -1238,6 +1280,57 @@ export interface components {
       mot_de_passe_actuel: string
       /** Nouveau */
       nouveau: string
+    }
+    /**
+     * ChangementDemande
+     * @description Décaler ou abandonner une séance prévue, ou annuler le dernier changement.
+     */
+    ChangementDemande: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: 'deplacer' | 'abandonner' | 'annuler'
+      /**
+       * Au
+       * @description Le nouveau jour, pour « deplacer »
+       */
+      au?: string | null
+      /**
+       * Confirme
+       * @description Vrai : les avertissements ont été lus
+       * @default false
+       */
+      confirme: boolean
+    }
+    /** ChangementFait */
+    ChangementFait: {
+      /** Applique */
+      applique: boolean
+      /** Avertissements */
+      avertissements?: string[]
+    }
+    /**
+     * ChangementLu
+     * @description Une ligne du journal d'une séance prévue.
+     */
+    ChangementLu: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: 'deplacer' | 'abandonner'
+      /** Du */
+      du: string | null
+      /** Au */
+      au: string | null
+      /**
+       * Fait Le
+       * Format: date-time
+       */
+      fait_le: string
+      /** Annule */
+      annule: boolean
     }
     /**
      * ChargeFaite
@@ -2332,6 +2425,20 @@ export interface components {
       /** Rpe Min */
       rpe_min: number
     }
+    /**
+     * SeanceChangee
+     * @description Où en est une séance prévue qu'on a décalée ou abandonnée.
+     */
+    SeanceChangee: {
+      /** Rang Modele */
+      rang_modele: number
+      /** Abandonnee */
+      abandonnee: boolean
+      /** Prevue Le */
+      prevue_le: string | null
+      /** Journal */
+      journal: components['schemas']['ChangementLu'][]
+    }
     /** SeanceDuJour */
     SeanceDuJour: {
       bloc: components['schemas']['AvancementBloc'] | null
@@ -2351,6 +2458,10 @@ export interface components {
       /** Message */
       message?: string | null
       forme?: components['schemas']['FormeDuJour'] | null
+      /** Prevue Le */
+      prevue_le?: string | null
+      /** A Rattraper */
+      a_rattraper?: components['schemas']['SeanceEnRetard'][]
     }
     /** SeanceDuProgramme */
     SeanceDuProgramme: {
@@ -2406,6 +2517,23 @@ export interface components {
       series?: components['schemas']['SerieEcrite'][]
       /** Renfo */
       renfo?: components['schemas']['RenfoEcrit'][]
+    }
+    /**
+     * SeanceEnRetard
+     * @description Une séance dont le jour est passé, ni faite, ni décalée, ni abandonnée.
+     */
+    SeanceEnRetard: {
+      /** Bloc Id */
+      bloc_id: number
+      /** Rang Modele */
+      rang_modele: number
+      /** Titre */
+      titre: string
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
     }
     /** SeanceFaiteDuBloc */
     SeanceFaiteDuBloc: {
@@ -2496,6 +2624,15 @@ export interface components {
       adaptations?: string[]
       /** Renfo */
       renfo?: components['schemas']['RenfoPrevu'][]
+      /**
+       * Statut
+       * @enum {string}
+       */
+      statut?: 'prevue' | 'a_rattraper' | 'abandonnee'
+      /** Prevue Le */
+      prevue_le?: string | null
+      /** Journal */
+      journal?: components['schemas']['ChangementLu'][]
     }
     /**
      * SeanceReconnue
@@ -4079,12 +4216,86 @@ export interface operations {
       }
     }
   }
+  changer_seance_api_streetlifting_blocs__bloc_id__seances__rang__changement_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bloc_id: number
+        rang: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangementDemande']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ChangementFait']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   planning_api_streetlifting_planning_get: {
     parameters: {
       query: {
         debut: string
         fin: string
       }
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SeancePrevue'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  a_rattraper_api_streetlifting_a_rattraper_get: {
+    parameters: {
+      query?: never
       header?: never
       path?: never
       cookie?: {

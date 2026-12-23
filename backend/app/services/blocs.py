@@ -16,6 +16,7 @@ from app.schemas.blocs import (
     AvancementBloc,
     BlocImporte,
     BlocLu,
+    ChangementLu,
     ExerciceDuProgramme,
     ExercicePrevuLu,
     FormeDuJour,
@@ -26,8 +27,10 @@ from app.schemas.blocs import (
     Proposition,
     RenfoDuProgramme,
     RenfoPrevu,
+    SeanceChangee,
     SeanceDuJour,
     SeanceDuProgramme,
+    SeanceEnRetard,
     SeanceFaiteDuBloc,
     SeancePrevue,
 )
@@ -229,7 +232,9 @@ def est_actif(suivi_du_bloc: suivi.Suivi, jour: dt.date) -> bool:
     """Commencé, pas clos, et il reste une séance à faire."""
     bloc = suivi_du_bloc.bloc
     return (
-        bloc.debut <= jour and (bloc.fin is None or bloc.fin >= jour) and suivi_du_bloc.prochaine is not None
+        suivi_du_bloc.debut <= jour
+        and (bloc.fin is None or bloc.fin >= jour)
+        and suivi_du_bloc.prochaine is not None
     )
 
 
@@ -278,13 +283,41 @@ def _adaptation(
     return adaptee
 
 
+def _journal(lu: suivi.Suivi, rang: int) -> list[ChangementLu]:
+    return [
+        ChangementLu(
+            action=c.action,
+            du=c.du,
+            au=c.au,
+            fait_le=c.fait_le,
+            annule=c.annule_le is not None,
+        )
+        for c in lu.journal.get(rang, [])
+    ]
+
+
+def en_retard(tous: dict[int, suivi.Suivi], jour: dt.date) -> list[SeanceEnRetard]:
+    """Tout ce qui attend d'être rattrapé, décalé ou abandonné, du plus ancien au plus récent."""
+    lignes = [
+        SeanceEnRetard(
+            bloc_id=bloc_id,
+            rang_modele=rang,
+            titre=lu.modeles[rang].titre or lu.modeles[rang].nom,
+            date=lu.modeles[rang].date_fin or lu.modeles[rang].date,
+        )
+        for bloc_id, lu in tous.items()
+        for rang in lu.en_retard(jour)
+    ]
+    return sorted(lignes, key=lambda s: (s.date, s.bloc_id, s.rang_modele))
+
+
 def planning(
     session: Session, utilisateur: Utilisateur, debut: dt.date, fin: dt.date, jour: dt.date
 ) -> list[SeancePrevue]:
     """Les séances programmées datées et pas encore faites, entre `debut` et `fin`.
 
-    Une séance dont la date est passée disparaît : il ne reste que ce qui a été fait. Les blocs clos
-    avant aujourd'hui ne programment plus rien.
+    Une séance dont le jour est passé reste à sa place, à rattraper, tant qu'on ne l'a pas décalée ou
+    abandonnée. Les blocs clos avant aujourd'hui ne programment plus rien.
     """
     connus = slugs_vers_ids(session, utilisateur)
     externes = service.exercices_externes(session, utilisateur)
@@ -299,12 +332,19 @@ def planning(
         faites = en_cours.rangs_faits
         suites = suivi.adapter(session, utilisateur, en_cours, jour)
         repris: set[str] = set()  # la reprise après une coupure n'allège que la première séance
-        for rang, modele in enumerate(en_cours.modeles):
-            if modele.date is None or rang in faites or (modele.date_fin or modele.date) < jour:
+        retard, abandonnees = set(en_cours.en_retard(jour)), en_cours.abandonnees
+        # Dans l'ordre des jours, et non du programme : une séance décalée change de place dans la suite.
+        dates = sorted((m.date, rang) for rang, m in enumerate(en_cours.modeles) if m.date is not None)
+        for date, rang in dates:
+            modele = en_cours.modeles[rang]
+            if rang in faites:
                 continue
-            quand = max(modele.date, jour)
+            quand = max(date, jour)
+            if rang in retard or rang in abandonnees:
+                quand = modele.date_fin or date
             adaptee = _adaptation(suites, externes, connus, pdc, repris)
-            repris = repris | {mouvement(e.exercice) for e in modele.exercices}
+            if rang not in retard and rang not in abandonnees:
+                repris = repris | {mouvement(e.exercice) for e in modele.exercices}
             charges = [
                 (e, adaptee(e)) for e in modele.exercices if e.exercice in connus and not e.echauffement
             ]
@@ -340,6 +380,13 @@ def planning(
                     ),
                     echauffement=_paliers(modele, connus, externes, adaptee),
                     renfo=_renfo_prevu(modele, connus),
+                    statut="abandonnee"
+                    if rang in abandonnees
+                    else "a_rattraper"
+                    if rang in retard
+                    else "prevue",
+                    prevue_le=ecrite if (ecrite := en_cours.dates_ecrites[rang][0]) != date else None,
+                    journal=_journal(en_cours, rang),
                 )
             )
     return sorted(prevues, key=lambda p: (p.date, p.bloc_id, p.rang_modele))
@@ -370,6 +417,15 @@ def vers_lecture(
             if s.id is not None
         ],
         adaptations=suivi.phrases(suivi.adapter(session, utilisateur, lu, jour)) if actif else [],
+        changements=[
+            SeanceChangee(
+                rang_modele=rang,
+                abandonnee=c.action == "abandonner",
+                prevue_le=lu.dates_ecrites[rang][0],
+                journal=_journal(lu, rang),
+            )
+            for rang, c in sorted(lu.changements.items())
+        ],
     )
 
 
@@ -382,9 +438,9 @@ def blocs(session: Session, utilisateur: Utilisateur) -> list[Bloc]:
     return list(session.exec(requete).all())
 
 
-def bloc_actif(session: Session, utilisateur: Utilisateur, jour: dt.date) -> suivi.Suivi | None:
+def bloc_actif(tous: dict[int, suivi.Suivi], jour: dt.date) -> suivi.Suivi | None:
     """Le bloc en cours le plus récent (en cas de chevauchement, le dernier commencé l'emporte)."""
-    return next((s for s in suivi.suivis(session, utilisateur, jour).values() if est_actif(s, jour)), None)
+    return next((s for s in tous.values() if est_actif(s, jour)), None)
 
 
 def _instant(jour: dt.date) -> dt.datetime:
@@ -423,7 +479,9 @@ def _baisse_du_jour(forme: Forme, sommeil_court_h: float, *, test: bool) -> tupl
 
 
 def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) -> SeanceDuJour:
-    en_cours = bloc_actif(session, utilisateur, jour)
+    tous = suivi.suivis(session, utilisateur, jour)
+    a_rattraper = en_retard(tous, jour)
+    en_cours = bloc_actif(tous, jour)
     if en_cours is None:
         return SeanceDuJour(
             bloc=None,
@@ -431,6 +489,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
             poids=None,
             propositions=[],
             message="Aucun bloc en cours : importe un bloc pour recevoir ta séance du jour.",
+            a_rattraper=a_rattraper,
         )
 
     bloc, rang = en_cours.bloc, en_cours.rang
@@ -547,6 +606,8 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
             rang_modele=rang,
         ),
         nom=modele.titre,
+        prevue_le=modele.date if modele.date and modele.date > jour else None,
+        a_rattraper=a_rattraper,
         consigne=modele.consigne,
         type_seance=modele.type_seance,
         poids=PoidsUtilise(kg=pdc.kg, a_jour=pdc.a_jour) if pdc else None,

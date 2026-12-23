@@ -87,6 +87,14 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
     return dates.length ? <b>Faite le {dates.join(', ')} · </b> : null
   }
 
+  /** « décalée, prévue le 23 déc. · » : le programme importé, lui, n'a pas bougé. */
+  const changement = (rang_modele: number) => {
+    const c = (bloc.changements ?? []).find((x) => x.rang_modele === rang_modele)
+    if (!c) return null
+    if (c.abandonnee) return <b>abandonnée · </b>
+    return <b>décalée{c.prevue_le ? `, prévue le ${dateCourte(c.prevue_le)}` : ''} · </b>
+  }
+
   async function modifier(corps: { objectifs_ids?: number[]; fin?: string; rouvrir?: boolean }) {
     await api.PATCH('/api/streetlifting/blocs/{bloc_id}', {
       ...chemin,
@@ -147,6 +155,7 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
             <span>
               {faiteLe(i)}
               {s.date ? `${dateCourte(s.date)} · ` : ''}
+              {changement(i)}
               {s.consigne ?? s.nom}
             </span>
           </li>

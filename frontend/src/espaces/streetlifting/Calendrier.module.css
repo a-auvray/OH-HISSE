@@ -154,6 +154,15 @@
   border-style: dashed;
 }
 
+.legende li[data-etat='a_rattraper']::before {
+  border: 2px dashed var(--alerte);
+}
+
+.legende li[data-etat='abandonnee']::before {
+  height: 0;
+  border-width: 1px 0;
+}
+
 /* Une couleur par type de séance, mêlée à l'encre du thème pour rester lisible. */
 [data-type='test'] {
   --couleur-type: color-mix(in oklab, var(--type-test) 78%, var(--texte));
@@ -184,6 +193,71 @@
   border: 2px dashed var(--couleur-type);
   background: transparent;
   color: var(--couleur-type);
+}
+
+.seance[draggable='true'] {
+  cursor: grab;
+}
+
+/* Le jour est passé sans elle : elle attend une décision. */
+.seance[data-etat='a_rattraper'] {
+  border: 2px dashed var(--alerte);
+  background: color-mix(in oklab, var(--alerte) 14%, var(--surface));
+  color: var(--texte);
+}
+
+.seance[data-etat='abandonnee'] {
+  border: 1px solid var(--filet);
+  background: transparent;
+  color: var(--texte-doux);
+}
+
+.seance[data-etat='abandonnee'] .nomSeance {
+  text-decoration: line-through;
+}
+
+.seance[data-glissee] {
+  opacity: 0.45;
+}
+
+/* Pendant qu'on glisse une séance : les jours possibles, puis celui qu'on vise. */
+.case[data-accueille] {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--accent) 55%, var(--filet));
+}
+
+.case[data-survol] {
+  opacity: 1;
+  border-style: solid;
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+
+/* Posée par-dessus : le calendrier ne bouge pas sous la souris. */
+.annonce {
+  position: fixed;
+  z-index: 19;
+  bottom: var(--espace-6);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  padding: var(--espace-3) var(--espace-4);
+  border: 1px solid var(--accent);
+  border-radius: var(--rayon-carte);
+  background: var(--surface-haute);
+  box-shadow: var(--ombre-carte);
+  color: var(--texte);
+}
+
+.annonce[data-vide] {
+  display: none;
+}
+
+.aide {
+  color: var(--texte-doux);
+  font-size: 0.85rem;
 }
 
 .type {

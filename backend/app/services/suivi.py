@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from sqlmodel import Session, col, select
 
-from app.models import Bloc, Exercice, Objectif, Seance, Serie, Utilisateur
+from app.models import Bloc, ChangementSeance, Exercice, Objectif, Seance, Serie, Utilisateur
 from app.moteurs import adaptation, fatigue, poids, rattachement, seances, sommeil
 from app.moteurs.adaptation import Demande, Mesure, SeanceFaite, Suite
 from app.moteurs.autoregulation import baisse_apres_coupure, charger_regles, kg, phrase_coupure
@@ -34,6 +34,12 @@ class Suivi:
     modeles: list[SeanceDuProgramme]
     faites: dict[int, Seance] = field(default_factory=dict)  # position dans la suite → séance
     prochaine: int | None = None  # position de la séance à faire ; None : programme fini
+    # Les séances décalées ou abandonnées (`modeles` porte déjà leur nouvelle date).
+    changements: dict[int, ChangementSeance] = field(default_factory=dict)  # rang → l'état actuel
+    journal: dict[int, list[ChangementSeance]] = field(
+        default_factory=dict
+    )  # rang → tout, annulations comprises
+    dates_ecrites: list[tuple[dt.date | None, dt.date | None]] = field(default_factory=list)
 
     @property
     def rang(self) -> int | None:
@@ -42,6 +48,44 @@ class Suivi:
     @property
     def rangs_faits(self) -> set[int]:
         return {position % len(self.modeles) for position in self.faites}
+
+    @property
+    def debut(self) -> dt.date:
+        """Le premier jour du programme : plus tôt que prévu si une séance a été avancée avant."""
+        return min([self.bloc.debut, *(c.au for c in self.changements.values() if c.au is not None)])
+
+    @property
+    def abandonnees(self) -> set[int]:
+        return {rang for rang, c in self.changements.items() if c.action == "abandonner"}
+
+    def en_retard(self, jour: dt.date) -> list[int]:
+        """Les séances passées, ni faites ni abandonnées : elles attendent une décision."""
+        if self.bloc.fin is not None and self.bloc.fin < jour:
+            return []
+        return [
+            rang
+            for rang, m in enumerate(self.modeles)
+            if (quand := m.date_fin or m.date) is not None
+            and quand < jour
+            and rang not in self.rangs_faits
+            and rang not in self.abandonnees
+        ]
+
+
+def _appliquer(lu: Suivi, journal: list[ChangementSeance]) -> None:
+    """Pose chaque séance décalée à son nouveau jour. Le programme en base n'est pas touché."""
+    lu.dates_ecrites = [(m.date, m.date_fin) for m in lu.modeles]
+    for c in journal:
+        if c.rang >= len(lu.modeles):
+            continue
+        lu.journal.setdefault(c.rang, []).append(c)
+        if c.annule_le is None:
+            lu.changements[c.rang] = c
+    for rang, c in lu.changements.items():
+        date = c.au or c.du  # abandonnée : elle reste montrée là où elle était
+        # Remise à sa place d'origine, elle retrouve aussi sa plage (« 14 au 20 »).
+        fin = lu.dates_ecrites[rang][1] if date == lu.dates_ecrites[rang][0] else None
+        lu.modeles[rang] = lu.modeles[rang].model_copy(update={"date": date, "date_fin": fin})
 
 
 def _ligne_principale(modele: SeanceDuProgramme) -> ExerciceDuProgramme | None:
@@ -55,7 +99,8 @@ def _genre(ligne: ExerciceDuProgramme, modele: SeanceDuProgramme) -> str:
     )
 
 
-def _attendues(bloc: Bloc, modeles: list[SeanceDuProgramme]) -> list[Attendue]:
+def _attendues(lu: Suivi) -> list[Attendue]:
+    bloc, modeles, abandonnees = lu.bloc, lu.modeles, lu.abandonnees
     suite = []
     for position in range(len(modeles) * bloc.cycles):
         modele = modeles[position % len(modeles)]
@@ -70,6 +115,7 @@ def _attendues(bloc: Bloc, modeles: list[SeanceDuProgramme]) -> list[Attendue]:
                 mouvement=mouvement(ligne.exercice) if ligne else None,
                 genre=_genre(ligne, modele) if ligne else None,
                 reps=ligne.reps if ligne else 0,
+                abandonnee=position in abandonnees,
             )
         )
     return suite
@@ -101,11 +147,20 @@ def suivis(session: Session, utilisateur: Utilisateur, jour: dt.date) -> dict[in
     libres = {cle: s for cle, s in toutes.items() if s.bloc_id is None and not s.hors_programme}
     marge = dt.timedelta(days=adaptation.charger_regles().tolerance_jours)
 
+    journal: dict[int, list[ChangementSeance]] = {}
+    for changement in session.exec(
+        select(ChangementSeance)
+        .where(ChangementSeance.utilisateur_id == utilisateur.id)
+        .order_by(col(ChangementSeance.id))
+    ).all():
+        journal.setdefault(changement.bloc_id, []).append(changement)
+
     resultat: dict[int, Suivi] = {}
     for bloc in blocs:
         assert bloc.id is not None  # noqa: S101
         lu = Suivi(bloc, [enrichir(s, bloc.debut, noms) for s in bloc.programme])
-        attendues = _attendues(bloc, lu.modeles)
+        _appliquer(lu, journal.get(bloc.id, []))
+        attendues = _attendues(lu)
         prises = rattachement.attribuer(
             attendues,
             {cle: s.rang_modele for cle, s in toutes.items() if s.bloc_id == bloc.id},
@@ -119,7 +174,7 @@ def suivis(session: Session, utilisateur: Utilisateur, jour: dt.date) -> dict[in
                     ),
                 )
                 for cle, s in libres.items()
-                if bloc.debut - marge <= s.date and (bloc.fin is None or s.date <= bloc.fin)
+                if lu.debut - marge <= s.date and (bloc.fin is None or s.date <= bloc.fin)
             ],
         )
         for cle, position in prises.items():

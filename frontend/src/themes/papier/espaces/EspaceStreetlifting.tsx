@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router'
 
+import { AvecRattrapage } from '../../../espaces/streetlifting/ARattraper'
 import { Calendrier } from '../../../espaces/streetlifting/Calendrier'
 import { SaisieNeuve } from '../../../espaces/streetlifting/EspaceStreetlifting'
 import { ONGLETS } from '../../../espaces/streetlifting/onglets'
@@ -19,7 +20,11 @@ export function EspaceStreetliftingPapier() {
         <Route index element={<Calendrier />} />
         <Route
           path="seance-du-jour"
-          element={<Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={SeanceDuJourPapier} />}
+          element={
+            <AvecRattrapage>
+              <Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={SeanceDuJourPapier} />
+            </AvecRattrapage>
+          }
         />
         <Route path="saisie" element={<SaisieNeuve />} />
         <Route path="saisie/:id" element={<SaisieNeuve />} />

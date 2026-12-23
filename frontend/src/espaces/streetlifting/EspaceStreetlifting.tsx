@@ -6,6 +6,7 @@ import { Motif } from '../Motifs'
 import { ONGLETS } from './onglets'
 import styles from './EspaceStreetlifting.module.css'
 import { Analyse } from './Analyse'
+import { AvecRattrapage } from './ARattraper'
 import { Calendrier } from './Calendrier'
 import { Saisie } from './Saisie'
 import { SeanceDuJour } from './SeanceDuJour'
@@ -41,7 +42,11 @@ export function EspaceStreetlifting() {
           <Route index element={<Calendrier />} />
           <Route
             path="seance-du-jour"
-            element={<Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={SeanceDuJour} />}
+            element={
+              <AvecRattrapage>
+                <Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={SeanceDuJour} />
+              </AvecRattrapage>
+            }
           />
           <Route path="saisie" element={<SaisieNeuve />} />
           <Route path="saisie/:id" element={<SaisieNeuve />} />

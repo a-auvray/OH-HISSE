@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { type DragEvent, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { api } from '../../api/client'
@@ -9,6 +9,7 @@ import {
   charge,
   chargeSansUnite,
   couleurRessenti,
+  dateCourte,
   dateLongue,
   kg,
   nombre,
@@ -16,17 +17,22 @@ import {
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import { blocDuJour, grilleDuMois, type PeriodeBloc, TYPES_BLOC } from './chronologie'
 import styles from './Calendrier.module.css'
+import { ARattraper } from './ARattraper'
 import { SeanceReconnue } from './ChoixProgramme'
+import { Decaler } from './Decaler'
+import { changerSeance, type Reperee } from './changements'
 import { MonteeEnCharge } from './MonteeEnCharge'
 import { TYPES_SEANCE } from './types'
 import ui from './ui.module.css'
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+const ETATS = { prevue: 'prévue', a_rattraper: 'à rattraper', abandonnee: 'abandonnée' } as const
+const TITRES_ETAT = { prevue: 'Prévue', a_rattraper: 'À rattraper', abandonnee: 'Abandonnée' } as const
 const MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' })
 
 /**
  * Les séances mois par mois : en plein ce qui est fait, en pointillé ce qui est programmé, une couleur par type.
- * Une séance programmée disparaît quand sa date est passée.
+ * Une séance programmée se glisse vers un autre jour ; si son jour passe sans elle, elle reste là, à rattraper.
  */
 export function Calendrier() {
   const [{ annee, mois }, setMois] = useState(() => {
@@ -35,7 +41,13 @@ export function Calendrier() {
   })
   const [filtre, setFiltre] = useState<number | null>(null)
   const [ouverte, setOuverte] = useState<SeanceLue | null>(null)
-  const [prevueOuverte, setPrevueOuverte] = useState<SeancePrevue | null>(null)
+  const [prevueOuverte, setPrevueOuverte] = useState<{
+    prevue: SeancePrevue
+    proposition?: { au: string; avertissements: string[]; erreur?: string }
+  } | null>(null)
+  const [glissee, setGlissee] = useState<SeancePrevue | null>(null)
+  const [survol, setSurvol] = useState<string | null>(null)
+  const [annonce, setAnnonce] = useState<{ phrase: string; seance: Reperee | null } | null>(null)
 
   const grille = grilleDuMois(annee, mois)
   const debut = grille[0]?.[0] ?? ''
@@ -53,7 +65,7 @@ export function Calendrier() {
     async () => exiger(await api.GET('/api/streetlifting/blocs'), (e) => messageErreur(e)),
     [],
   )
-  const [planning] = useDonnees(
+  const [planning, rechargerPlanning] = useDonnees(
     async () =>
       exiger(await api.GET('/api/streetlifting/planning', { params: { query: { debut, fin } } }), (e) =>
         messageErreur(e),
@@ -64,6 +76,41 @@ export function Calendrier() {
     async () => exiger(await api.GET('/api/streetlifting/exercices'), (e) => messageErreur(e)),
     [],
   )
+
+  const [retards, rechargerRetards] = useDonnees(
+    async () => exiger(await api.GET('/api/streetlifting/a-rattraper'), (e) => messageErreur(e)),
+    [],
+  )
+
+  /** Après un changement : tout relire, et le dire avec de quoi revenir en arrière. */
+  const change = (phrase: string, seance: Reperee | null) => {
+    setPrevueOuverte(null)
+    setAnnonce({ phrase, seance })
+    rechargerPlanning()
+    rechargerRetards()
+  }
+
+  /** La séance glissée passe sur ce jour : l'accepter, sauf dans le passé. */
+  function viser(e: DragEvent, iso: string) {
+    if (!glissee || iso < jour) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (survol !== iso) setSurvol(iso)
+  }
+
+  async function poser(prevue: SeancePrevue, au: string) {
+    setGlissee(null)
+    setSurvol(null)
+    if (au === prevue.date) return
+    const issue = await changerSeance(prevue, { action: 'deplacer', au })
+    if (issue.fait) change(`« ${prevue.titre} » est décalée au ${dateCourte(au)}`, prevue)
+    else setPrevueOuverte({ prevue, proposition: { au, ...issue } })
+  }
+
+  async function annuler(seance: Reperee) {
+    const issue = await changerSeance(seance, { action: 'annuler' })
+    change(issue.fait ? `« ${seance.titre} » reprend sa place d’avant` : (issue.erreur ?? ''), null)
+  }
 
   const deplacer = (delta: number) => {
     const d = new Date(annee, mois + delta, 1)
@@ -129,6 +176,30 @@ export function Calendrier() {
       {seances.etat === 'erreur' && <p className={ui.erreur}>{seances.message}</p>}
       {planning.etat === 'erreur' && <p className={ui.erreur}>{planning.message}</p>}
 
+      <ARattraper
+        seances={retards.etat === 'pret' ? retards.valeur : []}
+        fait={(phrase, seance) => change(phrase, seance)}
+      />
+      <div role="status" className={styles.annonce} data-vide={!annonce || undefined}>
+        {annonce && (
+          <>
+            <span>{annonce.phrase}</span>
+            {annonce.seance && (
+              <button
+                type="button"
+                className={ui.bouton}
+                onClick={() => annonce.seance && void annuler(annonce.seance)}
+              >
+                Annuler
+              </button>
+            )}
+            <button type="button" className={ui.discret} onClick={() => setAnnonce(null)} aria-label="Fermer">
+              ×
+            </button>
+          </>
+        )}
+      </div>
+
       <div className={styles.grille} role="grid" aria-label="Séances du mois">
         {JOURS.map((j) => (
           <div key={j} className={styles.jourSemaine} role="columnheader">
@@ -145,6 +216,15 @@ export function Calendrier() {
               className={styles.case}
               data-hors-mois={!duMois || undefined}
               data-aujourdhui={iso === jour || undefined}
+              data-accueille={(glissee && iso >= jour) || undefined}
+              data-survol={(glissee && survol === iso) || undefined}
+              onDragEnter={(e) => viser(e, iso)}
+              onDragOver={(e) => viser(e, iso)}
+              onDrop={(e) => {
+                if (!glissee || iso < jour) return
+                e.preventDefault()
+                void poser(glissee, iso)
+              }}
               title={bloc ? `${TYPES_BLOC[bloc.type]} — ${bloc.nom}` : undefined}
             >
               <span className={styles.numero}>{Number(iso.slice(8))}</span>
@@ -168,12 +248,29 @@ export function Calendrier() {
                   type="button"
                   className={styles.seance}
                   data-type={p.type_seance}
-                  data-etat="prevue"
-                  title={`${TYPES_SEANCE[p.type_seance]} · prévue`}
-                  onClick={() => setPrevueOuverte(p)}
+                  data-etat={p.statut ?? 'prevue'}
+                  draggable={p.statut !== 'abandonnee'}
+                  data-glissee={glissee === p || undefined}
+                  onDragStart={(e) => {
+                    // Firefox ne commence rien sans donnée.
+                    e.dataTransfer.setData('text/plain', p.titre)
+                    e.dataTransfer.effectAllowed = 'move'
+                    setGlissee(p)
+                  }}
+                  onDragEnd={() => {
+                    setGlissee(null)
+                    setSurvol(null)
+                  }}
+                  title={
+                    `${TYPES_SEANCE[p.type_seance]} · ${ETATS[p.statut ?? 'prevue']}` +
+                    (p.prevue_le ? ` (au lieu du ${dateCourte(p.prevue_le)})` : '')
+                  }
+                  onClick={() => setPrevueOuverte({ prevue: p })}
                 >
                   <span className={styles.nomSeance}>{p.titre}</span>
-                  <span className="sr-only">, {TYPES_SEANCE[p.type_seance]}, prévue</span>
+                  <span className="sr-only">
+                    , {TYPES_SEANCE[p.type_seance]}, {ETATS[p.statut ?? 'prevue']}
+                  </span>
                 </button>
               ))}
             </div>
@@ -189,13 +286,20 @@ export function Calendrier() {
         ))}
         <li data-etat="faite">Faite (plein)</li>
         <li data-etat="prevue">Prévue (pointillé)</li>
+        <li data-etat="a_rattraper">À rattraper</li>
+        <li data-etat="abandonnee">Abandonnée (barrée)</li>
       </ul>
+      <p className={styles.aide}>
+        Glisse une séance prévue vers un autre jour, ou ouvre-la pour choisir une date.
+      </p>
 
       <AnimatePresence>
         {ouverte && <Detail seance={ouverte} exercices={listeExercices} fermer={() => setOuverte(null)} />}
         {prevueOuverte && (
           <DetailPrevue
-            prevue={prevueOuverte}
+            prevue={prevueOuverte.prevue}
+            proposition={prevueOuverte.proposition ?? null}
+            change={(phrase) => change(phrase, prevueOuverte.prevue)}
             exercices={listeExercices}
             fermer={() => setPrevueOuverte(null)}
           />
@@ -330,10 +434,14 @@ function Detail({
 /** Panneau latéral d'une séance programmée : ce qui est prévu, et de quoi la faire. */
 function DetailPrevue({
   prevue,
+  proposition,
+  change,
   exercices,
   fermer,
 }: {
   prevue: SeancePrevue
+  proposition: { au: string; avertissements: string[]; erreur?: string } | null
+  change: (phrase: string) => void
   exercices: Exercice[]
   fermer: () => void
 }) {
@@ -366,7 +474,7 @@ function DetailPrevue({
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       >
         <p className={ui.etiquette}>
-          Prévue · {dateLongue(prevue.date)}
+          {TITRES_ETAT[prevue.statut ?? 'prevue']} · {dateLongue(prevue.date)}
           {prevue.date_fin && prevue.date_fin !== prevue.date ? ` au ${dateLongue(prevue.date_fin)}` : ''}
         </p>
         <h2 className={ui.titre}>{prevue.titre}</h2>
@@ -404,6 +512,7 @@ function DetailPrevue({
             </li>
           ))}
         </ul>
+        <Decaler seance={prevue} proposition={proposition} fait={change} />
         <div className={styles.actions}>
           <button
             type="button"

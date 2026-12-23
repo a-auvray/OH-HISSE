@@ -61,7 +61,14 @@ def quotidien(session: Session, utilisateur: Utilisateur, meteo: OpenMeteo) -> b
             exercices=len(seance.propositions),
             numero=seance.bloc.numero,
             total=seance.bloc.total,
-            consignes=tuple(seance.forme.consignes) if seance.forme else (),
+            consignes=(
+                *(seance.forme.consignes if seance.forme else ()),
+                *(
+                    f"À rattraper : {s.titre}, prévue le {s.date.day}/{s.date.month}"
+                    for s in seance.a_rattraper
+                ),
+            ),
+            prevue_le=seance.prevue_le,
         )
     return briefing.quotidien(
         FaitsJour(

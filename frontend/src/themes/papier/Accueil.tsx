@@ -6,6 +6,7 @@ import { CarteDuJour } from '../../accueil/CarteDuJour'
 import { useBriefing } from '../../accueil/useBriefing'
 import { charge, chargeSansUnite, kg, nombre } from '../../commun/format'
 import type { Direction, IdEspace } from '../../espaces/espaces'
+import { nomEtJour } from '../../espaces/streetlifting/changements'
 import { useSession } from '../../session/contexte'
 import styles from './Accueil.module.css'
 import { CourbeDeMaree } from './CourbeDeMaree'
@@ -211,7 +212,7 @@ export function AccueilPapier() {
           >
             <i style={{ ['--p' as string]: seance?.bloc ? seance.bloc.numero / seance.bloc.total : 0 }} />
           </div>
-          <p className={styles.note}>{seance?.nom ?? 'Importe un bloc pour recevoir ta séance'}</p>
+          <p className={styles.note}>{nomEtJour(seance) ?? 'Importe un bloc pour recevoir ta séance'}</p>
           <ul className={styles.exercices}>
             {(seance?.propositions ?? []).slice(0, 3).map((p) => (
               <li key={p.exercice_id}>

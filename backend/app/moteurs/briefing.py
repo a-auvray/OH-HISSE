@@ -79,6 +79,7 @@ class FaitsSeance:
     numero: int
     total: int
     consignes: tuple[str, ...]
+    prevue_le: dt.date | None = None  # son jour, s'il n'est pas aujourd'hui
 
 
 @dataclass(frozen=True)
@@ -130,7 +131,12 @@ def quotidien(f: FaitsJour) -> Briefing:
             f"Séance {f.seance.numero} sur {f.seance.total} · {_pluriel(f.seance.exercices, 'exercice')}"
         ]
         lignes += list(f.seance.consignes)
-        sections.append(Section("streetlifting", "Séance du jour", f.seance.nom, tuple(lignes)))
+        if f.seance.prevue_le:
+            lignes.insert(
+                0, f"Rien aujourd'hui : prévue le {f.seance.prevue_le.day}/{f.seance.prevue_le.month}"
+            )
+        titre = "Prochaine séance" if f.seance.prevue_le else "Séance du jour"
+        sections.append(Section("streetlifting", titre, f.seance.nom, tuple(lignes)))
     else:
         sections.append(Section("streetlifting", "Séance du jour", None, ("Pas de bloc en cours",)))
 
