@@ -438,6 +438,22 @@ describe('test 1RM', () => {
     expect(f.groupes).toHaveLength(1)
   })
 
+  it('range chaque ligne selon son bloc quand deux blocs tombent le même jour', () => {
+    const [p] = SEANCE_DU_JOUR.propositions
+    if (!p) throw new Error('proposition absente')
+    const propositions = [
+      { ...p, series: 1, reps: 1 },
+      { ...p, exercice_id: 2, reps: 8, type_bloc: 'volume' as const, type_seance: 'volume' as const },
+    ]
+
+    const f = depuisSeanceDuJour({ ...SEANCE_DU_JOUR, type_seance: 'force', propositions })
+
+    expect(f.groupes.map((g) => [g.exercice_id, g.module])).toEqual([
+      [p.exercice_id, 'force'],
+      [2, 'volume'],
+    ])
+  })
+
   it('ne recopie pas un palier vers la tentative', () => {
     const series = [
       { ...ligneVide(), cle: 'm', typeSerie: 'montee' as const },

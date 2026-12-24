@@ -1,0 +1,417 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BlocDuFichier": {
+      "properties": {
+        "nom": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Nom",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "force",
+            "volume",
+            "deload",
+            "specifique"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "cycles": {
+          "maximum": 52,
+          "minimum": 1,
+          "title": "Cycles",
+          "type": "integer"
+        },
+        "seances": {
+          "items": {
+            "$ref": "#/$defs/SeanceDuProgramme"
+          },
+          "maxItems": 200,
+          "minItems": 1,
+          "title": "Seances",
+          "type": "array"
+        },
+        "debut": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Par défaut : aujourd'hui",
+          "title": "Debut"
+        },
+        "objectifs": {
+          "description": "Objectifs visés, un par mouvement : créés à l'import, ou retrouvés s'ils existent déjà",
+          "items": {
+            "$ref": "#/$defs/ObjectifDuBloc"
+          },
+          "maxItems": 10,
+          "title": "Objectifs",
+          "type": "array"
+        },
+        "objectif": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObjectifDuBloc"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Ancien format, un seul objectif : rangé dans « objectifs »"
+        },
+        "objectif_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Objectif déjà existant à rattacher ; il l'emporte sur celui du même mouvement",
+          "title": "Objectif Id"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Le numéro donné par l'application ; absent d'un bloc neuf",
+          "title": "Id"
+        }
+      },
+      "required": [
+        "nom",
+        "type",
+        "cycles",
+        "seances"
+      ],
+      "title": "BlocDuFichier",
+      "type": "object"
+    },
+    "ExerciceDuProgramme": {
+      "properties": {
+        "exercice": {
+          "description": "Identifiant de l'exercice : traction, dips, muscle-up…",
+          "title": "Exercice",
+          "type": "string"
+        },
+        "series": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            }
+          ],
+          "title": "Series"
+        },
+        "reps": {
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Reps",
+          "type": "integer"
+        },
+        "rpe_cible": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 6,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rpe Cible"
+        },
+        "charge_kg": {
+          "anyOf": [
+            {
+              "maximum": 600,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Charge prévue (lest, ou barre) ; sinon l'appli la calcule",
+          "title": "Charge Kg"
+        },
+        "methode": {
+          "anyOf": [
+            {
+              "enum": [
+                "cluster",
+                "echelle",
+                "degressive",
+                "rest_pause",
+                "myo_reps",
+                "pause",
+                "tempo",
+                "negative"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "cluster, echelle, degressive… sinon vide",
+          "title": "Methode"
+        },
+        "echauffement": {
+          "description": "Test 1RM : palier de la montée en charge, pas la tentative",
+          "title": "Echauffement",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "exercice",
+        "series",
+        "reps"
+      ],
+      "title": "ExerciceDuProgramme",
+      "type": "object"
+    },
+    "ObjectifDuBloc": {
+      "description": "L'objectif que vise le bloc : créé à l'import s'il n'existe pas déjà, puis rattaché au bloc.",
+      "properties": {
+        "titre": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Par défaut : « Traction lestée : +55 kg »",
+          "title": "Titre"
+        },
+        "exercice": {
+          "description": "Identifiant ou nom de l'exercice : traction, dips, muscle-up…",
+          "title": "Exercice",
+          "type": "string"
+        },
+        "valeur_cible_kg": {
+          "description": "Cible en lest (0 : poids du corps) ; charge à la barre pour développé couché et soulevé",
+          "maximum": 600,
+          "minimum": 0,
+          "title": "Valeur Cible Kg",
+          "type": "number"
+        },
+        "date_cible": {
+          "format": "date",
+          "title": "Date Cible",
+          "type": "string"
+        },
+        "type": {
+          "default": "max",
+          "enum": [
+            "max",
+            "competition"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "depart_kg": {
+          "anyOf": [
+            {
+              "maximum": 600,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Ton max actuel",
+          "title": "Depart Kg"
+        },
+        "principal": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Par défaut : principal s'il n'y a pas déjà d'objectif principal en cours",
+          "title": "Principal"
+        }
+      },
+      "required": [
+        "exercice",
+        "valeur_cible_kg",
+        "date_cible"
+      ],
+      "title": "ObjectifDuBloc",
+      "type": "object"
+    },
+    "RenfoDuProgramme": {
+      "description": "Un exercice d'isolation : comme dans la saisie, seul le nombre de séries compte.",
+      "properties": {
+        "exercice": {
+          "description": "Identifiant de l'exercice : curl, extension-triceps…",
+          "title": "Exercice",
+          "type": "string"
+        },
+        "series": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Series",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "exercice",
+        "series"
+      ],
+      "title": "RenfoDuProgramme",
+      "type": "object"
+    },
+    "SeanceDuProgramme": {
+      "properties": {
+        "nom": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Nom",
+          "type": "string"
+        },
+        "exercices": {
+          "items": {
+            "$ref": "#/$defs/ExerciceDuProgramme"
+          },
+          "maxItems": 20,
+          "title": "Exercices",
+          "type": "array"
+        },
+        "renfo": {
+          "items": {
+            "$ref": "#/$defs/RenfoDuProgramme"
+          },
+          "maxItems": 10,
+          "title": "Renfo",
+          "type": "array"
+        },
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Jour prévu ; sinon lu dans le nom s'il y est",
+          "title": "Date"
+        },
+        "date_fin": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Dernier jour possible (« 14-20 déc. »)",
+          "title": "Date Fin"
+        },
+        "type_seance": {
+          "anyOf": [
+            {
+              "enum": [
+                "test",
+                "force",
+                "volume",
+                "poids_de_corps"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Type Seance"
+        },
+        "consigne": {
+          "anyOf": [
+            {
+              "maxLength": 600,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Consigne"
+        },
+        "titre": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Calculé à la lecture : « Traction 4×3 »",
+          "title": "Titre"
+        }
+      },
+      "required": [
+        "nom"
+      ],
+      "title": "SeanceDuProgramme",
+      "type": "object"
+    }
+  },
+  "description": "Le fichier que l'application exporte et relit : tous les blocs à la fois.",
+  "properties": {
+    "blocs": {
+      "items": {
+        "$ref": "#/$defs/BlocDuFichier"
+      },
+      "minItems": 1,
+      "title": "Blocs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "blocs"
+  ],
+  "title": "Blocs d'entraînement Oh Hisse !",
+  "type": "object"
+}

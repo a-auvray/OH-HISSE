@@ -76,6 +76,7 @@ interface PropsCarte {
 
 function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
   const [confirmer, setConfirmer] = useState(false)
+  const [retour, setRetour] = useState<'demande' | { erreur: string } | null>(null)
   const chemin = { params: { path: { bloc_id: bloc.id } } }
   const avancement = bloc.seances_total ? bloc.seances_realisees / bloc.seances_total : 0
 
@@ -103,6 +104,12 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
     apresModification()
   }
 
+  async function revenir() {
+    const { error } = await api.POST('/api/streetlifting/blocs/{bloc_id}/revenir', chemin)
+    setRetour(error ? { erreur: messageErreur(error, 'Retour impossible.') } : null)
+    if (!error) apresModification()
+  }
+
   async function supprimer() {
     await api.DELETE('/api/streetlifting/blocs/{bloc_id}', chemin)
     apresModification()
@@ -121,7 +128,8 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
         <span className={styles.type}>{TYPES_BLOC[bloc.type]}</span>
         {bloc.actif && <span className={styles.enCours}>En cours</span>}
         <span className={styles.periode}>
-          {dateCourte(bloc.debut)} → {bloc.fin ? dateCourte(bloc.fin) : '…'}
+          {dateCourte(bloc.debut)} →{' '}
+          {bloc.fin ? dateCourte(bloc.fin) : bloc.fin_prevue ? dateCourte(bloc.fin_prevue) : '…'}
         </span>
       </header>
       <h2 className={ui.titre}>{bloc.nom}</h2>
@@ -161,6 +169,31 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
           </li>
         ))}
       </ol>
+
+      {bloc.remplacee_le && (
+        <div className={styles.retour}>
+          <span>Remplacé par un import le {dateCourte(bloc.remplacee_le.slice(0, 10))}.</span>
+          {retour === 'demande' ? (
+            <>
+              <button type="button" className={ui.bouton} onClick={() => void revenir()}>
+                Confirmer le retour
+              </button>
+              <button type="button" className={ui.discret} onClick={() => setRetour(null)}>
+                Garder celui-ci
+              </button>
+            </>
+          ) : (
+            <button type="button" className={ui.discret} onClick={() => setRetour('demande')}>
+              Revenir à la version d’avant
+            </button>
+          )}
+          {retour !== null && typeof retour === 'object' && (
+            <p className={ui.erreur} role="alert">
+              {retour.erreur}
+            </p>
+          )}
+        </div>
+      )}
 
       <footer className={styles.piedBloc}>
         <ObjectifsDuBloc

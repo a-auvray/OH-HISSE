@@ -129,6 +129,11 @@ class _Lecteur:
                 return MOTS[mot.group()]
             self.noter("guillemets ajoutés autour d'un mot")
             return mot.group()
+        if c in ".…":
+            raise self.erreur(
+                "Le JSON est abrégé par « … ».",
+                "L'IA a coupé une partie du programme : demande-lui le JSON complet, sans rien résumer.",
+            )
         raise self.erreur(
             f"Caractère inattendu « {c} ».", "Une valeur est attendue ici (texte, nombre, { ou [)."
         )
@@ -174,6 +179,11 @@ class _Lecteur:
             self.noter("guillemets ajoutés autour d'un nom de champ")
             self.i = mot.end()
             return mot.group()
+        if c in ".…":
+            raise self.erreur(
+                "Le JSON est abrégé par « … ».",
+                "L'IA a coupé une partie du programme : demande-lui le JSON complet, sans rien résumer.",
+            )
         raise self.erreur(
             f"Nom de champ attendu, « {c} » trouvé.", 'Écris le champ entre guillemets, comme "nom".'
         )
@@ -248,23 +258,98 @@ class _Lecteur:
             raise self.erreur(attendu, "Sépare les éléments par une virgule.")
 
 
-def lire(texte: str) -> Lecture:
-    """La première valeur JSON (objet ou liste) du texte, avec la liste de ce qui a été réparé."""
+# Un « { » ou un « [ » qui ouvre vraiment du JSON, et non une parenthèse dans une phrase : « [le programme] ».
+BLANC = rf"[\s{INVISIBLES}]*"
+DEBUT_JSON = re.compile(
+    rf"\{{(?={BLANC}(?:[\"'“”„‘’«}}]|//|/\*|[^\W\d][\w\- ]*[\"'”’»]?\s*[:=]))"
+    rf"|\[(?={BLANC}(?:[{{\[\"“«\]]|//|/\*))"
+)
+CLOTURE = re.compile(r"```[\w-]*[ \t]*\r?\n?(.*?)```", re.DOTALL)
+ECHAPPE = re.compile(r"[{\[](?:\s|\\[nrt])*\\\"")
+CITATION = re.compile(r"^[ \t]*>[ \t]?", re.MULTILINE)
+
+
+def _ouverture(texte: str, debut: int, fin: int) -> int | None:
+    """Où commence le prochain JSON. Une accolade douteuse mais jamais refermée reste le vrai début : lire
+    seulement l'intérieur perdrait le nom du bloc sans le dire."""
+    trouve = DEBUT_JSON.search(texte, debut, fin)
+    if trouve is None:
+        return None
+    ouvertes: list[int] = []
+    for i in range(debut, trouve.start()):
+        if texte[i] in "{[":
+            ouvertes.append(i)
+        elif texte[i] in "}]" and ouvertes:
+            ouvertes.pop()
+    return ouvertes[0] if ouvertes else trouve.start()
+
+
+@dataclass(frozen=True)
+class Morceaux:
+    """Tout le JSON d'un texte : une IA donne parfois un bloc par encadré, ou deux à la suite."""
+
+    valeurs: tuple[object, ...]
+    reparations: tuple[str, ...]
+    # Un morceau illisible n'empêche pas de lire les autres, mais il est toujours signalé.
+    erreurs: tuple[ErreurLecture, ...] = ()
+
+
+def _preparer(texte: str) -> tuple[str, list[str]]:
+    """Défait ce qu'une copie ajoute autour du JSON : guillemets échappés, citation, début perdu."""
+    notes = []
+    if '"' not in texte and "&quot;" in texte:
+        texte = texte.replace("&quot;", '"').replace("&amp;", "&")
+        notes.append("guillemets du web remis en forme")
+    if ECHAPPE.search(texte):
+        for echappe, vrai in (("\\r", ""), ("\\n", "\n"), ("\\t", " "), ('\\"', '"'), ("\\\\", "\\")):
+            texte = texte.replace(echappe, vrai)
+        notes.append("barres obliques en trop retirées")
+    lignes = [ligne for ligne in texte.splitlines() if ligne.strip()]
+    if len(lignes) > 1 and all(ligne.lstrip().startswith(">") for ligne in lignes):
+        texte = CITATION.sub("", texte)
+        notes.append("marques de citation retirées")
+    # « "nom": "Force", "seances": [ … ] } » : la première accolade est restée dans la conversation.
+    if re.match(r"\s*[\"“][^\"”\n]{1,40}[\"”]\s*:", texte):
+        texte = "{" + texte
+        notes.append("accolade du début ajoutée")
+    return texte, notes
+
+
+def lire_tout(texte: str) -> Morceaux:
+    """Toutes les valeurs JSON du texte, dans l'ordre, avec ce qui a été réparé et ce qui reste illisible."""
     if not texte.strip(" \t\r\n" + INVISIBLES):
         raise ErreurLecture("Rien à lire.", 1, 1, "Colle le JSON du bloc.")
-    debut, fin = 0, len(texte)
-    cloture = re.search(r"```[\w-]*[ \t]*\r?\n?(.*?)```", texte, re.DOTALL)
-    if cloture and re.search(r"[{\[]", cloture.group(1)):
-        debut, fin = cloture.start(1), cloture.end(1)
-    ouverture = re.compile(r"[{\[]").search(texte, debut, fin)
-    if not ouverture:
+    texte, notes = _preparer(texte)
+    reparations = dict.fromkeys(notes)
+    zones = [m.span(1) for m in CLOTURE.finditer(texte) if DEBUT_JSON.search(m.group(1))]
+    valeurs: list[object] = []
+    erreurs: list[ErreurLecture] = []
+    for debut, fin in zones or [(0, len(texte))]:
+        position = debut
+        while (ouverture := _ouverture(texte, position, fin)) is not None:
+            lecteur = _Lecteur(texte, ouverture, fin)
+            try:
+                valeurs.append(lecteur.valeur(0))
+            except ErreurLecture as e:
+                # Rien après : la suite est à l'intérieur du morceau cassé, la lire tromperait.
+                erreurs.append(e)
+                break
+            reparations.update(lecteur.reparations)
+            position = lecteur.i
+    if not valeurs and not erreurs:
         raise ErreurLecture(
             "Aucun JSON dans ce texte.",
             1,
             1,
-            "Le bloc commence par « { ». Pour un programme écrit en phrases, demande à un assistant "
-            "de le mettre au format affiché sous « Format attendu ».",
+            "Le bloc commence par « { ». Pour un programme écrit en phrases, demande à une IA de le mettre "
+            "au bon format : « Copier le message pour l'IA » prépare la demande.",
         )
-    lecteur = _Lecteur(texte, ouverture.start(), fin)
-    valeur = lecteur.valeur(0)
-    return Lecture(valeur, tuple(lecteur.reparations))
+    if not valeurs:
+        raise erreurs[0]
+    return Morceaux(tuple(valeurs), tuple(reparations), tuple(erreurs))
+
+
+def lire(texte: str) -> Lecture:
+    """La première valeur JSON (objet ou liste) du texte, avec la liste de ce qui a été réparé."""
+    lus = lire_tout(texte)
+    return Lecture(lus.valeurs[0], lus.reparations)

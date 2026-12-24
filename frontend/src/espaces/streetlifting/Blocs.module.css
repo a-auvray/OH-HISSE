@@ -292,3 +292,85 @@
   border-left: 3px solid var(--accent);
   font-size: 0.88rem;
 }
+
+/* L'aperçu d'un import : un encadré par bloc, sa couleur dit ce qui se passera. */
+.blocLu {
+  --action: var(--accent);
+  display: grid;
+  gap: var(--espace-3);
+  min-width: 0;
+  padding: 0 0 var(--espace-4) var(--espace-4);
+  border-left: 4px solid var(--action);
+}
+
+.blocLu[data-action='ajouter'] {
+  --action: var(--succes);
+}
+
+.blocLu[data-action='ignorer'] {
+  --action: var(--filet);
+}
+
+.enteteLu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--espace-3);
+}
+
+.enteteLu h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.enteteLu label {
+  display: grid;
+  gap: var(--espace-1);
+  max-width: 100%;
+}
+
+.enteteLu select {
+  max-width: 22rem;
+}
+
+.action {
+  color: var(--texte);
+}
+
+.bilan {
+  margin: 0;
+  padding-left: var(--espace-4);
+}
+
+.voirSeances {
+  margin-bottom: var(--espace-2);
+  cursor: pointer;
+}
+
+.pourIA {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: start;
+  gap: var(--espace-3);
+  padding-top: var(--espace-4);
+  border-top: 1px dashed var(--filet);
+}
+
+.pourIA p {
+  max-width: 70ch;
+  color: var(--texte-doux);
+}
+
+.pourIA strong {
+  color: var(--texte);
+}
+
+.retour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-3);
+  font-size: 0.85rem;
+  color: var(--texte-doux);
+}

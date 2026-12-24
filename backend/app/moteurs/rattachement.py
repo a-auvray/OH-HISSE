@@ -6,7 +6,7 @@ Fonctions pures. Règles et raisons : docs/recherche/adaptation-du-programme.md,
 
 import datetime as dt
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.moteurs.adaptation import Regles, charger_regles
 from app.moteurs.autoregulation import METHODES_ENCHAINEES
@@ -108,6 +108,36 @@ def attribuer(
         if faite.cle not in prises and suivante and _ecart_reps(suivante, faite, regles) is not None:
             prendre(faite.cle, suivante.position)
     return prises
+
+
+def reste(faite: Faite, prise: Attendue, regles: Regles | None = None) -> Faite:
+    """La séance sans les séries déjà comptées pour `prise` : une série ne sert pas à deux programmes."""
+    regles = regles or charger_regles()
+    return replace(
+        faite,
+        series=tuple(
+            (m, g, reps)
+            for m, g, reps in faite.series
+            if (m, g) != (prise.mouvement, prise.genre) or abs(reps - prise.reps) > regles.ecart_reps
+        ),
+    )
+
+
+def communes(
+    attendues: Sequence[Attendue],
+    prises: Iterable[int],
+    ailleurs: Iterable[Faite],
+    regles: Regles | None = None,
+) -> dict[int, int]:
+    """Clé de séance → position, pour les séances déjà comptées par un autre programme.
+
+    Deux programmes le même jour se font en une seule séance : elle compte pour les deux, mais seulement si
+    elle tombe exactement le jour prévu. `ailleurs` : ce qu'il reste de ces séances (voir `reste`).
+    """
+    regles = replace(regles or charger_regles(), tolerance_jours=0)
+    faites = set(prises)
+    restantes = [a for a in attendues if a.position not in faites and a.debut is not None]
+    return attribuer(restantes, {}, ailleurs, regles)
 
 
 def prochaine(

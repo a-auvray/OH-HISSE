@@ -155,7 +155,15 @@ def suivis(session: Session, utilisateur: Utilisateur, jour: dt.date) -> dict[in
     ).all():
         journal.setdefault(changement.bloc_id, []).append(changement)
 
+    def faite(cle: int, s: Seance) -> rattachement.Faite:
+        lignes = tuple(
+            (mouvement(slugs[x.exercice_id]), _genre_fait(x, slugs[x.exercice_id]), x.reps)
+            for x in _de_travail(s)
+        )
+        return rattachement.Faite(cle, s.date, lignes)
+
     resultat: dict[int, Suivi] = {}
+    suites: dict[int, list[Attendue]] = {}
     for bloc in blocs:
         assert bloc.id is not None  # noqa: S101
         lu = Suivi(bloc, [enrichir(s, bloc.debut, noms) for s in bloc.programme])
@@ -165,14 +173,7 @@ def suivis(session: Session, utilisateur: Utilisateur, jour: dt.date) -> dict[in
             attendues,
             {cle: s.rang_modele for cle, s in toutes.items() if s.bloc_id == bloc.id},
             [
-                rattachement.Faite(
-                    cle,
-                    s.date,
-                    tuple(
-                        (mouvement(slugs[x.exercice_id]), _genre_fait(x, slugs[x.exercice_id]), x.reps)
-                        for x in _de_travail(s)
-                    ),
-                )
+                faite(cle, s)
                 for cle, s in libres.items()
                 if lu.debut - marge <= s.date and (bloc.fin is None or s.date <= bloc.fin)
             ],
@@ -180,8 +181,20 @@ def suivis(session: Session, utilisateur: Utilisateur, jour: dt.date) -> dict[in
         for cle, position in prises.items():
             lu.faites[position] = toutes[cle]
             libres.pop(cle, None)
-        lu.prochaine = rattachement.prochaine(attendues, lu.faites, jour)
-        resultat[bloc.id] = lu
+        resultat[bloc.id], suites[bloc.id] = lu, attendues
+    # Deux programmes le même jour, faits en une séance : elle compte aussi pour l'autre.
+    restes = {
+        s.id: rattachement.reste(faite(s.id, s), suites[bloc_id][position])
+        for bloc_id, lu in resultat.items()
+        for position, s in lu.faites.items()
+        if s.id is not None and not s.hors_programme
+    }
+    for bloc_id, lu in resultat.items():
+        siennes = {s.id for s in lu.faites.values()}
+        autres = [f for cle, f in restes.items() if cle not in siennes]
+        for cle, position in rattachement.communes(suites[bloc_id], lu.faites, autres).items():
+            lu.faites[position] = toutes[cle]
+        lu.prochaine = rattachement.prochaine(suites[bloc_id], lu.faites, jour)
     return resultat
 
 
@@ -193,6 +206,8 @@ def seances_reconnues(session: Session, utilisateur: Utilisateur, jour: dt.date)
             rang = position % len(suivi.modeles)
             modele = suivi.modeles[rang]
             assert seance.id is not None  # noqa: S101
+            if seance.id in reconnues and seance.bloc_id != bloc_id:
+                continue  # comptée par deux programmes : on montre celui qu'on a choisi, sinon le plus récent
             reconnues[seance.id] = SeanceReconnue(
                 bloc_id=bloc_id,
                 bloc=suivi.bloc.nom,

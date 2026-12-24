@@ -1,5 +1,6 @@
 """Fixtures communes : chaque test reçoit une base SQLite en mémoire, neuve."""
 
+import datetime as dt
 import os
 from collections.abc import Iterator
 
@@ -13,6 +14,7 @@ from app.core.base_de_donnees import creer_moteur, obtenir_session
 from app.core.securite import hacher_mot_de_passe
 from app.main import app as application
 from app.models import Exercice, Utilisateur
+from app.services import vie_courante
 
 # (slug, nom, catégorie, charge externe seule) : les mêmes exercices communs que la migration.
 EXERCICES_DE_BASE = [
@@ -35,6 +37,19 @@ EXERCICES_DE_BASE = [
 TRACTION, DIPS, MUSCLE_UP, DEVELOPPE_COUCHE, SOULEVE_DE_TERRE, CURL = 1, 2, 3, 4, 5, 6
 TRACTION_PDC, POMPES = 11, 14
 MDP = "une-phrase-de-passe-solide"
+
+
+# Midi, aujourd'hui, à Paris. La récupération se compte en heures : à l'heure réelle, la « séance d'hier »
+# n'aurait que 8 h juste après minuit, et des tests tomberaient la nuit. Le jour ne change pas en route.
+MIDI = vie_courante.maintenant().replace(hour=12, minute=0, second=0, microsecond=0)
+
+
+@pytest.fixture(autouse=True)
+def il_est_midi(monkeypatch: pytest.MonkeyPatch) -> None:
+    def midi() -> dt.datetime:
+        return MIDI
+
+    monkeypatch.setattr(vie_courante, "maintenant", midi)
 
 
 @pytest.fixture(autouse=True)

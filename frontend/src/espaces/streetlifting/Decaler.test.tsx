@@ -194,6 +194,27 @@ describe('Autour de la séance du jour', () => {
   })
 })
 
+describe('Deux blocs le même jour', () => {
+  it('dit que la séance réunit les deux', async () => {
+    const reunies = [
+      { bloc: { id: 1, nom: 'Force' }, nom: 'Traction 4×3' },
+      { bloc: { id: 2, nom: 'Spécial dips' }, nom: 'Dips 4×6' },
+    ]
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      Response.json({ bloc: null, nom: null, poids: null, propositions: [], reunies }),
+    )
+    rendre(
+      <AvecRattrapage>
+        <p>La vue du thème</p>
+      </AvecRattrapage>,
+    )
+
+    expect(await screen.findByText(/2 blocs prévoient une séance/)).toHaveTextContent(
+      'Traction 4×3 (Force), Dips 4×6 (Spécial dips)',
+    )
+  })
+})
+
 describe('phrases', () => {
   it('raconte chaque changement', () => {
     const commun = { fait_le: '2026-12-16T10:00:00Z' }

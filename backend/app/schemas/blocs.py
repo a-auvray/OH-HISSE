@@ -143,10 +143,15 @@ class BlocImporte(BaseModel):
         return self
 
 
-class TexteDeBloc(BaseModel):
-    """Ce que l'utilisateur a collé, tel quel."""
+class ImportDemande(BaseModel):
+    """Ce que l'utilisateur a collé, tel quel, et ce qu'il a décidé en voyant l'aperçu."""
 
-    texte: str = Field(max_length=200_000)
+    texte: str = Field(max_length=1_000_000)
+    choix: dict[int, Literal["ajouter", "ignorer"] | int] = Field(
+        default_factory=dict,
+        description="Place du bloc dans le texte → « ajouter », « ignorer », ou l'identifiant à remplacer",
+    )
+    objectif_id: int | None = Field(default=None, description="Objectif auquel rattacher les blocs importés")
 
 
 class ProblemeImport(BaseModel):
@@ -157,13 +162,54 @@ class ProblemeImport(BaseModel):
     correction: str | None = None
 
 
-class ApercuBloc(BaseModel):
+class BlocNomme(BaseModel):
+    id: int
+    nom: str
+
+
+class BilanDuRemplacement(BaseModel):
+    """Ce qui arrive à chaque séance du bloc remplacé."""
+
+    model_config = champs_facultatifs("retirees")
+
+    faites: int = 0  # gardées telles quelles
+    inchangees: int = 0
+    modifiees: int = 0
+    ajoutees: int = 0
+    retirees: list[str] = Field(default_factory=list)
+
+
+class ApercuDUnBloc(BaseModel):
+    bloc: BlocImporte | None  # None : illisible, voir les erreurs
+    action: Literal["ajouter", "remplacer", "ignorer"]
+    existant: BlocNomme | None  # celui qui serait remplacé, ou qui est identique
+    bilan: BilanDuRemplacement | None  # seulement pour un remplacement
+    avertissements: list[str]
+    erreurs: list[ProblemeImport]
+
+
+class ApercuImport(BaseModel):
     """Ce que l'import comprendrait du texte, avant d'enregistrer quoi que ce soit."""
 
-    bloc: BlocImporte | None
+    blocs: list[ApercuDUnBloc]
+    inchanges: list[BlocNomme]  # en cours, absents du texte : ils restent
+    existants: list[BlocNomme]  # tous ceux qu'on peut choisir de remplacer
     noms: dict[str, str]  # identifiant d'exercice -> nom à afficher
     avertissements: list[str]
     erreurs: list[ProblemeImport]
+
+
+class ImportFait(BaseModel):
+    ajoutes: list[str] = Field(default_factory=list)
+    remplaces: list[str] = Field(default_factory=list)
+    ignores: list[str] = Field(default_factory=list)
+    objectifs_crees: list[str] = Field(default_factory=list)
+    objectifs_retrouves: list[str] = Field(default_factory=list)
+
+
+class BlocsPourIA(BaseModel):
+    message: str  # à coller tel quel dans une conversation, JSON compris
+    contenu: str  # le JSON seul
 
 
 class ChangementDemande(BaseModel):
@@ -215,7 +261,13 @@ class SeanceFaiteDuBloc(BaseModel):
 
 class BlocLu(BaseModel):
     model_config = champs_facultatifs(
-        "objectifs_crees", "objectifs_retrouves", "faites", "adaptations", "changements"
+        "objectifs_crees",
+        "objectifs_retrouves",
+        "faites",
+        "adaptations",
+        "changements",
+        "fin_prevue",
+        "remplacee_le",
     )
 
     id: int
@@ -231,6 +283,8 @@ class BlocLu(BaseModel):
     actif: bool
     faites: list[SeanceFaiteDuBloc] = Field(default_factory=list)
     changements: list[SeanceChangee] = Field(default_factory=list)
+    fin_prevue: dt.date | None = None  # le jour de la dernière séance datée
+    remplacee_le: dt.datetime | None = None  # un import a remplacé le bloc : on peut revenir en arrière
     # Ce qui change dans la suite du programme, une phrase par mouvement.
     adaptations: list[str] = Field(default_factory=list)
     # Renseignés seulement dans la réponse à l'import : les titres des objectifs créés, ou déjà là.
@@ -239,7 +293,9 @@ class BlocLu(BaseModel):
 
 
 class Proposition(BaseModel):
-    model_config = champs_facultatifs("charge_externe", "methode", "charge_ecrite_kg")
+    model_config = champs_facultatifs(
+        "charge_externe", "methode", "charge_ecrite_kg", "type_bloc", "type_seance"
+    )
 
     exercice_id: int
     exercice: str
@@ -250,6 +306,9 @@ class Proposition(BaseModel):
     charge_externe: bool = False
     methode: Methode | None = None
     charge_ecrite_kg: float | None = None  # celle du programme, si l'appli l'a adaptée
+    # Seulement pour une ligne venue d'un autre bloc prévu le même jour.
+    type_bloc: TypeBloc | None = None
+    type_seance: TypeSeance | None = None
     justifications: list[str]
 
 
@@ -338,9 +397,16 @@ class SeanceEnRetard(BaseModel):
     date: dt.date
 
 
+class SeanceReunie(BaseModel):
+    """La séance qu'un bloc prévoyait, réunie avec celle d'un autre bloc le même jour."""
+
+    bloc: AvancementBloc
+    nom: str | None
+
+
 class SeanceDuJour(BaseModel):
     model_config = champs_facultatifs(
-        "consigne", "type_seance", "renfo", "echauffement", "prevue_le", "a_rattraper"
+        "consigne", "type_seance", "renfo", "echauffement", "prevue_le", "a_rattraper", "reunies"
     )
 
     bloc: AvancementBloc | None
@@ -355,6 +421,8 @@ class SeanceDuJour(BaseModel):
     forme: FormeDuJour | None = None
     prevue_le: dt.date | None = None  # son jour, s'il n'est pas aujourd'hui
     a_rattraper: list[SeanceEnRetard] = Field(default_factory=list)
+    # Deux blocs ou plus prévoient ce jour : les séances qui composent celle-ci, `bloc` en tête.
+    reunies: list[SeanceReunie] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _coherence(self) -> Self:
