@@ -23,6 +23,14 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
       <Taille femmes={utilisateur.reperes_femmes} cm={utilisateur.taille_cm ?? null} />
 
       <section className={styles.carte}>
+        <h2>Rappels</h2>
+        <p className={styles.aide}>Poids et sommeil à noter, séance prévue, bilan de la semaine.</p>
+        <Link className={styles.discret} to="/rappels">
+          Régler mes rappels
+        </Link>
+      </section>
+
+      <section className={styles.carte}>
         <h2>Mes données</h2>
         <p className={styles.aide}>Tout ce que l’application sait de toi, dans un fichier JSON.</p>
         <a className={styles.discret} href={`${API_URL}/api/compte/export`} download>

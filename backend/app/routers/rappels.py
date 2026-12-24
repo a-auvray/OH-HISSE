@@ -42,7 +42,9 @@ def en_cours(utilisateur: CompteDep, session: SessionDep) -> RappelEnCours:
 def montre(utilisateur: CompteDep, session: SessionDep) -> None:
     """L'appli l'affiche, sous les yeux de l'utilisateur : inutile de le notifier en plus."""
     instant = vie_courante.maintenant()
-    service.montrer(session, utilisateur, service.lire(session, utilisateur, instant).decision.dus, instant)
+    decision = service.lire(session, utilisateur, instant).decision
+    if decision.a_signaler:
+        service.montrer(session, utilisateur, decision.dus, instant)
 
 
 @routeur.post("/vu", status_code=status.HTTP_204_NO_CONTENT)

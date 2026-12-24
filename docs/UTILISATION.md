@@ -115,6 +115,34 @@ alors déconnectés), télécharger ses données, se déconnecter. L'administrat
 de passe oublié (voir [DEPLOIEMENT.md](DEPLOIEMENT.md)). En local sans écran de connexion, ces liens ne servent à
 personne d'autre : le serveur n'écoute que cet ordinateur.
 
+## Rappels
+
+Les réglages (le point en bas à droite), ou « Mon compte », mènent à **Rappels**. Trois rappels, chacun avec son heure :
+
+- **Poids et sommeil du jour** : seulement s'il en manque un.
+- **Séance prévue** : le jour même, avec les charges de « Séance du jour ». Rien si elle est faite, décalée ou abandonnée.
+- **Bilan de la semaine** : séances faites et prévues, poids et sommeil moyens, jours sans rien de noté.
+
+Rien ne s'affiche en dehors de la plage horaire choisie (8 h à 21 h au départ). S'il y a plusieurs choses à rappeler,
+elles tiennent dans un seul rappel. « Dans 30 min », « Dans 1 h » et « Ce soir » le font revenir une fois ; la croix
+l'écarte pour la journée.
+
+| Situation | Ce qui se passe |
+|---|---|
+| Appli ouverte | le rappel s'affiche en bas à gauche |
+| Appli fermée, programme activé | il s'affiche sur l'ordinateur, s'il est allumé et ta session ouverte |
+| Appli fermée, programme non activé | rien |
+| Ordinateur éteint ou en veille | rien ; au réveil, le rappel manqué s'affiche une fois, s'il en est encore temps |
+
+**Le petit programme Windows** n'est pas installé au départ. « Activer » le construit avec les outils fournis avec
+Windows (rien n'est téléchargé), ajoute un raccourci « Oh Hisse - rappels » au dossier Démarrage et inscrit le nom et
+l'icône d'Oh Hisse pour les notifications. « Désactiver » l'arrête et retire les deux. Supprimer le raccourci à la main
+l'arrête aussi.
+
+Si les notifications sont coupées dans Windows, la page le dit. Tu peux les rallumer (Paramètres › Système ›
+Notifications), ou choisir « une petite fenêtre d'Oh Hisse ». Un souci est noté dans `journal-rappels.txt`.
+Pour que « Ouvrir » mène à la bonne page, reconstruis `Oh Hisse.exe` (voir « Lancer ») ; sinon il ouvre l'accueil.
+
 ## Mes succès
 
 L'étoile en bas à droite ouvre la vitrine : les succès obtenus, la progression vers les autres, et des « ??? » à

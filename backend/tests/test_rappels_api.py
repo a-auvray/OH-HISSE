@@ -469,7 +469,11 @@ def test_activer_puis_desactiver_ne_laisse_rien_tourner(lieux: Emplacements) -> 
         programme_windows.activer(lieux)
         etat = programme_windows.etat(lieux)
         assert (etat.active, etat.en_marche, etat.a_jour) == (True, True, True)
-        programme_windows.activer(lieux)  # une seconde fois : toujours un seul
+        # Le code a changé : la seconde activation arrête, reconstruit et relance. Toujours un seul.
+        os.utime(lieux.programme, (0, 0))
+        assert not programme_windows.etat(lieux).a_jour
+        programme_windows.activer(lieux)
+        assert programme_windows.etat(lieux).a_jour
         assert programme_windows.etat(lieux).en_marche
     finally:
         programme_windows.desactiver(lieux)

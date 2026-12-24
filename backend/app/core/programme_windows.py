@@ -176,6 +176,15 @@ def _construire(lieux: Emplacements) -> None:
     commande = commande_de_construction(lieux)
     if not Path(commande[0]).is_file():
         raise ProgrammeImpossible("Le compilateur fourni avec Windows est introuvable.")
+    # Windows garde le fichier un instant après l'arrêt du programme.
+    for essai in range(30):
+        try:
+            lieux.programme.unlink(missing_ok=True)
+            break
+        except PermissionError:
+            if essai == 29:
+                raise ProgrammeImpossible("L'ancien programme est encore ouvert : réessaie.") from None
+            time.sleep(0.1)
     _lancer(commande, {})
 
 

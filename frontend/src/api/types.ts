@@ -34,6 +34,10 @@ export type Niveau = Schemas['Danger']['niveau']
 export type EtatDuJour = Schemas['EtatDuJour']
 export type Nuit = Schemas['NuitLue']
 export type Briefing = Schemas['BriefingLu']
+export type RappelEnCours = Schemas['RappelEnCours']
+export type SectionRappel = Schemas['SectionRappel']
+export type ReglagesRappels = Schemas['Reglages']
+export type ProgrammeWindows = Schemas['ProgrammeWindows']
 
 /** Message lisible d'une erreur FastAPI : `detail` texte, ou liste d'erreurs de validation. */
 export function messageErreur(erreur: unknown, parDefaut = 'Une erreur est survenue.'): string {

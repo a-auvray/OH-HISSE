@@ -1,0 +1,267 @@
+/* Le rappel en attente. En bas à gauche : le coin que les thèmes laissent libre, loin des réglages (à droite). */
+.rappel {
+  position: fixed;
+  bottom: var(--espace-2);
+  left: var(--espace-6);
+  z-index: 35;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-1) var(--espace-3);
+  max-width: min(512px, calc(100vw - 2 * var(--espace-4)));
+  padding: var(--espace-2) var(--espace-2) var(--espace-2) var(--espace-3);
+  border-radius: var(--rayon);
+  font-size: 0.84rem;
+  color: var(--texte);
+  background: var(--fond-eleve);
+  border: 1px solid var(--trait);
+  box-shadow: 0 16px 40px -22px rgb(0 0 0 / 0.6);
+  animation: monter 420ms var(--courbe-sortie) both;
+}
+
+/* La barre vit hors de la coque des thèmes : elle reprend ici leur police, leurs coins et leurs couleurs de jour. */
+:global(html:is([data-theme='papier'], [data-theme='estampe'], [data-theme='matiere'])) .rappel {
+  font-family: 'Geist Variable', system-ui, 'Segoe UI', sans-serif;
+}
+
+:global(html:is([data-theme='papier'], [data-theme='estampe'], [data-theme='matiere']))
+  .rappel[data-ton='jour'] {
+  --texte: #161616;
+  --texte-doux: rgb(22 22 22 / 0.7);
+  --trait: rgb(22 22 22 / 0.24);
+  --fond-eleve: #f6f1e8;
+  --vie-courante: #2f6e5a;
+  --streetlifting: #b4471a;
+}
+
+/* Papier a son bouton jour/soir dans ce coin, à l'accueil : la barre se pose juste après. */
+@media (min-width: 761px) {
+  :global(html[data-theme='papier']) .rappel {
+    left: calc(clamp(96px, 6.8vw, 130px) + var(--espace-4));
+  }
+}
+
+:global(html[data-theme='estampe']) .rappel {
+  --rayon-pastille: 0;
+  border-radius: 0;
+}
+
+:global(html[data-theme='estampe']) .rappel[data-ton='jour'] {
+  --vie-courante: #4c6b4a;
+  --streetlifting: #9c3d2a;
+}
+
+:global(html[data-theme='matiere']) .rappel {
+  --rayon-pastille: 4px;
+  border-radius: 5px;
+}
+
+:global(html[data-theme='matiere']) .rappel[data-ton='jour'] {
+  --fond-eleve: #e6e3dc;
+  --vie-courante: #4b6a4c;
+  --streetlifting: #b5532f;
+}
+
+:global([data-animations='immobile']) .rappel {
+  animation: none;
+}
+
+@keyframes monter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.sujets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--espace-1);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.sujets li {
+  --teinte: var(--vie-courante);
+  display: grid;
+  line-height: 1.4;
+  padding-left: var(--espace-3);
+  border-left: 3px solid var(--teinte);
+}
+
+.sujets li[data-genre='seance'] {
+  --teinte: var(--streetlifting);
+}
+
+.sujets a {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sujets a:hover,
+.sujets a:focus-visible {
+  text-decoration: underline;
+}
+
+.detail {
+  color: var(--texte-doux);
+}
+
+.alerte {
+  font-weight: 600;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  gap: var(--espace-1);
+}
+
+.actions button {
+  padding: 5px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--rayon-pastille);
+  background: transparent;
+  color: var(--texte-doux);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.actions button:last-child {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.actions button:hover,
+.actions button:focus-visible {
+  color: var(--texte);
+  border-color: var(--trait);
+}
+
+@media (max-width: 760px) {
+  .rappel {
+    left: var(--espace-4);
+    bottom: 48px; /* au-dessus de l'étoile et du point des réglages */
+  }
+}
+
+/* --- La page --- */
+
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--espace-2) var(--espace-6);
+  padding-top: var(--espace-4);
+  border-top: 1px solid var(--filet);
+}
+
+.ligne > :first-child {
+  flex: 1 1 240px;
+}
+
+.ligne p {
+  margin-top: var(--espace-1);
+  font-size: 0.88rem;
+}
+
+.interrupteur {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espace-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.heures {
+  white-space: nowrap;
+}
+
+.heures input,
+.heures select {
+  padding: 6px 8px;
+  border-radius: var(--rayon-petit);
+  border: 1px solid var(--filet);
+  background: var(--creux);
+  color: inherit;
+  font: inherit;
+}
+
+.heures option {
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.heures :disabled {
+  opacity: 0.5;
+}
+
+.apercu summary {
+  cursor: pointer;
+  color: var(--texte-doux);
+}
+
+.apercu ul {
+  list-style: none;
+  margin: var(--espace-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.apercu li {
+  display: grid;
+  gap: 2px;
+  padding-left: var(--espace-3);
+  border-left: 2px solid var(--filet);
+}
+
+.situations {
+  margin: 0;
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.situations div {
+  display: grid;
+  grid-template-columns: 1.4em 1fr;
+}
+
+.situations div::before {
+  content: '✕';
+  grid-row: span 2;
+  color: var(--texte-doux);
+}
+
+.situations div[data-marche='oui']::before {
+  content: '✓';
+  color: var(--succes-texte);
+}
+
+.situations dt {
+  font-weight: 600;
+}
+
+.situations dd {
+  margin: 0;
+  color: var(--texte-doux);
+}
+
+.avertissement {
+  padding: var(--espace-3);
+  border-radius: var(--rayon-petit);
+  border: 1px solid var(--filet);
+  background: var(--creux);
+  color: var(--alerte-texte);
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+}
