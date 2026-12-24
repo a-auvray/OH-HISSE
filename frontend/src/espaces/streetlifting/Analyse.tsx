@@ -93,6 +93,7 @@ export function Analyse() {
               hauteur={380}
               unite={unite}
               barres={analyse.barres}
+              bandes={analyse.bandes}
             />
           )}
         </div>

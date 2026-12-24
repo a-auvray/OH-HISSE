@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlmodel import Session
+from sqlmodel import Session, col, select
 
 from app import moteurs
-from app.models import Objectif, Seance, Utilisateur
+from app.models import Objectif, Periode, Seance, Utilisateur
 from app.moteurs.autoregulation import kg
 from app.schemas.blocs import BlocImporte, BlocsPourIA, SeanceDuProgramme
 from app.services import streetlifting, suivi
@@ -140,6 +140,21 @@ def _ecrire(valeur: dict[str, Any]) -> str:
     return "\n".join(sortie)
 
 
+def _periodes(session: Session, utilisateur: Utilisateur, jour: dt.date) -> str:
+    """Les jours coloriés du calendrier, récents ou à venir : un voyage sans salle change le programme."""
+    lignes = session.exec(
+        select(Periode)
+        .where(
+            Periode.utilisateur_id == utilisateur.id,
+            col(Periode.fin) >= jour - dt.timedelta(days=RECENT_JOURS),
+        )
+        .order_by(col(Periode.debut))
+    ).all()
+    return (
+        "\n".join(f"- Du {p.debut:%d/%m/%Y} au {p.fin:%d/%m/%Y} : {p.libelle}" for p in lignes) or "Aucune."
+    )
+
+
 def pour_ia(session: Session, utilisateur: Utilisateur, jour: dt.date) -> BlocsPourIA:
     texte = _ecrire(contenu(session, utilisateur, jour))
     exercices = ", ".join(e.slug for e in streetlifting.exercices_accessibles(session, utilisateur))
@@ -148,5 +163,6 @@ def pour_ia(session: Session, utilisateur: Utilisateur, jour: dt.date) -> BlocsP
         .replace("{{JOUR}}", f"{jour:%d/%m/%Y}")
         .replace("{{EXERCICES}}", exercices)
         .replace("{{JSON}}", texte)
+        .replace("{{PERIODES}}", _periodes(session, utilisateur, jour))
     )
     return BlocsPourIA(message=message, contenu=texte)

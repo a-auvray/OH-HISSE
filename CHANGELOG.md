@@ -8,6 +8,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Calendrier : colorie plusieurs jours de suite avec un mot (« Pologne : pas de salle »), six couleurs au choix. La période se modifie et s'efface, ne touche à aucune séance, et se voit aussi derrière les courbes de l'Analyse et dans le message pour l'IA.
 - Import de plusieurs blocs d'un coup, avec des fins différentes. L'aperçu dit pour chacun s'il est ajouté, remplacé ou ignoré, ce qui change et ce qui mérite une vérification ; tu peux choisir autrement. Les séances faites ne bougent jamais, et un bloc remplacé peut revenir à sa version d'avant.
 - « Copier le message pour l'IA » : tous tes blocs, ce que tu as fait et le format à respecter, prêts à coller. Schéma : `docs/import/schema-blocs.json`. Exemple : `docs/exemples/plusieurs-blocs.json`.
 - Deux blocs prévus le même jour donnent une seule séance du jour, qui compte pour les deux.

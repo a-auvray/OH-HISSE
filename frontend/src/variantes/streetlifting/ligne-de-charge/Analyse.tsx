@@ -162,6 +162,7 @@ export function AnalyseLigneDeCharge() {
               hauteur={HAUTEUR_COURBE}
               unite={unite}
               barres={a.barres}
+              bandes={a.bandes}
               libelle={definition.libelle}
               actif={actif}
               onActif={(indice) => setLecture(indice === null ? null : { cle, indice })}

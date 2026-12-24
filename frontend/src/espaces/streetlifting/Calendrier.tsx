@@ -11,6 +11,7 @@ import {
   couleurRessenti,
   dateCourte,
   dateLongue,
+  depuisIso,
   kg,
   nombre,
 } from '../../commun/format'
@@ -20,10 +21,14 @@ import styles from './Calendrier.module.css'
 import { ARattraper } from './ARattraper'
 import { SeanceReconnue } from './ChoixProgramme'
 import { Decaler } from './Decaler'
+import { ListePeriodes } from './ListePeriodes'
 import { changerSeance, type Reperee } from './changements'
 import { MonteeEnCharge } from './MonteeEnCharge'
+import { type Brouillon, PanneauPeriode } from './PanneauPeriode'
+import { periodesDuJour, periodesEntre } from './periodes'
 import { TYPES_SEANCE } from './types'
 import ui from './ui.module.css'
+import { useColoriage } from './useColoriage'
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 const ETATS = { prevue: 'prévue', a_rattraper: 'à rattraper', abandonnee: 'abandonnée' } as const
@@ -48,6 +53,9 @@ export function Calendrier() {
   const [glissee, setGlissee] = useState<SeancePrevue | null>(null)
   const [survol, setSurvol] = useState<string | null>(null)
   const [annonce, setAnnonce] = useState<{ phrase: string; seance: Reperee | null } | null>(null)
+
+  const [periodeOuverte, setPeriodeOuverte] = useState<Brouillon | null>(null)
+  const coloriage = useColoriage(setPeriodeOuverte)
 
   const grille = grilleDuMois(annee, mois)
   const debut = grille[0]?.[0] ?? ''
@@ -77,6 +85,10 @@ export function Calendrier() {
     [],
   )
 
+  const [periodes, rechargerPeriodes] = useDonnees(
+    async () => exiger(await api.GET('/api/streetlifting/periodes'), (e) => messageErreur(e)),
+    [],
+  )
   const [retards, rechargerRetards] = useDonnees(
     async () => exiger(await api.GET('/api/streetlifting/a-rattraper'), (e) => messageErreur(e)),
     [],
@@ -117,6 +129,7 @@ export function Calendrier() {
     setMois({ annee: d.getFullYear(), mois: d.getMonth() })
   }
 
+  const listePeriodes = periodes.etat === 'pret' ? periodes.valeur : []
   const listeBlocs: PeriodeBloc[] = blocs.etat === 'pret' ? blocs.valeur : []
   const listeExercices: Exercice[] = exercices.etat === 'pret' ? exercices.valeur : []
   const parJour = new Map<string, SeanceLue[]>()
@@ -170,11 +183,27 @@ export function Calendrier() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            className={ui.bouton}
+            aria-pressed={coloriage.actif}
+            onClick={coloriage.actif ? coloriage.arreter : coloriage.commencer}
+          >
+            {coloriage.actif ? 'Annuler' : 'Colorier une période'}
+          </button>
         </div>
       </header>
 
+      <p role="status" className={styles.consigne} data-vide={!coloriage.actif || undefined}>
+        {coloriage.actif &&
+          (coloriage.depart
+            ? 'Choisis maintenant le dernier jour. Tu peux changer de mois.'
+            : 'Glisse la souris du premier au dernier jour, ou touche le premier puis le dernier.')}
+      </p>
+
       {seances.etat === 'erreur' && <p className={ui.erreur}>{seances.message}</p>}
       {planning.etat === 'erreur' && <p className={ui.erreur}>{planning.message}</p>}
+      {periodes.etat === 'erreur' && <p className={ui.erreur}>{periodes.message}</p>}
 
       <ARattraper
         seances={retards.etat === 'pret' ? retards.valeur : []}
@@ -209,6 +238,9 @@ export function Calendrier() {
         {grille.flat().map((iso) => {
           const bloc = blocDuJour(listeBlocs, iso, jour)
           const duMois = Number(iso.slice(5, 7)) === mois + 1
+          const duJour = periodesDuJour(listePeriodes, iso)
+          // Le nom se lit au premier jour, puis au début de chaque semaine.
+          const nommees = duJour.filter((p) => p.debut === iso || depuisIso(iso).getDay() === 1)
           return (
             <div
               key={iso}
@@ -216,6 +248,8 @@ export function Calendrier() {
               className={styles.case}
               data-hors-mois={!duMois || undefined}
               data-aujourdhui={iso === jour || undefined}
+              data-periode={duJour[0]?.couleur}
+              data-choisi={coloriage.choisi(iso) || undefined}
               data-accueille={(glissee && iso >= jour) || undefined}
               data-survol={(glissee && survol === iso) || undefined}
               onDragEnter={(e) => viser(e, iso)}
@@ -225,9 +259,35 @@ export function Calendrier() {
                 e.preventDefault()
                 void poser(glissee, iso)
               }}
-              title={bloc ? `${TYPES_BLOC[bloc.type]} — ${bloc.nom}` : undefined}
+              title={
+                [
+                  ...duJour.map((p) => p.libelle),
+                  ...(bloc ? [`${TYPES_BLOC[bloc.type]} — ${bloc.nom}`] : []),
+                ].join('\n') || undefined
+              }
             >
               <span className={styles.numero}>{Number(iso.slice(8))}</span>
+              {coloriage.actif && (
+                <button
+                  type="button"
+                  className={styles.choix}
+                  aria-label={dateLongue(iso)}
+                  aria-pressed={coloriage.choisi(iso)}
+                  {...coloriage.gestes(iso)}
+                />
+              )}
+              {nommees.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={styles.nomPeriode}
+                  data-periode={p.couleur}
+                  title={p.libelle}
+                  onClick={() => setPeriodeOuverte(p)}
+                >
+                  {p.libelle}
+                </button>
+              ))}
               {(parJour.get(iso) ?? []).map((s) => (
                 <button
                   key={s.id}
@@ -278,6 +338,7 @@ export function Calendrier() {
         })}
       </div>
 
+      <ListePeriodes periodes={periodesEntre(listePeriodes, debut, fin)} ouvrir={setPeriodeOuverte} />
       <ul className={styles.legende} aria-label="Légende">
         {Object.entries(TYPES_SEANCE).map(([type, libelle]) => (
           <li key={type} data-type={type}>
@@ -302,6 +363,17 @@ export function Calendrier() {
             change={(phrase) => change(phrase, prevueOuverte.prevue)}
             exercices={listeExercices}
             fermer={() => setPrevueOuverte(null)}
+          />
+        )}
+        {periodeOuverte && (
+          <PanneauPeriode
+            brouillon={periodeOuverte}
+            fait={(phrase) => {
+              setPeriodeOuverte(null)
+              setAnnonce({ phrase, seance: null })
+              rechargerPeriodes()
+            }}
+            fermer={() => setPeriodeOuverte(null)}
           />
         )}
       </AnimatePresence>

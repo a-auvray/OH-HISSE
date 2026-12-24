@@ -26,6 +26,7 @@ from app.routers import (
     compte,
     marine,
     objectifs,
+    periodes,
     sante,
     streetlifting,
     succes,
@@ -75,6 +76,7 @@ def creer_application() -> FastAPI:
     application.include_router(compte.routeur, prefix="/api")
     application.include_router(admin.routeur, prefix="/api")
     application.include_router(streetlifting.routeur, prefix="/api")
+    application.include_router(periodes.routeur, prefix="/api")
     application.include_router(blocs.routeur, prefix="/api")
     application.include_router(objectifs.routeur, prefix="/api")
     application.include_router(marine.routeur, prefix="/api")

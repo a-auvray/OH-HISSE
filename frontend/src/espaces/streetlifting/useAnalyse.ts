@@ -14,6 +14,7 @@ import {
   type Periode,
   type Point,
 } from './chronologie'
+import { bandesDuGraphique, periodesEntre } from './periodes'
 import { type DefinitionMetrique, METRIQUES, NATURES, PERIODES } from './metriques'
 
 /**
@@ -69,6 +70,9 @@ export function useAnalyse() {
     [exerciceId],
   )
 
+  // Si elles ne se lisent pas, les courbes restent utiles sans elles.
+  const [periodesLues] = useDonnees(async () => (await api.GET('/api/streetlifting/periodes')).data ?? [], [])
+
   const brut = evolution.etat === 'pret' ? evolution.valeur : []
   const definition = METRIQUES.find((m) => m.id === metrique) ?? METRIQUES[0]!
   const cumul = definition.genre === 'cumul'
@@ -91,6 +95,8 @@ export function useAnalyse() {
 
   const points = pointsDe(definition)
   const { natures, nature } = naturesDe(metrique)
+  const marquees =
+    periodesLues.etat === 'pret' && points[0] ? periodesEntre(periodesLues.valeur, points[0].date, jour) : []
   // Développé couché et soulevé de terre : la charge est la barre seule, pas un lest.
   const externe =
     (exercices.etat === 'pret' && exercices.valeur.find((e) => e.id === exerciceId)?.charge_externe) || false
@@ -120,6 +126,9 @@ export function useAnalyse() {
     /** Des barres pour un total, une courbe pour ce qui se suit dans le temps. */
     barres: cumul,
     points,
+    /** Les périodes coloriées sur le calendrier, du premier point à aujourd'hui, et leur place sur le graphique. */
+    marquees,
+    bandes: bandesDuGraphique(marquees, points, cumul),
     /** Change quand le graphique doit se redessiner. */
     cle: `${exerciceId}-${metrique}-${periodeChoisie}-${nature}`,
     /** Ce qu'il faut savoir pour bien lire le graphique. */

@@ -9,6 +9,7 @@ export type SeanceEcrite = Schemas['SeanceEcrite']
 export type SerieEcrite = Schemas['SerieEcrite']
 export type SeanceDuJour = Schemas['SeanceDuJour']
 export type SeancePrevue = Schemas['SeancePrevue']
+export type PeriodeColoree = Schemas['PeriodeLue']
 export type SeanceEnRetard = Schemas['SeanceEnRetard']
 export type ChangementDemande = Schemas['ChangementDemande']
 export type TypeSeance = NonNullable<SeanceLue['type_seance']>
