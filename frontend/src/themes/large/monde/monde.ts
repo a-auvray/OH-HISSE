@@ -688,3 +688,6 @@ class Monde {
 
 /** Le monde, unique : le contexte de dessin survit aux changements de page. */
 export const monde = new Monde()
+
+// En développement, les captures choisissent l'heure : __monde.regarderHeure(11).
+if (import.meta.env.DEV) (window as unknown as { __monde?: Monde }).__monde = monde

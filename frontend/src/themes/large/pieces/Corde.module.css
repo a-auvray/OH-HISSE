@@ -1,0 +1,14 @@
+.deroule {
+  animation: derouler 1.5s var(--hisse) backwards;
+}
+
+@keyframes derouler {
+  from {
+    stroke-dashoffset: 1.02;
+  }
+}
+
+:global(html[data-animations='immobile']) .deroule,
+:global(html[data-animations='sobre']) .deroule {
+  animation: none;
+}
