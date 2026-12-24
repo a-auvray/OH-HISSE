@@ -13,6 +13,9 @@ RÈGLES
 4. N'abrège jamais. Pas de « … », pas de « même chose », pas de commentaire dans le JSON.
 5. Dates au format AAAA-MM-JJ, nombres avec un point (22.5), guillemets droits.
 
+PÉRIODES PARTICULIÈRES À RESPECTER
+{{PERIODES}}
+
 LE FORMAT
 - "blocs" : la liste des blocs.
 - Un bloc : "nom", "type" (force, volume, deload ou specifique), "cycles" (1 quand les séances ont une date), "debut", "objectifs", "seances".

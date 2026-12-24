@@ -1,9 +1,10 @@
+import { ListePeriodes } from './ListePeriodes'
 import styles from './LectureGraphique.module.css'
 import type { useAnalyse } from './useAnalyse'
 
 type Analyse = Pick<
   ReturnType<typeof useAnalyse>,
-  'definition' | 'natures' | 'nature' | 'choisirNature' | 'remarque'
+  'definition' | 'natures' | 'nature' | 'choisirNature' | 'remarque' | 'marquees'
 >
 
 /**
@@ -11,7 +12,7 @@ type Analyse = Pick<
  * courbe ne relie que des séances de même nature.
  */
 export function LectureGraphique({ analyse }: { analyse: Analyse }) {
-  const { definition, natures, nature, choisirNature, remarque } = analyse
+  const { definition, natures, nature, choisirNature, remarque, marquees } = analyse
   return (
     <div className={styles.lecture}>
       <p className={styles.question}>{definition.question}</p>
@@ -31,6 +32,7 @@ export function LectureGraphique({ analyse }: { analyse: Analyse }) {
         </div>
       )}
       {remarque && <p className={styles.remarque}>{remarque}</p>}
+      <ListePeriodes periodes={marquees} />
     </div>
   )
 }

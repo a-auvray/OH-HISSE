@@ -1,0 +1,157 @@
+/* Six teintes, à l'écart de celles des types de séance (violet, rouge, bleu, vert). */
+[data-periode='turquoise'] {
+  --periode: #1fa3a3;
+}
+[data-periode='ocre'] {
+  --periode: #d9a021;
+}
+[data-periode='rose'] {
+  --periode: #e0699f;
+}
+[data-periode='lavande'] {
+  --periode: #8f86e8;
+}
+[data-periode='terre'] {
+  --periode: #b87340;
+}
+[data-periode='ardoise'] {
+  --periode: #7b8a99;
+}
+
+.pastille {
+  flex: none;
+  width: 18px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--periode);
+  background: color-mix(in oklab, var(--periode) 45%, transparent);
+}
+
+/* La liste, sous le calendrier et au-dessus des courbes. */
+.liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+
+.liste li {
+  max-width: 100%;
+}
+
+.periode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 12px 5px 8px;
+  border: 1px solid color-mix(in oklab, var(--periode) 60%, var(--filet));
+  border-radius: var(--rayon-petit);
+  background: color-mix(in oklab, var(--periode) 12%, transparent);
+  font: inherit;
+  text-align: left;
+  color: var(--texte);
+}
+
+.periode span:last-child {
+  color: var(--texte-doux);
+}
+
+.periode b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.periode {
+  cursor: pointer;
+}
+
+button.periode:hover {
+  background: color-mix(in oklab, var(--periode) 26%, transparent);
+}
+
+.bande {
+  fill: var(--periode);
+  fill-opacity: 0.2;
+  pointer-events: none;
+}
+
+.bord {
+  stroke: var(--periode);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+/* Le panneau. */
+.formulaire {
+  display: grid;
+  gap: var(--espace-4);
+}
+
+.formulaire label {
+  display: grid;
+  gap: 4px;
+}
+
+.dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espace-3);
+}
+
+.couleurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.couleurs legend {
+  margin-bottom: 6px;
+}
+
+.couleurs label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-petit);
+  cursor: pointer;
+}
+
+.couleurs input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.couleurs label:has(:checked) {
+  border-color: var(--periode);
+  background: color-mix(in oklab, var(--periode) 24%, transparent);
+  font-weight: 700;
+}
+
+.couleurs label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rassure {
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+}

@@ -17,6 +17,8 @@
 
 .commandes {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--espace-2);
   align-items: center;
 }
@@ -56,6 +58,74 @@
 .case[data-aujourdhui] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Un jour d'une période coloriée. La teinte reste légère : les séances et les chiffres se lisent dessus. */
+.case[data-periode] {
+  background: color-mix(in oklab, var(--periode) 26%, transparent);
+  border-color: color-mix(in oklab, var(--periode) 70%, var(--filet));
+}
+
+.case[data-periode][data-aujourdhui] {
+  border-color: var(--accent);
+}
+
+.case[data-periode] .numero {
+  color: var(--texte);
+}
+
+.case[data-periode] .seance[data-etat='prevue'],
+.case[data-periode] .seance[data-etat='abandonnee'] {
+  background: var(--surface);
+  color: var(--texte);
+}
+
+.nomPeriode {
+  flex: none;
+  width: 100%;
+  padding: 2px 6px;
+  overflow: hidden;
+  border: 0;
+  border-left: 3px solid var(--periode);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--texte);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pendant le choix des jours : un bouton couvre chaque case, les séances ne s'ouvrent plus. */
+.choix {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: crosshair;
+}
+
+.choix:hover {
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+}
+
+.case[data-choisi] {
+  opacity: 1;
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 24%, transparent);
+}
+
+.consigne {
+  margin: 0;
+  color: var(--texte);
+  font-weight: 600;
+}
+
+.consigne[data-vide] {
+  display: none;
 }
 
 .numero {

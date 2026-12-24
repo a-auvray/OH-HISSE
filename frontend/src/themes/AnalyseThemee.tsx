@@ -108,6 +108,7 @@ export function AnalyseThemee({ styles }: { styles: StylesAnalyse }) {
                 hauteur={380}
                 unite={unite}
                 barres={a.barres}
+                bandes={a.bandes}
               />
             )}
           </div>
