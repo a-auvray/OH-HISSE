@@ -396,4 +396,24 @@ describe('Aujourd’hui, Le Tirage du jour', () => {
       expect(feuille()).toHaveAttribute('data-entree', 'tirage')
     })
   })
+
+  it('pose la durée sur la barre de la nuit quand on la touche, et la retire ensuite', async () => {
+    rendre(<Aujourdhui />)
+
+    const barre = await screen.findByRole('button', { name: 'Cette nuit : 7 h 12' })
+    expect(barre).not.toHaveTextContent('7 h 12')
+    fireEvent.click(barre)
+    expect(barre).toHaveAttribute('aria-pressed', 'true')
+    expect(barre).toHaveTextContent('7 h 12')
+    fireEvent.click(barre)
+    expect(barre).not.toHaveTextContent('7 h 12')
+  })
+
+  it('n’a rien à toucher sans nuit notée', async () => {
+    etat = avec({ sommeil: { derniere_nuit_h: null, moyenne_h: null, nuits_comptees: 0 } })
+    rendre(<Aujourdhui />)
+    await screen.findByRole('heading', { level: 2 })
+
+    expect(screen.queryByRole('button', { name: /^Cette nuit/ })).not.toBeInTheDocument()
+  })
 })

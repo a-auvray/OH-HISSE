@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { charge, dateCourte, nombre } from '../commun/format'
+import { charge, dateCourte, nombre, heuresRestantes } from '../commun/format'
 import { echeance } from '../espaces/objectifs/useObjectifs'
 import { SEANCE_DU_JOUR } from '../espaces/streetlifting/onglets'
 import { TYPES_SEANCE } from '../espaces/streetlifting/types'
@@ -83,7 +83,7 @@ export function CarteDuJour({
                 {vie
                   ? vie.recuperation.recupere
                     ? 'complète'
-                    : `encore ${Math.round(vie.recuperation.restant_h)} h`
+                    : `encore ${heuresRestantes(vie.recuperation.restant_h)} h`
                   : '—'}
               </b>
             </Link>

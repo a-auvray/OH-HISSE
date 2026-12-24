@@ -45,7 +45,7 @@ statut: brouillon
 ## V+ (plus tard)
 *Idées évoquées, rangées ici pour ne pas les perdre — aucune n'est planifiée.*
 
-- Système de notifications (rappel de séance, créneau de baignade idéal…)
+- Système de notifications : **fait** pour la séance prévue, la saisie du jour et le bilan de la semaine (24/12/2026) ; reste le créneau de baignade idéal
 - Utilisation par des tiers : inscription ouverte
 - Version sociale : amis, demandes d'amis, classements, notifications sociales *(mise à jour majeure à part entière)*
 - Bilan annuel façon « Spotify Wrapped », avec anecdotes

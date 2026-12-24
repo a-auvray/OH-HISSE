@@ -104,7 +104,7 @@ Heuristiques à calibrer à l'usage ; toutes les valeurs vivent dans `backend/ap
 - Une seule pesée par semaine suffit pour suivre la tendance.
 - Le 1RM utilise une moyenne mobile sur 2 à 3 semaines, pas la dernière valeur seule (eau, digestion et sel font varier le poids).
 - Sans pesée, la séance reprend la dernière valeur connue, affichée comme « non mise à jour ».
-- Rappel de notification le lundi matin, ou le dimanche soir (version ultérieure).
+- Rappel le lundi matin ou le dimanche soir : **fait** (24/12/2026). Le jour et l'heure du bilan se règlent dans « Rappels », avec le rappel quotidien du poids et du sommeil.
 
 **Données affichées :** poids actuel, moyenne mobile, force relative (charge totale / poids du corps).
 

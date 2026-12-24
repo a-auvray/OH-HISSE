@@ -14,6 +14,8 @@ const LienAcces = lazy(() => import('./compte/LienAcces').then((m) => ({ default
 const PageCompte = lazy(() => import('./compte/PageCompte').then((m) => ({ default: m.PageCompte })))
 const PageSucces = lazy(() => import('./succes/PageSucces').then((m) => ({ default: m.PageSucces })))
 const Annonce = lazy(() => import('./succes/Annonce').then((m) => ({ default: m.Annonce })))
+const PageRappels = lazy(() => import('./rappels/PageRappels').then((m) => ({ default: m.PageRappels })))
+const Rappel = lazy(() => import('./rappels/Rappel').then((m) => ({ default: m.Rappel })))
 const Trophee = lazy(() => import('./succes/Trophee').then((m) => ({ default: m.Trophee })))
 const PageClassements = lazy(() =>
   import('./classements/PageClassements').then((m) => ({ default: m.PageClassements })),
@@ -57,8 +59,14 @@ export function App() {
           <PageClassements Coque={theme?.Coque} />
         </Suspense>
       )}
+      {etat.statut === 'connecte' && pathname === '/rappels' && !etat.utilisateur.est_demo && (
+        <Suspense fallback={null}>
+          <PageRappels Coque={theme?.Coque} />
+        </Suspense>
+      )}
       {etat.statut === 'connecte' &&
         pathname !== '/succes' &&
+        (pathname !== '/rappels' || etat.utilisateur.est_demo) &&
         (pathname !== '/classements' || etat.utilisateur.est_demo) &&
         (pathname !== '/compte' || etat.utilisateur.est_demo) && (
           <>
@@ -71,6 +79,11 @@ export function App() {
             {etat.utilisateur.est_demo && <BandeauDemo utilisateur={etat.utilisateur} />}
           </>
         )}
+      {etat.statut === 'connecte' && !etat.utilisateur.est_demo && (
+        <Suspense fallback={null}>
+          <Rappel />
+        </Suspense>
+      )}
     </MotionConfig>
   )
 }

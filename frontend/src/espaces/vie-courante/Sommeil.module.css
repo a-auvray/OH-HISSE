@@ -1,7 +1,11 @@
+/* Les chiffres à gauche, le graphique sur tout le reste : largeur et hauteur de la page servent. */
 .sommeil {
+  flex: 1 0 auto;
   display: grid;
-  gap: var(--espace-6);
-  padding: var(--espace-8);
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: var(--espace-8);
+  max-height: 720px;
+  padding: clamp(18px, 3vh, 32px) var(--espace-8);
   border-radius: var(--rayon-grand);
   background:
     linear-gradient(
@@ -10,21 +14,22 @@
       color-mix(in srgb, var(--accent) 14%, transparent)
     ),
     var(--fond-panneau);
-  border: 1px solid color-mix(in srgb, var(--accent-clair) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-clair) 14%, transparent);
 }
 
 .resume {
   display: flex;
-  gap: var(--espace-12);
-  align-items: flex-end;
+  flex-direction: column;
+  gap: var(--espace-6);
 }
 
 .etiquette {
+  margin-bottom: 4px;
   font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: color-mix(in oklab, var(--vie-courante-clair) 65%, transparent);
+  color: color-mix(in oklab, var(--vie-courante-clair) 78%, var(--texte));
 }
 
 .geant {
@@ -42,75 +47,80 @@
   color: var(--texte);
 }
 
-.graphique {
-  position: relative;
-  height: 280px;
-  display: grid;
-  grid-template-columns: repeat(30, 1fr);
-  gap: 6px;
-  align-items: end;
-  padding-bottom: 22px;
-}
-
-.colonne {
-  position: relative;
-  height: 100%;
+.periodes {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
+  gap: 4px;
+  margin-top: auto;
 }
 
-.barre {
-  width: 100%;
-  border-radius: 10px 10px 4px 4px;
-  transform-origin: bottom;
-  background: linear-gradient(
-    0deg,
-    color-mix(in oklab, var(--vie-courante) 45%, transparent),
-    var(--vie-courante-clair)
-  );
-}
-
-.barre[data-courte] {
-  background: linear-gradient(0deg, rgb(232 162 58 / 0.35), #f3c97a);
-}
-
-.barre[data-vide] {
-  background: color-mix(in srgb, var(--accent-clair) 8%, transparent);
-}
-
-.jour {
-  position: absolute;
-  bottom: -20px;
-  font-size: 0.68rem;
-  color: var(--texte-faible);
+.periodes button {
+  min-height: 34px;
+  padding: 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent-clair) 28%, transparent);
+  border-radius: var(--rayon-grand);
+  background: transparent;
+  color: var(--texte-doux);
+  font-weight: 600;
+  font-size: 0.85rem;
   white-space: nowrap;
 }
 
-.repere {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1px dashed color-mix(in srgb, var(--accent-clair) 35%, transparent);
-  margin-bottom: 22px;
-  pointer-events: none;
+.periodes button:hover {
+  color: var(--texte);
 }
 
-.repere::after {
-  content: attr(data-libelle);
-  position: absolute;
-  right: 0;
-  top: -18px;
-  font-size: 0.7rem;
-  color: var(--texte-faible);
+.periodes button[aria-pressed='true'] {
+  border-color: var(--vie-courante-clair);
+  background: var(--vie-courante-clair);
+  color: var(--sur-accent);
 }
 
-.alerte {
-  border-top-color: rgb(232 162 58 / 0.45);
+.trace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+  min-width: 0;
+}
+
+.trace > :first-child {
+  flex: 1 1 auto;
+  min-height: 210px;
 }
 
 .note {
-  font-size: 0.85rem;
+  font-size: 0.88rem;
   color: var(--texte-doux);
+}
+
+.attente {
+  font-family: var(--police-espace);
+  font-size: 1.4rem;
+  color: var(--texte-doux);
+}
+
+.erreur {
+  color: var(--danger-texte);
+}
+
+/* Moins large : les chiffres passent au-dessus, le graphique garde toute la largeur. */
+@media (max-width: 1500px) {
+  .sommeil {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--espace-6);
+  }
+
+  .resume {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: var(--espace-12);
+  }
+
+  .periodes {
+    margin: 0 0 0 auto;
+  }
+
+  .geant {
+    font-size: 3.2rem;
+  }
 }

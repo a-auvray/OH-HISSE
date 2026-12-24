@@ -7,7 +7,7 @@ sortie, un objectif ou un bloc. Les identifiants sont redonnés par la base ; le
 import datetime as dt
 from typing import Any
 
-from sqlalchemy import Date, DateTime, Table, func, select
+from sqlalchemy import Date, DateTime, Table, Time, func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Session, SQLModel
@@ -30,6 +30,7 @@ TABLES = (
     "nuit",
     "cheatmeal",
     "succesobtenu",
+    "reglagesrappels",
 )
 DOIVENT_ETRE_VIDES = ("seance", "pesee", "nuit", "sortiemer", "objectif", "bloc")
 LIENS = {
@@ -65,6 +66,8 @@ def _valeur(colonne: Any, valeur: Any) -> Any:
         return dt.datetime.fromisoformat(valeur)
     if isinstance(valeur, str) and (isinstance(genre, Date) or genre is Date):
         return dt.date.fromisoformat(valeur)
+    if isinstance(valeur, str) and isinstance(genre, Time):
+        return dt.time.fromisoformat(valeur)
     return valeur
 
 
@@ -123,6 +126,8 @@ def _inserer(session: Session, utilisateur_id: int, donnees: dict[str, Any]) -> 
             if nom == "bloc":
                 for seance in champs["programme"]:
                     SeanceDuProgramme.model_validate(seance)
+            if nom == "reglagesrappels" and _deja_regle(session, utilisateur_id):
+                continue  # ce compte a déjà ses réglages : on les garde
             if nom == "exercice" and (existant := _deja_la(session, utilisateur_id, champs["slug"])):
                 nouveaux[nom][ancien] = existant
                 continue
@@ -145,6 +150,12 @@ def _liens_des_blocs(donnees: dict[str, Any]) -> list[dict[str, Any]]:
         for i, bloc in enumerate(donnees.get("bloc") or [], start=1)
         if bloc.get("objectif_id") is not None
     ]
+
+
+def _deja_regle(session: Session, utilisateur_id: int) -> bool:
+    table = _table("reglagesrappels")
+    requete = select(table.c.id).where(table.c.utilisateur_id == utilisateur_id)
+    return session.connection().execute(requete).first() is not None
 
 
 def _deja_la(session: Session, utilisateur_id: int, slug: str) -> int | None:

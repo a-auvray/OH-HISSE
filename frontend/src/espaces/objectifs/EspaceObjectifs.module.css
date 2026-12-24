@@ -6,7 +6,7 @@
   display: grid;
   align-content: start;
   gap: var(--espace-8);
-  padding: 96px var(--espace-12) var(--espace-12);
+  padding: 96px var(--espace-12) calc(var(--espace-12) + var(--place-rappel, 0px));
   background:
     radial-gradient(
       60% 50% at 30% 45%,

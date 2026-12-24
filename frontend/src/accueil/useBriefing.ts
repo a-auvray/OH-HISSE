@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { api } from '../api/client'
-import { chargeSansUnite, nombre } from '../commun/format'
+import { chargeSansUnite, nombre, heuresRestantes } from '../commun/format'
 import { useDonnees } from '../commun/useDonnees'
 import type { IdEspace } from '../espaces/espaces'
 import { nomEtJour } from '../espaces/streetlifting/changements'
@@ -71,7 +71,7 @@ export function indicateursDuBriefing(donnees: DonneesBriefing | null): Indicate
       valeur: vie
         ? vie.recuperation.recupere
           ? 'Récupéré'
-          : `Encore ${Math.round(vie.recuperation.restant_h)} h`
+          : `Encore ${heuresRestantes(vie.recuperation.restant_h)} h`
         : null,
       detail: vie
         ? `Écart : ${ECARTS[vie.cheat_meal.verdict]}`

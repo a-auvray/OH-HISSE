@@ -13,8 +13,10 @@ import { Sommeil } from './Sommeil'
 export function EspaceVieCourante() {
   return (
     <main className={styles.espace} data-espace="vie-courante">
-      <div className={styles.lune} aria-hidden="true">
-        <Motif espace="vie-courante" />
+      <div className={styles.paysage} aria-hidden="true">
+        <div className={styles.lune}>
+          <Motif espace="vie-courante" />
+        </div>
       </div>
       <BoutonRetour espace="vie-courante" />
 

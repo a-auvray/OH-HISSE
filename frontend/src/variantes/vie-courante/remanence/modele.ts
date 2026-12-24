@@ -1,5 +1,5 @@
 import type { Nuit } from '../../../api/types'
-import { depuisIso, isoLocal, nombre } from '../../../commun/format'
+import { depuisIso, duree as formaterDuree, isoLocal, nombre } from '../../../commun/format'
 
 /*
  * Le modèle de « Rémanence » : tout ce qui se calcule, sans DOM ni canvas.
@@ -58,12 +58,7 @@ export function dureeEnMots(heures: number): string {
 }
 
 /** 7,2 → « 7 h 12 » ; 8 → « 8 h » : la durée exacte, à la minute. */
-export function formaterDuree(heures: number): string {
-  const minutes = Math.round(Math.max(0, heures) * 60)
-  const h = Math.floor(minutes / 60)
-  const m = minutes % 60
-  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`
-}
+export { formaterDuree }
 
 /** Écart entre la dernière nuit et la moyenne, en minutes (positif : on a plus dormi que d'habitude). */
 export function ecartEnMinutes(nuit: number, moyenne: number): number {

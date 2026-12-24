@@ -1,5 +1,5 @@
 .assiette {
-  width: clamp(130px, 13vw, 190px);
+  width: clamp(96px, min(10vw, 15vh), 180px);
   height: auto;
   overflow: visible;
 }

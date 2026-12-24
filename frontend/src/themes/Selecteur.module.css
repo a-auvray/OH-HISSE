@@ -177,9 +177,13 @@
   font-weight: 600;
 }
 
-.compte {
-  display: block;
+.liens {
+  display: flex;
+  justify-content: center;
+  gap: var(--espace-6);
   margin-top: var(--espace-3);
+}
+
+.liens a {
   color: inherit;
-  text-align: center;
 }

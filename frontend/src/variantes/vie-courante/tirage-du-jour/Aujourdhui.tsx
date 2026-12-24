@@ -4,6 +4,7 @@ import { Link, NavLink } from 'react-router'
 import type { EtatDuJour } from '../../../api/types'
 import { kg, nombre } from '../../../commun/format'
 import { noterNuit, peser, useEtatDuJour } from '../../../espaces/vie-courante/etat'
+import { MusclesFatigues } from '../../../espaces/vie-courante/MusclesFatigues'
 import { ONGLETS } from '../../../espaces/vie-courante/onglets'
 import { Panneau } from '../../../themes/Panneau'
 import { BarreDeNuit, ColonneRecuperation, Rectangle, Reglette, Tranche } from './Dessins'
@@ -234,6 +235,9 @@ function Feuille({ etat, recharger }: { etat: EtatDuJour; recharger: () => void 
                     libelle={`Récupération à ${Math.round(r.progression * 100)} %`}
                   />
                 </div>
+                <div className={styles.muscles}>
+                  <MusclesFatigues recuperation={r} />
+                </div>
               </section>
             </div>
 
@@ -246,7 +250,7 @@ function Feuille({ etat, recharger }: { etat: EtatDuJour; recharger: () => void 
                   {aucuneNuit ? '—' : dureeEnClair(s.derniere_nuit_h ?? 0)}
                   {barre?.courte && <span className={styles.badge}>courte</span>}
                 </p>
-                <BarreDeNuit barre={barre} />
+                <BarreDeNuit barre={barre} duree={dureeEnClair(s.derniere_nuit_h ?? 0)} />
                 <form className={styles.champ} onSubmit={enregistrerNuit}>
                   <label>
                     <span className="sr-only">Heures dormies</span>

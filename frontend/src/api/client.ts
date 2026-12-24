@@ -19,13 +19,17 @@ export const api = createClient<paths>({
   fetch: (requete) => globalThis.fetch(requete),
 })
 
-/** Émis après chaque enregistrement réussi : de quoi aller voir s'il a débloqué un succès. */
+/** Émis après chaque enregistrement réussi : a-t-il débloqué un succès, répondu à un rappel ? */
 export const ECRITURE = 'oh-hisse:ecriture'
 
 api.use({
   onResponse({ request, response }) {
     const chemin = new URL(request.url).pathname
-    if (request.method !== 'GET' && response.ok && !/^\/api\/(succes|auth)\b/.test(chemin)) {
+    if (
+      request.method !== 'GET' &&
+      response.ok &&
+      !/^\/api\/(succes|auth|rappels\/(montre|vu|reporter))\b/.test(chemin)
+    ) {
       window.dispatchEvent(new Event(ECRITURE))
     }
   },

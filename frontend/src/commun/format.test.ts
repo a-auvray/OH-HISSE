@@ -1,8 +1,34 @@
 import { describe, expect, it } from 'vitest'
 
-import { charge, chargeSansUnite, couleurRessenti, isoLocal, kg, lest, nombre } from './format'
+import {
+  charge,
+  chargeSansUnite,
+  couleurRessenti,
+  isoLocal,
+  kg,
+  lest,
+  nombre,
+  duree,
+  heuresRestantes,
+} from './format'
 
 describe('format', () => {
+  it('écrit une durée en heures et minutes', () => {
+    expect([7.5, 8, 7.2, 0.5, 0, 7.999, -1].map(duree)).toEqual([
+      '7 h 30',
+      '8 h',
+      '7 h 12',
+      '0 h 30',
+      '0 h',
+      '8 h',
+      '0 h',
+    ])
+  })
+
+  it('n’annonce jamais « 0 h » tant que la récupération n’est pas finie', () => {
+    expect([0.4, 1.4, 51.6, 0].map(heuresRestantes)).toEqual([1, 1, 52, 0])
+  })
+
   it('écrit les charges à la française', () => {
     expect(kg(22.5)).toBe('22,5 kg')
     expect(kg(20)).toBe('20 kg')

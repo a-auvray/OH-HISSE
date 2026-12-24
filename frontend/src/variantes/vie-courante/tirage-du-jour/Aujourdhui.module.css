@@ -7,7 +7,8 @@
  */
 
 .page {
-  max-width: 1240px;
+  flex: 1 0 auto;
+  display: grid;
 }
 
 .attente,
@@ -87,8 +88,9 @@
 
 .contenu {
   display: grid;
-  gap: clamp(24px, 3.5cqi, 44px);
-  padding: clamp(24px, 3cqi, 40px) calc(var(--marge) + 124px) clamp(28px, 4cqi, 52px) var(--marge);
+  align-content: start;
+  gap: clamp(16px, 2.8vh, 40px);
+  padding: clamp(16px, 3vh, 40px) calc(var(--marge) + 124px) clamp(16px, 3vh, 44px) var(--marge);
 }
 
 /* ---------- Le premier tirage : le rouleau et le masque ---------- */
@@ -263,6 +265,11 @@
   padding: 4px 10px 4px 0;
 }
 
+.muscles {
+  grid-column: 1 / -1;
+  padding-top: 6px;
+}
+
 .surTitre {
   margin: 0;
   font: 400 12px/1.3 var(--police-chiffres);
@@ -280,7 +287,7 @@
   position: relative;
   margin: 0;
   padding: 0.04em 0.3em 0.1em 0;
-  font: italic 400 clamp(2.75rem, 9.4cqi, 7.4rem) / 0.96 var(--police-espace);
+  font: italic 400 clamp(2.75rem, 6.2cqi, 5.6rem) / 0.96 var(--police-espace);
   letter-spacing: -0.01em;
   color: var(--accent);
   text-wrap: balance;
@@ -349,7 +356,7 @@
 /* ---------- Le corps : la récupération ---------- */
 .pourcentage {
   margin: 0;
-  font: 400 clamp(3.2rem, 7cqi, 4.75rem) / 1 var(--police-chiffres);
+  font: 400 clamp(2.8rem, 4cqi, 4.2rem) / 1 var(--police-chiffres);
   font-variant-numeric: tabular-nums;
   color: var(--texte);
 }
@@ -396,7 +403,7 @@
   align-items: baseline;
   gap: 10px;
   margin: 0;
-  font: 400 clamp(2.4rem, 5cqi, 3.8rem) / 1 var(--police-chiffres);
+  font: 400 clamp(2.2rem, 2.8cqi, 3.2rem) / 1 var(--police-chiffres);
   font-variant-numeric: tabular-nums;
   color: var(--texte);
 }
@@ -517,7 +524,7 @@
   z-index: 1;
   display: flex;
   gap: 10px;
-  padding: clamp(24px, 3cqi, 40px) 0 clamp(28px, 4cqi, 52px) 0;
+  padding: clamp(16px, 3vh, 40px) 0 clamp(16px, 3vh, 44px) 0;
 }
 
 .marge {
@@ -560,6 +567,40 @@
   font: 400 11px/1.3 var(--police-chiffres);
   letter-spacing: 0.04em;
   color: var(--texte-doux);
+}
+
+/* ---------- Large : la nuit, la balance et le reste passent à droite, sur toute la hauteur ---------- */
+@container (min-width: 1500px) {
+  .contenu {
+    grid-template: auto 1fr / minmax(0, 1.75fr) minmax(0, 1fr);
+    column-gap: 40px;
+  }
+
+  .folio {
+    grid-column: 1 / -1;
+  }
+
+  .une {
+    grid-column: 1 / 8;
+  }
+
+  .corps {
+    grid-column: 8 / 13;
+  }
+
+  .rangee {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    padding: 0 0 0 40px;
+    border-top: 0;
+    border-left: 1px solid var(--filet);
+  }
+
+  .rubriqueBloc:last-child {
+    grid-column: 1 / -1;
+    padding-top: 16px;
+    border-top: 1px solid var(--filet);
+  }
 }
 
 /* ---------- Étroit : une seule colonne, le bord passe sous la page ---------- */

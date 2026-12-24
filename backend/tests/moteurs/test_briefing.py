@@ -63,6 +63,12 @@ def test_briefing_du_jour_sans_donnees() -> None:
     assert "objectifs" not in par_espace
 
 
+def test_briefing_ne_dit_jamais_encore_zero_heure() -> None:
+    b = quotidien(FaitsJour(JOUR, None, None, 0.4, None, None, "Pas cette fois.", None))
+
+    assert next(s for s in b.sections if s.espace == "vie-courante").valeur == "Encore 1 h"
+
+
 def test_bilan_de_semaine() -> None:
     b = hebdomadaire(
         FaitsSemaine(

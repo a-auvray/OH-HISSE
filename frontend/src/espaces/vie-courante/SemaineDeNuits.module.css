@@ -1,0 +1,18 @@
+.semaine {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  width: 100%;
+  min-height: 150px;
+}
+
+.semaine > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.erreur {
+  margin: 0;
+  color: var(--danger-texte);
+  font-size: 0.9rem;
+}

@@ -57,7 +57,8 @@ export function Champ({
   const [taille, setTaille] = useState(TAILLE_DEFAUT)
   const [viseeParLePointeur, setVisee] = useState<number | null>(null)
   const [viseeParLeFocus, setFocus] = useState<number | null>(null)
-  const [epinglee, setEpinglee] = useState<number | null>(null)
+  /** Les nuits dont la durée reste affichée, dans l'ordre où on les a touchées. */
+  const [epinglees, setEpinglees] = useState<readonly string[]>([])
   const lissees = useRef<number[]>([])
   const glisse = useRef(false)
 
@@ -76,7 +77,8 @@ export function Champ({
   }, [])
 
   const g = geometrieChamp(taille.largeur, taille.hauteur, empreintes.length)
-  const visee = viseeParLePointeur ?? viseeParLeFocus ?? epinglee
+  const derniereEpinglee = empreintes.findIndex((e) => e.date === epinglees.at(-1))
+  const visee = viseeParLePointeur ?? viseeParLeFocus ?? (derniereEpinglee === -1 ? null : derniereEpinglee)
 
   const dessin = useCallback<Dessin>(
     (ctx, largeur, hauteur, instant) => {
@@ -85,6 +87,10 @@ export function Champ({
     },
     [empreintes, moyenne, visee, encres, animation],
   )
+
+  function basculer(date: string) {
+    setEpinglees((avant) => (avant.includes(date) ? avant.filter((d) => d !== date) : [...avant, date]))
+  }
 
   /** Flèches gauche et droite : passer d'une nuit à l'autre sans repasser par Tab. */
   function surFleches(evenement: KeyboardEvent<HTMLDivElement>) {
@@ -121,6 +127,9 @@ export function Champ({
     onDuree(Math.max(5, Math.round(dureeDeOrdonnee(g, y) * 12)) / 12)
   }
 
+  /** « 10 h 45 » à plat, marges comprises, demande 66 px. */
+  const etroite = g.creneau < 66
+
   const attentif = empreintes[visee ?? -1]
   const texteLegende = attentif ? legende(attentif) : resume
 
@@ -130,29 +139,46 @@ export function Champ({
         <Toile className={styles.toile} animation={animation} cle={cle} dessiner={dessin} />
 
         <div role="group" aria-label="Les sept dernières nuits" onKeyDown={surFleches}>
-          {empreintes.map((e, i) => (
-            <button
-              key={e.date}
-              type="button"
-              className={styles.empreinte}
-              style={{ left: g.marge + g.creneau * i, width: g.creneau }}
-              aria-label={nomAccessible(e)}
-              aria-pressed={epinglee === i}
-              data-jour={i === empreintes.length - 1 || undefined}
-              onPointerEnter={() => setVisee(i)}
-              onPointerLeave={() => setVisee(null)}
-              onFocus={() => setFocus(i)}
-              onBlur={() => setFocus(null)}
-              onClick={() => setEpinglee(epinglee === i ? null : i)}
-            >
-              <span className={styles.date} aria-hidden="true">
-                {jourCourt(e.date)}
-              </span>
-              <span className={styles.duree} aria-hidden="true">
-                {e.heures === null ? '—' : formaterDuree(e.heures)}
-              </span>
-            </button>
-          ))}
+          {empreintes.map((e, i) => {
+            const notee = e.heures !== null && !e.provisoire
+            const epinglee = notee && epinglees.includes(e.date)
+            return (
+              <button
+                key={e.date}
+                type="button"
+                className={styles.empreinte}
+                style={{ left: g.marge + g.creneau * i, width: g.creneau }}
+                aria-label={nomAccessible(e)}
+                aria-pressed={notee ? epinglee : undefined}
+                aria-disabled={notee ? undefined : true}
+                data-jour={i === empreintes.length - 1 || undefined}
+                onPointerEnter={() => setVisee(i)}
+                onPointerLeave={() => setVisee(null)}
+                onFocus={() => setFocus(i)}
+                onBlur={() => setFocus(null)}
+                onClick={() => notee && basculer(e.date)}
+              >
+                <span className={styles.date} aria-hidden="true">
+                  {jourCourt(e.date)}
+                </span>
+                <span className={styles.duree} aria-hidden="true">
+                  {e.heures === null ? '—' : formaterDuree(e.heures)}
+                </span>
+                {epinglee && e.heures !== null && (
+                  <span
+                    className={styles.etiquette}
+                    style={{
+                      top: Math.min(rectangleDeNuit(g, i, e.heures).y + 8, g.sol - (etroite ? 58 : 30)),
+                    }}
+                    data-etroite={etroite || undefined}
+                    aria-hidden="true"
+                  >
+                    {formaterDuree(e.heures)}
+                  </span>
+                )}
+              </button>
+            )
+          })}
         </div>
 
         <span className={styles.repere} style={{ top: ordonneeDeDuree(g, 8) - 18, left: g.marge }}>

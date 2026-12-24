@@ -41,6 +41,7 @@ sauvegardes/
 *.exe
 outils/lanceur/*.generated.cs
 journal-lancement.txt
+journal-rappels.txt
 
 # Copies de travail des agents (outils Claude)
 .claude/worktrees/

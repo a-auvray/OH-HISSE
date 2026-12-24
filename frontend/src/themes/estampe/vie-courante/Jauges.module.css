@@ -1,24 +1,26 @@
 /* Les deux jauges d'Estampe, dessinées au trait. */
 .fibres {
   display: grid;
-  gap: 8px;
+  align-content: start;
+  gap: 12px;
 }
 
 .fibres svg {
   width: 100%;
-  max-width: 420px;
-  height: auto;
+  height: clamp(130px, 36vh, 380px);
   overflow: visible;
 }
 
 .pale {
   stroke: var(--trait);
   stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .encre {
   stroke: var(--accent);
   stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
   stroke-linecap: round;
 }
 

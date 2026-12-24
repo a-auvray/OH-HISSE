@@ -1028,6 +1028,133 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/rappels': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** En Cours */
+    get: operations['en_cours_api_rappels_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/rappels/montre': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Montre
+     * @description L'appli l'affiche, sous les yeux de l'utilisateur : inutile de le notifier en plus.
+     */
+    post: operations['montre_api_rappels_montre_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/rappels/vu': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Vu */
+    post: operations['vu_api_rappels_vu_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/rappels/reporter': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /** Reporter */
+    post: operations['reporter_api_rappels_reporter_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/rappels/reglages': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lire Reglages */
+    get: operations['lire_reglages_api_rappels_reglages_get']
+    /** Regler */
+    put: operations['regler_api_rappels_reglages_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/rappels/apercu': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Apercu
+     * @description Ce que chaque rappel dirait aujourd'hui.
+     */
+    get: operations['apercu_api_rappels_apercu_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/rappels/programme': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Programme */
+    get: operations['programme_api_rappels_programme_get']
+    /** Changer Le Programme */
+    put: operations['changer_le_programme_api_rappels_programme_put']
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/succes': {
     parameters: {
       query?: never
@@ -2459,6 +2586,34 @@ export interface components {
       /** Correction */
       correction?: string | null
     }
+    /** ProgrammeVoulu */
+    ProgrammeVoulu: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: 'activer' | 'desactiver'
+    }
+    /**
+     * ProgrammeWindows
+     * @description Le petit programme qui prévient quand l'appli est fermée.
+     */
+    ProgrammeWindows: {
+      /** Disponible */
+      disponible: boolean
+      /** Active */
+      active: boolean
+      /** En Marche */
+      en_marche: boolean
+      /** A Jour */
+      a_jour: boolean
+      /** Notifications Bloquees */
+      notifications_bloquees: boolean
+      /** Probleme */
+      probleme: string | null
+      /** Raccourci */
+      raccourci: string | null
+    }
     /** Progression */
     Progression: {
       /** E1Rm Lest Kg */
@@ -2542,6 +2697,18 @@ export interface components {
       /** Poids Kg */
       poids_kg: number | null
     }
+    /** RappelEnCours */
+    RappelEnCours: {
+      /** Sections */
+      sections: components['schemas']['SectionRappel'][]
+      /** Reports */
+      reports: components['schemas']['ReportPossible'][]
+      /**
+       * Prochain
+       * Format: date-time
+       */
+      prochain: string
+    }
     /** RecommandationsLues */
     RecommandationsLues: {
       durees: components['schemas']['DureesLues']
@@ -2586,6 +2753,52 @@ export interface components {
       /** Muscles */
       muscles?: components['schemas']['MuscleRecupere'][]
     }
+    /** Reglages */
+    Reglages: {
+      /**
+       * Debut
+       * Format: time
+       * @description Aucun rappel avant cette heure
+       */
+      debut: string
+      /**
+       * Fin
+       * Format: time
+       * @description Aucun rappel à partir de cette heure
+       */
+      fin: string
+      /** Saisie */
+      saisie: boolean
+      /**
+       * Saisie Heure
+       * Format: time
+       */
+      saisie_heure: string
+      /** Seance */
+      seance: boolean
+      /**
+       * Seance Heure
+       * Format: time
+       */
+      seance_heure: string
+      /** Bilan */
+      bilan: boolean
+      /**
+       * Bilan Jour
+       * @description 0 : lundi, 6 : dimanche
+       */
+      bilan_jour: number
+      /**
+       * Bilan Heure
+       * Format: time
+       */
+      bilan_heure: string
+      /**
+       * Fenetre
+       * @description Une petite fenêtre au lieu d'une notification de Windows
+       */
+      fenetre: boolean
+    }
     /**
      * RenfoDuProgramme
      * @description Un exercice d'isolation : comme dans la saisie, seul le nombre de séries compte.
@@ -2626,6 +2839,32 @@ export interface components {
       exercice: string
       /** Series */
       series: number
+    }
+    /** ReportDemande */
+    ReportDemande: {
+      /**
+       * Choix
+       * @enum {string}
+       */
+      choix: '30min' | '1h' | 'soir'
+    }
+    /** ReportFait */
+    ReportFait: {
+      /** Revient Le */
+      revient_le: string | null
+    }
+    /** ReportPossible */
+    ReportPossible: {
+      /**
+       * Choix
+       * @enum {string}
+       */
+      choix: '30min' | '1h' | 'soir'
+      /**
+       * Moment
+       * Format: date-time
+       */
+      moment: string
     }
     /**
      * RevisionObjectif
@@ -2923,6 +3162,22 @@ export interface components {
       valeur: string | null
       /** Lignes */
       lignes: string[]
+    }
+    /** SectionRappel */
+    SectionRappel: {
+      /**
+       * Genre
+       * @enum {string}
+       */
+      genre: 'seance' | 'saisie' | 'bilan'
+      /** Titre */
+      titre: string
+      /** Lignes */
+      lignes: string[]
+      /** Alerte */
+      alerte: string | null
+      /** Chemin */
+      chemin: string
     }
     /** SensLu */
     SensLu: {
@@ -5902,6 +6157,363 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  en_cours_api_rappels_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['RappelEnCours']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  montre_api_rappels_montre_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  vu_api_rappels_vu_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  reporter_api_rappels_reporter_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReportDemande']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ReportFait']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  lire_reglages_api_rappels_reglages_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Reglages']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  regler_api_rappels_reglages_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['Reglages']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['Reglages']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  apercu_api_rappels_apercu_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SectionRappel'][]
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  programme_api_rappels_programme_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProgrammeWindows']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  changer_le_programme_api_rappels_programme_put: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProgrammeVoulu']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ProgrammeWindows']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }

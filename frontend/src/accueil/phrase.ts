@@ -1,4 +1,4 @@
-import { charge as formatCharge, nombre } from '../commun/format'
+import { charge as formatCharge, nombre, heuresRestantes } from '../commun/format'
 import type { DonneesBriefing } from './useBriefing'
 
 export interface PhraseDuJour {
@@ -79,7 +79,7 @@ export function phraseDuJour(donnees: DonneesBriefing | null, maintenant: Date):
     : repos && vie
       ? {
           espace: 'vie-courante',
-          texte: `encore ${Math.round(vie.recuperation.restant_h)} h de récupération`,
+          texte: `encore ${heuresRestantes(vie.recuperation.restant_h)} h de récupération`,
         }
       : { espace: 'streetlifting', texte: seance?.nom ? `séance « ${seance.nom} »` : 'pas de séance prévue' }
 
@@ -91,7 +91,7 @@ export function phraseDuJour(donnees: DonneesBriefing | null, maintenant: Date):
     morceaux.push(
       vie.recuperation.recupere
         ? 'Récupération complète.'
-        : `Récupération incomplète : encore ${Math.round(vie.recuperation.restant_h)} h.`,
+        : `Récupération incomplète : encore ${heuresRestantes(vie.recuperation.restant_h)} h.`,
     )
   }
   if (phraseMer) morceaux.push(phraseMer)

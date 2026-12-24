@@ -4,7 +4,7 @@
 .colonne {
   position: relative;
   width: 112px;
-  height: 320px;
+  height: clamp(170px, 27vh, 320px);
   border: 1px solid var(--accent);
 }
 
@@ -126,7 +126,12 @@
 /* ---------- Barre de nuit : hachures sur une échelle de 0 à 10 h ---------- */
 .nuit {
   position: relative;
-  height: 22px;
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
   border-left: 1px solid var(--texte-doux);
   border-bottom: 1px solid var(--texte-doux);
 }
@@ -147,6 +152,59 @@
   top: -2px;
   bottom: 0;
   border-left: 1px dashed var(--texte);
+}
+
+/* La durée, posée au début de la barre : elle tient même sur une nuit très courte. */
+.duree {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  margin-top: -10px;
+  padding: 0 7px;
+  border: 1px solid var(--accent);
+  background: var(--surface-haute);
+  color: var(--texte);
+  font: 600 12px/18px var(--police-chiffres);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform-origin: left;
+  animation: poser 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nuit[aria-pressed='true'] .barre {
+  transform-origin: left;
+  animation: rebondir 460ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes poser {
+  from {
+    transform: translateX(-10px) scale(0.5);
+  }
+}
+
+@keyframes poser-sobre {
+  from {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes rebondir {
+  0% {
+    transform: scaleX(0.96);
+  }
+  45% {
+    transform: scaleX(1.02);
+  }
+}
+
+:global(:root[data-animations='sobre']) .duree {
+  animation: poser-sobre 160ms ease-out;
+}
+
+:global(:root[data-animations='sobre']) .nuit .barre,
+:global(:root[data-animations='immobile']) .nuit .barre,
+:global(:root[data-animations='immobile']) .duree {
+  animation: none;
 }
 
 /* ---------- Tranche de la pile ---------- */

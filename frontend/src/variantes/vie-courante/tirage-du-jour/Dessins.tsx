@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { type CSSProperties, useState } from 'react'
 
 import { type BarreNuit, type CaseEcart, type Colonne, type Impression } from './modele'
 import { ROSE_DU_SOIR, Trame } from './Trame'
@@ -72,21 +72,34 @@ export function Reglette({ cases, impression }: { cases: readonly CaseEcart[]; i
   )
 }
 
-/** La nuit en une barre hachurée sur une échelle de 0 à 10 h, avec la moyenne sur 7 jours en pointillé. */
-export function BarreDeNuit({ barre }: { barre: BarreNuit | null }) {
+/**
+ * La nuit en une barre hachurée sur une échelle de 0 à 10 h, avec la moyenne sur 7 jours en pointillé.
+ * Un appui pose la durée sur la barre, un autre la retire. Sans nuit notée, il n'y a rien à toucher.
+ */
+export function BarreDeNuit({ barre, duree }: { barre: BarreNuit | null; duree: string }) {
+  const [ouverte, setOuverte] = useState(false)
+  if (!barre) return <div className={styles.nuit} aria-hidden="true" />
   return (
-    <div className={styles.nuit} aria-hidden="true" data-courte={barre?.courte || undefined}>
-      {barre && (
-        <>
-          <span className={styles.barre} style={{ width: `${barre.longueur * 100}%` }}>
-            <Trame couleur="var(--accent)" densite={0.5} hachures />
-          </span>
-          {barre.moyenne !== null && (
-            <span className={styles.moyenne} style={{ left: `${barre.moyenne * 100}%` }} />
-          )}
-        </>
+    <button
+      type="button"
+      className={styles.nuit}
+      data-courte={barre.courte || undefined}
+      aria-pressed={ouverte}
+      aria-label={`Cette nuit : ${duree}`}
+      onClick={() => setOuverte(!ouverte)}
+    >
+      <span className={styles.barre} style={{ width: `${barre.longueur * 100}%` }}>
+        <Trame couleur="var(--accent)" densite={0.5} hachures />
+      </span>
+      {barre.moyenne !== null && (
+        <span className={styles.moyenne} style={{ left: `${barre.moyenne * 100}%` }} />
       )}
-    </div>
+      {ouverte && (
+        <span className={styles.duree} aria-hidden="true">
+          {duree}
+        </span>
+      )}
+    </button>
   )
 }
 

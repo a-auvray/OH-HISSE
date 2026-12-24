@@ -20,7 +20,7 @@ export function Fibres({
   const part = Math.max(0, Math.min(1, progression))
   return (
     <div className={styles.fibres}>
-      <svg viewBox="0 0 220 110" role="img" aria-label={libelle}>
+      <svg viewBox="0 0 220 110" preserveAspectRatio="none" role="img" aria-label={libelle}>
         {Array.from({ length: FIBRES }, (_, i) => {
           const x = 4 + (i * 212) / (FIBRES - 1)
           const penche = (i - FIBRES / 2) * 0.12

@@ -1,8 +1,10 @@
 import { type ComponentType, type FormEvent, type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 
-import { kg, nombre } from '../commun/format'
+import { kg, nombre, heuresRestantes } from '../commun/format'
 import { noterEcart, noterNuit, peser, useEtatDuJour } from '../espaces/vie-courante/etat'
+import { MusclesFatigues } from '../espaces/vie-courante/MusclesFatigues'
+import { SemaineDeNuits } from '../espaces/vie-courante/SemaineDeNuits'
 import { Panneau } from './Panneau'
 
 /** Les classes que la mise en page attend : chaque thème fournit une feuille de style qui les définit. */
@@ -84,8 +86,10 @@ export function AujourdhuiThemee({ styles, Recuperation, Ecart }: Props) {
 
   return (
     <div className={styles.page}>
-      <h2 className={styles.phrase}>{VERDICTS[v.verdict]}</h2>
-      <p className={styles.sousPhrase}>{v.phrase}</p>
+      <header className={styles.tete}>
+        <h2 className={styles.phrase}>{VERDICTS[v.verdict]}</h2>
+        <p className={styles.sousPhrase}>{v.phrase}</p>
+      </header>
 
       <div className={styles.corps}>
         <section className={styles.recup} aria-labelledby="theme-recup">
@@ -100,30 +104,33 @@ export function AujourdhuiThemee({ styles, Recuperation, Ecart }: Props) {
               <span className={styles.grand}>Prêt</span>
             ) : (
               <>
-                <span className={styles.grand}>{Math.round(r.restant_h)} h</span>
+                <span className={styles.grand}>{heuresRestantes(r.restant_h)} h</span>
                 <span className={styles.petit}>restantes</span>
               </>
             )}
           </Recuperation>
-          <p className={styles.texte}>
-            {r.recupere
-              ? 'Tu es récupéré : la prochaine séance peut être intense.'
-              : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
-          </p>
-          {r.raisons.length > 0 && (
-            <Panneau id="vie-recuperation" titre="Pourquoi" resume={r.raisons[0]}>
-              <ul className={styles.raisons}>
-                {r.raisons.map((raison) => (
-                  <li key={raison}>{raison}</li>
-                ))}
-              </ul>
-            </Panneau>
-          )}
-          {r.recup_active_conseillee && (
-            <Link to="/marine/assistant" className={styles.lien}>
-              Une baignade courte t’aiderait : l’assistant de sortie →
-            </Link>
-          )}
+          <div className={styles.details}>
+            <p className={styles.texte}>
+              {r.recupere
+                ? 'Tu es récupéré : la prochaine séance peut être intense.'
+                : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
+            </p>
+            <MusclesFatigues recuperation={r} />
+            {r.raisons.length > 0 && (
+              <Panneau id="vie-recuperation" titre="Pourquoi" resume={r.raisons[0]}>
+                <ul className={styles.raisons}>
+                  {r.raisons.map((raison) => (
+                    <li key={raison}>{raison}</li>
+                  ))}
+                </ul>
+              </Panneau>
+            )}
+            {r.recup_active_conseillee && (
+              <Link to="/marine/assistant" className={styles.lien}>
+                Une baignade courte t’aiderait : l’assistant de sortie →
+              </Link>
+            )}
+          </div>
         </section>
 
         <div className={styles.colonne}>
@@ -134,7 +141,7 @@ export function AujourdhuiThemee({ styles, Recuperation, Ecart }: Props) {
             <div className={styles.assiette}>
               <Ecart points={v.points} libelle={`${v.points} points`} />
               <p className={styles.texte}>
-                <strong>{v.points}</strong> point{v.points > 1 ? 's' : ''} sur 4
+                <strong>{v.points}</strong> point{Math.abs(v.points) > 1 ? 's' : ''} sur 4
               </p>
             </div>
             {v.details.length > 0 && (
@@ -151,53 +158,56 @@ export function AujourdhuiThemee({ styles, Recuperation, Ecart }: Props) {
             </button>
           </section>
 
-          <section className={styles.matin} aria-labelledby="theme-nuit">
+          <section className={`${styles.matin} ${styles.nuit}`} aria-labelledby="theme-nuit">
             <h3 id="theme-nuit" className={styles.rubrique}>
               Cette nuit
             </h3>
-            <form className={styles.champ} onSubmit={enregistrerNuit}>
-              <label>
-                <span className="sr-only">Heures dormies</span>
-                <input
-                  inputMode="decimal"
-                  placeholder="7,5"
-                  value={nuit}
-                  onChange={(ev) => setHeures(ev.target.value)}
-                  required
-                />
-                <span>h</span>
-              </label>
-              <div className={styles.lunes} role="radiogroup" aria-label="Qualité du sommeil">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    role="radio"
-                    aria-checked={qualite === n}
-                    aria-label={`Qualité ${n} sur 5`}
-                    data-allume={qualite !== null && n <= qualite ? true : undefined}
-                    onClick={() => setQualite(qualite === n ? null : n)}
-                  >
-                    ☾
-                  </button>
-                ))}
-              </div>
-              <button type="submit" className={styles.bouton}>
-                Noter
-              </button>
-            </form>
-            {erreurNuit && <p className={styles.erreur}>{erreurNuit}</p>}
-            <p className={styles.texte}>
-              {s.moyenne_h !== null && s.moyenne_h !== undefined
-                ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
-                : 'Pas encore de nuit notée cette semaine.'}{' '}
-              <Link to="/vie-courante/sommeil" className={styles.lien}>
-                La tendance →
-              </Link>
-            </p>
+            <div className={styles.saisieNuit}>
+              <form className={styles.champ} onSubmit={enregistrerNuit}>
+                <label>
+                  <span className="sr-only">Heures dormies</span>
+                  <input
+                    inputMode="decimal"
+                    placeholder="7,5"
+                    value={nuit}
+                    onChange={(ev) => setHeures(ev.target.value)}
+                    required
+                  />
+                  <span>h</span>
+                </label>
+                <div className={styles.lunes} role="radiogroup" aria-label="Qualité du sommeil">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={qualite === n}
+                      aria-label={`Qualité ${n} sur 5`}
+                      data-allume={qualite !== null && n <= qualite ? true : undefined}
+                      onClick={() => setQualite(qualite === n ? null : n)}
+                    >
+                      ☾
+                    </button>
+                  ))}
+                </div>
+                <button type="submit" className={styles.bouton}>
+                  Noter
+                </button>
+              </form>
+              {erreurNuit && <p className={styles.erreur}>{erreurNuit}</p>}
+              <p className={styles.texte}>
+                {s.moyenne_h !== null && s.moyenne_h !== undefined
+                  ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
+                  : 'Pas encore de nuit notée cette semaine.'}{' '}
+                <Link to="/vie-courante/sommeil" className={styles.lien}>
+                  La tendance →
+                </Link>
+              </p>
+            </div>
+            <SemaineDeNuits instant={e.instant} />
           </section>
 
-          <section className={styles.matin} aria-labelledby="theme-poids">
+          <section className={`${styles.matin} ${styles.pesee}`} aria-labelledby="theme-poids">
             <h3 id="theme-poids" className={styles.rubrique}>
               Poids du corps
             </h3>

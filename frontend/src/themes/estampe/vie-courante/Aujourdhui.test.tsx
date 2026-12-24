@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { aujourdhui } from '../../../commun/format'
 import { rendre } from '../../../test/rendu'
 import { AujourdhuiEstampe } from './Aujourdhui'
 
 const ETAT = {
+  instant: '2026-11-23T12:00:00+01:00',
   recuperation: {
     recupere: false,
     restant_h: 5.6,
@@ -12,6 +14,10 @@ const ETAT = {
     fin: '2026-11-24T06:00:00+01:00',
     raisons: ['Séance lourde hier'],
     recup_active_conseillee: true,
+    muscles: [
+      { code: 'dorsaux', nom: 'Grand dorsal', gros: true, restant_h: 5.6 },
+      { code: 'tronc', nom: 'Lombaires et abdominaux', gros: true, restant_h: 0 },
+    ],
   },
   cheat_meal: {
     verdict: 'oui',
@@ -31,7 +37,10 @@ describe('Aujourd’hui, thème Estampe', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
       const r = requete instanceof Request ? requete : new Request(String(requete))
       appels.push({ url: r.url, methode: r.method })
-      return r.method === 'GET' ? Response.json(ETAT) : Response.json({})
+      if (r.method !== 'GET') return Response.json({})
+      if (r.url.includes('/nuits'))
+        return Response.json([{ id: 1, date: aujourdhui(), heures: 7.2, qualite: 4 }])
+      return Response.json(ETAT)
     })
   })
 
@@ -47,7 +56,7 @@ describe('Aujourd’hui, thème Estampe', () => {
     await screen.findByRole('heading', { level: 2 })
 
     expect(screen.getByRole('img', { name: 'Récupération à 82 %' })).toBeInTheDocument()
-    expect(screen.getByText('6 h')).toBeInTheDocument()
+    expect(screen.getAllByText('6 h').length).toBeGreaterThan(0)
     expect(screen.getByRole('img', { name: '3 points' })).toBeInTheDocument()
     expect(screen.getByText('74,2 kg')).toBeInTheDocument()
     expect(screen.getByText(/Moyenne sur 7 jours : 6,9 h \(7 nuits\)/)).toBeInTheDocument()
@@ -55,6 +64,23 @@ describe('Aujourd’hui, thème Estampe', () => {
       'href',
       '/marine/assistant',
     )
+  })
+
+  it('dit quel muscle fixe le délai', async () => {
+    rendre(<AujourdhuiEstampe />)
+
+    const muscles = await screen.findByRole('list', { name: 'Muscles pas encore récupérés' })
+    expect(muscles).toHaveTextContent('Grand dorsal6 h')
+    expect(muscles).not.toHaveTextContent('Lombaires')
+  })
+
+  it('affiche la durée d’une nuit de la semaine quand on la touche', async () => {
+    rendre(<AujourdhuiEstampe />)
+
+    const nuit = await screen.findByRole('button', { name: / : 7 h 12$/ })
+    fireEvent.click(nuit)
+    expect(nuit).toHaveAttribute('aria-pressed', 'true')
+    expect(nuit).toHaveTextContent('7 h 12')
   })
 
   it('note l’écart du jour', async () => {
@@ -67,6 +93,17 @@ describe('Aujourd’hui, thème Estampe', () => {
         true,
       ),
     )
+  })
+
+  it('relit les nuits de la semaine après une saisie', async () => {
+    rendre(<AujourdhuiEstampe />)
+    await screen.findByRole('button', { name: / : 7 h 12$/ })
+    const lectures = () => appels.filter((a) => a.methode === 'GET' && a.url.includes('/etat')).length
+    expect(lectures()).toBe(1)
+
+    fireEvent.change(screen.getByLabelText(/Heures dormies/), { target: { value: '7,5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Noter' }))
+    await waitFor(() => expect(lectures()).toBe(2))
   })
 
   it('note la nuit et la pesée', async () => {
