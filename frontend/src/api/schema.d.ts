@@ -393,6 +393,42 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/streetlifting/periodes': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Lister Periodes */
+    get: operations['lister_periodes_api_streetlifting_periodes_get']
+    put?: never
+    /** Creer Periode */
+    post: operations['creer_periode_api_streetlifting_periodes_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/streetlifting/periodes/{periode_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    /** Modifier Periode */
+    put: operations['modifier_periode_api_streetlifting_periodes__periode_id__put']
+    post?: never
+    /** Supprimer Periode */
+    delete: operations['supprimer_periode_api_streetlifting_periodes__periode_id__delete']
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/streetlifting/blocs': {
     parameters: {
       query?: never
@@ -2262,6 +2298,52 @@ export interface components {
       streetlifting: boolean
       /** Marine */
       marine: boolean
+    }
+    /** PeriodeEcrite */
+    PeriodeEcrite: {
+      /**
+       * Debut
+       * Format: date
+       */
+      debut: string
+      /**
+       * Fin
+       * Format: date
+       */
+      fin: string
+      /** Libelle */
+      libelle: string
+      /**
+       * Couleur
+       * @default turquoise
+       * @enum {string}
+       */
+      couleur: 'turquoise' | 'ocre' | 'rose' | 'lavande' | 'terre' | 'ardoise'
+    }
+    /** PeriodeLue */
+    PeriodeLue: {
+      /**
+       * Id
+       * @description Identifiant de la période
+       */
+      id: number
+      /**
+       * Debut
+       * Format: date
+       */
+      debut: string
+      /**
+       * Fin
+       * Format: date
+       */
+      fin: string
+      /** Libelle */
+      libelle: string
+      /**
+       * Couleur
+       * @enum {string}
+       */
+      couleur: 'turquoise' | 'ocre' | 'rose' | 'lavande' | 'terre' | 'ardoise'
     }
     /** PeseeEcrite */
     PeseeEcrite: {
@@ -4193,6 +4275,154 @@ export interface operations {
           [name: string]: unknown
         }
         content?: never
+      }
+    }
+  }
+  lister_periodes_api_streetlifting_periodes_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PeriodeLue'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  creer_periode_api_streetlifting_periodes_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PeriodeEcrite']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PeriodeLue']
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  modifier_periode_api_streetlifting_periodes__periode_id__put: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        periode_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PeriodeEcrite']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['PeriodeLue']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  supprimer_periode_api_streetlifting_periodes__periode_id__delete: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        periode_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
       }
     }
   }

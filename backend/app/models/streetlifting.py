@@ -84,6 +84,21 @@ class ChangementSeance(Personnel, table=True):
     annule_le: dt.datetime | None = Field(default=None, sa_type=DateHeureUTC)
 
 
+class Periode(Personnel, table=True):
+    """Des jours coloriés sur le calendrier, avec un mot : déplacement, maladie, vacances.
+
+    C'est une explication pour toi, rien d'autre : aucune séance ni aucun calcul n'en dépend.
+    """
+
+    __table_args__ = (CheckConstraint("fin >= debut", name="ck_periode_dates"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    debut: dt.date
+    fin: dt.date
+    libelle: str = Field(max_length=120)
+    couleur: str = Field(max_length=12)
+
+
 class VersionBloc(Personnel, table=True):
     """Un bloc tel qu'il était avant qu'un import le remplace : de quoi revenir en arrière."""
 
