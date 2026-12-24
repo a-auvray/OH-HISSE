@@ -1,3 +1,7 @@
+import { useContext } from 'react'
+
+import { ContexteTheme } from '../themes/contexte'
+import { Medaille } from '../themes/large/hors-espace/Medaille'
 import type { Succes } from './outils'
 import styles from './Succes.module.css'
 
@@ -11,7 +15,10 @@ const FORMES: Record<Succes['categorie'], string> = {
 }
 
 export function Insigne({ succes }: { succes: Succes }) {
+  const large = useContext(ContexteTheme)?.id === 'large'
   const { categorie, rarete, marque } = succes
+  // Le large frappe ses succès dans le métal ; les autres thèmes gardent l'insigne dessiné.
+  if (large) return <Medaille succes={succes} forme={FORMES[categorie]} />
   const obtenu = succes.obtenu_le !== null
   const taille = marque.length <= 2 ? 30 : marque.length === 3 ? 24 : 19
   return (

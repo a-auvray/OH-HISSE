@@ -92,6 +92,13 @@
   fill: rgb(1 9 15 / 0.4);
 }
 
+/* Un piton d'acier soudé à la coque. */
+.piton {
+  fill: #0a2431;
+  stroke: #9fb4ba;
+  stroke-width: 4;
+}
+
 /* ---------- les nœuds et leurs valeurs ---------- */
 .noeuds {
   animation: paraitre 0.4s ease-out 0.35s backwards;

@@ -205,7 +205,8 @@
 .question > div > p:first-child {
   order: -1;
   flex: 1 0 100%;
-  font-size: max(16px, calc(25 * var(--u)));
+  font-size: max(16px, calc(23 * var(--u)));
+  text-wrap: balance;
   font-weight: 560;
   letter-spacing: -0.01em;
   line-height: 1.22;
@@ -414,6 +415,8 @@
 .page .rail {
   /* La ligne de flottaison, blanche, passe dans cet espace. */
   margin-top: calc(40 * var(--u));
+  /* Le petit bouton des succès est posé dans le coin. */
+  margin-right: calc(26 * var(--u));
 }
 
 /* La toile claire glisse d'une grandeur à l'autre. */

@@ -8,7 +8,7 @@ import { aujourdhui, dateCourte } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import styles from './Blocs.module.css'
 import { SEANCES_VISIBLES, TYPES_BLOC } from './chronologie'
-import { seancesDuModele } from './etatDesSeances'
+import { placeDuJour, seancesDuModele } from './etatDesSeances'
 import { ImportBloc } from './ImportBloc'
 import { Point } from './Point'
 import ui from './ui.module.css'
@@ -83,6 +83,7 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
   const avancement = bloc.seances_total ? bloc.seances_realisees / bloc.seances_total : 0
   // De quoi placer chaque séance sur une ligne de temps : un thème la dessine, les autres gardent la liste.
   const placees = seancesDuModele(bloc, aujourdhui())
+  const jour = placeDuJour(placees, aujourdhui())
 
   /** « Faite le 12 déc. · » : pour vérifier d'un coup d'œil ce que l'appli a reconnu. */
   const faiteLe = (rang_modele: number) => {
@@ -173,7 +174,11 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
         </ul>
       )}
 
-      <div className={styles.frise} style={{ ['--n' as string]: Math.max(1, bloc.seances.length) }}>
+      <div
+        className={styles.frise}
+        data-en-route={jour === null ? undefined : ''}
+        style={{ ['--n' as string]: Math.max(1, bloc.seances.length), ['--jour' as string]: jour ?? 0 }}
+      >
         <ol className={styles.modeles} data-long={bloc.seances.length > SEANCES_VISIBLES || undefined}>
           {bloc.seances.map((s, i) => (
             <li
@@ -187,10 +192,10 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
               <span>
                 {faiteLe(i)}
                 {s.date && (
-                  <>
+                  <span className={styles.prevu}>
                     {dateCourte(s.date)}
                     <Point />
-                  </>
+                  </span>
                 )}
                 {changement(i)}
                 {s.consigne ?? s.nom}

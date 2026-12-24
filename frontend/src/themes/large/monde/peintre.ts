@@ -12,7 +12,7 @@ export interface Etat {
   temps: number
   position: [number, number]
   surface: number
-  filtre: [number, number]
+  filtre: [number, number, number]
   voile: number
   camera: [number, number, number]
   lumiere: Lumiere
@@ -232,7 +232,7 @@ export class Peintre {
     gl.uniform2f(u('uP'), ...e.position)
     gl.uniform1f(u('uYl'), e.surface)
     gl.uniform1f(u('uVoile'), e.voile)
-    gl.uniform2f(u('uNd'), ...e.filtre)
+    gl.uniform3f(u('uNd'), ...e.filtre)
     gl.uniform4f(u('uCam'), ...e.camera, 0)
     gl.uniform4f(u('uA'), l.nuit, e.couverture, e.vagues, e.phase)
     gl.uniform4f(u('uLune'), l.rayon, l.lune ? 1 : 0, e.miroitement, e.anneau)
@@ -267,7 +267,7 @@ export class Peintre {
         const mediane = this.mesures.sort((a, b) => a - b)[2]!
         this.mesures = []
         if (mediane > BUDGET_MS * 1.35) this.qualite(Math.max(0.7, Math.sqrt(BUDGET_MS / mediane)))
-        else if (mediane < BUDGET_MS * 0.4) this.qualite(1.34)
+        else if (mediane < BUDGET_MS * 0.24) this.qualite(1.34)
         return null
       }
     }

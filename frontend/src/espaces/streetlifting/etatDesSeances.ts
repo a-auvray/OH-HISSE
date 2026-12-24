@@ -45,6 +45,14 @@ function placer(seances: Omit<SeancePlacee, 'x' | 'pile'>[]): SeancePlacee[] {
   })
 }
 
+/** Où en est aujourd'hui sur la même ligne, ou null s'il n'y est pas (avant, après, ou sans dates). */
+export function placeDuJour(seances: readonly SeancePlacee[], aujourdhui: string): number | null {
+  const dates = seances.flatMap((s) => (s.date ? [jour(s.date)] : []))
+  const [debut, fin] = [Math.min(...dates), Math.max(...dates)]
+  const x = (jour(aujourdhui) - debut) / (fin - debut)
+  return dates.length === seances.length && fin > debut && x >= 0 && x <= 1 ? x : null
+}
+
 /** Les séances du programme, une fois chacune, comme la page Blocs les liste. */
 export function seancesDuModele(bloc: BlocLu, aujourdhui: string): SeancePlacee[] {
   return placer(

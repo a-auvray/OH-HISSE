@@ -27,3 +27,29 @@
   text-align: right;
   font-family: var(--police-chiffres);
 }
+
+/* Le large : une ligne, la question à gauche, le grand chiffre à droite. */
+:global(html[data-theme='large']) .pesee {
+  gap: calc(20 * var(--u));
+  padding: calc(12 * var(--u)) calc(20 * var(--u));
+  border: 0;
+  border-radius: 10px;
+  background: rgb(2 14 22 / 0.4);
+}
+
+:global(html[data-theme='large']) .pesee > div > p:first-child {
+  color: var(--fanal);
+  font-weight: 650;
+}
+
+:global(html[data-theme='large']) .raison {
+  color: var(--blanc-voile);
+  font-size: var(--t-texte);
+}
+
+:global(html[data-theme='large']) .saisie input {
+  width: 3.6em;
+  padding: 0 0.3em;
+  font: 800 max(26px, calc(40 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+}

@@ -100,8 +100,11 @@ const lisse = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
-/** La drisse des séances : son tracé, et la hauteur du cordage en tout point. */
-export function drisse(e: Ecran): { trace: Point[]; y: (x: number) => number } {
+/**
+ * La drisse des séances : son tracé, et la hauteur du cordage en tout point. Quand la lampe n'est plus au
+ * fond, elle file tout droit jusqu'au bord.
+ */
+export function drisse(e: Ecran, versLaLampe = true): { trace: Point[]; y: (x: number) => number } {
   const [xl, yl] = lampe(e)
   const x0 = e.u * 72
   const base = e.h * 0.845
@@ -109,11 +112,11 @@ export function drisse(e: Ecran): { trace: Point[]; y: (x: number) => number } {
   const y = (x: number) => {
     const t = Math.max(-0.1, Math.min(1, (x - x0) / (xl - x0)))
     const creux = base + 16 * e.u * Math.sin(Math.PI * Math.max(0, Math.min(1, t / 0.86)))
-    return creux + (pied - creux) * lisse(0.76, 1, t)
+    return versLaLampe ? creux + (pied - creux) * lisse(0.76, 1, t) : creux
   }
   const trace: Point[] = []
   for (let i = 0; i <= 80; i++) {
-    const x = -30 + ((xl + 30) * i) / 80
+    const x = -30 + (((versLaLampe ? xl : e.l + 30) + 30) * i) / 80
     trace.push([x, y(x)])
   }
   return { trace, y }
@@ -141,20 +144,23 @@ export function poserSeances(
   dateCible: string,
   aujourdhui: string,
   e: Ecran,
+  versLaLampe = true,
 ): { pavillons: PavillonPose[]; xAujourdhui: number | null } {
-  const { y } = drisse(e)
+  const { y } = drisse(e, versLaLampe)
   const x0 = e.u * 72 + 16 * e.u
   const xl = lampe(e)[0]
   const jour = (iso: string) => depuisIso(iso).getTime()
   const cible = jour(dateCible)
   const dates = blocs.flatMap((b) => b.seances.flatMap((s) => (s.date ? [jour(s.date)] : [])))
-  const avant = dates.filter((d) => d <= cible)
+  // Un programme entièrement après la date (objectif passé, bloc rattaché plus tard) garde sa propre échelle.
+  const memeTemps = dates.some((d) => d <= cible)
+  const avant = memeTemps ? dates.filter((d) => d <= cible) : dates
   const debut = Math.min(...avant)
   const fin = Math.max(...avant)
   const apres = Math.max(cible, ...dates)
-  const part = fin >= cible ? 1 : Math.max(0.62, (fin - debut) / (cible - debut))
+  const part = !memeTemps || fin >= cible ? 1 : Math.max(0.62, (fin - debut) / (cible - debut))
   const place = (d: number) => {
-    if (d > cible)
+    if (memeTemps && d > cible)
       return xl + 90 * e.u + ((d - cible) / (apres - cible)) * (e.l - e.u * 130 - xl - 90 * e.u)
     const f =
       d <= fin
@@ -173,6 +179,6 @@ export function poserSeances(
   ecarter(pavillons, xl, Math.max(27, 33 * e.u))
   for (const p of pavillons) p.py = y(p.px)
   const maintenant = jour(aujourdhui)
-  const visible = avant.length > 0 && maintenant >= debut && maintenant <= cible
+  const visible = avant.length > 0 && maintenant >= debut && maintenant <= (memeTemps ? cible : fin)
   return { pavillons, xAujourdhui: visible ? place(maintenant) : null }
 }

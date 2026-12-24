@@ -28,7 +28,8 @@
 
 .dedans {
   min-height: 0;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: calc(20 * var(--u));
   padding: calc(4 * var(--u)) var(--marge) calc(24 * var(--u));
   overflow: hidden auto;
@@ -71,6 +72,11 @@
   opacity: 0.72;
 }
 
+/* L'eau est plus haute que l'écran : on y défile, rien ne s'y tasse. */
+.dedans > * {
+  flex: none;
+}
+
 /* ---------- le tableau ---------- */
 .table {
   overflow-x: auto;
@@ -107,10 +113,8 @@
   font-weight: 450;
 }
 
-.table tbody[data-suite]::after {
-  content: '';
-  display: block;
-  height: calc(20 * var(--u));
+.table table + table {
+  margin-top: calc(20 * var(--u));
 }
 
 .table td > svg {

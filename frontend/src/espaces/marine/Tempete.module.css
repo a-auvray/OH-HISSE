@@ -87,3 +87,33 @@
 .badge button:hover {
   background: color-mix(in srgb, var(--texte) 10%, transparent);
 }
+
+/* ---------- Le Large : le titre en grandes lettres, sans carte ---------- */
+:global(html[data-theme='large']) .badge {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:global(html[data-theme='large']) .titre {
+  font: 800 calc(200 * var(--u)) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+}
+:global(html[data-theme='large']) .clin {
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+}
+:global(html[data-theme='large']) .serieux {
+  color: var(--blanc-voile);
+  font-size: var(--t-texte);
+}
+:global(html[data-theme='large']) .foudre {
+  filter: none;
+}
+:global(html[data-theme='large']) .badge button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}

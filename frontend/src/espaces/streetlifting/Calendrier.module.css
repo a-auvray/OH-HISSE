@@ -642,6 +642,30 @@
   margin: 0;
 }
 
+/* Les séances à rattraper, sur une seule ligne sous le nom du mois ; ce qu'on décide s'ouvre par-dessus. */
+:global(html[data-theme='large']) .calendrier .avis.avis > section {
+  position: relative;
+  z-index: 5;
+  inset: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px calc(20 * var(--u));
+  width: auto;
+}
+
+:global(html[data-theme='large'])
+  .calendrier
+  .avis.avis
+  > section
+  > ul
+  > li
+  > div:last-child:not(:first-child) {
+  right: auto;
+  left: 0;
+}
+
 /* ---------- le mois ---------- */
 :global(html[data-theme='large']) .grille {
   grid-area: grille;
@@ -656,9 +680,13 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-template-rows: auto;
   grid-auto-rows: minmax(min-content, 1fr);
-  overflow: hidden auto;
+  overflow: hidden;
   scrollbar-width: thin;
   scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+
+:global(html[data-theme='large']) .grille[data-defile] {
+  overflow-y: auto;
 }
 
 :global(html[data-theme='large']) .jourSemaine {
@@ -670,7 +698,7 @@
 }
 
 :global(html[data-theme='large']) .jourSemaine::after {
-  content: attr(data-suite);
+  content: attr(data-fin);
 }
 
 /* Une case n'a pas de bord : un trait fin par semaine, et la place du chiffre à gauche des pavillons. */
@@ -1104,8 +1132,8 @@
   align-content: center;
   align-items: center;
   gap: max(3px, calc(7 * var(--u))) calc(56 * var(--u));
-  /* La ligne blanche du navire est en haut de cette bande. */
-  padding: 3.2vh 0 0;
+  /* La ligne blanche du navire est en haut de cette bande ; les réglages et les succès, dans le coin à droite. */
+  padding: 3.2vh max(0px, 98px - var(--marge)) 0 0;
 }
 
 :global(html[data-theme='large']) .bilan {

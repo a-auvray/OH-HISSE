@@ -89,6 +89,8 @@ export interface Trace {
   /** La corde : sa ligne, son épaisseur, le rayon de ses anneaux. */
   corde: XY[]
   epaisseur: number
+  /** Où la corde est accrochée à la coque, quand elle n'a pas deux mesures à relier. */
+  pitons: XY[]
   anneau: number
   graduees: { valeur: number; y: number }[]
   haut: number
@@ -188,11 +190,14 @@ export function tracer({
   const pas = largeur / Math.max(1, passes.length)
   const passe = Math.max(t1 - t0, 7 * JOUR)
   // Un cap lointain écraserait le passé : on coupe l'axe plutôt que de tricher en silence.
-  const coupe = but !== undefined && tBut - t1 > passe * 0.75
+  const seul = t1 === t0
+  const coupe = but !== undefined && !seul && tBut - t1 > passe * 0.75
   const largeurPassee = coupe ? (droite - gauche) * (1 - AVENIR) : droite - gauche
   const borne = coupe ? t1 : Math.max(t1, tBut)
   const xDe = (t: number) =>
-    borne === t0 ? gauche + (droite - gauche) * 0.34 : gauche + ((t - t0) / (borne - t0)) * largeurPassee
+    seul
+      ? gauche + (droite - gauche) * (0.34 + (borne === t0 ? 0 : (0.66 * (t - t0)) / (borne - t0)))
+      : gauche + ((t - t0) / (borne - t0)) * largeurPassee
   const xRepere = (r: Repere, i: number) =>
     barres ? (i + 0.5) * ((largeur - Math.max(52, 84 * u)) / passes.length) : xDe(instant(r.date))
   const xBut = coupe ? droite : xDe(tBut)
@@ -256,14 +261,16 @@ export function tracer({
     ]
   } else if (n > 1) corde = adoucir(noeuds, Math.max(6, Math.round(240 / n)))
   // Une seule mesure n'a pas de tendance : la charge pend au bout de sa corde.
-  else if (noeuds[0]) corde = [[noeuds[0][0], -hauteur * 0.6], noeuds[0]]
-  else corde = pendre([0, haut * 0.4], [largeur, haut * 0.4], hauteur * 0.2)
+  else if (noeuds[0]) corde = [[noeuds[0][0], 14 * u], noeuds[0]]
+  else corde = pendre([14 * u, 20 * u], [largeur - 14 * u, 20 * u], hauteur * 0.22)
 
   const ecartMoyen = n > 1 ? (noeuds.at(-1)![0] - noeuds[0]![0]) / (n - 1) : largeur
   return {
     marques,
     corde,
     epaisseur,
+    // Une corde qui ne court pas d'une mesure à l'autre est frappée sur un piton de la coque.
+    pitons: n > 1 || barres ? [] : n === 1 ? [corde[0]!] : [corde[0]!, corde.at(-1)!],
     anneau: Math.min(Math.max(8, 13 * u), Math.max(3.5, ecartMoyen * 0.24)),
     graduees,
     haut,
@@ -329,6 +336,11 @@ export function etiqueterValeurs(
     const l = texte.length * corps * 0.46
     const y = m.y!
     const i = points.indexOf(m)
+    if (!barres && points.length === 1) {
+      // Seule, la mesure pend à sa corde : son chiffre se met à côté.
+      etiquettes.push({ cle: m.cle, x: m.x - trace.anneau - 12 - l / 2, y: y + corps * 0.32, texte })
+      return
+    }
     const voisins = [points[i - 1]?.y, points[i + 1]?.y].filter((v) => v != null)
     // Sur un creux on écrit dessous, sur une bosse dessus : la corde ne passe pas là.
     const creux = voisins.length > 0 && voisins.every((v) => v <= y)
@@ -338,7 +350,13 @@ export function etiqueterValeurs(
       const boite = { x: m.x - l / 2, y: haut, l, h: corps * 0.86 }
       if (haut < trace.haut - corps * 1.4 || haut + boite.h > trace.bas) continue
       if (placees.some((p) => seTouchent(boite, p))) continue
-      if (!barres && points.length > 1) {
+      // Un chiffre plus large que sa barre ne doit pas s'écrire sur la voisine.
+      if (
+        barres &&
+        points.some((p) => p !== m && Math.abs(p.x - m.x) < (l + trace.barre) / 2 && p.y! < y + 2)
+      )
+        continue
+      if (!barres) {
         const traverse = [0.05, 0.3, 0.5, 0.7, 0.95].some((t) => {
           const c = hauteurDeCorde(trace.corde, boite.x + l * t)
           const air = trace.epaisseur * 0.7
@@ -371,4 +389,55 @@ export function etiqueterDates(trace: Trace, corps: number, largeur: number): Et
     placees.push(boite)
     return [{ cle: m.cle, x, y: 0, texte }]
   })
+}
+
+interface Ligne {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
+
+/**
+ * Où écrire les deux caps, à gauche de leur point : au-dessus ou en dessous, là où le texte ne touche ni une
+ * ligne de cap ni l'autre nom.
+ */
+export function placerCaps(
+  depart: XY,
+  but: XY,
+  conseil: XY | null,
+  largeurs: { but: number; conseil: number },
+  corps: number,
+  u: number,
+): { but: number; conseil: number | null; boites: Boite[] } {
+  const lignes: Ligne[] = [but, ...(conseil ? [conseil] : [])].map(([x1, y1]) => ({
+    x0: depart[0],
+    y0: depart[1],
+    x1,
+    y1,
+  }))
+  const boites: Boite[] = []
+  const poser = ([x, y]: XY, l: number): number => {
+    const ecart = Math.max(10, 14 * u)
+    const boite = (haut: number): Boite => ({ x: x - 20 * u - l, y: haut, l, h: corps })
+    const libre = (b: Boite) =>
+      !boites.some((a) => seTouchent(a, b, 2)) &&
+      lignes.every((g) =>
+        [0, 0.25, 0.5, 0.75, 1].every((t) => {
+          const px = b.x + b.l * t
+          if (px < g.x0 || g.x1 === g.x0) return true
+          const py = g.y0 + ((g.y1 - g.y0) * (px - g.x0)) / (g.x1 - g.x0)
+          return py < b.y - 3 || py > b.y + b.h + 3
+        }),
+      )
+    const essais = [0, 10, 20, 32, 46].flatMap((e) => [
+      boite(y - ecart - corps * 0.8 - e * u),
+      boite(y + ecart - corps * 0.2 + e * u),
+    ])
+    const choix = essais.find(libre) ?? essais[0]!
+    boites.push(choix)
+    return choix.y + corps * 0.82
+  }
+  const yBut = poser(but, largeurs.but)
+  return { but: yBut, conseil: conseil ? poser(conseil, largeurs.conseil) : null, boites }
 }

@@ -101,8 +101,7 @@ export function Greement({
     const poser = () => {
       if (poids.current)
         poids.current.style.transform = `translate3d(0,${e.poids.x.toFixed(1)}px,0) rotate(${e.angle.x.toFixed(3)}deg)`
-      if (poignee.current)
-        poignee.current.style.transform = `translate3d(0,${e.poignee.x.toFixed(1)}px,0)`
+      if (poignee.current) poignee.current.style.transform = `translate3d(0,${e.poignee.x.toFixed(1)}px,0)`
     }
     const pas = (n: number) => {
       e.image = 0
@@ -222,11 +221,11 @@ export function Greement({
           }}
         >
           <Poignee />
+          <span className={styles.consigne}>
+            Tire
+            <small>ou touche Espace</small>
+          </span>
         </button>
-        <span className={styles.consigne} data-encre="clair">
-          Tire
-          <small>ou touche Espace</small>
-        </span>
       </div>
 
       {finie && (
@@ -299,9 +298,21 @@ function Fonte({ chiffre, unite, grosseur }: { chiffre: string; unite: string; g
         stroke="url(#fonte-anneau)"
         strokeWidth="13"
       />
-      <path d="M69 25q6-13 20-16" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="2.5" strokeLinecap="round" />
+      <path
+        d="M69 25q6-13 20-16"
+        fill="none"
+        stroke="#fff"
+        strokeOpacity=".7"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
       <path d="M80 3q15-9 30 0l-2 15q-13-6-26 0Z" fill="#d9b577" />
-      <path d="M80 7q15-8 30 0M81 12q14-7 28 0M82 17q13-6 26 0" stroke="#7a5426" strokeWidth="2" fill="none" />
+      <path
+        d="M80 7q15-8 30 0M81 12q14-7 28 0M82 17q13-6 26 0"
+        stroke="#7a5426"
+        strokeWidth="2"
+        fill="none"
+      />
       <path d="M50 66 140 66 158 82 34 82Z" fill="url(#fonte-dessus)" />
       <path d="M34 82 158 82 171 214 21 214Z" fill="url(#fonte-face)" />
       <path d="M34 82 50 82 41 214 21 214Z" fill="#b4c3c7" opacity=".5" />
@@ -336,7 +347,14 @@ function Poignee() {
       </defs>
       <path d="M40 0h16v24H40z" fill="#c89a58" />
       <rect x="2" y="20" width="92" height="27" rx="13.5" fill="url(#poignee-bois)" />
-      <path d="M13 27q35-4 70 0" stroke="#fff3d2" strokeOpacity=".7" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+      <path
+        d="M13 27q35-4 70 0"
+        stroke="#fff3d2"
+        strokeOpacity=".7"
+        strokeWidth="2.5"
+        fill="none"
+        strokeLinecap="round"
+      />
       <path d="M36 18h24v31H36z" fill="#e6c48c" />
       <path d="M36 24h24M36 30h24M36 36h24M36 42h24" stroke="#7a5426" strokeWidth="2" />
       <path d="M42 49l-3 24M48 49v26M54 49l3 24" stroke="#d2a767" strokeWidth="4" strokeLinecap="round" />

@@ -206,13 +206,20 @@
   display: block;
   margin: 0.12em 0 0.16em;
   color: var(--texte);
-  font: 800 max(38px, calc(70 * var(--u))) / 0.95 var(--police-grande);
+  font: 800 max(44px, calc(100 * var(--u))) / 0.95 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.012em;
   text-shadow: 0 -2px 0 #020d14;
 }
 :global(html[data-theme='large']) .page .detail + .detail strong {
-  font-size: max(28px, calc(44 * var(--u)));
+  font-size: max(28px, calc(48 * var(--u)));
+}
+:global(html[data-theme='large']) .page .detail :global(.etiquette-methode) {
+  padding: 0.15em 0.6em;
+  font-size: var(--t-petit);
+  font-weight: 620;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* La plaque gravée : acier clair, encre d'ombre. */

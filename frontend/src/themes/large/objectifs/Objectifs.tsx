@@ -61,13 +61,18 @@ export function ObjectifsLarge() {
     <div className={styles.page}>
       <div className={styles.barre}>
         {(liste.length > 1 || (liste.length === 1 && !principal)) && (
-          <nav className={styles.caps} aria-label="Tes objectifs">
+          <nav
+            className={styles.caps}
+            aria-label="Tes objectifs"
+            data-nombreux={liste.length > 4 || undefined}
+          >
             {liste.map((o) => (
               <button
                 key={o.id}
                 type="button"
                 aria-pressed={!ecrire && o === objectif}
                 data-statut={o.statut}
+                title={o.titre}
                 onClick={() => {
                   fermer()
                   setFete(null)
@@ -124,7 +129,7 @@ export function ObjectifsLarge() {
             titre={objectif.titre}
             cible={objectif.valeur_cible_kg}
             externe={objectif.charge_externe ?? false}
-            reperes={reperes(objectif)}
+            reperes={objectif.statut === 'en_cours' ? reperes(objectif) : []}
             etat={
               objectif.statut === 'en_cours' ? 'fond' : objectif.statut === 'atteint' ? 'surface' : 'eteinte'
             }
@@ -279,7 +284,9 @@ function UnObjectif({
             )}
           </p>
         )}
-        <h2 className={styles.titre}>{o.titre}</h2>
+        <h2 className={styles.titre} title={o.titre}>
+          {o.titre}
+        </h2>
         <p className={styles.quand}>
           {o.type === 'competition' ? 'Compétition' : 'Max'} en {o.exercice.toLowerCase()},{' '}
           {dateLongue(o.date_cible)}
@@ -300,7 +307,7 @@ function UnObjectif({
             </dd>
           </div>
         )}
-        {o.progression && (
+        {enCours && o.progression && (
           <div>
             <dt>Chemin fait depuis ton départ</dt>
             <dd>{Math.round(o.progression.pourcentage)} %</dd>

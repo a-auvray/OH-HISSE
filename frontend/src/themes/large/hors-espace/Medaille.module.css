@@ -1,0 +1,78 @@
+.metaux {
+  position: absolute;
+}
+
+.medaille {
+  position: relative;
+  display: block;
+  width: var(--medaille, calc(150 * var(--u)));
+  overflow: visible;
+  transform-origin: 50% 9%;
+}
+
+.marque {
+  font-family: var(--police-grande);
+  font-weight: 800;
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.moule {
+  fill: rgb(1 12 20 / 0.5);
+  stroke: rgb(207 220 223 / 0.42);
+  stroke-width: 3;
+}
+
+.medaille[data-obtenu='false'] .marque {
+  fill: var(--brume);
+}
+
+/* Le laiton coulé dans le bord du moule : la part du chemin déjà faite. */
+.coulee {
+  fill: none;
+  stroke: var(--fanal);
+  stroke-width: 5;
+  animation: couler 1s var(--glisse) backwards;
+}
+
+@keyframes couler {
+  from {
+    stroke-dashoffset: var(--part);
+  }
+}
+
+.drisse {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+/* La lumière passe sur la médaille quand on la regarde. */
+.eclat {
+  translate: -60px 0;
+  opacity: 0;
+}
+
+@keyframes briller {
+  0% {
+    translate: -60px 0;
+    opacity: 1;
+  }
+  100% {
+    translate: 190px 0;
+    opacity: 1;
+  }
+}
+
+:global(html:not([data-animations='immobile'])) :global(li:hover) .eclat,
+:global(html:not([data-animations='immobile'])) :global([data-neuf]) .eclat {
+  animation: briller 0.9s ease-in-out;
+}
+
+:global(html[data-animations='immobile']) .coulee,
+:global(html[data-animations='sobre']) .coulee {
+  animation: none;
+}

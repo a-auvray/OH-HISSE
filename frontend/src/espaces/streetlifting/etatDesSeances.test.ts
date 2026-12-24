@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { BlocLu } from '../../api/types'
-import { seancesDuModele, toutesLesSeances } from './etatDesSeances'
+import { placeDuJour, seancesDuModele, toutesLesSeances } from './etatDesSeances'
 
 const bloc = (extra: object): BlocLu =>
   ({
@@ -66,6 +66,25 @@ describe('état des séances d’un programme', () => {
       ['B', 'prevue'],
     ])
     expect(seancesDuModele(b, JOUR).map((s) => s.etat)).toEqual(['faite', 'prevue'])
+  })
+
+  it('place aujourd’hui entre la première et la dernière séance, ou nulle part', () => {
+    const entre = (debut: string, fin: string) =>
+      placeDuJour(
+        seancesDuModele(
+          bloc({
+            seances: [
+              { nom: 'A', date: debut },
+              { nom: 'B', date: fin },
+            ],
+          }),
+          JOUR,
+        ),
+        JOUR,
+      )
+    expect(entre('2026-12-14', '2027-01-03')).toBeCloseTo(0.5)
+    expect(entre('2026-12-26', '2027-01-03')).toBeNull()
+    expect(placeDuJour(seancesDuModele(bloc({ seances: [{ nom: 'A' }] }), JOUR), JOUR)).toBeNull()
   })
 
   it('supporte un programme vide ou d’une seule séance', () => {

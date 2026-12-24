@@ -1,7 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec2 uR,uP;
-uniform float uT,uYl,uVoile;uniform vec2 uNd;
+uniform float uT,uYl,uVoile;uniform vec3 uNd;
 uniform vec4 uCam,uA,uShip,uBuoy,uHero,uHp,uGoal,uLune;
 uniform vec3 uS,uSc,uC[8],uDg,uInk,uAs,uMa;
 uniform vec4 uMt,uPav; // pluie, neige, brume, éclair ; pavillon du grand mât
@@ -160,7 +160,7 @@ vec4 navire(vec2 q,float px,float net){ // net : 0 au loin (gréement, sabords),
       vec3 creme=vec3(.70,.65,.54);
       kl=mix(kl,creme,smoothstep(px,-px,abs(yr+.31)-.105)*.92);
       float hx=(fract(q.x*2.15+.2)-.5)/2.15;
-      float sab=smoothstep(px,-px,max(abs(hx)-.072,abs(yr+.31)-.058))*step(-4.98,q.x)*step(q.x,.02);
+      float sab=smoothstep(px,-px,max(abs(hx)-.072,abs(yr+.31)-.058))*step(-5.04,q.x)*step(q.x,.02);
       kl=mix(kl,vec3(.010,.026,.040),sab);
       kl=mix(kl,creme,smoothstep(px,-px,abs(yr+.045)-.02)*.8);
       kl*=1.-.16*smoothstep(.40,.5,abs(fract(q.y*8.)-.5))*smoothstep(.035,.012,px);
@@ -204,11 +204,11 @@ vec4 navire(vec2 q,float px,float net){ // net : 0 au loin (gréement, sabords),
     vec3 fn=nuit*vec3(.105,.088,.062);
     // une voile gonflée : un bord prend la lumière, le creux la garde, les laizes la strient
     float nx=clamp(xs/wl,-1.,1.);
-    float ecl=.58+.26*nx*sx+.20*fv-.16*nx*nx;
+    float ecl=.60+.34*nx*sx+.24*fv-.26*nx*nx;
     ecl*=1.-.22*smoothstep(.78,.96,fv)-.10*smoothstep(.34,.14,fv);
     ecl*=1.-.10*smoothstep(.36,.5,abs(fract(nx*2.5)-.5))*smoothstep(.03,.008,px);
     ecl*=1.-.10*smoothstep(px+.008,.0,abs(fv-.70)*yd)-.10*smoothstep(.07,.0,abs(m.x));
-    vec3 vc=tb*(.28+1.12*ecl)+tr*(.45+.55*fv)*(1.-.35*nx*nx)+fn*(1.25-fv*.4);
+    vec3 vc=tb*(.10+1.22*ecl)+tr*(.45+.55*fv)*(1.-.35*nx*nx)+fn*(1.25-fv*.4);
     float ej=.62+.30*smoothstep(1.4,4.2,q.y)+.22*sx*smoothstep(-.6,1.2,q.x)-.22*smoothstep(px*2.+.01,0.,abs(f2))*step(f1,0.)-.18*smoothstep(px*2.+.01,0.,abs(f3))*step(f2,0.);
     vec3 vj=tb*(.26+1.02*ej)+tr*.62+fn*1.1;
     float eg=.52+.22*smoothstep(1.4,3.6,q.y)-.30*smoothstep(-4.75,-4.2,q.x);
@@ -296,14 +296,23 @@ vec4 bouee(vec2 q,float px){
   float na=max(a,clamp(g,0.,.9));
   return vec4(c/max(na,.001),na);
 }
-vec4 objets(vec2 p,float mou){
-  vec4 r=vec4(0);
-  float px=1.3/uR.y+mou;
-  vec4 b=bouee((p-uBuoy.xy)/uBuoy.z,px/uBuoy.z);
-  if(uBuoy.w>.01){r=b;r.a*=uBuoy.w;}
-  vec4 s=navire((p-uShip.xy)/uShip.z,px/uShip.z,uShip.w);
-  r=vec4(mix(r.rgb,s.rgb,s.a),max(r.a,s.a));
-  return r;
+// Le navire et la bouée, ou leur reflet : un seul calcul par pixel, selon qu'on est au-dessus de leur
+// flottaison ou dessous. n : la pente de l'eau ici ; s : ce que l'eau profonde laisse voir du reflet.
+void poser(vec2 q,vec2 n,float s,inout vec3 c){
+  float ond=.0025*sin(q.x*40.+uT*1.3)+.002*sin(q.x*90.-uT);
+  if(uBuoy.w>.01){
+    float db=uBuoy.y-q.y;bool sous=db>0.;
+    vec2 k=sous?vec2(q.x+n.x*(.03+.16*db),uBuoy.y+db+n.y*(.03+.9*db)):q;
+    vec4 b=bouee((k-uBuoy.xy)/uBuoy.z,(sous?.004+db*.06:1.3/uR.y)/uBuoy.z);
+    c=mix(c,b.rgb*(sous?.85:1.),b.a*uBuoy.w*(sous?.7*exp(-db*2.)*s:1.));
+  }
+  float dz=uShip.y+ond*uShip.w-q.y;
+  if(q.x<uShip.x+uShip.z*2.){
+    bool sous=dz>0.;
+    vec2 k=sous?vec2(q.x+n.x*(.02+.1*dz),uShip.y+dz+n.y*(.02+.6*dz)):q;
+    vec4 b=navire((k-uShip.xy)/uShip.z,(sous?.004+dz*.06:1.3/uR.y)/uShip.z,uShip.w);
+    c=mix(c,b.rgb*(sous?.8:1.),b.a*(sous?.72*exp(-dz*2.4/max(uShip.z*3.,.2))*s:1.));
+  }
 }
 vec3 voiles(vec2 a,vec3 c){ // trois voiliers sur l'horizon, qui font route
   for(int i=0;i<3;i++){
@@ -328,11 +337,11 @@ vec3 phare(vec2 q,vec3 c){ // le phare d'Ouistreham, loin derrière
   c+=vec3(1.,.78,.45)*uHp.w*(exp(-r*210.)*2.+exp(-r*34.)*.3)*mix(.12,1.,on);
   return c;
 }
-vec3 mer(vec3 d,vec2 p,float yh){
+vec3 mer(vec3 d,vec2 p,float yh,out vec2 n,out float su){
   float t=1.55/max(-d.y,.0015);
   vec2 w=d.xz/length(d.xz)*t*sqrt(1.-d.y*d.y)+vec2(uP.x*3.,0.);
   float A=uA.z;
-  vec2 n=(texture(uN,w*.0135+vec2(uT*.0036,uT*.0021)).gb-.5)*.62*A
+  n=(texture(uN,w*.0135+vec2(uT*.0036,uT*.0021)).gb-.5)*.62*A
         +(texture(uN,w*.043+vec2(-uT*.0055,uT*.0085)).gb-.5)*.8*A
         +(texture(uN,w*.127+vec2(uT*.016,uT*.013)).gb-.5)*.55
         +(texture(uN,w*.39+vec2(-uT*.03,uT*.036)).gb-.5)*.3;
@@ -353,19 +362,20 @@ vec3 mer(vec3 d,vec2 p,float yh){
   c+=uSc*gl*uLune.z;
   float dep=-d.y,az0=atan(d.x,d.z);
   // à marée basse, les bancs découvrent : du sable mouillé, qui tient encore le ciel
-  if(uMa.x<.75&&dep<.13&&uP.y>-.3){
-    float la=az0-.70,lb=az0-1.95;
-    float ou=exp(-la*la*9.)+exp(-lb*lb*5.)*.8;
-    float re=texture(uN,vec2(az0*.62+.13,log(t)*.24)).r*.75+texture(uN,vec2(az0*2.6,log(t)*1.1)).r*.25;
-    float mon=re*ou*smoothstep(.012,.03,dep)*smoothstep(.13,.055,dep)-mix(.17,.62,uMa.x/.75);
-    float sa=smoothstep(0.,.018,mon);
-    if(sa+mon>-.04){
-      vec3 lit=ciel(normalize(vec3(d.x,dep*1.6+.05,d.z)));
-      vec3 sec=vec3(.31,.225,.135)*(cH*.75+cM*.45+cL*.25+cG*.35+uHp.w*vec3(.02,.03,.045));
-      vec3 sb=mix(lit*.50+sec*.22,sec*(.75+.5*texture(uN,w*.6).a),smoothstep(.02,.16,mon));
-      c=mix(c,sb,sa);
-      float ec=smoothstep(.016,.0,abs(mon+.004+.006*sin(uT*.7+az0*30.)))*(.55+.45*texture(uN,vec2(az0*9.,uT*.02)).a);
-      c=mix(c,cL*.8+cH*.3+uHp.w*.03,ec*.5); // l'ourlet d'écume
+  if(uMa.x<.75&&dep<.12&&uP.y>-.3){
+    float la=az0-.74,lb=az0-1.95,lt=log(t);
+    float ou=exp(-la*la*8.)+exp(-lb*lb*5.)*.8;
+    float re=texture(uN,vec2(az0*.34+.13,lt*.62)).r*.62+texture(uN,vec2(az0*1.3+.4,lt*1.9)).r*.38;
+    float mon=re*ou*smoothstep(.006,.022,dep)*smoothstep(.115,.05,dep)-mix(.27,.60,uMa.x/.75);
+    if(mon>-.03){
+      float sa=smoothstep(0.,.012,mon),ri=texture(uN,vec2(w.x*.5,w.y*2.2)).a;
+      vec3 lit=ciel(normalize(vec3(d.x+n.x*.12,dep*1.5+.07+n.y*.1,d.z)));
+      vec3 sec=vec3(.27,.205,.135)*(cH*.62+cM*.45+cL*.22+cG*.25+uHp.w*vec3(.03,.04,.055))*(.80+.4*ri);
+      vec3 sb=mix(lit*.62,sec,.35+.55*smoothstep(.01,.12,mon+(ri-.5)*.05));
+      c=mix(c,sb,sa*.94);
+      // l'ourlet d'écume
+      float ec=smoothstep(.013,0.,abs(mon+.003+.005*sin(uT*.7+az0*30.)))*(.4+.6*texture(uN,vec2(az0*9.,uT*.02)).a);
+      c=mix(c,cL*.7+cH*.35+uHp.w*.03,ec*.55);
     }
   }
   // reflets des feux
@@ -381,23 +391,13 @@ vec3 mer(vec3 d,vec2 p,float yh){
     if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)a=0.;
     c=mix(c,uInk,a*uHp.y*exp(-dy*7.5)*.8);
   }
-  float ys=uShip.y,dz=ys-p.y;
-  if(dz>-.012&&(p.x<uShip.x+uShip.z*2.)){dz=max(dz,.0005);
-    vec2 k=vec2(p.x+n.x*(.02+.1*dz),ys+dz+n.y*(.02+.6*dz));
-    vec4 b=navire((k-uShip.xy)/uShip.z,(.004+dz*.06)/uShip.z,uShip.w);
-    c=mix(c,b.rgb*.8,b.a*.72*exp(-dz*2.4/max(uShip.z*3.,.2)));
-  }
-  float yb=uBuoy.y,db=yb-p.y;
-  if(db>-.0&&uBuoy.w>.01){
-    vec2 k=vec2(p.x+n.x*(.03+.16*db),yb+db+n.y*(.03+.9*db));
-    vec4 b=bouee((k-uBuoy.xy)/uBuoy.z,(.004+db*.06)/uBuoy.z);
-    c=mix(c,b.rgb*.85,b.a*.7*uBuoy.w*exp(-db*2.));
-  }
   // la lumière de l'objectif, sous la surface
   vec2 g=(p-uGoal.xy)*vec2(.55,1.)+n*.05;
   c=min(c,vec3(1.3));
-  c=mix(c,(cW*.40+cM*.012)*(1.+n.y*1.7+n.x*.8),smoothstep(.035,.175,yh-p.y)*uGoal.z*2.94*.93);
-  c+=vec3(1.,.55,.18)*uGoal.z*uMa.z*(exp(-dot(g,g)*90.)*2.2+exp(-dot(g,g)*16.)*.34);
+  float fd=smoothstep(.035,.175,yh-p.y)*uGoal.z*2.94*.93;su=1.-fd;
+  c=mix(c,(cW*.40+cM*.012)*(1.+n.y*1.7+n.x*.8),fd);
+  vec2 co=p-uGoal.xy+n*.010;
+  c+=vec3(1.,.60,.22)*uGoal.z*uMa.z*(.94+.06*sin(uT*.8))*(exp(-dot(co,co)*1500.)*5.+exp(-dot(g,g)*70.)*1.25+exp(-dot(g,g)*13.)*.20);
   c=mix(c,cH+cG*.2*pow(max(dot(normalize(vec3(d.x,0,d.z)),normalize(vec3(uS.x,0,uS.z))),0.),6.),smoothstep(.026,0.,-d.y)*.82);
   return c;
 }
@@ -496,7 +496,7 @@ void main(){
     d.yz=vec2(d.y*cp+d.z*sp,d.z*cp-d.y*sp);
     float cy=cos(uCam.x),sy=sin(uCam.x);
     d.xz=vec2(d.x*cy+d.z*sy,d.z*cy-d.x*sy);
-    float haut=smoothstep(.46,.54,uP.y);
+    float haut=smoothstep(.46,.54,uP.y),su=1.;vec2 pn=vec2(0);
     if(d.y>0.){
       c=ciel(d);
       vec4 n=nuages(d);n.a*=1.-haut*.86*smoothstep(.0,.25,d.y+.1);
@@ -513,14 +513,8 @@ void main(){
         if(d.y<.024&&az>.4)c=voiles(vec2(az,d.y),c);
         float la=az+.43;if(abs(la)<.12)c=phare(vec2(la/F,d.y/F-.008),c);
       }
-    }else c=haut>.5?merNuages(d):mer(d,q,yh);
-    if(uP.y<.6){vec4 ob=objets(q,0.);
-      // sous la flottaison de l'objet, c'est l'eau
-      float fl=(ob.a>0.&&q.x<uShip.x+uShip.z*1.5&&q.x>uShip.x-uShip.z*6.)?uShip.y:uBuoy.y;
-      float ond=.0025*sin(q.x*40.+uT*1.3)+.002*sin(q.x*90.-uT);
-      ob.a*=smoothstep(fl-.002+ond*uShip.w,fl+.002+ond*uShip.w,q.y);
-      c=mix(c,ob.rgb,ob.a);
-    }
+    }else c=haut>.5?merNuages(d):mer(d,q,yh,pn,su);
+    if(uP.y<.6)poser(q,pn,su,c);
     float br=exp(-pow((uP.y-.48)*6.5,2.));
     c=mix(c,mix(cS,cL,.55+.3*(texture(uN,p*.25+uP.y).r-.5)*2.),br*.93);
     if(uMt.w>.002)c+=(vec3(.45,.52,.70)*(.35+.65*texture(uN,p*.3+uT*.01).r)+cL*.3)*uMt.w*smoothstep(-.25,.25,p.y-yh); // éclair
@@ -531,7 +525,9 @@ void main(){
     if(uMt.y>.01)c=flocons(p,c);
     if(uYl>-.6)c+=(cH+cG)*.5*exp(-(p.y-yl)*160.);
   }
-  c*=1.-(uNd.x*smoothstep(.285,.375,p.y)+uNd.y*smoothstep(-.20,-.38,p.y))*step(uYl,-.6); // filtre dégradé de photographe
+  // filtre dégradé de photographe : il retire de la lumière, jamais de la couleur, et laisse sa lueur à l'horizon
+  float nd=(mix(uNd.z*smoothstep(-.135,-.09,p.y),uNd.x,smoothstep(.06,.36,p.y))+uNd.y*(1.-smoothstep(-.38,-.20,p.y)))*step(uYl,-.6);
+  c=max(mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+nd*step(-.13,p.y)*.75),0.)*(1.-nd);
   // les pages denses se posent sur une eau de nuit : le monde reste derrière, assourdi
   c=mix(c,c*.13+vec3(.0035,.024,.038)*(1.+.5*(textureLod(uN,p*.4+uT*.002,2.).r-.5)),uVoile);
   // l'œil s'ouvre depuis l'horizon

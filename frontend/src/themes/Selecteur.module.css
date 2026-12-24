@@ -187,3 +187,12 @@
 .liens a {
   color: inherit;
 }
+
+/* Sans effet ici : seul Le large montre cette colonne et ses titres (themes/large/hors-espace). */
+.suite {
+  display: contents;
+}
+
+.enLarge {
+  display: none;
+}

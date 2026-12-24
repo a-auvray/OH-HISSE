@@ -15,10 +15,8 @@ import { lireRepere } from './lireRepere'
 import { Planche } from './Planche'
 import { objectifDe, type Repere, reperesDe } from './reperes'
 
-/** L'unité écrite sur l'axe : le lest et la barre se comptent en kilos, un effort sur 10. */
-const UNITE_AXE = { 'kg de lest': 'kg', 'kg à la barre': 'kg', RPE: 'sur 10' } as Readonly<
-  Record<string, string>
->
+/** L'unité écrite sur l'axe : le lest et la barre se comptent en kilos ; l'effort sur 10 est déjà dans le titre. */
+const UNITE_AXE = { 'kg de lest': 'kg', 'kg à la barre': 'kg', RPE: '' } as Readonly<Record<string, string>>
 
 /**
  * L'analyse, peinte sur la coque : la mesure est un cordage, le fil à plomb lit une séance, et le grand
@@ -110,7 +108,7 @@ export function AnalyseLarge() {
             }
           >
             {lecture?.valeur == null ? (
-              <span>{vide ? (estimation ? 'Pas encore de max' : 'Rien à lire') : '—'}</span>
+              <span>{vide ? (estimation ? 'Pas encore de max' : 'Aucune séance') : '—'}</span>
             ) : (
               <span>
                 <Compteur valeur={lecture.valeur} ecrire={lecture.ecrire} duree={520} />
@@ -248,14 +246,14 @@ function cordelette(forme: string) {
   const y = (x: number) => (max === min ? 24 : 40 - ((x - min) / (max - min)) * 32)
   return adoucir(
     v.map((x, i) => [6 + (i / Math.max(1, v.length - 1)) * 108, y(x)] as const),
-    Math.max(4, Math.round(60 / v.length)),
+    Math.max(5, Math.round(60 / v.length)),
   )
 }
 
 /** Une corde ne se retresse que si sa forme change : le fil à plomb redessine la page sans cesse. */
 function Cordelette({ forme }: { forme: string }) {
   const trace = useMemo(() => cordelette(forme), [forme])
-  return <Corde trace={trace} epaisseur={6.5} derouler={false} />
+  return <Corde trace={trace} epaisseur={trace.length > 100 ? 4 : 6.5} derouler={false} />
 }
 
 /** La forme d'une grandeur, en petit : une cordelette, ou des charges si c'est un total. */

@@ -1,3 +1,9 @@
+.cadre {
+  position: absolute;
+  inset: auto 0 0;
+  height: 0;
+}
+
 .maree {
   position: absolute;
   inset: auto 0 0;
@@ -95,7 +101,7 @@
   left: 0;
   top: calc(4 * var(--u));
   width: 0;
-  height: calc(251 * var(--u));
+  height: calc(225 * var(--u));
   transition: transform 0.5s var(--glisse);
   pointer-events: none;
 }
@@ -124,6 +130,49 @@
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.5em) 50%, 100% 100%, 0 100%);
 }
 
+/* Le retour au présent suit le pavillon, à portée de la main qui a tiré. */
+.retour {
+  position: absolute;
+  left: 0;
+  bottom: calc(276 * var(--u));
+  height: calc(50 * var(--u));
+  transition: transform 0.5s var(--glisse);
+  pointer-events: none;
+}
+.retour button {
+  position: absolute;
+  left: calc(148 * var(--u) + 8px);
+  bottom: 0;
+  min-height: max(36px, calc(44 * var(--u)));
+  padding: 0 1em;
+  border: 0;
+  border-radius: 9px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-size: max(14.5px, calc(19 * var(--u)));
+  font-weight: 650;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: scale 0.2s var(--glisse);
+  animation: paraitre 0.25s backwards;
+}
+.retour button[data-bord] {
+  left: auto;
+  right: calc(148 * var(--u) + 8px);
+}
+.retour button:active {
+  scale: 0.97;
+}
+.retour[data-tire] {
+  transition: none;
+}
+
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Près du bord droit, le pavillon flotte de l’autre côté. */
 .repereHeure b[data-bord='droit'] {
   left: auto;
@@ -149,7 +198,7 @@
   transition: none;
 }
 
-:global(html[data-animations='immobile']) :is(.bande, .repereHeure, .actif) {
+:global(html[data-animations='immobile']) :is(.bande, .repereHeure, .actif, .retour) {
   transition: none;
 }
 :global(html:not([data-animations='cinema'])) :is(.eau, .surface) {

@@ -16,3 +16,9 @@
   color: var(--danger-texte);
   font-size: 0.9rem;
 }
+
+/* ================= Le large ================= */
+:global(html[data-theme='large']) .semaine {
+  min-height: 0;
+  height: 100%;
+}

@@ -1,11 +1,13 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useContext, useState } from 'react'
 import { Link } from 'react-router'
 
 import { api } from '../api/client'
 import { messageErreur, type ProgrammeWindows, type ReglagesRappels } from '../api/types'
 import { exiger, useDonnees } from '../commun/useDonnees'
 import compte from '../compte/Compte.module.css'
+import { ContexteTheme } from '../themes/contexte'
 import type { CoqueTheme } from '../themes/espacesCommuns'
+import { useEscale } from '../themes/large/hors-espace/useEscale'
 import styles from './Rappels.module.css'
 import { JOURS } from './textes'
 
@@ -27,6 +29,8 @@ function Retour({ message }: { message: Message | null }) {
 
 /** « Rappels » : quand, quoi, et ce qui marche quand l'appli est fermée. Commun à tous les thèmes. */
 export function PageRappels({ Coque }: { Coque?: CoqueTheme }) {
+  // Au large, la page est en haut, dans les nuages : le poids et le sommeil sont là.
+  useEscale(useContext(ContexteTheme)?.id === 'large', 'vie-courante', 0.8)
   const [reglages, rechargerReglages] = useDonnees(
     async () => exiger(await api.GET('/api/rappels/reglages'), (e) => messageErreur(e)),
     [],

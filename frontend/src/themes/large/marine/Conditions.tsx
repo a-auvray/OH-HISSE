@@ -56,7 +56,9 @@ const occupe = (e: KeyboardEvent) =>
   e.altKey ||
   e.ctrlKey ||
   e.metaKey ||
-  !!(e.target as HTMLElement | null)?.closest?.('input, textarea, select, [role="radiogroup"], [role="slider"]')
+  !!(e.target as HTMLElement | null)?.closest?.(
+    'input, textarea, select, [role="radiogroup"], [role="slider"]',
+  )
 
 /**
  * Les conditions de la mer au Large : la grande bouée porte la couleur du danger, la réponse est écrite en
@@ -143,7 +145,12 @@ export function ConditionsLarge({ conditions, spotId }: { conditions: Conditions
           choisir={choisir}
         />
         <footer className={styles.pied}>
-          <button type="button" className={styles.bouton} aria-expanded={detail} onClick={() => setDetail(true)}>
+          <button
+            type="button"
+            className={styles.bouton}
+            aria-expanded={detail}
+            onClick={() => setDetail(true)}
+          >
             Voir les 48 heures
           </button>
           <p>
@@ -209,7 +216,7 @@ function Reponse({
       ? nuit
         ? 'Il fait nuit à cette heure-là.'
         : ''
-      : autreJour + (raisons.length ? `${raisons.join(', ')}.` : espacer(detail))
+      : autreJour + (raisons.length ? `${raisons.join('. ')}.` : espacer(detail))
   const durees = plan?.durees
   return (
     <header className={styles.reponse}>
@@ -221,35 +228,29 @@ function Reponse({
           </b>
         </span>
       </p>
-      <div className={styles.dit}>
+      <div className={styles.dit} data-encre="clair">
         <p className={styles.pavillon} data-niveau={danger}>
           <span>{PHRASE[danger]}</span>
         </p>
-        <div className={styles.quand}>
-          <h2 data-encre="clair">
-            {choisi === null
-              ? espacer(titre)
-              : `${majuscule(nomDuJour(choisi, maintenant))} à ${ecrireHeure(choisi)}`}
-          </h2>
-          {choisi !== null && (
-            <button type="button" className={styles.principal} onClick={() => monde.regarderHeure(0)}>
-              Maintenant
-            </button>
-          )}
-        </div>
-        <p className={styles.pourquoi} data-encre="clair">
+        <h2>
+          {choisi === null
+            ? espacer(titre)
+            : `${majuscule(nomDuJour(choisi, maintenant))} à ${ecrireHeure(choisi)}`}
+        </h2>
+        <p className={styles.pourquoi}>
           {pourquoi && <span>{pourquoi} </span>}
           <span>
             {direFenetre(fenetreVerte(conditions.heures, instant, danger), danger, instant, maintenant)}
           </span>
         </p>
-        <p className={styles.duree} data-encre="clair">
+        <p className={styles.duree}>
           {durees &&
             (durees.conseille_min == null ? (
               <span>{durees.texte} </span>
             ) : (
               <span>
-                Dans l’eau sans combinaison : <b>{durees.conseille_min}&nbsp;min</b>, {durees.maximum_min} au plus.{' '}
+                Dans l’eau sans combinaison : <b>{durees.conseille_min}&nbsp;min</b>, {durees.maximum_min} au
+                plus.{' '}
               </span>
             ))}
           <Link to="/marine/assistant">Préparer ma sortie</Link>
@@ -262,11 +263,18 @@ function Reponse({
 const entier = (v: number) => nombre(Math.round(v))
 const dixieme = (v: number) => nombre(Math.round(v * 10) / 10)
 
-function Instruments({ conditions, lecture: l }: { conditions: Conditions; lecture: ReturnType<typeof lireA> }) {
-  const soleil = conditions.soleil.find((s) => memeJour(ms(s.lever), l.instant)) ?? conditions.soleil[0]
+function Instruments({
+  conditions,
+  lecture: l,
+}: {
+  conditions: Conditions
+  lecture: ReturnType<typeof lireA>
+}) {
+  // Le prochain passage du jour à la nuit, ou l'inverse : les horaires complets sont dans les 48 heures.
+  const bascule = conditions.soleil.flatMap((s) => [ms(s.lever), ms(s.coucher)]).find((t) => t > l.instant)
   const ciel = lireCodeMeteo(l.ciel)
   return (
-    <section className={styles.instruments} aria-label="Instruments">
+    <section className={styles.instruments} aria-label="Instruments" data-encre="clair">
       <Instrument nom="Hauteur d’eau" valeur={l.hauteur} ecrire={dixieme} unite="m">
         {l.tendance && <span>{TENDANCE[l.tendance]}</span>}
         {l.distance !== null && (
@@ -294,14 +302,16 @@ function Instruments({ conditions, lecture: l }: { conditions: Conditions; lectu
           {l.air === null ? 'Air inconnu' : `Air ${entier(l.air)}°`}
           {l.ressenti !== null && `, ressenti ${entier(l.ressenti)}°`}
         </span>
-        {l.eau !== null && <span>{l.eau < 15 ? 'Sous 15° : entre lentement' : 'Au-dessus du seuil de choc'}</span>}
+        {l.eau !== null && (
+          <span>{l.eau < 15 ? 'Sous 15° : entre lentement' : 'Au-dessus du seuil de choc'}</span>
+        )}
       </Instrument>
 
       <Instrument nom="Vagues" valeur={l.vagues} ecrire={dixieme} unite="m">
         {l.periode !== null && <span>Période {entier(l.periode)}&nbsp;s</span>}
         {l.houle !== null && (
           <span>
-            Houle {dixieme(l.houle)}&nbsp;m <Fleche degres={l.vaguesDe} taille={13} />
+            Houle {dixieme(l.houle)}&nbsp;m <Fleche degres={l.vaguesDe} taille={17} />
           </span>
         )}
       </Instrument>
@@ -309,22 +319,22 @@ function Instruments({ conditions, lecture: l }: { conditions: Conditions; lectu
       <Instrument nom="Courant" valeur={l.courant} ecrire={dixieme} unite="km/h">
         {l.courantVers !== null && (
           <span>
-            Vers {pointCardinal(l.courantVers)} <Fleche degres={l.courantVers} provenance={false} taille={13} />
+            Vers {pointCardinal(l.courantVers)}{' '}
+            <Fleche degres={l.courantVers} provenance={false} taille={17} />
           </span>
         )}
       </Instrument>
 
-      <article className={styles.instrument} data-encre="clair">
+      <article className={styles.instrument}>
         <h3>{ciel.libelle}</h3>
         <p className={styles.valeur}>
           <IconeMeteo code={l.ciel} taille={54} />
         </p>
         <p className={styles.notes}>
           {l.nuages !== null && <span>{entier(l.nuages)}&nbsp;% de nuages</span>}
-          {l.pluie !== null && l.pluie >= 1 && <span>{entier(l.pluie)}&nbsp;% de risque de pluie</span>}
-          {soleil && (
+          {bascule !== undefined && (
             <span>
-              Soleil de {ecrireHeure(ms(soleil.lever))} à {ecrireHeure(ms(soleil.coucher))}
+              {l.nuit ? 'Jour' : 'Nuit'} à {ecrireHeure(bascule)}
             </span>
           )}
         </p>
@@ -349,7 +359,7 @@ function Instrument({
   children?: ReactNode
 }) {
   return (
-    <article className={styles.instrument} data-marque={marque ? true : undefined} data-encre="clair">
+    <article className={styles.instrument} data-marque={marque ? true : undefined}>
       {marque}
       <h3>{nom}</h3>
       <p className={styles.valeur}>

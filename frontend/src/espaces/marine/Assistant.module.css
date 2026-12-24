@@ -358,3 +358,264 @@
   background: rgb(63 174 94 / 0.12);
   border: 1px solid rgb(63 174 94 / 0.45);
 }
+
+/*
+ * ---------- Le Large ----------
+ * Le plan de la sortie, écrit à même la mer : les réglages en tête, l'heure de départ en très grand,
+ * les autres créneaux à côté, et à droite de quoi se préparer. Des filets, pas de cartes.
+ */
+:global(html[data-theme='large']) .assistant {
+  grid-template-columns: 1.16fr 1fr;
+  align-items: start;
+  gap: calc(38 * var(--u)) calc(84 * var(--u));
+}
+/* Tant qu'il n'y a que les créneaux (ou un message), ils prennent toute la largeur. */
+:global(html[data-theme='large']) .assistant > :is(.reglages, .attente, .erreur, :last-child:not(.preparer)) {
+  grid-column: 1 / -1;
+}
+:global(html[data-theme='large']) .etiquette {
+  color: var(--texte);
+  font-size: max(15px, calc(22 * var(--u)));
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:global(html[data-theme='large']) .titre {
+  margin: 0 0 calc(22 * var(--u));
+  color: var(--texte);
+  font: 800 max(26px, calc(44 * var(--u))) / 0.92 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  word-spacing: 0.07em;
+}
+
+/* Réglages : des mots qu'on coche, celui qui est choisi est peint en plein. */
+:global(html[data-theme='large']) .reglages {
+  gap: calc(16 * var(--u)) calc(44 * var(--u));
+}
+:global(html[data-theme='large']) :is(.modes, .durees) {
+  gap: calc(6 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+:global(html[data-theme='large']) :is(.modes, .durees) button {
+  min-height: max(38px, calc(48 * var(--u)));
+  padding: 0 calc(18 * var(--u) + 1px);
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.13);
+  color: var(--texte);
+  font-size: max(14.5px, calc(19 * var(--u)));
+  font-weight: 600;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    scale 0.2s var(--glisse);
+}
+:global(html[data-theme='large']) :is(.modes, .durees) button:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+:global(html[data-theme='large']) :is(.modes, .durees) button:active {
+  scale: 0.97;
+}
+:global(html[data-theme='large']) :is(.modes, .durees) button[aria-checked='true'] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+:global(html[data-theme='large']) .interrupteur {
+  min-height: 38px;
+  color: var(--texte);
+  font-size: max(14.5px, calc(19 * var(--u)));
+  font-weight: 600;
+}
+:global(html[data-theme='large']) .interrupteur span {
+  background: rgb(246 242 231 / 0.26);
+}
+:global(html[data-theme='large']) .interrupteur input:checked + span {
+  background: var(--blanc-voile);
+}
+:global(html[data-theme='large']) .interrupteur input:checked + span::after {
+  background: var(--encre-nuit);
+}
+
+/* Créneaux : le premier est la réponse. */
+:global(html[data-theme='large']) .creneaux {
+  grid-template-columns: 1fr 1fr;
+  gap: calc(40 * var(--u)) calc(56 * var(--u));
+}
+:global(html[data-theme='large']) .creneau {
+  gap: calc(14 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+}
+:global(html[data-theme='large']) .jour {
+  color: var(--texte);
+  font-size: max(15px, calc(22 * var(--u)));
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:global(html[data-theme='large']) .jour::first-letter {
+  text-transform: uppercase;
+}
+:global(html[data-theme='large']) .horaire {
+  color: var(--texte);
+  font: 800 calc(74 * var(--u)) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+:global(html[data-theme='large']) .horaire span {
+  color: inherit;
+  font-family: var(--police-texte);
+  font-size: 0.5em;
+  font-weight: 500;
+  vertical-align: 0.22em;
+}
+:global(html[data-theme='large']) .creneau:first-child .horaire {
+  font-size: calc(196 * var(--u));
+  letter-spacing: -0.03em;
+}
+:global(html[data-theme='large']) .creneau:first-child {
+  grid-column: 1 / -1;
+  grid-template-columns: auto 1fr;
+  column-gap: calc(56 * var(--u));
+}
+:global(html[data-theme='large']) .creneau:first-child :is(.jour, .horaire) {
+  grid-column: 1 / -1;
+}
+:global(html[data-theme='large']) :is(.atouts, .reserves) {
+  color: var(--texte);
+  font-size: var(--t-texte);
+  line-height: 1.4;
+}
+:global(html[data-theme='large']) :is(.aucun, .attente) {
+  color: var(--texte);
+  font: 800 max(26px, calc(52 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  max-width: 26em;
+}
+
+/* Préparer : combien de temps, dans quel sens, avec quoi, et les gestes qui sauvent. */
+:global(html[data-theme='large']) .preparer {
+  grid-template-columns: 1fr 1.2fr;
+  gap: calc(26 * var(--u)) calc(56 * var(--u));
+}
+:global(html[data-theme='large']) .preparer > :is(.titre, .reprise, .recuperation, .mention) {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+:global(html[data-theme='large']) .grille {
+  display: contents;
+}
+:global(html[data-theme='large']) :is(.carte, .gestes) {
+  gap: calc(12 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+:global(html[data-theme='large']) .grand {
+  color: var(--texte);
+  font: 800 calc(150 * var(--u)) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+}
+:global(html[data-theme='large']) .grand span {
+  color: inherit;
+  font-size: 0.42em;
+}
+:global(html[data-theme='large']) .grand small {
+  color: var(--texte);
+  font-size: max(15px, calc(22 * var(--u)));
+  font-weight: 560;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+:global(html[data-theme='large']) .detail,
+:global(html[data-theme='large']) .gestes ol,
+:global(html[data-theme='large']) .tenue label {
+  color: var(--texte);
+  font-size: var(--t-texte);
+  line-height: 1.42;
+}
+:global(html[data-theme='large']) .gestes ol {
+  gap: calc(9 * var(--u));
+  padding-left: 1.3em;
+}
+:global(html[data-theme='large']) .gestes li::marker {
+  font-weight: 700;
+}
+:global(html[data-theme='large']) .sens svg {
+  max-width: calc(300 * var(--u));
+}
+:global(html[data-theme='large']) .plage {
+  stroke: var(--fanal);
+}
+:global(html[data-theme='large']) .fleche {
+  stroke: var(--texte);
+  stroke-dasharray: none;
+  animation: avancer 2.4s ease-in-out infinite;
+}
+:global(html[data-theme='large']) .tenue ul {
+  gap: calc(4 * var(--u));
+}
+:global(html[data-theme='large']) .tenue label {
+  align-items: flex-start;
+  gap: 0.6em;
+  padding: calc(3 * var(--u)) 0;
+}
+:global(html[data-theme='large']) .tenue input {
+  flex: none;
+  margin-top: 0.16em;
+  accent-color: var(--blanc-voile);
+}
+:global(html[data-theme='large']) .tenue input:checked + span {
+  color: var(--brume);
+}
+:global(html[data-theme='large']) :is(.reprise, .recuperation, .erreur) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--texte);
+  font-size: max(16px, calc(22 * var(--u)));
+}
+:global(html[data-theme='large']) :is(.reprise, .recuperation) strong {
+  color: var(--fanal);
+}
+:global(html[data-theme='large']) .erreur button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-weight: 650;
+}
+:global(html[data-theme='large']) .mention {
+  color: var(--brume);
+  font-size: max(13.5px, calc(17 * var(--u)));
+}
+:global(html[data-theme='large']) .mention a {
+  color: var(--texte);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+:global(html[data-theme='large']:not([data-animations='cinema'])) .fleche {
+  animation: none;
+}
+
+@keyframes avancer {
+  0%,
+  100% {
+    transform: translateX(-7px);
+  }
+  50% {
+    transform: translateX(7px);
+  }
+}

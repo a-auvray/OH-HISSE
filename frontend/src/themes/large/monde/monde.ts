@@ -78,6 +78,8 @@ const PAVILLONS: Readonly<Record<string, Couleur>> = {
 }
 /** L'objectif, une lampe sous la surface. */
 export const LAMPE = { x: 0.36, y: -0.23 }
+/** La même lampe vue de l'accueil, en unités du thème : à droite du milieu, au-dessus du bord bas. */
+export const PLOMB = { x: 300, y: 24 }
 const HEURE = 36e5
 /** L'horizon sur l'accueil, en fraction de la hauteur de l'écran. */
 export const HORIZON = 0.6209
@@ -87,6 +89,20 @@ const ENTREE = 2500
 const ENCRE_REPOS = 4000
 
 /** De quoi peindre une vue : là où est la caméra, ou là où elle va. */
+/** Ce que le filtre retire de lumière en haut, en bas et au milieu, de 0 à 1. */
+type Filtre = [number, number, number]
+const FILTRES_BAS: Filtre[] = Array.from({ length: 17 }, (_, i) => [0, i * 0.05, 0])
+/** Du plus léger au plus fort. Le haut n'est jamais plus clair que le milieu : un dégradé, pas une bande. */
+const FILTRES_CIEL: Filtre[] = Array.from({ length: 9 * 8 }, (_, i): Filtre => {
+  return [(i % 9) * 0.1, 0, Math.floor(i / 9) * 0.1]
+})
+  .filter(([haut, , milieu]) => haut >= milieu)
+  .sort((a, b) => a[0] + a[2] * 1.5 - b[0] - b[2] * 1.5)
+/** L'accueil s'empile et défile (mêmes bornes que dans Accueil.module.css). */
+const enColonne = () => window.innerWidth < 900 || window.innerHeight < 520
+/** Contraste de l'encre claire, puis de l'encre sombre. */
+type Paire = [number, number]
+
 interface Vue {
   x: number
   y: number
@@ -98,9 +114,11 @@ interface Vue {
   ouverture: number
   /** Secondes depuis le début de l'entrée en scène ; Infinity quand elle est finie. */
   entree: number
-  filtre: [number, number]
+  filtre: Filtre
   temps: Temps
   eclair: number
+  /** La lampe telle qu'elle sera, quand on mesure la scène avant de la montrer. */
+  lampe?: number
 }
 
 class Monde {
@@ -132,9 +150,11 @@ class Monde {
   private dernierGeste = 0
   private durees: number[] = []
   private aEncrer = true
+  /** Le dernier cadrage demandé par chaque lieu. */
+  private cadrages = new Map<Lieu, Cadrage>()
   private encree = 0
-  private filtre: [number, number] = [0, 0]
-  private filtreVoulu: [number, number] = [0, 0]
+  private filtre: Filtre = [0, 0, 0]
+  private filtreVoulu: Filtre = [0, 0, 0]
   /** Le début de l'entrée en scène ; 0 une fois jouée. */
   private naissance = 0
   /** Le moment où les lettres commencent à monter : au plus tôt avec l'horizon, au plus tard quand elles arrivent. */
@@ -224,7 +244,10 @@ class Monde {
 
   /** Met le cap sur un lieu. Le trajet part d'où l'on est, même au milieu d'un autre. */
   aller(lieu: Lieu, cadrage: Cadrage = {}): void {
+    this.cadrages.set(lieu, cadrage)
     const change = lieu !== this.lieu
+    // Une page qu'on vient de quitter peut finir de se charger après coup : elle n'emmène plus la caméra.
+    if (change && [...this.scenes].some((s) => s.lieu === lieu && s.arrivee)) return
     this.lieu = lieu
     this.penche = [0, 0]
     this.main = null
@@ -293,8 +316,13 @@ class Monde {
   }
 
   /** La page est revenue avant d'être sortie. */
+  /** La page est là, ou y revient en plein voyage (retour arrière) : la caméra y retourne. */
   rester(el: HTMLElement): void {
-    for (const s of this.scenes) if (s.el === el) s.arrivee = null
+    for (const s of this.scenes) {
+      if (s.el !== el) continue
+      s.arrivee = null
+      if (s.lieu !== this.lieu) this.aller(s.lieu, this.cadrages.get(s.lieu))
+    }
   }
 
   // ---------- heure et données ----------
@@ -442,7 +470,7 @@ class Monde {
 
   /** Lit la page comme si la caméra était arrivée : le temps de mesurer, ses plans reprennent leur place. */
   private auRepos<T>(scene: SceneMontee | undefined, lire: () => T): T {
-    const deplaces = scene?.plans.filter((p) => p.style.transform) ?? []
+    const deplaces = [...(scene?.plans ?? []), ...this.lignes].filter((p) => p.style.transform)
     const avant = deplaces.map((p) => p.style.transform)
     for (const p of deplaces) p.style.transform = ''
     const vu = lire()
@@ -452,7 +480,7 @@ class Monde {
 
   private refleter(): void {
     const premiere = this.lignes[0]
-    if (!premiere || !this.peintre?.pret) {
+    if (!premiere || !this.peintre?.pret || enColonne()) {
       this.heros = null
       return
     }
@@ -516,14 +544,14 @@ class Monde {
   /**
    * Choisit l'encre de chaque texte posé à même le monde (`data-encre`) d'après la lumière réellement
    * peinte derrière lui, là où la caméra va : la page arrive déjà lisible. Un filtre gradué, comme en
-   * photo, assombrit le haut ou le bas quand aucune des deux encres ne passe.
+   * photo, assombrit le haut, le bas ou le milieu quand aucune des deux encres ne passe.
    */
   private encrer(n: number): void {
     const page = [...this.scenes].find((s) => s.lieu === this.lieu && !s.arrivee)
     const elements = page ? [...page.el.querySelectorAll<HTMLElement>('[data-encre]')] : []
     this.poserCiel()
     if (elements.length === 0) {
-      this.filtreVoulu = [0, 0]
+      this.filtreVoulu = [0, 0, 0]
       this.aEncrer = false
       this.encree = n
       return
@@ -541,9 +569,10 @@ class Monde {
       roulis: 0,
       ouverture: 1,
       entree: Infinity,
-      filtre: [0, 0],
+      filtre: [0, 0, 0],
       temps: rembobine ? this.tempsVu : this.tempsA(Date.now() + decalage * HEURE),
       eclair: 0,
+      lampe: this.lampe,
     }
     const lieu = this.lieu
     const suite = (carte: Carte) => {
@@ -580,68 +609,101 @@ class Monde {
   private choisirEncres(page: SceneMontee, elements: HTMLElement[], carte: Carte): void {
     const H = window.innerHeight
     const W = window.innerWidth
-    const cadres = this.auRepos(page, () =>
-      elements.map((el) => (el.querySelector<HTMLElement>('[data-mots]') ?? el).getBoundingClientRect()),
-    )
+    const { cadres, lignes } = this.auRepos(page, () => ({
+      cadres: elements.map((el) =>
+        (el.querySelector<HTMLElement>('[data-mots]') ?? el).getBoundingClientRect(),
+      ),
+      lignes: elements.map((el) =>
+        [...el.querySelectorAll<HTMLElement>('[data-mots]')].map((m) => m.getBoundingClientRect()),
+      ),
+    }))
     const vu = (r: DOMRect) => r.width > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H
     const { l, largeur, hauteur } = carte
     /** Contraste de l'encre claire et de l'encre sombre sur un rectangle, filtre compris (monde.frag). */
-    const contrastes = (r: DOMRect, haut: number, bas: number): [number, number] => {
+    const contrastes = (r: DOMRect, [haut, bas, milieu]: Filtre, bords = 0.06): Paire => {
       const x0 = borne(Math.floor((r.left / W) * largeur), 0, largeur - 1)
       const x1 = borne(Math.ceil((r.right / W) * largeur), x0 + 1, largeur)
       const y0 = borne(Math.floor((r.top / H) * hauteur), 0, hauteur - 1)
       const y1 = borne(Math.ceil((r.bottom / H) * hauteur), y0 + 1, hauteur)
-      const valeurs: number[] = []
-      for (let y = y0; y < y1; y++) {
+      // Quelques centaines de points suffisent à juger un fond.
+      const pas = Math.max(1, Math.round(Math.sqrt(((x1 - x0) * (y1 - y0)) / 400)))
+      const valeurs = new Float32Array(Math.ceil((x1 - x0) / pas) * Math.ceil((y1 - y0) / pas))
+      let n = 0
+      for (let y = y0; y < y1; y += pas) {
         const p = 0.5 - (y + 0.5) / hauteur
-        const f = 1 - haut * lisse(0.285, 0.375, p) - bas * (1 - lisse(-0.38, -0.2, p))
-        for (let x = x0; x < x1; x++) valeurs.push(l[y * largeur + x]! * f)
+        const f =
+          1 -
+          mix(milieu * lisse(-0.135, -0.09, p), haut, lisse(0.06, 0.36, p)) -
+          bas * (1 - lisse(-0.38, -0.2, p))
+        for (let x = x0; x < x1; x += pas) valeurs[n++] = l[y * largeur + x]! * f
       }
-      valeurs.sort((a, b) => a - b)
-      const sombre = valeurs[Math.floor(valeurs.length * 0.06)]!
-      const clair = valeurs[Math.floor(valeurs.length * 0.94)]!
+      valeurs.sort()
+      const sombre = valeurs[Math.floor(valeurs.length * bords)]!
+      const clair = valeurs[Math.floor(valeurs.length * (1 - bords))]!
       return [(CLAIR + 0.05) / (clair + 0.05), (sombre + 0.05) / (SOMBRE + 0.05)]
     }
-    const chercher = (
-      zone: (r: DOMRect) => boolean,
-      mesurer: (r: DOMRect, f: number) => [number, number],
-    ) => {
-      const concernes = cadres.filter((r) => vu(r) && zone(r))
-      let mieux = 0
-      let choisi = 0
-      for (let f = 0; f <= 0.78 && concernes.length; f += 0.06) {
-        const pire = Math.min(...concernes.map((r) => Math.max(...mesurer(r, f))))
-        if (pire > mieux + 0.06) {
+    /** Contraste d'un élément, titre compris : une lettre se juge sur sa ligne la moins lisible. */
+    const deLElement = (i: number, f: Filtre): Paire =>
+      lignes[i]!.length > 0
+        ? lignes[i]!.map((m) => contrastes(m, f, 0.3)).reduce(([a, b], [c, d]): Paire => [
+            Math.min(a, c),
+            Math.min(b, d),
+          ])
+        : contrastes(cadres[i]!, f)
+    /** Le contraste visé : les très grandes lettres se lisent avec moins. */
+    const vise = (i: number) => (lignes[i]!.length > 0 ? 3.4 : 5)
+    /** Le titre et la charge posée à côté : une phrase, donc une seule encre. */
+    const phrase = elements.map((el, i) => lignes[i]!.length > 0 || !!el.closest('[data-ligne]'))
+    const juger = (choix: number[], f: Filtre): number => {
+      const notes = choix.map((i) => deLElement(i, f).map((c) => c / vise(i)) as Paire)
+      const seuls = notes.filter((_, n) => !phrase[choix[n]!])
+      const liees = notes.filter((_, n) => phrase[choix[n]!])
+      return Math.min(
+        ...seuls.map((n) => Math.max(...n)),
+        Math.max(Math.min(9, ...liees.map((n) => n[0])), Math.min(9, ...liees.map((n) => n[1]))),
+      )
+    }
+    /** Le filtre le plus léger qui rend tout lisible ; à défaut, celui qui s'en approche le plus. */
+    const chercher = (choix: number[], filtres: Filtre[]): Filtre => {
+      let mieux = -1
+      let choisi = filtres[0]!
+      for (const f of filtres) {
+        const pire = juger(choix, f)
+        if (pire > mieux + 0.012) {
           mieux = pire
           choisi = f
         }
-        if (pire > 5) break
+        if (pire > 1) break
       }
       return choisi
     }
-    const haut = chercher(
-      (r) => r.bottom < H * 0.24,
-      (r, f) => contrastes(r, f, 0),
+    const visibles = elements.map((_, i) => i).filter((i) => vu(cadres[i]!))
+    const enBas = visibles.filter((i) => cadres[i]!.top > H * 0.66)
+    const bas = chercher(enBas, FILTRES_BAS)[1]
+    const filtre = chercher(
+      visibles.filter((i) => !enBas.includes(i)),
+      FILTRES_CIEL.map(([haut, , milieu]) => [haut, bas, milieu]),
     )
-    const bas = chercher(
-      (r) => r.top > H * 0.66,
-      (r, f) => contrastes(r, 0, f),
-    )
-    this.filtreVoulu = [haut, bas]
+    this.filtreVoulu = filtre
+    const mesures = elements.map((_, i) => (vu(cadres[i]!) ? deLElement(i, filtre) : null))
+    /** L'encre de la phrase : celle qui passe partout, ou à défaut celle qui passe le mieux. */
+    const note = (n: 0 | 1) =>
+      Math.min(...mesures.map((m, i) => (m && phrase[i] ? m[n] / vise(i) : Infinity)))
     elements.forEach((el, i) => {
-      const r = cadres[i]!
-      if (!vu(r)) return
-      const [clair, sombre] = contrastes(r, haut, bas)
-      const grand = el.querySelector('[data-mots]') !== null
+      const mesure = mesures[i]
+      if (!mesure) return
+      const [clair, sombre] = mesure
       const avant = el.dataset.encre === 'sombre'
+      const [a, b] = phrase[i] ? [note(0), note(1)] : mesure
       // Un texte ne change d'encre que s'il y gagne vraiment : pas de clignotement au passage d'un nuage.
-      const vire = avant ? clair < sombre * 1.12 : sombre > clair * 1.12
-      const encre = grand ? (sombre > (avant ? 2.8 : 3.2) ? 'sombre' : 'clair') : vire ? 'sombre' : 'clair'
+      const vire = avant ? a < b * 1.12 : b > a * 1.12
+      const encre = vire ? 'sombre' : 'clair'
       const contraste = encre === 'sombre' ? sombre : clair
       if (el.dataset.encre !== encre) el.dataset.encre = encre
       el.dataset.juste = String(contraste < 5)
       el.dataset.contraste = contraste.toFixed(1)
-      if (grand) this.encreVoulue = encre === 'clair' ? [0.93, 0.9, 0.82] : [0.004, 0.012, 0.022]
+      if (lignes[i]!.length > 0)
+        this.encreVoulue = encre === 'clair' ? [0.93, 0.9, 0.82] : [0.004, 0.012, 0.022]
     })
     document.documentElement.dataset.jour = String(elements[0]?.dataset.encre === 'sombre')
     this.reveiller(false)
@@ -734,12 +796,13 @@ class Monde {
     this.foudroyer(n, dt)
     this.lampeVue += (this.lampe - this.lampeVue) * (fige ? 1 : 1 - Math.exp(-dt * 2.4))
     const doux = fige ? 1 : 1 - Math.exp(-dt * 8)
-    this.filtre = this.filtre.map((f, i) => mix(f, this.filtreVoulu[i]!, doux)) as [number, number]
+    this.filtre = this.filtre.map((f, i) => mix(f, this.filtreVoulu[i]!, doux)) as Filtre
     this.encreHeros = this.encreHeros.map((c, i) => mix(c, this.encreVoulue[i]!, doux)) as Couleur
 
     if (this.naissance && n - this.naissance > ENTREE) {
       this.naissance = 0
       delete document.documentElement.dataset.naissance
+      this.aEncrer = true
     }
     const trajet =
       Math.abs(this.x.v) + Math.abs(this.y.v) + Math.abs(this.v.v) > 0.002 ||
@@ -910,12 +973,19 @@ class Monde {
     const { x, y } = vue
     const { instant, L, nuages } = this.lumiereA(vue)
     const A = W / H
+    const u = Math.min(W / 1920, H / 940)
     const e = lisse(0, 1, borne(-x))
     const g = lisse(0, 1, borne(x))
-    const taille = Math.exp(mix(Math.log(0.052), Math.log(1.25), e))
-    const pres = (taille - 0.052) / 1.198
-    const b = Math.exp(mix(Math.log(0.05), Math.log(0.33), g))
-    const presBouee = (b - 0.05) / 0.28
+    // Au loin, le navire et la bouée suivent la taille des lettres ; en colonne, ils tiennent sous elles.
+    const colonne = enColonne()
+    const k = colonne ? 0.42 : Math.min(1, (u * 940) / H)
+    const kb = colonne ? 0.7 : Math.max(0.85, k)
+    const loin = 0.048 * k
+    const taille = Math.exp(mix(Math.log(loin), Math.log(1.25), e))
+    const pres = (taille - loin) / (1.25 - loin)
+    const boueeLoin = 0.05 * kb
+    const b = Math.exp(mix(Math.log(boueeLoin), Math.log(0.33), g))
+    const presBouee = (b - boueeLoin) / (0.33 - boueeLoin)
     const pitch =
       y > 0
         ? mix(0.1, 0.165, y) + 0.13 * Math.sin(Math.PI * borne(y))
@@ -928,6 +998,9 @@ class Monde {
     const descente = y > 0 ? horizon + 0.12 : 0
     const plonge = y < 0 ? horizon + 0.12 : 0
     const lacet = x * (x > 0 ? 1.32 : 1.12) + borne(y) * (L.azimut - 0.4)
+
+    // En colonne, la page défile : le navire et la bouée s'écartent et la nuit tombe derrière le texte.
+    const largue = colonne ? lisse(0, 170, this.glisse) : 0
 
     // L'entrée en scène : le navire vient de la gauche, la bouée remonte, l'astre se lève.
     const navireEntre = 1 - sorti(vue.entree / 2.1)
@@ -959,7 +1032,7 @@ class Monde {
       position: [x, y],
       surface: y < -0.001 ? mix(-0.66, 0.56, lisse(-0.02, 1, -y)) : -9,
       filtre: vue.filtre,
-      voile: borne(vue.voile) * 0.94,
+      voile: Math.max(borne(vue.voile) * 0.94, largue * 0.85),
       camera: [lacet, pitch, vue.roulis],
       lumiere: L,
       couverture: borne(0.42 + nuages * 0.3 + (pluie + neige) * 0.12, 0.42, 0.84),
@@ -969,13 +1042,15 @@ class Monde {
       miroitement: eclat,
       anneau: borne(y * 1.4 - 0.4) * (1 - borne(vue.voile * 1.6)) * this.recuperation,
       navire: [
-        mix(-A / 2 + 0.3, vue.kx, pres) - Math.max(0, x) * A * 1.05 - navireEntre * 0.42 * (1 - e),
+        mix(-A / 2 + 0.302 * k - largue * 0.3, vue.kx, pres) -
+          Math.max(0, x) * A * 1.05 -
+          navireEntre * 0.42 * (1 - e),
         mix(-0.137 + flot, vue.ky, pres) + descente * (1 - pres) + plonge,
         taille,
         lisse(0.06, 0.34, -x),
       ],
       bouee: [
-        mix(A / 2 - 0.1, A / 2 - 0.44, presBouee) - Math.min(0, x) * A * 0.9,
+        mix(A / 2 - 0.1 * kb + largue * 0.15, A / 2 - 0.44, presBouee) - Math.min(0, x) * A * 0.9,
         mix(-0.165 + flot * 1.4, -0.225 + flot * 1.4, presBouee) + descente + plonge - boueeEntre * 0.13,
         b,
         borne(1 - Math.max(0, -x) * 2.4),
@@ -988,13 +1063,13 @@ class Monde {
       encre: this.encreHeros,
       // La lampe est à l'aplomb de sa place dans Objectifs : on plonge, elle monte droit vers nous.
       but: [
-        LAMPE.x,
-        y < 0 ? mix(-0.5, LAMPE.y, lisse(0, 1, -y)) : -0.5,
+        mix(Math.min(LAMPE.x, (PLOMB.x * u) / H), LAMPE.x, borne(-y)),
+        mix(-0.5 + (PLOMB.y * u) / H, LAMPE.y, lisse(0, 1, -y)),
         0.34 * borne(1 - Math.max(Math.abs(x), Math.max(y, 0) * 2)),
         borne(-y * 1.6),
       ],
       meteo: [pluie * dehors, neige * dehors, brume, vue.eclair],
-      ambiance: [maree, borne(this.mesure('vent_kmh', instant, 15) / 60), this.lampeVue],
+      ambiance: [maree, borne(this.mesure('vent_kmh', instant, 15) / 60), vue.lampe ?? this.lampeVue],
       pavillon: this.pavillon,
     }
   }

@@ -23,9 +23,11 @@
 .reponse {
   position: absolute;
   left: var(--marge);
-  top: calc(14 * var(--u));
+  top: calc(-16 * var(--u));
   display: flex;
-  gap: calc(56 * var(--u));
+  gap: calc(52 * var(--u));
+  /* À droite, la bouée : le texte s'arrête avant elle. */
+  width: calc(1395 * var(--u));
 }
 
 .mot {
@@ -44,7 +46,7 @@
 
 .mot b {
   display: block;
-  margin-left: -0.035em;
+  margin-left: -0.02em;
   font-weight: inherit;
   animation: hisser 0.85s var(--hisse) backwards;
 }
@@ -59,7 +61,8 @@
   display: grid;
   align-content: start;
   gap: calc(15 * var(--u));
-  width: calc(660 * var(--u));
+  flex: 1;
+  min-width: 0;
   padding-top: calc(42 * var(--u));
 }
 
@@ -116,14 +119,7 @@
   background: var(--feu-noir);
 }
 
-.quand {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: calc(10 * var(--u)) calc(26 * var(--u));
-}
-
-.quand h2 {
+.dit h2 {
   font: 800 calc(76 * var(--u)) / 0.92 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.012em;
@@ -137,6 +133,9 @@
   line-height: 1.32;
   text-wrap: pretty;
 }
+.pourquoi span {
+  display: block;
+}
 
 .duree {
   font-size: max(14.5px, calc(20 * var(--u)));
@@ -148,11 +147,11 @@
 }
 .duree a {
   font-weight: 650;
+  white-space: nowrap;
   text-underline-offset: 0.22em;
   text-decoration-thickness: 1.5px;
 }
 
-.principal,
 .bouton {
   min-height: max(36px, calc(44 * var(--u)));
   padding: 0 1.1em;
@@ -165,10 +164,6 @@
     scale 0.2s var(--glisse),
     background 0.2s;
 }
-.principal {
-  background: var(--blanc-voile);
-  color: var(--encre-nuit);
-}
 .bouton {
   background: rgb(246 242 231 / 0.13);
   color: var(--blanc-voile);
@@ -176,7 +171,7 @@
 .bouton:hover {
   background: rgb(246 242 231 / 0.22);
 }
-:is(.principal, .bouton):active {
+.bouton:active {
   scale: 0.97;
 }
 
@@ -187,7 +182,7 @@
   bottom: calc(362 * var(--u));
   display: flex;
   align-items: flex-end;
-  gap: calc(40 * var(--u));
+  gap: calc(32 * var(--u));
 }
 
 .instrument {
@@ -269,6 +264,6 @@
 :global(html:not([data-animations='cinema'])) :is(.mot b, .dit > *, .instrument) {
   animation: none;
 }
-:global(html[data-animations='immobile']) :is(.dessus, .principal, .bouton) {
+:global(html[data-animations='immobile']) :is(.dessus, .bouton) {
   transition: none;
 }

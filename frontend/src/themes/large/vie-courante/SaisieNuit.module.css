@@ -1,0 +1,180 @@
+/* La nuit en deux gestes : les heures en grand entre deux boutons, puis cinq lunes. */
+.saisie {
+  display: grid;
+  gap: calc(12 * var(--u));
+}
+
+.heures,
+.qualite {
+  display: flex;
+  align-items: center;
+}
+
+.heures {
+  gap: calc(14 * var(--u));
+}
+
+.heures button {
+  display: grid;
+  place-items: center;
+  width: max(40px, calc(50 * var(--u)));
+  height: max(40px, calc(50 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--encre-ici) 17%, transparent);
+  color: inherit;
+  font: 500 max(22px, calc(28 * var(--u))) / 1 var(--police-texte);
+  touch-action: manipulation;
+  transition:
+    scale 0.25s var(--glisse),
+    background 0.2s;
+}
+
+.heures button:hover {
+  background: color-mix(in srgb, var(--encre-ici) 30%, transparent);
+}
+
+.heures button:active,
+.noter:active {
+  scale: 0.95;
+}
+
+.heures label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+  border-radius: 6px;
+  font: 800 calc(76 * var(--u)) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+}
+
+.heures label:focus-within {
+  outline: 2px solid var(--encre-ici);
+  outline-offset: 5px;
+}
+
+.heures input {
+  /* Le champ épouse ce qu'on y écrit : le « h » reste contre le dernier chiffre. */
+  field-sizing: content;
+  min-width: 0.6em;
+  max-width: 2.6em;
+  height: 0.9em;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: inherit;
+  text-align: right;
+}
+
+.heures input::placeholder {
+  color: inherit;
+  opacity: 0.42;
+}
+
+.soit {
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.qualite {
+  gap: calc(16 * var(--u));
+}
+
+.lunes {
+  display: flex;
+  margin-left: calc(-6 * var(--u));
+}
+
+.lunes button {
+  display: grid;
+  place-items: center;
+  width: max(36px, calc(44 * var(--u)));
+  height: max(40px, calc(48 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+.lunes svg {
+  width: max(27px, calc(34 * var(--u)));
+  overflow: visible;
+  transition: scale 0.4s var(--glisse);
+}
+
+.lunes circle {
+  fill: color-mix(in srgb, var(--encre-ici) 14%, transparent);
+  stroke: currentcolor;
+  stroke-width: 1.1;
+  stroke-opacity: 0.75;
+}
+
+.lunes path {
+  fill: currentcolor;
+  opacity: 0.34;
+  transition: opacity 0.2s calc(var(--rang) * 35ms);
+}
+
+.lunes button:hover svg {
+  scale: 1.12;
+}
+
+.lunes button:active svg {
+  scale: 0.92;
+}
+
+.lunes [data-allume] path {
+  opacity: 1;
+}
+
+/* La lune choisie se hisse : deux élans, comme le reste. */
+.lunes [aria-checked='true'] svg {
+  animation: lever 0.7s var(--hisse);
+}
+
+@keyframes lever {
+  from {
+    transform: translateY(10px);
+  }
+}
+
+.noter {
+  min-height: max(40px, calc(48 * var(--u)));
+  padding: 0 1.15em;
+  border: 0;
+  border-radius: 9px;
+  background: var(--encre-ici);
+  color: rgb(var(--contre));
+  font: 650 var(--t-texte) / 1.1 var(--police-texte);
+  text-shadow: none;
+  transition:
+    scale 0.25s var(--glisse),
+    background 0.5s;
+}
+
+.erreur {
+  margin: 0;
+  padding: 0.5em 0.8em;
+  border-radius: 8px;
+  background: #ffc3b8;
+  color: #3a0d05;
+  font-weight: 560;
+  text-shadow: none;
+}
+
+:global(html[data-animations='sobre']) .lunes svg,
+:global(html[data-animations='immobile']) .lunes svg {
+  animation: none;
+}
+
+:global(html[data-animations='immobile']) .saisie * {
+  transition: none;
+}

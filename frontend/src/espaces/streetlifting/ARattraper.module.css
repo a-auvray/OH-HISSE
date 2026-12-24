@@ -12,7 +12,7 @@
   position: absolute;
   z-index: 3;
   top: 4px;
-  left: calc(772 * var(--u) + var(--marge));
+  left: calc(730 * var(--u) + var(--marge));
   width: calc(620 * var(--u));
   display: grid;
   justify-items: end;
@@ -57,6 +57,7 @@
   white-space: nowrap;
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
   transform-origin: 0 50%;
+  animation: deployer 0.8s var(--glisse) 0.15s backwards;
   transition:
     transform 0.45s var(--glisse),
     background 0.2s;
@@ -156,6 +157,13 @@
 
 :global(html[data-theme='large']) .rattraper:has(> ul > li:nth-child(3)) ~ * {
   --haut-rattrapage: max(72px, calc(84 * var(--u)));
+}
+
+@keyframes deployer {
+  from {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
 }
 
 @keyframes deplier {

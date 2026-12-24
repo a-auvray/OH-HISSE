@@ -20,7 +20,16 @@ export function ARattraper({
   if (seances.length === 0) return null
 
   return (
-    <section className={`${styles.rattraper} ${large.rattraper}`} aria-label="Séances à rattraper">
+    <section
+      className={`${styles.rattraper} ${large.rattraper}`}
+      aria-label="Séances à rattraper"
+      onKeyDown={(e) => {
+        // Dans Le large, la décision s'ouvre par-dessus la page : Échap la referme avant de quitter l'espace.
+        if (e.key !== 'Escape' || !ouverte || document.documentElement.dataset.theme !== 'large') return
+        e.preventDefault()
+        setOuverte(null)
+      }}
+    >
       <h2>
         {seances.length > 1 ? `${seances.length} séances à rattraper` : 'Une séance à rattraper'}
         <span className={large.precision} aria-hidden="true">

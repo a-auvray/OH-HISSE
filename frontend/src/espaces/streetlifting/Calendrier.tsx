@@ -155,9 +155,17 @@ export function Calendrier() {
   useLayoutEffect(() => {
     const el = cadre.current
     if (!el || typeof ResizeObserver === 'undefined') return
+    // La place des cases, et non `scrollHeight` : un pavillon qu'on hisse part de plus bas que la dernière.
+    const deborde = () => {
+      const [premiere, derniere] = [el.firstElementChild, el.lastElementChild] as HTMLElement[]
+      const haut = (derniere?.offsetTop ?? 0) + (derniere?.offsetHeight ?? 0) - (premiere?.offsetTop ?? 0)
+      return haut > el.clientHeight + 1
+    }
     const serrer = () => {
       delete el.dataset.serre
-      if (el.scrollHeight > el.clientHeight + 1) el.dataset.serre = ''
+      delete el.dataset.defile
+      if (deborde()) el.dataset.serre = ''
+      if (deborde()) el.dataset.defile = ''
     }
     const observateur = new ResizeObserver(serrer)
     observateur.observe(el)
@@ -168,7 +176,7 @@ export function Calendrier() {
   useEffect(() => {
     const el = cadre.current
     const ici = el?.querySelector<HTMLElement>('[data-aujourdhui]')
-    if (!el || !lu || el.scrollHeight <= el.clientHeight) return
+    if (!el || !lu || el.dataset.defile === undefined) return
     // Rien ne bouge si elle se voit déjà en entier.
     const bas = ici ? ici.offsetTop + ici.offsetHeight : 0
     el.scrollTop = Math.max(0, bas - el.clientHeight)
@@ -300,7 +308,7 @@ export function Calendrier() {
 
       <div className={styles.grille} ref={cadre} role="grid" aria-label="Séances du mois">
         {JOURS.map((j, i) => (
-          <div key={j} className={styles.jourSemaine} role="columnheader" data-suite={SUITES[i]}>
+          <div key={j} className={styles.jourSemaine} role="columnheader" data-fin={SUITES[i]}>
             {j}
           </div>
         ))}

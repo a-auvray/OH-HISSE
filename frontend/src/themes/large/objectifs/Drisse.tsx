@@ -32,7 +32,8 @@ export function Drisse({
 }) {
   const [survolee, setSurvolee] = useState<PavillonPose | null>(null)
   const jour = aujourdhui()
-  const { trace } = useMemo(() => drisse(ecran), [ecran])
+  const enCours = objectif.statut === 'en_cours'
+  const { trace, y } = useMemo(() => drisse(ecran, enCours), [ecran, enCours])
   const lies = useMemo(
     () =>
       objectif.blocs
@@ -41,13 +42,13 @@ export function Drisse({
     [objectif.blocs, blocs, jour],
   )
   const { pavillons, xAujourdhui } = useMemo(
-    () => poserSeances(lies, objectif.date_cible, jour, ecran),
-    [lies, objectif.date_cible, jour, ecran],
+    () => poserSeances(lies, objectif.date_cible, jour, ecran, enCours),
+    [lies, objectif.date_cible, jour, ecran, enCours],
   )
   const comptees = pavillons.filter((p) => p.etat !== 'abandonnee')
   const faites = comptees.filter((p) => p.etat === 'faite').length
   const prochaine = [...pavillons]
-    .filter((p) => p.etat === 'prevue')
+    .filter((p) => enCours && p.etat === 'prevue')
     .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))[0]
   // Une date sous chaque pavillon, tant qu'elles ne se touchent pas.
   let dernier = -Infinity
@@ -93,7 +94,7 @@ export function Drisse({
       {xAujourdhui !== null && (
         <p
           className={styles.aujourdhui}
-          style={{ transform: `translate(${xAujourdhui}px, ${drisse(ecran).y(xAujourdhui)}px)` }}
+          style={{ transform: `translate(${xAujourdhui}px, ${y(xAujourdhui)}px)` }}
         >
           <i />
           <span>aujourd’hui</span>

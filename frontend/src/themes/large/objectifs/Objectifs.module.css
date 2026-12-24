@@ -31,9 +31,28 @@
   margin-top: calc(-44 * var(--u));
 }
 
+/* Plusieurs : le grand chiffre leur cède la place, et tout tient encore au-dessus des séances. */
+.barre:has(.caps) + .objectif {
+  --t-geant: calc(292 * var(--u));
+  gap: calc(20 * var(--u)) calc(56 * var(--u));
+  padding-top: calc(12 * var(--u));
+}
+
+.barre:has(.caps[data-nombreux]) + .objectif {
+  --t-geant: calc(226 * var(--u));
+  padding-top: 0;
+}
+
+.caps[data-nombreux] {
+  flex-wrap: wrap;
+}
+
+.caps[data-nombreux] button {
+  max-width: 19em;
+}
+
 .caps {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px calc(34 * var(--u));
   max-width: var(--gauche);
   max-height: 84px;
@@ -45,6 +64,7 @@
   display: flex;
   align-items: center;
   gap: 0.55em;
+  min-width: 0;
   min-height: 38px;
   max-width: 26em;
   padding: 0;
@@ -163,6 +183,11 @@
   padding-top: calc(16 * var(--u));
 }
 
+.recit {
+  position: relative;
+  z-index: 1;
+}
+
 .recit > *,
 .actions {
   animation: monter 0.7s var(--glisse) backwards;
@@ -219,6 +244,10 @@
   margin: calc(26 * var(--u)) 0 0.25em;
   font: 620 max(19px, calc(30 * var(--u))) / 1.2 var(--police-texte);
   letter-spacing: -0.015em;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
 }
 
@@ -342,17 +371,19 @@
   justify-items: start;
   gap: calc(34 * var(--u));
   width: var(--gauche);
-  padding-top: calc(120 * var(--u));
+  padding-top: calc(96 * var(--u));
 }
 
-.vide > * {
+.vide > :not(:first-child) {
+  position: relative;
+  z-index: 1;
   animation: monter 0.7s var(--glisse) backwards;
 }
 
 .vide h2,
 .nouveau h2 {
   margin: 0;
-  font: 800 calc(230 * var(--u)) / 0.82 var(--police-grande);
+  font: 800 calc(288 * var(--u)) / 0.82 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.015em;
   word-spacing: 0.07em;

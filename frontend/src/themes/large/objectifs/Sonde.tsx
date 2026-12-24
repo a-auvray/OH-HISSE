@@ -42,11 +42,14 @@ export function Sonde({
   )
   const nue = cible === null && etat === 'eteinte'
   const anneau = fond - 50 * u
-  const bout = nue ? h * 1.02 : Math.max(anneau, ...pose.filter((p) => p.y > fond).map((p) => p.y + 26 * u))
-  const trace = useMemo<Point[]>(() => {
-    const points = 14
-    return Array.from({ length: points + 1 }, (_, i) => [x, -20 + ((bout + 20) * i) / points] as const)
-  }, [x, bout])
+  const bout = nue ? h * 1.02 : anneau
+  const trace = useMemo<Point[]>(() => verticale(x, -20, bout), [x, bout])
+  // Un max déjà au-delà de la cible : la corde continue sous la lampe, jusqu'à lui.
+  const plusBas = Math.max(...pose.map((p) => p.y))
+  const suite = useMemo<Point[]>(
+    () => (plusBas > fond ? verticale(x, fond + 34 * u, plusBas + 26 * u) : []),
+    [x, fond, plusBas, u],
+  )
 
   return (
     <div
@@ -67,12 +70,15 @@ export function Sonde({
         <i className={styles.lueur} />
         <svg className={styles.corde} width={l} height={h}>
           <Corde trace={trace} epaisseur={Math.max(9, 14 * u)} />
+          <Corde trace={suite} epaisseur={Math.max(9, 14 * u)} delai={500} />
           {!nue && <Fanal x={x} y={fond} u={u} />}
         </svg>
         {cible !== null && (
           <p className={styles.but} style={{ top: fond }}>
             <b>{charge(cible, externe)}</b>
-            <span>{externe ? 'à la barre, ton objectif' : 'de lest, ton objectif'}</span>
+            <span>
+              {externe ? 'à la barre' : 'de lest'}, {etat === 'surface' ? 'c’est fait' : 'ton objectif'}
+            </span>
           </p>
         )}
       </div>
@@ -112,6 +118,9 @@ export function Sonde({
     </div>
   )
 }
+
+const verticale = (x: number, haut: number, bas: number): Point[] =>
+  Array.from({ length: 15 }, (_, i) => [x, haut + ((bas - haut) * i) / 14] as const)
 
 /** Un fanal de laiton : l'anneau, le chapeau, le verre et ses barreaux. La lumière, c'est le monde. */
 function Fanal({ x, y, u }: { x: number; y: number; u: number }) {

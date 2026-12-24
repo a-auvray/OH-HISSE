@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import type { Exercice } from '../../api/types'
 import { charge, nombre } from '../../commun/format'
+import { cranSuivant } from './crans'
 import {
   ajusterBackoffs,
   changerPriseDeRep,
@@ -20,6 +21,7 @@ import {
   topSetEtBackoffs,
 } from './formulaire'
 import { aUnePrise, LIBELLES_MODULES, METHODES, PRISES } from './modules'
+import { PasAPas } from './PasAPas'
 import styles from './Saisie.module.css'
 import ui from './ui.module.css'
 
@@ -235,40 +237,58 @@ function GroupeExercice({
             >
               <td className={styles.numero}>{i + 1}</td>
               <td>
-                <input
-                  className={ui.champ}
-                  inputMode="numeric"
-                  aria-label={`Répétitions, série ${i + 1}`}
-                  value={ligne.reps}
-                  onChange={(e) => saisir(ligne.cle, 'reps', e.target.value)}
-                />
+                <PasAPas
+                  nom={`Répétitions, série ${i + 1}`}
+                  cran={(sens) => cranSuivant('reps', ligne.reps, sens, ligne.prevu?.reps)}
+                  changer={(valeur) => saisir(ligne.cle, 'reps', valeur)}
+                >
+                  <input
+                    className={ui.champ}
+                    inputMode="numeric"
+                    aria-label={`Répétitions, série ${i + 1}`}
+                    value={ligne.reps}
+                    onChange={(e) => saisir(ligne.cle, 'reps', e.target.value)}
+                  />
+                </PasAPas>
               </td>
               {!auPoidsDeCorps && (
                 <td>
-                  <input
-                    className={ui.champ}
-                    inputMode="decimal"
-                    aria-label={`${externe ? 'Charge' : 'Lest'}, série ${i + 1}`}
-                    placeholder="0"
-                    value={ligne.lest}
-                    onChange={(e) => saisir(ligne.cle, 'lest', e.target.value)}
-                  />
+                  <PasAPas
+                    nom={`${externe ? 'Charge' : 'Lest'}, série ${i + 1}`}
+                    cran={(sens) => cranSuivant('lest', ligne.lest, sens, ligne.prevu?.lest)}
+                    changer={(valeur) => saisir(ligne.cle, 'lest', valeur)}
+                  >
+                    <input
+                      className={ui.champ}
+                      inputMode="decimal"
+                      aria-label={`${externe ? 'Charge' : 'Lest'}, série ${i + 1}`}
+                      placeholder="0"
+                      value={ligne.lest}
+                      onChange={(e) => saisir(ligne.cle, 'lest', e.target.value)}
+                    />
+                  </PasAPas>
                 </td>
               )}
               <td>
-                <select
-                  className={ui.champ}
-                  aria-label={`RPE, série ${i + 1}`}
-                  value={ligne.rpe}
-                  onChange={(e) => changerLigne(ligne.cle, { rpe: e.target.value })}
+                <PasAPas
+                  nom={`RPE, série ${i + 1}`}
+                  cran={(sens) => cranSuivant('rpe', ligne.rpe, sens, ligne.prevu?.rpe)}
+                  changer={(valeur) => changerLigne(ligne.cle, { rpe: valeur })}
                 >
-                  <option value="">—</option>
-                  {RPE_POSSIBLES.map((r) => (
-                    <option key={r} value={r}>
-                      {nombre(r)}
-                    </option>
-                  ))}
-                </select>
+                  <select
+                    className={ui.champ}
+                    aria-label={`RPE, série ${i + 1}`}
+                    value={ligne.rpe}
+                    onChange={(e) => changerLigne(ligne.cle, { rpe: e.target.value })}
+                  >
+                    <option value="">—</option>
+                    {RPE_POSSIBLES.map((r) => (
+                      <option key={r} value={r}>
+                        {nombre(r)}
+                      </option>
+                    ))}
+                  </select>
+                </PasAPas>
               </td>
               {avecPrise && groupe.methode === 'cluster' && ligne.typeSerie === 'travail' ? (
                 <td>

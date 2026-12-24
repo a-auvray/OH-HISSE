@@ -127,21 +127,26 @@
   scale: 1.07;
 }
 
+/* Une étiquette de toile nouée à la poignée : elle se lit par tous les ciels. */
 .consigne {
   position: absolute;
-  left: 0;
-  top: 86px;
+  left: 50%;
+  top: calc(100% - 4px);
   translate: -50% 0;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  font: 600 var(--t-texte) / 1.25 var(--police-texte);
+  gap: 1px;
+  padding: 0.75em 1em 0.5em;
+  border-radius: 7px;
+  background: radial-gradient(circle at 50% 0.42em, #6b4a22 0.13em, transparent 0.16em) var(--blanc-voile);
+  color: var(--encre-nuit);
+  font: 700 var(--t-texte) / 1.2 var(--police-texte);
   white-space: nowrap;
 }
 
 .consigne small {
   font-size: var(--t-petit);
-  font-weight: 560;
+  font-weight: 540;
 }
 
 /* ---------- la dernière série : le grand pavois ---------- */

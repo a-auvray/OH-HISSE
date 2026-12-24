@@ -87,8 +87,8 @@
   stroke: #45616b;
 }
 
-.sonde[data-lampe='eteinte'] .fanal {
-  opacity: 0.8;
+.sonde[data-lampe='eteinte'] .but b {
+  color: var(--brume);
 }
 
 /* Pas encore de cap : la corde se perd dans le noir. */

@@ -15,7 +15,7 @@ const NOM = { vert: 'vert', rouge: 'rouge', noir: 'noir' } as const
 const FENETRE = 24
 /** En hauteur, la bande de marée est dessinée sur 330 unités. */
 const H = 330
-const Y_DANGER = 236
+const Y_DANGER = 216
 
 interface Props {
   conditions: Conditions
@@ -55,7 +55,7 @@ export function Maree({ conditions, courbe, maintenant, instant, fin, choisir }:
   // Au-delà de vingt-quatre heures, la bande glisse sous le repère au lieu de le laisser sortir.
   const glisse = Math.max(0, ((instant - debut) / HEURE - FENETRE + 1) * pas)
   const x = (t: number) => marge + ((t - debut) / HEURE) * pas
-  const y = (h: number) => (196 - (Math.max(0, Math.min(8.5, h)) / 8) * 118) * u
+  const y = (h: number) => (180 - (Math.max(0, Math.min(8.5, h)) / 8) * 108) * u
   const actif = rangEnCours(heures, instant)
 
   const heureSous = (e: PointerEvent) =>
@@ -106,10 +106,13 @@ export function Maree({ conditions, courbe, maintenant, instant, fin, choisir }:
             <circle r={6 * u + 1} className={styles.repere} />
             <text y={27 * u + 6} className={styles.nom}>
               {m.type === 'PM' ? 'Pleine mer' : 'Basse mer'} {ecrireHeure(ms(m.instant))}
+              {m.type === 'BM' && `, ${nombre(m.hauteur_m)}\u00a0m`}
             </text>
-            <text y={49 * u + 9} className={styles.detail}>
-              {nombre(m.hauteur_m)}&nbsp;m{m.coefficient ? `, coefficient ${m.coefficient}` : ''}
-            </text>
+            {m.type === 'PM' && (
+              <text y={49 * u + 9} className={styles.detail}>
+                {nombre(m.hauteur_m)}&nbsp;m{m.coefficient ? `, coefficient ${m.coefficient}` : ''}
+              </text>
+            )}
           </g>
         ))}
         {heures.map((l, i) => {
@@ -126,7 +129,7 @@ export function Maree({ conditions, courbe, maintenant, instant, fin, choisir }:
                 className={l.danger === 'noir' ? styles.noir : undefined}
               />
               {i > 0 && heure % 3 === 0 && (
-                <text x={x(ms(l.instant))} y={(Y_DANGER + 38) * u + 3} className={styles.heure}>
+                <text x={x(ms(l.instant))} y={(Y_DANGER + 34) * u + 4} className={styles.heure}>
                   {heure === 0 ? nomDuJour(ms(l.instant), maintenant) : `${heure}\u00a0h`}
                 </text>
               )}
@@ -141,55 +144,69 @@ export function Maree({ conditions, courbe, maintenant, instant, fin, choisir }:
   const hauteur = hauteurA(courbe, instant)
   const ici = x(instant) - glisse
   const surMaintenant = instant <= maintenant
+  const bord = ici > largeur - 330 * u ? 'droit' : undefined
   return (
-    <div
-      ref={zone}
-      className={styles.maree}
-      data-tire={tire || undefined}
-      role="slider"
-      tabIndex={0}
-      aria-label="Voyage dans le temps"
-      aria-valuemin={0}
-      aria-valuemax={Math.max(0, Math.round((fin - maintenant) / HEURE))}
-      aria-valuenow={Math.max(0, Math.round((instant - maintenant) / HEURE))}
-      aria-valuetext={
-        surMaintenant
-          ? 'maintenant'
-          : `${nomDuJour(instant, maintenant)} à ${ecrireHeure(instant)}, danger ${NOM[heures[actif]?.danger ?? 'rouge']}`
-      }
-      onPointerDown={prendre}
-      onPointerMove={(e) => tire && choisir(heureSous(e), false)}
-      onPointerUp={lacher}
-      onPointerCancel={lacher}
-      onKeyDown={auClavier}
-    >
-      <svg className={styles.dessin} aria-hidden="true">
-        <defs>
-          <linearGradient id="eau-maree" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#02101a" stopOpacity="0.66" />
-            <stop offset="0.24" stopColor="#02101a" stopOpacity="0.93" />
-            <stop offset="1" stopColor="#02101a" stopOpacity="0.96" />
-          </linearGradient>
-        </defs>
-        <g className={styles.bande} style={{ transform: `translateX(${-glisse}px)` }}>
-          {dessin}
-          <rect
-            className={styles.actif}
-            style={{ transform: `translateX(${x(ms(heures[actif]?.instant ?? conditions.maintenant.instant))}px)` }}
-            x={-1}
-            y={(Y_DANGER - 5) * u}
-            width={pas + 2}
-            height={23 * u}
-            rx={5}
-          />
-        </g>
-      </svg>
-      <div className={styles.repereHeure} style={{ transform: `translateX(${ici}px)` }}>
-        <b data-bord={ici > largeur - 190 * u ? 'droit' : undefined}>
-          {ecrireHeure(instant)}
-        </b>
-        {hauteur !== null && <i style={{ transform: `translateY(${y(hauteur)}px)` }} />}
+    <div className={styles.cadre}>
+      <div
+        ref={zone}
+        className={styles.maree}
+        data-tire={tire || undefined}
+        role="slider"
+        tabIndex={0}
+        aria-label="Voyage dans le temps"
+        aria-valuemin={0}
+        aria-valuemax={Math.max(0, Math.round((fin - maintenant) / HEURE))}
+        aria-valuenow={Math.max(0, Math.round((instant - maintenant) / HEURE))}
+        aria-valuetext={
+          surMaintenant
+            ? 'maintenant'
+            : `${nomDuJour(instant, maintenant)} à ${ecrireHeure(instant)}, danger ${NOM[heures[actif]?.danger ?? 'rouge']}`
+        }
+        onPointerDown={prendre}
+        onPointerMove={(e) => tire && choisir(heureSous(e), false)}
+        onPointerUp={lacher}
+        onPointerCancel={lacher}
+        onKeyDown={auClavier}
+      >
+        <svg className={styles.dessin} aria-hidden="true">
+          <defs>
+            <linearGradient id="eau-maree" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#02101a" stopOpacity="0.66" />
+              <stop offset="0.24" stopColor="#02101a" stopOpacity="0.93" />
+              <stop offset="1" stopColor="#02101a" stopOpacity="0.96" />
+            </linearGradient>
+          </defs>
+          <g className={styles.bande} style={{ transform: `translateX(${-glisse}px)` }}>
+            {dessin}
+            <rect
+              className={styles.actif}
+              style={{
+                transform: `translateX(${x(ms(heures[actif]?.instant ?? conditions.maintenant.instant))}px)`,
+              }}
+              x={-1}
+              y={(Y_DANGER - 5) * u}
+              width={pas + 2}
+              height={23 * u}
+              rx={5}
+            />
+          </g>
+        </svg>
+        <div className={styles.repereHeure} style={{ transform: `translateX(${ici}px)` }}>
+          <b data-bord={bord}>{ecrireHeure(instant)}</b>
+          {hauteur !== null && <i style={{ transform: `translateY(${y(hauteur)}px)` }} />}
+        </div>
       </div>
+      {!surMaintenant && (
+        <div
+          className={styles.retour}
+          style={{ transform: `translateX(${ici}px)` }}
+          data-tire={tire || undefined}
+        >
+          <button type="button" data-bord={bord} onClick={() => choisir(maintenant, true)}>
+            Maintenant
+          </button>
+        </div>
+      )}
     </div>
   )
 }

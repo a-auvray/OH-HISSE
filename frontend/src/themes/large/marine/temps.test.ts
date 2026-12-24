@@ -58,7 +58,11 @@ describe('lire la mer à une heure donnée', () => {
     expect(entre).toMatchObject({ danger: 'rouge', vent: 15, vagues: 1.5, nuit: true, periode: null })
     // De 350° à 10°, le vent passe par le nord.
     expect(entre.ventDe).toBeCloseTo(0)
-    expect(lireA(CONDITIONS, courbe, a(9))).toMatchObject({ danger: 'vert', vent: null, tendance: 'montante' })
+    expect(lireA(CONDITIONS, courbe, a(9))).toMatchObject({
+      danger: 'vert',
+      vent: null,
+      tendance: 'montante',
+    })
   })
 
   it('dit jusqu’à quand la mer est verte, ou quand elle le redevient', () => {

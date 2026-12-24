@@ -18,6 +18,7 @@ import {
   type Cadre,
   etiqueterDates,
   etiqueterValeurs,
+  placerCaps,
   type Repere,
   tailleTexte,
   tracer,
@@ -88,32 +89,29 @@ export function Planche(props: Props) {
   const textes = useMemo(() => {
     if (!trace) return null
     const but = trace.marques.find((m) => m.genre === 'objectif')
+    const depart = trace.marques.findLast((m) => m.genre === 'point')
+    const long = (texte: string) => texte.length * petit * 0.55
     // Le cap et l'objectif conseillé sont nommés en premier : le reste s'écarte.
-    const caps = but
-      ? placerCaps(
-          but.y!,
-          trace.conseil?.y ?? null,
-          trace.marques.findLast((m) => m.genre === 'point')?.y ?? 0,
-          petit,
-          u,
-        )
-      : null
-    const large = petit * 0.56
-    const obstacles: Boite[] = caps
-      ? [
-          { x: but!.x - 20 * u - 18 * large, y: caps.but - petit, l: 18 * large + 34 * u, h: petit * 1.2 },
-          ...(caps.conseil === null
-            ? []
-            : [
-                {
-                  x: but!.x - 20 * u - 26 * large,
-                  y: caps.conseil - petit,
-                  l: 26 * large + 34 * u,
-                  h: petit * 1.2,
-                },
-              ]),
-        ]
-      : []
+    const caps =
+      but && depart
+        ? placerCaps(
+            [depart.x, depart.y!],
+            [but.x, but.y!],
+            trace.conseil && [trace.conseil.x, trace.conseil.y],
+            { but: long('Objectif 45,5 kg'), conseil: long('Objectif conseillé 45,5 kg') },
+            petit,
+            u,
+          )
+        : null
+    const obstacles: Boite[] = [
+      ...(caps?.boites ?? []),
+      ...(trace.noms ?? []).map((n) => ({
+        x: n.x,
+        y: trace.haut - petit * (1.95 + 1.3 * n.rang),
+        l: long(n.texte),
+        h: petit,
+      })),
+    ]
     return {
       but,
       caps,
@@ -166,13 +164,9 @@ export function Planche(props: Props) {
             <div
               className={styles.suivi}
               style={{ transform: `translateX(${marque.x}px)` }}
-              data-epingle={epingle || undefined}
               aria-hidden="true"
             >
               <i className={styles.fil} style={{ height: trace.bas }} />
-              <svg className={styles.masse} viewBox="0 0 20 30" style={{ top: trace.bas - 4 }}>
-                <path d="M10 30 3 13a7.4 7.4 0 0 1 2.4-8L8 3V0h4v3l2.6 2A7.4 7.4 0 0 1 17 13Z" />
-              </svg>
               <b
                 style={{
                   top: trace.bas + Math.max(24, 30 * u),
@@ -314,6 +308,9 @@ export function Planche(props: Props) {
               </g>
             )}
 
+            {trace.pitons.map(([x, y]) => (
+              <circle key={x} cx={x} cy={y} r={Math.max(7, 11 * u)} className={styles.piton} />
+            ))}
             <CordeVive trace={trace.corde} epaisseur={trace.epaisseur} taille={`${largeur}x${hauteur}`} />
 
             <g key={`noeuds-${cle}`} className={styles.noeuds}>
@@ -360,8 +357,12 @@ export function Planche(props: Props) {
             <div
               className={styles.suivi}
               style={{ transform: `translateX(${marque.x}px)` }}
+              data-epingle={epingle || undefined}
               aria-hidden="true"
             >
+              <svg className={styles.masse} viewBox="0 0 20 30" style={{ top: trace.bas - 4 }}>
+                <path d="M10 30 3 13a7.4 7.4 0 0 1 2.4-8L8 3V0h4v3l2.6 2A7.4 7.4 0 0 1 17 13Z" />
+              </svg>
               <i
                 className={styles.oeil}
                 data-cap={marque.genre === 'objectif' || undefined}
@@ -397,24 +398,4 @@ export function Planche(props: Props) {
       )}
     </div>
   )
-}
-
-/** Où écrire les deux caps pour que leurs noms ne se touchent pas et ne traversent pas leur ligne. */
-function placerCaps(but: number, conseil: number | null, depart: number, petit: number, u: number) {
-  const ecart = Math.max(12, 16 * u)
-  // La ligne monte vers le cap : on écrit au-dessus. Elle descend : en dessous.
-  const cote = (y: number) => (y <= depart ? y - ecart : y + ecart + petit * 0.8)
-  let yBut = cote(but)
-  if (conseil === null) return { but: yBut, conseil: null }
-  let yConseil = cote(conseil)
-  if (Math.abs(yBut - yConseil) < petit * 1.5) {
-    if (but <= conseil) {
-      yBut = but - ecart
-      yConseil = conseil + ecart + petit * 0.8
-    } else {
-      yBut = but + ecart + petit * 0.8
-      yConseil = conseil - ecart
-    }
-  }
-  return { but: yBut, conseil: yConseil }
 }

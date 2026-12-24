@@ -8,6 +8,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Nouveau thème « Le large », par défaut : toute l'appli est posée sur une côte vivante, à l'heure et à la météo réelles. On voyage d'un espace à l'autre sans coupure, la molette fait défiler la journée, les séries de la séance se hissent au bout d'une corde. Les quatre autres thèmes restent disponibles, le tien est dans tes favoris.
 - Sommeil : clique (ou appuie) sur une nuit, sa durée s'écrit sur la barre et y reste ; plusieurs nuits peuvent rester ouvertes, un second clic la retire. Aujourd'hui montre aussi les sept dernières nuits.
 - Vie courante : les pages occupent l'écran, sans barre de défilement quand tout tient. Les muscles les plus fatigués d'abord, les autres se déplient. Le thème Classique y a son propre soir.
 - Calendrier : colorie plusieurs jours de suite avec un mot (« Pologne : pas de salle »), six couleurs au choix. La période se modifie et s'efface, ne touche à aucune séance, et se voit aussi derrière les courbes de l'Analyse et dans le message pour l'IA.

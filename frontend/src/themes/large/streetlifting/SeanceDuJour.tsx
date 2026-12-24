@@ -102,7 +102,7 @@ function EnSeance({ cle, seance, recharger }: { cle: string; seance: EnBloc; rec
   const nom = seance.nom ?? 'Séance libre'
   const enCours = propositions[prochaine?.exercice ?? propositions.length - 1]
   const blocs = (seance.reunies ?? []).length > 1 ? (seance.reunies ?? []) : null
-  const liste = useSuite<HTMLDivElement>()
+  const [liste, encore, mesurer] = useSuite<HTMLDivElement>()
 
   return (
     <section className={styles.page} data-exercices={Math.min(4, propositions.length)}>
@@ -136,7 +136,13 @@ function EnSeance({ cle, seance, recharger }: { cle: string; seance: EnBloc; rec
         {blocs && <p className="sr-only">Les voici en une seule séance ; elle comptera pour chacun.</p>}
       </header>
 
-      <div className={styles.suite} ref={liste.ref} onScroll={liste.mesurer} data-suite={liste.reste}>
+      <div
+        className={styles.suite}
+        ref={liste}
+        onScroll={mesurer}
+        onAnimationEnd={mesurer}
+        data-encore={encore}
+      >
         <div className={styles.avant}>
           {seance.message && <p>{seance.message}</p>}
           {(!poids || !poids.a_jour) && (
@@ -390,5 +396,5 @@ function useSuite<T extends HTMLElement>() {
     for (const enfant of el.children) observateur.observe(enfant)
     return () => observateur.disconnect()
   }, [mesurer])
-  return { ref, reste, mesurer }
+  return [ref, reste, mesurer] as const
 }

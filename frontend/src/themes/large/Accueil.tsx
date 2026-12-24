@@ -1,18 +1,43 @@
-import { type PointerEvent as PointerReact, useEffect, useLayoutEffect, useRef } from 'react'
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { type DonneesBriefing, useBriefing } from '../../accueil/useBriefing'
-import { chargeSansUnite, nombre } from '../../commun/format'
+import { nombre } from '../../commun/format'
 import type { IdEspace } from '../../espaces/espaces'
-import { nomCourt } from './lecture'
 import { SEANCE_DU_JOUR } from '../../espaces/streetlifting/onglets'
 import { TYPES_SEANCE } from '../../espaces/streetlifting/types'
+import { useSession } from '../../session/contexte'
 import styles from './Accueil.module.css'
-import { monde, PLACES } from './monde/monde'
+import { Amarre } from './accueil/Amarre'
+import { type Geste, gestesASouffler, noterGeste, noterVisite } from './accueil/indices'
+import { Horloge, Reglette } from './accueil/Journee'
+import { type Fenetre, useFenetre } from './accueil/useFenetre'
+import { revenir, useMaintenant, useMolette } from './accueil/useJournee'
+import { type Tirage, useTirage } from './accueil/useTirage'
+import {
+  type Cadre,
+  HAUTEUR_RANGEES,
+  heureLongue,
+  jourDeSeance,
+  type LigneDeTitre,
+  lignesDeSeance,
+  lireObjectif,
+  objectifEnCours,
+  repartir,
+  retards,
+} from './lecture'
+import { HORIZON, monde, PLACES } from './monde/monde'
 import { useDecalage, useMonde } from './monde/useMonde'
+import { Compteur } from './pieces/Compteur'
 
-const DATE = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-const HEURE = new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit' })
 const FEUX = { vert: 'Vert', rouge: 'Rouge', noir: 'Noir' } as const
 const CAP = {
   ArrowUp: 'vie-courante',
@@ -20,10 +45,11 @@ const CAP = {
   ArrowRight: 'marine',
   ArrowDown: 'objectifs',
 } as const
-/** Part de l'écran à tirer pour larguer les amarres. */
-const TIRER = 0.16
+/** Passé ce délai sans données, l'accueil le dit au lieu d'attendre en silence. */
+const PATIENCE = 6000
 
-const heure = (d: Date) => HEURE.format(d).replace(':', ' h ')
+/** Le dernier briefing lu : on revient à l'accueil sur des lettres déjà là, relues aussitôt. */
+let souvenir: { pour: number; donnees: DonneesBriefing } | null = null
 
 /**
  * L'accueil du Large : la prochaine séance en grandes lettres posées sur l'horizon, et quatre caps.
@@ -33,39 +59,33 @@ const heure = (d: Date) => HEURE.format(d).replace(':', ' h ')
 export function AccueilLarge() {
   useMonde('accueil')
   const naviguer = useNavigate()
-  const { donnees, peutSeDeconnecter, seDeconnecter } = useBriefing()
+  const { etat } = useSession()
+  const moi = etat.statut === 'connecte' ? etat.utilisateur.id : null
+  const { donnees: lues, peutSeDeconnecter, seDeconnecter } = useBriefing()
+  const [avant] = useState(() => (souvenir && souvenir.pour === moi ? souvenir.donnees : null))
+  const donnees = lues ?? avant
+  useEffect(() => {
+    if (lues && moi !== null) souvenir = { pour: moi, donnees: lues }
+  }, [lues, moi])
+
   const decalage = useDecalage()
-  const instant = new Date(monde.instant)
-  const titre = useRef<HTMLSpanElement>(null)
-  const prise = useRef<{ x: number; y: number; tire: boolean } | null>(null)
+  const maintenant = useMaintenant()
+  const fenetre = useFenetre()
+  const [survolHorloge, setSurvolHorloge] = useState(false)
+  const molette = useMolette(decalage, !fenetre.etroit)
+  const { tirage, gestes } = useTirage(() => noterGeste('tirer'))
+  const cadre = useRef<HTMLElement>(null)
 
-  const seance = donnees?.seance
   const mer = donnees?.mer ?? null
+  const seance = donnees?.seance
+  const type = seance?.bloc ? (seance.type_seance ?? 'force') : null
+  const objectif = objectifEnCours(donnees?.objectifs)
   useEffect(() => monde.donnerMeteo(mer), [mer])
-
-  const lignes = (seance?.propositions ?? []).slice(0, 3)
-  const cle = lignes.map((p) => `${p.exercice}${p.series}${p.reps}${p.lest_kg}`).join()
-  useLayoutEffect(() => {
-    const el = titre.current
-    if (!el) return
-    const ajuster = () => {
-      el.style.setProperty('--taille', '1')
-      const u = Math.min(window.innerWidth / 1920, window.innerHeight / 940)
-      const large = Math.max(
-        1,
-        ...[...el.querySelectorAll<HTMLElement>('[data-ligne]')].map((l) => l.scrollWidth),
-      )
-      el.style.setProperty('--taille', String(Math.min(1, (1310 * u) / large)))
-      monde.poserTitre([...el.querySelectorAll<HTMLElement>('[data-ligne]')])
-    }
-    ajuster()
-    void document.fonts?.ready.then(ajuster)
-    window.addEventListener('resize', ajuster)
-    return () => {
-      window.removeEventListener('resize', ajuster)
-      monde.poserTitre([])
-    }
-  }, [cle])
+  useEffect(() => {
+    if (!donnees) return
+    monde.donnerSeance(type)
+    monde.donnerObjectif(!!objectif)
+  }, [donnees, type, objectif])
 
   useEffect(() => {
     const auClavier = (e: KeyboardEvent) => {
@@ -73,170 +93,293 @@ export function AccueilLarge() {
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
-        (e.target as HTMLElement).closest?.('input, [role="radiogroup"]')
-      )
+        (e.target as HTMLElement).closest?.('input, [role="radiogroup"], [role="dialog"]')
+      ) {
+        if (e.key === 'Escape') revenir()
         return
+      }
       const cap = CAP[e.key as keyof typeof CAP] as IdEspace | undefined
-      if (cap) {
+      // En colonne, les flèches haut et bas font défiler la page.
+      if (cap && !(fenetre.etroit && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) {
         e.preventDefault()
         void naviguer(`/${cap}`)
-      } else if (e.key === 'Escape') monde.regarderHeure(0)
+      } else if (e.key === 'Escape') revenir()
     }
     window.addEventListener('keydown', auClavier)
     return () => window.removeEventListener('keydown', auClavier)
-  }, [naviguer])
+  }, [naviguer, fenetre.etroit])
 
   const pencher = (espace: IdEspace | null) => () => {
     const [x, y] = espace ? PLACES[espace] : [0, 0]
     monde.pencher(x * 0.035, y * 0.045)
   }
-  const tirer = (e: PointerReact) => {
-    const p = prise.current
-    if (!p) return
-    const dx = (e.clientX - p.x) / window.innerWidth
-    const dy = (e.clientY - p.y) / window.innerHeight
-    if (!p.tire && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return
-    if (!p.tire) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    p.tire = true
-    // On tire le paysage : la caméra va à l'opposé de la main, dans une seule direction.
-    if (Math.abs(dx) > Math.abs(dy)) monde.pencher(-dx * 1.1, 0)
-    else monde.pencher(0, dy * 1.1)
-  }
-  const lacher = (e: PointerReact) => {
-    const p = prise.current
-    prise.current = null
-    if (!p?.tire) return
-    const dx = (e.clientX - p.x) / window.innerWidth
-    const dy = (e.clientY - p.y) / window.innerHeight
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < TIRER) return monde.pencher(0, 0)
-    const cap =
-      Math.abs(dx) > Math.abs(dy)
-        ? dx > 0
-          ? 'streetlifting'
-          : 'marine'
-        : dy > 0
-          ? 'vie-courante'
-          : 'objectifs'
-    void naviguer(`/${cap}`)
-  }
+  const cap = (espace: IdEspace) => ({
+    'data-encre': 'clair',
+    'data-vise': tirage?.cap === espace || undefined,
+    'data-largue': (tirage?.cap === espace && tirage.force >= 1) || undefined,
+    onPointerEnter: pencher(espace),
+    onPointerLeave: pencher(null),
+  })
+  const tard = seance?.a_rattraper ?? []
 
-  const type = seance?.type_seance ?? 'force'
   return (
     <main
+      ref={cadre}
       className={styles.accueil}
       data-accueil
-      onPointerDown={(e) => {
-        if (e.button === 0 && e.pointerType !== 'touch')
-          prise.current = { x: e.clientX, y: e.clientY, tire: false }
-      }}
-      onPointerMove={tirer}
-      onPointerUp={lacher}
-      onPointerCancel={() => {
-        prise.current = null
-        monde.pencher(0, 0)
-      }}
-      onDragStart={(e) => e.preventDefault()}
-      onWheel={(e) => monde.regarderHeure(decalage + e.deltaY / 400)}
+      data-tire={tirage ? '' : undefined}
+      style={{ '--force': tirage?.force ?? 0 } as CSSProperties}
+      {...gestes}
+      onWheel={molette}
+      onScroll={(e) => monde.glisserTitre(e.currentTarget.scrollTop)}
     >
-      <p className={styles.marque} data-k=".7" data-encre="clair">
-        Oh Hisse&nbsp;!
-      </p>
-      <div className={styles.quand} data-k=".7" data-encre="clair">
-        <b>{heure(instant)}</b>
-        <span>{DATE.format(instant)}</span>
-        {peutSeDeconnecter && (
-          <button type="button" onClick={seDeconnecter}>
-            Se déconnecter
-          </button>
-        )}
+      <Reglette
+        mer={mer}
+        decalage={decalage}
+        maintenant={maintenant}
+        montree={decalage > 0 || survolHorloge}
+      />
+      <div className={styles.haut}>
+        <p className={styles.marque} data-k=".7" data-encre="clair">
+          Oh Hisse&nbsp;!
+        </p>
+        <div className={styles.quand} data-k=".7" data-encre="clair">
+          <Horloge decalage={decalage} survoler={setSurvolHorloge} />
+          {peutSeDeconnecter && decalage === 0 && (
+            <button type="button" className={styles.partir} onClick={seDeconnecter}>
+              Se déconnecter
+            </button>
+          )}
+        </div>
+
+        <Recuperation
+          donnees={donnees}
+          decalage={decalage}
+          maintenant={maintenant}
+          cap={cap('vie-courante')}
+        />
+        <Seance donnees={donnees} maintenant={maintenant} fenetre={fenetre} />
       </div>
-
-      <Recuperation donnees={donnees} decalage={decalage} survol={pencher} />
-
-      <Link
-        to={seance?.bloc ? SEANCE_DU_JOUR : '/streetlifting/saisie'}
-        className={styles.heros}
-        data-k="1.15"
-        data-encre="clair"
-      >
-        {seance?.bloc ? (
-          <>
-            <span className={styles.quoi}>
-              <span className={styles.pavillon} data-type={type}>
-                {TYPES_SEANCE[type]}
-              </span>
-              <span>{jourDeSeance(seance.prevue_le)}</span>
-            </span>
-            <span className={styles.titre} ref={titre}>
-              {lignes.map((p, i) => (
-                <span className={styles.ligne} data-ligne key={`${p.exercice_id}-${i}`}>
-                  <b data-mots>
-                    {nomCourt(p.exercice)} {p.series}×{p.reps}
-                  </b>
-                  <span className={styles.charge}>
-                    <b>
-                      {p.lest_kg === null
-                        ? 'à choisir'
-                        : p.lest_kg === 0 && !p.charge_externe
-                          ? 'poids du corps'
-                          : `${chargeSansUnite(p.lest_kg, p.charge_externe)} kg`}
-                    </b>
-                    <i>effort {nombre(p.rpe_cible)} sur 10</i>
-                  </span>
-                </span>
-              ))}
-            </span>
-          </>
-        ) : (
-          donnees && (
-            <span className={styles.titre} ref={titre}>
-              <span className={styles.ligne} data-ligne>
-                <b data-mots>Rien de prévu</b>
-              </span>
-            </span>
-          )
-        )}
-      </Link>
+      {!fenetre.etroit && donnees && <Indices tirage={tirage} decalage={decalage} />}
 
       <Link
         to="/streetlifting"
         className={`${styles.cap} ${styles.streetlifting}`}
         data-k="1.5"
-        data-encre="clair"
-        onPointerEnter={pencher('streetlifting')}
-        onPointerLeave={pencher(null)}
+        {...cap('streetlifting')}
       >
-        <span className={styles.ou}>
-          <kbd aria-hidden="true">←</kbd> Streetlifting
-        </span>
-        <b>{seance?.a_rattraper?.length ? `${seance.a_rattraper.length} à rattraper` : 'Calendrier'}</b>
+        <Ou fleche="←" lache="Lâche pour accoster" largue={tirage}>
+          Streetlifting
+        </Ou>
+        {donnees && (
+          <>
+            <b>
+              {tard.length > 0 ? (
+                <>
+                  <span className={styles.retard}>{tard.length}</span> à rattraper
+                </>
+              ) : seance?.bloc ? (
+                `Séance ${seance.bloc.numero} sur ${seance.bloc.total}`
+              ) : (
+                'Calendrier'
+              )}
+            </b>
+            <span className={styles.detail}>
+              {tard.length > 0
+                ? retards(tard)
+                : seance?.bloc
+                  ? `Bloc ${seance.bloc.nom}`
+                  : 'Tes séances, faites et à venir'}
+            </span>
+          </>
+        )}
       </Link>
-      <Objectif donnees={donnees} survol={pencher} />
-      <Mer donnees={donnees} instant={instant} survol={pencher} />
+
+      <Link to="/objectifs" className={`${styles.cap} ${styles.objectif}`} data-k="1.5" {...cap('objectifs')}>
+        <Ou fleche="↓" lache="Lâche pour plonger" largue={tirage}>
+          Objectifs
+        </Ou>
+        {donnees && <Objectif objectif={objectif} fenetre={fenetre} />}
+      </Link>
+
+      <Mer
+        mer={mer}
+        pret={!!donnees}
+        maintenant={maintenant}
+        decalage={decalage}
+        cap={cap('marine')}
+        tirage={tirage}
+      />
     </main>
   )
 }
 
-type Survol = (espace: IdEspace | null) => () => void
+type PropsCap = Record<string, unknown>
 
-function jourDeSeance(iso: string | null | undefined): string {
-  if (!iso) return 'Prochaine séance'
-  const jour = new Date(`${iso}T12:00:00`)
-  const ecart = Math.round((jour.getTime() - new Date().setHours(12, 0, 0, 0)) / 864e5)
-  const nom = DATE.format(jour)
-  const quand =
-    ecart === 0 ? 'aujourd’hui' : ecart === 1 ? 'demain' : ecart > 1 ? `dans ${ecart} jours` : 'en retard'
-  return `${nom.charAt(0).toUpperCase()}${nom.slice(1)}, ${quand}`
+/** Où mène un cap, et la touche qui y va ; tiré assez loin, il dit qu'il suffit de lâcher. */
+function Ou({
+  fleche,
+  lache,
+  largue,
+  apres = false,
+  children,
+}: {
+  fleche: string
+  lache: string
+  largue: Tirage | null
+  apres?: boolean
+  children: string
+}) {
+  const touche = <kbd aria-hidden="true">{fleche}</kbd>
+  return (
+    <span className={styles.ou}>
+      {!apres && touche}
+      <span>{children}</span>
+      {apres && touche}
+      {largue && (
+        <span className={styles.lache} aria-hidden="true">
+          {lache}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** La plus grande taille où la séance tient : en hauteur sous le haut de l'écran, en largeur jusqu'à la bouée. */
+function useCorps(titre: RefObject<HTMLSpanElement | null>, cle: string, cadre: Cadre, rangees: number) {
+  const { hauteur, largeur, corps: maximum, entre } = cadre
+  useLayoutEffect(() => {
+    const el = titre.current
+    if (!el) return
+    const lignes = [...el.querySelectorAll<HTMLElement>('[data-ligne]')]
+    const ajuster = () => {
+      let corps = Math.min(maximum, (hauteur - entre * rangees) / HAUTEUR_RANGEES(rangees))
+      // Une partie du texte ne suit pas le corps : deux passes suffisent à tomber juste.
+      for (let i = 0; i < 3; i++) {
+        el.style.setProperty('--corps', `${Math.max(20, corps).toFixed(1)}px`)
+        const large = Math.max(...lignes.map((l) => l.scrollWidth))
+        if (large <= largeur) break
+        corps *= (largeur / large) * 0.998
+      }
+      monde.poserTitre(lignes)
+    }
+    ajuster()
+    void document.fonts?.ready.then(ajuster)
+  }, [titre, cle, hauteur, largeur, maximum, entre, rangees])
+  useEffect(() => () => monde.poserTitre([]), [])
+}
+
+function Seance({
+  donnees,
+  maintenant,
+  fenetre,
+}: {
+  donnees: DonneesBriefing | null
+  maintenant: Date
+  fenetre: Fenetre
+}) {
+  const titre = useRef<HTMLSpanElement>(null)
+  const seance = donnees?.seance
+  const bloc = seance?.bloc
+  const { largeur, hauteur, u, etroit } = fenetre
+  const { lignes, cadre } = useMemo(() => {
+    const lues: LigneDeTitre[] = bloc
+      ? lignesDeSeance(seance?.propositions ?? [], seance?.nom)
+      : [{ cle: 'rien', mots: 'Rien de prévu' }]
+    // En grand, la charge est à droite des lettres ; en colonne, au-dessus.
+    const place: Cadre = etroit
+      ? {
+          // Une longue séance descend sous l'horizon plutôt que de rapetisser : la page défile.
+          hauteur: Math.max(
+            (HORIZON - 0.135) * hauteur - 235,
+            HAUTEUR_RANGEES(lues.length + 1) * 54 + 33 * (lues.length + 1),
+          ),
+          largeur: largeur - 40,
+          corps: 150,
+          entre: 33,
+        }
+      : {
+          hauteur: HORIZON * hauteur - 196 * u,
+          largeur: 1350 * u,
+          corps: (lues.length === 1 ? 318 : 252) * u,
+          entre: 0,
+        }
+    const lettres = { ...place, largeur: place.largeur * (etroit ? 1 : 0.85) }
+    return { lignes: repartir(lues, lettres), cadre: place }
+  }, [bloc, seance, etroit, hauteur, largeur, u])
+  useCorps(titre, donnees ? lignes.map((l) => l.mots + (l.charge ?? '')).join() : '', cadre, lignes.length)
+  if (!donnees) return <Attente />
+
+  const type = seance?.type_seance ?? 'force'
+  return (
+    <Link
+      to={bloc ? SEANCE_DU_JOUR : '/streetlifting/saisie'}
+      className={styles.heros}
+      data-k="1.15"
+      data-encre="clair"
+    >
+      <span className={styles.quoi} data-encre="clair">
+        {bloc ? (
+          <>
+            <span className={styles.pavillon} data-type={type}>
+              {TYPES_SEANCE[type]}
+            </span>
+            <span>{jourDeSeance(seance?.prevue_le, maintenant)}</span>
+          </>
+        ) : (
+          <span>{seance?.message ?? 'Importe un bloc pour recevoir ta séance du jour.'}</span>
+        )}
+      </span>
+      <span className={styles.titre} ref={titre}>
+        {lignes.map((l) => (
+          <span className={styles.ligne} data-ligne key={l.cle}>
+            <b data-mots>{l.mots}</b>
+            {l.charge && (
+              <span className={styles.charge} data-encre="clair">
+                <b>{l.charge}</b>
+                {l.effort && <i>{l.effort}</i>}
+              </span>
+            )}
+          </span>
+        ))}
+      </span>
+    </Link>
+  )
+}
+
+/** Avant les données : l'horizon seul. Si elles tardent vraiment, on le dit et on propose de recommencer. */
+function Attente() {
+  const [tard, setTard] = useState(false)
+  useEffect(() => {
+    const m = setTimeout(() => setTard(true), PATIENCE)
+    return () => clearTimeout(m)
+  }, [])
+  return (
+    <div className={styles.attente} data-k="1.15" data-encre="clair" role="status">
+      {tard ? (
+        <>
+          <b>Rien reçu pour l’instant</b>
+          <button type="button" onClick={() => window.location.reload()}>
+            Recharger
+          </button>
+        </>
+      ) : (
+        <span className="sr-only">Chargement…</span>
+      )}
+    </div>
+  )
 }
 
 function Recuperation({
   donnees,
   decalage,
-  survol,
+  maintenant,
+  cap,
 }: {
   donnees: DonneesBriefing | null
   decalage: number
-  survol: Survol
+  maintenant: Date
+  cap: PropsCap
 }) {
   const r = donnees?.vie?.recuperation
   const restant = r ? Math.max(0, r.restant_h - decalage) : 0
@@ -245,58 +388,113 @@ function Recuperation({
     if (part !== null) monde.donnerRecuperation(part)
   }, [part])
   return (
-    <Link
-      to="/vie-courante"
-      className={`${styles.cap} ${styles.vie}`}
-      data-k=".55"
-      data-encre="clair"
-      onPointerEnter={survol('vie-courante')}
-      onPointerLeave={survol(null)}
-    >
-      <b>{part === null ? '—' : `${part >= 1 ? 100 : Math.min(99, Math.round(part * 100))} %`}</b>
+    <Link to="/vie-courante" className={`${styles.cap} ${styles.vie}`} data-k=".55" {...cap}>
+      <b>
+        {part === null ? (
+          donnees ? (
+            '—'
+          ) : (
+            ''
+          )
+        ) : (
+          <Compteur
+            valeur={part >= 1 ? 100 : Math.min(99, Math.round(part * 100))}
+            ecrire={(v) => `${Math.round(v)}\u00a0%`}
+          />
+        )}
+      </b>
       <span className={styles.ou}>
-        Vie courante <kbd aria-hidden="true">↑</kbd>
+        <span>Vie courante</span> <kbd aria-hidden="true">↑</kbd>
       </span>
       <span className={styles.detail}>
         {part === null
           ? 'Récupération'
           : part >= 1
             ? 'Pleine forme'
-            : `Pleine forme à ${heure(new Date(Date.now() + (r?.restant_h ?? 0) * 36e5))}`}
+            : `Pleine forme à ${heureLongue(maintenant.getTime() + (r?.restant_h ?? 0) * 36e5)}`}
       </span>
     </Link>
   )
 }
 
-function Objectif({ donnees, survol }: { donnees: DonneesBriefing | null; survol: Survol }) {
-  const o =
-    donnees?.objectifs.find((x) => x.principal && x.statut === 'en_cours') ??
-    donnees?.objectifs.find((x) => x.statut === 'en_cours')
-  const actuel = o?.progression?.e1rm_lest_kg ?? null
+function Objectif({ objectif, fenetre }: { objectif: ReturnType<typeof objectifEnCours>; fenetre: Fenetre }) {
+  if (!objectif)
+    return (
+      <>
+        <b>Fixe un cap</b>
+        <span className={styles.detail}>Un max, une compétition : la lampe s’allumera au fond.</span>
+      </>
+    )
+  const cap = lireObjectif(objectif)
   return (
-    <Link
-      to="/objectifs"
-      className={`${styles.cap} ${styles.objectif}`}
-      data-k="1.5"
-      data-encre="clair"
-      onPointerEnter={survol('objectifs')}
-      onPointerLeave={survol(null)}
-    >
-      <span className={styles.ou}>
-        <kbd aria-hidden="true">↓</kbd> Objectifs
-      </span>
+    <>
       <span className={styles.rang}>
-        <b>{o ? `J−${o.jours_restants}` : 'Fixe un cap'}</b>
-        {o && <span className={styles.detail}>{o.titre}</span>}
+        <b>{cap.jours}</b>
+        <span className={styles.but}>{cap.titre}</span>
       </span>
-      {o && actuel !== null && (
+      <span className={styles.detail}>{cap.detail}</span>
+      {!fenetre.etroit && <Amarre cap={cap} fenetre={fenetre} />}
+      {cap.niveau && (
+        <span className="sr-only">
+          Niveau estimé {cap.niveau} pour une cible de {cap.cible}
+        </span>
+      )}
+    </>
+  )
+}
+
+function Mer({
+  mer,
+  pret,
+  maintenant,
+  decalage,
+  cap,
+  tirage,
+}: {
+  mer: DonneesBriefing['mer']
+  pret: boolean
+  maintenant: Date
+  decalage: number
+  cap: PropsCap
+  tirage: Tirage | null
+}) {
+  const instant = maintenant.getTime() + decalage * 36e5
+  const h = mer ? monde.prevision(instant) : null
+  const m = decalage === 0 ? mer?.maintenant : h
+  const niveau = (decalage === 0 ? mer?.danger.niveau : h?.danger) ?? null
+  const raison = decalage === 0 ? mer?.danger.raisons[0]?.texte : null
+  const etale = mer?.marees.find((x) => new Date(x.instant).getTime() > instant)
+  return (
+    <Link to="/marine" className={`${styles.cap} ${styles.marine}`} data-k="1.5" {...cap}>
+      <Ou fleche="→" lache="Lâche pour prendre le large" largue={tirage} apres>
+        Marine
+      </Ou>
+      {pret && (
         <>
-          <span className={styles.jauge}>
-            <i style={{ ['--p' as string]: Math.min(1, actuel / o.valeur_cible_kg) }} />
-          </span>
-          <span className={styles.bornes}>
-            <span>{nombre(actuel)} kg aujourd’hui</span>
-            <span>{nombre(o.valeur_cible_kg)} kg</span>
+          <b className={styles.danger}>
+            <span className={styles.feu} data-niveau={niveau ?? 'inconnu'} />
+            <span className={styles.bascule} key={niveau}>
+              {niveau ? FEUX[niveau] : 'Pas de météo'}
+            </span>
+          </b>
+          <span className={styles.detail}>
+            {m ? (
+              <>
+                {raison && `${raison}. `}
+                Vent {m.vent_kmh == null ? 'inconnu' : `${Math.round(m.vent_kmh)}\u00a0km/h`}
+                {m.eau_c != null && `, eau ${nombre(m.eau_c)}\u00a0°C`}
+                {etale && (
+                  <>
+                    <br />
+                    {etale.type === 'PM' ? 'Pleine mer' : 'Basse mer'} à{' '}
+                    {heureLongue(new Date(etale.instant))}
+                    {etale.coefficient ? `, coefficient ${etale.coefficient}` : ''}
+                  </>
+                )}
+              </>
+            ) : (
+              'Les conditions de mer sont indisponibles pour l’instant.'
+            )}
           </span>
         </>
       )}
@@ -304,47 +502,35 @@ function Objectif({ donnees, survol }: { donnees: DonneesBriefing | null; survol
   )
 }
 
-function Mer({
-  donnees,
-  instant,
-  survol,
-}: {
-  donnees: DonneesBriefing | null
-  instant: Date
-  survol: Survol
-}) {
-  const mer = donnees?.mer
-  const h = mer ? monde.prevision(instant.getTime()) : null
-  const niveau = monde.decalageChoisi === 0 ? mer?.danger.niveau : h?.danger
-  const pleine = mer?.marees.find((m) => m.type === 'PM' && new Date(m.instant) > instant)
+/** Soufflé les premières fois, puis plus jamais : les deux gestes qui ne se devinent pas. */
+function Indices({ tirage, decalage }: { tirage: Tirage | null; decalage: number }) {
+  const [montres] = useState(gestesASouffler)
+  const [faits, setFaits] = useState<readonly Geste[]>([])
+  const [fini, setFini] = useState(false)
+  useEffect(() => {
+    if (montres.length === 0) return
+    noterVisite()
+    const m = setTimeout(() => setFini(true), 14_000)
+    return () => clearTimeout(m)
+  }, [montres])
+  const nouveau = decalage > 0 ? 'molette' : tirage ? 'tirer' : null
+  if (nouveau && !faits.includes(nouveau)) setFaits([...faits, nouveau])
+  if (montres.length === 0) return null
+  const etat = (g: Geste) => (fini || faits.includes(g) ? 'fait' : undefined)
   return (
-    <Link
-      to="/marine"
-      className={`${styles.cap} ${styles.marine}`}
-      data-k="1.5"
-      data-encre="clair"
-      onPointerEnter={survol('marine')}
-      onPointerLeave={survol(null)}
-    >
-      <span className={styles.ou}>
-        Marine <kbd aria-hidden="true">→</kbd>
-      </span>
-      <b>
-        <span className={styles.feu} data-niveau={niveau ?? 'inconnu'} />
-        {niveau ? FEUX[niveau] : 'Pas de météo'}
-      </b>
-      {h && (
-        <span className={styles.detail}>
-          Vent {nombre(Math.round(h.vent_kmh ?? 0))} km/h, eau {nombre(h.eau_c ?? 0)}°
-          {pleine && (
-            <>
-              <br />
-              Pleine mer à {heure(new Date(pleine.instant))}
-              {pleine.coefficient ? `, coefficient ${pleine.coefficient}` : ''}
-            </>
-          )}
+    <p className={styles.indices} data-k=".7" data-encre="clair">
+      {montres.includes('molette') && (
+        <span data-etat={etat('molette')}>
+          <i className={styles.gesteMolette} aria-hidden="true" />
+          La molette fait défiler le jour
         </span>
       )}
-    </Link>
+      {montres.includes('tirer') && (
+        <span data-etat={etat('tirer')}>
+          <i className={styles.gesteTirer} aria-hidden="true" />
+          Attrape le paysage et tire
+        </span>
+      )}
+    </p>
   )
 }

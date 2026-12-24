@@ -12,9 +12,13 @@ export function BandeauDemo({ utilisateur }: { utilisateur: Utilisateur }) {
   const { seDeconnecter } = useSession()
 
   return (
-    <div className={styles.bandeau} role="note">
+    <div className={styles.bandeau} data-demo role="note">
       <span className={styles.pastille}>Démo</span>
-      <span>Données fictives · {tempsRestant(utilisateur.expire_le)} · tout est effacé ensuite</span>
+      <span>
+        Données fictives<i> · </i>
+        {tempsRestant(utilisateur.expire_le)}
+        <i> · </i>tout est effacé ensuite
+      </span>
       <button type="button" className={styles.quitter} onClick={() => void seDeconnecter()}>
         Quitter la démo
       </button>

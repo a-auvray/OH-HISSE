@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { Fragment, type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 
 import type { Conditions } from '../../../api/types'
 import { nombre } from '../../../commun/format'
@@ -79,7 +79,8 @@ interface Props {
  * puis l'annuaire des marées. Une heure choisie ici fait redescendre l'eau et y emmène le monde.
  */
 export function QuaranteHuit({ conditions, maintenant, instant, fin, choisir, fermer }: Props) {
-  const cinema = useTheme().animation === 'cinema'
+  const { animation } = useTheme()
+  const cinema = animation === 'cinema'
   const bouton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     // Le clavier entre dans le panneau, et revient d'où il vient à la fermeture.
@@ -98,7 +99,7 @@ export function QuaranteHuit({ conditions, maintenant, instant, fin, choisir, fe
       initial={cinema ? { y: '100%' } : { opacity: 0 }}
       animate={cinema ? { y: 0 } : { opacity: 1 }}
       exit={cinema ? { y: '104%' } : { opacity: 0 }}
-      transition={{ duration: cinema ? 0.75 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: cinema ? 0.75 : animation === 'sobre' ? 0.2 : 0, ease: [0.16, 1, 0.3, 1] }}
     >
       <svg className={styles.vague} viewBox="0 0 2400 40" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 26C150 26 150 10 300 10S450 26 600 26S750 10 900 10S1050 26 1200 26S1350 10 1500 10S1650 26 1800 26S1950 10 2100 10S2250 26 2400 26V40H0Z" />
@@ -112,43 +113,43 @@ export function QuaranteHuit({ conditions, maintenant, instant, fin, choisir, fe
         </header>
 
         <div className={styles.table}>
-          <table>
-            <caption className="sr-only">La mer heure par heure, pendant 48 heures</caption>
-            {tranches.map((lignes, i) => (
-              <Fragment key={lignes[0]!.instant}>
-                <thead>
-                  <tr>
-                    <th scope="col" className={styles.jour}>
-                      {majuscule(JOUR.format(ms(lignes[0]!.instant)))}
+          {tranches.map((lignes) => (
+            <table key={lignes[0]!.instant}>
+              <caption className="sr-only">
+                La mer heure par heure, à partir de {nomDuJour(ms(lignes[0]!.instant), maintenant)}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={styles.jour}>
+                    {majuscule(JOUR.format(ms(lignes[0]!.instant)))}
+                  </th>
+                  {lignes.map((l) => (
+                    <Heure
+                      key={l.instant}
+                      ligne={l}
+                      maintenant={maintenant}
+                      choisie={enCours(l)}
+                      choisir={ms(l.instant) <= fin ? choisir : null}
+                    />
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {MESURES.map((m) => (
+                  <tr key={m.nom}>
+                    <th scope="row">
+                      {m.nom} {m.unite && <span>{m.unite}</span>}
                     </th>
                     {lignes.map((l) => (
-                      <Heure
-                        key={l.instant}
-                        ligne={l}
-                        maintenant={maintenant}
-                        choisie={enCours(l)}
-                        choisir={ms(l.instant) <= fin ? choisir : null}
-                      />
+                      <td key={l.instant} data-choisie={enCours(l)}>
+                        {m.lire(l)}
+                      </td>
                     ))}
                   </tr>
-                </thead>
-                <tbody data-suite={i === 0 || undefined}>
-                  {MESURES.map((m) => (
-                    <tr key={m.nom}>
-                      <th scope="row">
-                        {m.nom} {m.unite && <span>{m.unite}</span>}
-                      </th>
-                      {lignes.map((l) => (
-                        <td key={l.instant} data-choisie={enCours(l)}>
-                          {m.lire(l)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </Fragment>
-            ))}
-          </table>
+                ))}
+              </tbody>
+            </table>
+          ))}
         </div>
 
         <section className={styles.annuaire} aria-label="Marées et soleil des prochains jours">
@@ -176,8 +177,8 @@ export function QuaranteHuit({ conditions, maintenant, instant, fin, choisir, fe
 
         <p className={styles.source}>
           {conditions.perimees && <strong>Données en cache : Open-Meteo ne répond pas. </strong>}
-          Sources : {conditions.source.split(' · ').join(', ')}. Horaires de marée arrondis : estimation, pas un
-          document de navigation.
+          Sources : {conditions.source.split(' · ').join(', ')}. Horaires de marée arrondis : estimation, pas
+          un document de navigation.
         </p>
       </div>
     </motion.section>

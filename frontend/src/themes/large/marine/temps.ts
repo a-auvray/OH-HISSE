@@ -15,7 +15,10 @@ type Ligne = Conditions['heures'][number]
 
 /** « 9h » → « 9 h », « 10h30 » → « 10 h 30 » : les heures comme le reste du Large les écrit. */
 export const espacer = (texte: string): string =>
-  texte.replace(/(\d)h(\d\d)?(?!\p{L})/gu, (_, a: string, b?: string) => `${a}\u00a0h${b ? `\u00a0${b}` : ''}`)
+  texte.replace(
+    /(\d)h(\d\d)?(?!\p{L})/gu,
+    (_, a: string, b?: string) => `${a}\u00a0h${b ? `\u00a0${b}` : ''}`,
+  )
 
 export const ecrireHeure = (instant: number): string => espacer(heureCourte(new Date(instant).toISOString()))
 
@@ -244,6 +247,7 @@ export interface Fenetre {
  * prévision.
  */
 export function fenetreVerte(heures: readonly Ligne[], instant: number, niveau: Niveau): Fenetre | null {
+  if (heures.length === 0) return null
   let debut = rangEnCours(heures, instant)
   if (niveau === 'vert') {
     while (debut > 0 && heures[debut - 1]!.danger === 'vert') debut--
@@ -259,12 +263,7 @@ export function fenetreVerte(heures: readonly Ligne[], instant: number, niveau: 
 }
 
 /** La même chose en une phrase. */
-export function direFenetre(
-  f: Fenetre | null,
-  niveau: Niveau,
-  instant: number,
-  maintenant: number,
-): string {
+export function direFenetre(f: Fenetre | null, niveau: Niveau, instant: number, maintenant: number): string {
   if (!f) return 'Rien de vert d’ici la fin de la prévision.'
   const jour = memeJour(f.debut, instant) ? '' : `${nomDuJour(f.debut, maintenant)} `
   if (niveau === 'vert') {
