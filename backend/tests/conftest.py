@@ -40,7 +40,7 @@ MDP = "une-phrase-de-passe-solide"
 
 
 # Midi, aujourd'hui, à Paris. La récupération se compte en heures : à l'heure réelle, la « séance d'hier »
-# n'aurait que 8 h juste après minuit, et des tests tomberaient la nuit. Le jour ne change pas non plus en route.
+# n'aurait que 8 h juste après minuit, et des tests tomberaient la nuit. Le jour ne change pas en route.
 MIDI = vie_courante.maintenant().replace(hour=12, minute=0, second=0, microsecond=0)
 
 
