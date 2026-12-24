@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Drawing;
 using System.Net;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -17,11 +18,14 @@ static class Lanceur
     // Le port 8000, ou celui de la variable OH_HISSE_PORT (comme dans lancer.bat).
     static readonly string Port = Environment.GetEnvironmentVariable("OH_HISSE_PORT") ?? "8000";
     static readonly string Adresse = "http://localhost:" + Port;
+    static string Page = "";
     static readonly string AdresseTest = "http://127.0.0.1:" + Port;
 
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
+        // Un rappel peut demander une page : « Oh Hisse.exe /vie-courante ».
+        if (args.Length == 1 && Regex.IsMatch(args[0], "^(/[a-z-]+)+$")) Page = args[0];
         string dossier = Trouver();
         if (dossier == null)
         {
@@ -179,7 +183,7 @@ static class Lanceur
         if (navigateur == null)
         {
             if (attente != null) attente.Close();
-            Process.Start(Adresse);
+            Process.Start(Adresse + Page);
             MessageBox.Show("Oh Hisse ! tourne sur " + Adresse + ".\n\nClique sur OK pour l'arrêter quand tu as fini.",
                 "Oh Hisse !", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
@@ -187,7 +191,7 @@ static class Lanceur
 
         string profil = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OhHisse", "profil");
         ProcessStartInfo info = new ProcessStartInfo(navigateur,
-            "--app=" + Adresse + " --user-data-dir=\"" + profil + "\" --window-size=1520,960 --no-first-run --no-default-browser-check");
+            "--app=" + Adresse + Page + " --user-data-dir=\"" + profil + "\" --window-size=1520,960 --no-first-run --no-default-browser-check");
         info.UseShellExecute = false;
         using (Process fenetre = Process.Start(info))
         {

@@ -8,7 +8,7 @@ utilisateur, et une route ne lit ou n'écrit que les données de
 from typing import Annotated
 
 from fastapi import Cookie, Depends, HTTPException, status
-from sqlmodel import col, select
+from sqlmodel import Session, col, select
 
 from app.core.base_de_donnees import SessionDep, en_utc, maintenant
 from app.core.config import parametres
@@ -16,6 +16,13 @@ from app.core.securite import NOM_COOKIE, lire_jeton
 from app.models import Utilisateur
 
 NON_CONNECTE = HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Connexion requise.")
+
+
+def premier_compte(session: Session) -> Utilisateur | None:
+    """Le compte de cet ordinateur : le premier compte personnel, jamais un bac à sable démo."""
+    return session.exec(
+        select(Utilisateur).where(col(Utilisateur.est_demo).is_(False)).order_by(col(Utilisateur.id))
+    ).first()
 
 
 def utilisateur_courant(
@@ -27,10 +34,7 @@ def utilisateur_courant(
     if utilisateur is not None and contenu and utilisateur.version_session != contenu[1]:
         utilisateur = None  # mot de passe changé depuis : ce jeton ne vaut plus rien
     if utilisateur is None and parametres().sans_connexion:
-        # Mode local sans connexion : le premier compte personnel (jamais un bac à sable démo).
-        utilisateur = session.exec(
-            select(Utilisateur).where(col(Utilisateur.est_demo).is_(False)).order_by(col(Utilisateur.id))
-        ).first()
+        utilisateur = premier_compte(session)
     if utilisateur is None:
         raise NON_CONNECTE
     if utilisateur.expire_le is not None and en_utc(utilisateur.expire_le) <= maintenant():
