@@ -7,6 +7,7 @@ Chaque modèle est importé ici pour qu'Alembic les voie tous en lisant
 from app.models.cercles import Cercle, MembreCercle
 from app.models.marine import SortieMer, Spot
 from app.models.objectifs import Objectif
+from app.models.rappels import EtatRappel, ReglagesRappels
 from app.models.streetlifting import (
     Bloc,
     BlocObjectif,
@@ -28,6 +29,7 @@ __all__ = [
     "Cercle",
     "ChangementSeance",
     "CheatMeal",
+    "EtatRappel",
     "Exercice",
     "LienAcces",
     "MembreCercle",
@@ -35,6 +37,7 @@ __all__ = [
     "Objectif",
     "Periode",
     "Pesee",
+    "ReglagesRappels",
     "RenfoSeance",
     "Seance",
     "Serie",

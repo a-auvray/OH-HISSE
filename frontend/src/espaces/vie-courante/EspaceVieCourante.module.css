@@ -11,7 +11,7 @@
   min-height: 100vh;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(24px, 4.4vh, 48px) var(--espace-12) 84px;
+  padding: clamp(24px, 4.4vh, 48px) var(--espace-12) calc(84px + var(--place-rappel, 0px));
   background: #07120c;
 }
 

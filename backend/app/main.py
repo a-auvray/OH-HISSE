@@ -27,6 +27,7 @@ from app.routers import (
     marine,
     objectifs,
     periodes,
+    rappels,
     sante,
     streetlifting,
     succes,
@@ -81,6 +82,7 @@ def creer_application() -> FastAPI:
     application.include_router(objectifs.routeur, prefix="/api")
     application.include_router(marine.routeur, prefix="/api")
     application.include_router(vie_courante.routeur, prefix="/api")
+    application.include_router(rappels.routeur, prefix="/api")
     application.include_router(succes.routeur, prefix="/api")
     application.include_router(cercles.routeur, prefix="/api")
     if (config.dossier_interface / "index.html").is_file():

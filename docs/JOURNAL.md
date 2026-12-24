@@ -1059,6 +1059,39 @@ Les tests du serveur tournent maintenant toujours « à midi » : deux d'entre e
 
 ---
 
+## 24/12/2026 — Rappels
+
+**Branche :** `feat/rappels` (retours de review du 23/12, point 9)
+
+- **Avant :** aucun rappel. Et fermer la fenêtre de l'appli arrête le serveur : une notification du navigateur ne pouvait donc rien donner une fois l'appli fermée.
+- **Maintenant :** trois rappels (saisie du jour, séance prévue, bilan), réunis en un seul s'ils tombent ensemble. Reporter remplace le report précédent : rien ne s'accumule. Jamais hors de la plage horaire.
+- **Une seule source :** le moteur `rappels.py` décide, le service rassemble les faits. Les charges et la récupération viennent du même service que « Séance du jour », pas d'une copie. L'appli et le programme Windows lisent la même réponse.
+- **Appli fermée :** un petit programme Windows (`outils/rappels/Rappels.cs`), désactivé au départ. Il n'a aucune règle à lui : il demande à Python quand l'heure annoncée est passée ou quand la base a changé (il regarde une fois par minute). Pas de réseau, rien à télécharger.
+- **Seulement en local :** l'activation est refusée en ligne, avec connexion, ou ailleurs que sous Windows.
+- **Petite fenêtre au choix :** les notifications sont coupées sur le PC d'essai. L'appli ne touche pas à ce réglage de Windows : elle le signale, et propose sa propre fenêtre. Elle ne prend pas le clavier. Fenêtre ou notification, tout attend la fin d'un plein écran ou le déverrouillage.
+- **Relecture :**
+  - Deux séances prévues sur les mêmes jours (« entre le 14 et le 20 ») comptaient pour une dans le bilan : elles comptent pour deux. Une séance rattrapée de la semaine d'avant apparaît dans « autres séances faites » au lieu de disparaître.
+  - Changer l'heure d'un rappel déjà montré le fait revenir à la nouvelle heure.
+  - Appli ouverte, le rappel arrive à l'heure pile (il pouvait avoir jusqu'à dix minutes de retard, et Windows l'annonçait en double).
+  - La barre reste petite : les titres d'abord, « Détail » pour le reste. Elle se tait sur la page où elle mène, et les pages défilent assez pour montrer ce qu'elle cache.
+- **Choix à confirmer :** la plage vaut pour les trois rappels ; « ce soir » veut dire 19 h ; le bilan du dimanche porte sur la semaine en cours, celui d'un autre jour sur la dernière semaine finie ; une séance prévue sur plusieurs jours est rappelée le premier et le dernier.
+
+### Où les rappels comptent
+
+| Endroit | Effet |
+|---|---|
+| Accueil et espaces, quatre thèmes et variantes | une barre en bas à gauche, aux couleurs du thème, de jour comme de soir |
+| Réglages du thème, Mon compte | un lien vers « Rappels » |
+| Saisie d'une pesée, d'une nuit, d'une séance | la barre se met à jour aussitôt |
+| Séance décalée, abandonnée, faite | suivie : le rappel lit le même calendrier |
+| Export, restauration, suppression du compte | les réglages suivent ; une restauration n'écrase pas ceux du compte |
+| Compte démo | pas de rappel |
+| Calculs (récupération, 1RM, objectifs) | rien à changer : les rappels ne font que lire |
+
+Migration `a7d3e9c5b814`, qui ajoute seulement deux tables. Essayée dans les deux sens sur une copie de la vraie base : les tables existantes sont identiques.
+
+---
+
 ## 24/12/2026 — Vie courante et sommeil
 
 **Branche :** `feat/vie-courante` (retours de review du 23/12, points 6 et 7)
