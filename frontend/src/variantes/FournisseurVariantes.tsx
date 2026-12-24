@@ -1,6 +1,7 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ESPACES, type IdEspace } from '../espaces/espaces'
+import { ContexteTheme } from '../themes/contexte'
 import { ContexteVariantes, type ContexteVariantesValeur } from './contexte'
 import { type ChoixVariantes, ecrireChoix, lireChoix } from './preferences'
 import { metaVariante, VARIANTES } from './registre'
@@ -12,6 +13,12 @@ interface Props {
   variantes?: Readonly<Record<IdEspace, readonly MetaVariante[]>>
 }
 
+/** Un thème qui a dessiné ses propres vues n'a pas de variantes : les choix restent mémorisés pour les autres. */
+const AUCUNE = Object.fromEntries(ESPACES.map((e) => [e.id, []])) as unknown as Record<
+  IdEspace,
+  MetaVariante[]
+>
+
 type Chargees = { [E in IdEspace]?: { id: string; vues: VuesParEspace[E] } }
 
 /**
@@ -19,6 +26,8 @@ type Chargees = { [E in IdEspace]?: { id: string; vues: VuesParEspace[E] } }
  * se charge pas ne remplace rien : l'espace garde les vues de son thème et un message s'affiche.
  */
 export function FournisseurVariantes({ children, variantes = VARIANTES }: Props) {
+  const theme = useContext(ContexteTheme)
+  const propres = theme?.themes.find((t) => t.id === theme.id)?.vuesPropres ?? false
   const [choix, setChoix] = useState<ChoixVariantes>(() => lireChoix(variantes))
   const [chargees, setChargees] = useState<Chargees>({})
   const [enChargement, setEnChargement] = useState<ReadonlySet<IdEspace>>(new Set())
@@ -120,13 +129,13 @@ export function FournisseurVariantes({ children, variantes = VARIANTES }: Props)
 
   const valeur = useMemo<ContexteVariantesValeur>(
     () => ({
-      variantes,
-      choisie: (espace) => choix[espace] ?? null,
+      variantes: propres ? AUCUNE : variantes,
+      choisie: (espace) => (propres ? null : (choix[espace] ?? null)),
       // Une vue n'est donnée que tant que le choix lui correspond (un retour au thème la retire aussitôt).
       vues: Object.fromEntries(
         ESPACES.flatMap(({ id }) => {
           const c = chargees[id]
-          return c && choix[id] === c.id ? [[id, c.vues]] : []
+          return !propres && c && choix[id] === c.id ? [[id, c.vues]] : []
         }),
       ),
       enChargement: (espace) => enChargement.has(espace),
@@ -134,7 +143,7 @@ export function FournisseurVariantes({ children, variantes = VARIANTES }: Props)
       prechauffer,
       erreur,
     }),
-    [variantes, choix, chargees, enChargement, choisir, prechauffer, erreur],
+    [variantes, propres, choix, chargees, enChargement, choisir, prechauffer, erreur],
   )
 
   return <ContexteVariantes value={valeur}>{children}</ContexteVariantes>

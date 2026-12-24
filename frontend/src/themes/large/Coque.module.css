@@ -1,0 +1,183 @@
+/*
+ * Les pages du Large. Les jetons de l'application sont redéfinis ici : les
+ * pages communes se peignent sur la coque du navire ou sur une eau de nuit,
+ * toujours en clair sur sombre.
+ */
+.coque {
+  --fond: #0a2431;
+  --fond-eleve: rgb(2 16 25 / 0.42);
+  --fond-carte: rgb(2 16 25 / 0.36);
+  --trait: rgb(246 242 231 / 0.24);
+  --texte: var(--blanc-voile);
+  --texte-doux: var(--brume);
+  --texte-faible: #a9bdc2;
+  --streetlifting: #ffb765;
+  --streetlifting-clair: #ffdcae;
+  --marine: #74d3ff;
+  --marine-clair: #c4ecff;
+  --vie-courante: #f3dfa6;
+  --vie-courante-clair: #fff2cf;
+  --objectifs: #ffc46b;
+  --objectifs-clair: #ffe3b5;
+  --accent-espace: var(--accent);
+  --police-espace: var(--police-grande);
+  --police-titre: var(--police-grande);
+  --police-marque: var(--police-grande);
+  --police-streetlifting: var(--police-grande);
+  --police-marine: var(--police-grande);
+  --police-vie-courante: var(--police-grande);
+  --police-objectifs: var(--police-grande);
+
+  --surface: rgb(2 16 25 / 0.4);
+  --surface-haute: #0d2c3b;
+  --fond-panneau: rgb(2 16 25 / 0.34);
+  --creux: rgb(1 10 17 / 0.5);
+  --voile: rgb(246 242 231 / 0.07);
+  --filet: rgb(246 242 231 / 0.22);
+  --sur-accent: var(--encre-nuit);
+  --ombre-carte: none;
+  --succes: #45cf93;
+  --alerte: #ffc46b;
+  --danger: #ff705a;
+  --succes-texte: #a9f3cd;
+  --alerte-texte: #ffe0ae;
+  --danger-texte: #ffc3b8;
+  --type-test: var(--pavillon-test);
+  --type-force: var(--pavillon-force);
+  --type-volume: var(--pavillon-volume);
+  --type-poids-de-corps: var(--pavillon-poids-de-corps);
+  --rayon: 10px;
+  --rayon-grand: 12px;
+  --rayon-carte: 10px;
+  --rayon-petit: 7px;
+  --rayon-pastille: 7px;
+
+  color-scheme: dark;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: calc(38 * var(--u)) var(--marge) 0;
+  color: var(--texte);
+  font: 450 var(--t-texte) / 1.45 var(--police-texte);
+}
+
+.coque[data-espace='streetlifting'] {
+  --accent: var(--streetlifting);
+}
+.coque[data-espace='marine'] {
+  --accent: var(--marine);
+}
+.coque[data-espace='vie-courante'] {
+  --accent: var(--vie-courante);
+}
+.coque[data-espace='objectifs'] {
+  --accent: var(--objectifs);
+}
+
+.entete {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px calc(54 * var(--u));
+  margin-bottom: calc(34 * var(--u));
+}
+
+.titre {
+  margin: 0;
+  font: 800 max(34px, calc(58 * var(--u))) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  word-spacing: 0.07em;
+}
+
+.onglets {
+  position: relative;
+  display: flex;
+  gap: calc(40 * var(--u));
+  font-size: max(15px, calc(22 * var(--u)));
+  font-weight: 560;
+}
+
+.onglet {
+  padding: 0.5em 0;
+  text-decoration: none;
+  opacity: 0.82;
+  transition: opacity 0.25s;
+}
+
+.onglet:hover,
+.onglet[aria-current='page'] {
+  opacity: 1;
+}
+
+/* Le bout de cordage qui glisse sous l'onglet ouvert. */
+.corde {
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    115deg,
+    #f0d29a 0 5px,
+    #b98a4a 5px 7px,
+    #dcb573 7px 11px,
+    #8c622f 11px 12px
+  );
+  transform-origin: 0 50%;
+  transition: transform 0.7s var(--glisse);
+}
+
+.retour {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.retour kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9em;
+  height: 1.9em;
+  border: 1.5px solid currentcolor;
+  border-radius: 0.45em;
+  font: 600 max(13px, calc(15 * var(--u))) / 1 var(--police-texte);
+  transition: translate 0.45s var(--glisse);
+}
+
+.retour:hover kbd {
+  translate: 5px 0;
+}
+
+.contenu {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--espace-8, 32px);
+  /* La marge va jusqu'aux bords : ce qui déborde (une ombre, un survol) n'est pas coupé. */
+  margin: 0 calc(-1 * var(--marge));
+  padding: 4px var(--marge) 56px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+
+.coque[data-plein] .contenu {
+  display: block;
+  padding: 0 var(--marge);
+  overflow: hidden;
+}
+
+:global(html[data-animations='immobile']) .corde,
+:global(html[data-animations='immobile']) .retour kbd {
+  transition: none;
+}

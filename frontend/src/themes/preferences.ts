@@ -1,8 +1,10 @@
 import { metaTheme, THEME_PAR_DEFAUT } from './registre'
 import type { MetaTheme, NiveauAnimation } from './types'
 
-// « v2 » : l'ancienne clé avait mémorisé le thème par défaut dès la première visite, ce qui figeait Classique.
-export const CLE_PREFERENCES = 'oh-hisse.themes.v2'
+// « v3 » : Le large est arrivé et devient le style de l'appli. On le montre une fois à ceux qui avaient choisi un
+// autre thème ; leur ancien thème est gardé dans leurs favoris, et l'ancienne clé n'est jamais effacée.
+export const CLE_PREFERENCES = 'oh-hisse.themes.v3'
+const ANCIENNE_CLE = 'oh-hisse.themes.v2'
 
 export interface Preferences {
   theme: string
@@ -16,14 +18,17 @@ const NIVEAUX: readonly NiveauAnimation[] = ['cinema', 'sobre', 'immobile']
 export function lirePreferences(themes?: readonly MetaTheme[]): Preferences {
   const defaut: Preferences = { theme: THEME_PAR_DEFAUT, favoris: [], animation: 'cinema' }
   try {
-    const brut: unknown = JSON.parse(localStorage.getItem(CLE_PREFERENCES) ?? 'null')
+    const actuel = localStorage.getItem(CLE_PREFERENCES)
+    const brut: unknown = JSON.parse(actuel ?? localStorage.getItem(ANCIENNE_CLE) ?? 'null')
     if (typeof brut !== 'object' || brut === null) return defaut
     const { theme, favoris, animation } = brut as Record<string, unknown>
+    const choisi = typeof theme === 'string' && metaTheme(theme, themes) ? theme : null
+    const aimes = Array.isArray(favoris)
+      ? favoris.filter((f): f is string => typeof f === 'string' && !!metaTheme(f, themes))
+      : []
     return {
-      theme: typeof theme === 'string' && metaTheme(theme, themes) ? theme : defaut.theme,
-      favoris: Array.isArray(favoris)
-        ? favoris.filter((f): f is string => typeof f === 'string' && !!metaTheme(f, themes))
-        : [],
+      theme: (actuel === null ? null : choisi) ?? defaut.theme,
+      favoris: actuel === null && choisi && !aimes.includes(choisi) ? [...aimes, choisi] : aimes,
       animation: NIVEAUX.find((n) => n === animation) ?? defaut.animation,
     }
   } catch {

@@ -7,6 +7,15 @@ import type { MetaTheme } from './types'
  */
 export const THEMES: readonly MetaTheme[] = [
   {
+    id: 'large',
+    nom: 'Le large',
+    description:
+      'Ta côte, peinte à l’heure et au ciel du moment. On voyage d’un espace à l’autre : nuages, fond de mer, large, navire.',
+    apercu: ['#0d3a5c', '#ffb48c', '#f6f2e7', '#ffc46b'],
+    charger: () => import('./large'),
+    vuesPropres: true,
+  },
+  {
     id: 'classique',
     nom: 'Classique',
     description: 'Le design d’origine : fond nuit, une couleur par espace.',
@@ -40,7 +49,7 @@ export const THEMES: readonly MetaTheme[] = [
 ]
 
 /** Le thème des nouveaux visiteurs, et celui sur lequel on retombe si le choisi ne se charge pas. */
-export const THEME_PAR_DEFAUT = 'papier'
+export const THEME_PAR_DEFAUT = 'large'
 export const THEME_DE_SECOURS = 'classique'
 
 export function metaTheme(id: string, themes: readonly MetaTheme[] = THEMES): MetaTheme | undefined {

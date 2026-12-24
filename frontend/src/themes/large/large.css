@@ -1,0 +1,88 @@
+/*
+ * Le Large : jetons communs à tout le thème. Le monde (un canvas) est derrière
+ * l'appli ; les pages sont peintes dessus, sans carton ni verre dépoli.
+ * Unité --u : 1 pixel d'un écran de 1920 × 940, qui suit la fenêtre.
+ */
+@import './monde/hisse.css';
+
+[data-theme='large'] {
+  --u: min(calc(100vw / 1920), calc(100vh / 940));
+  --marge: calc(72 * var(--u));
+
+  /* Encres et peintures */
+  --blanc-voile: #f6f2e7;
+  --encre-nuit: #04131f;
+  --petrole: #0c3040;
+  --minium: #c23a20;
+  --fanal: #ffc46b;
+  --brume: #cfdcdf; /* texte secondaire sur la coque ou l'eau de nuit */
+
+  /* Types de séance : pavillons, texte sombre dessus */
+  --pavillon-force: #ff705a;
+  --pavillon-volume: #62a8ff;
+  --pavillon-poids-de-corps: #45cf93;
+  --pavillon-test: #bca2ff;
+  --pavillon-retard: #ffc46b;
+
+  /* Feux de mer */
+  --feu-vert: #3fdc8e;
+  --feu-rouge: #ff4a34;
+  --feu-noir: #05080c;
+
+  /* Lettres */
+  --police-grande: 'Bricolage Grotesque Variable', 'Arial Narrow', sans-serif;
+  --police-texte: 'Geist Variable', system-ui, 'Segoe UI', sans-serif;
+  --police-chiffres: 'Geist Variable', system-ui, 'Segoe UI', sans-serif;
+  --t-affiche: calc(252 * var(--u));
+  --t-geant: calc(330 * var(--u));
+  --t-titre: calc(92 * var(--u));
+  --t-chiffre: max(28px, calc(54 * var(--u)));
+  --t-sous-titre: max(18px, calc(27 * var(--u)));
+  --t-texte: max(14.5px, calc(19 * var(--u)));
+  --t-petit: max(13.5px, calc(16.5 * var(--u)));
+
+  /* Élans */
+  --glisse: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[data-theme='large'] {
+  background: #030a14;
+}
+
+[data-theme='large'] body {
+  background: none;
+  color: var(--blanc-voile);
+}
+
+/* Machine sans WebGL2 : un ciel et une mer peints en CSS, l'appli marche pareil. */
+[data-theme='large']:not([data-monde-peint]) body {
+  background: linear-gradient(#0b2146, #2a5677 62%, #0a2a3b 62.2%, #04131d) fixed;
+}
+
+canvas[data-monde] {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+/* Un texte posé à même le monde : son encre suit la lumière peinte derrière lui (monde.ts). */
+[data-theme='large'] [data-encre] {
+  --encre-ici: var(--blanc-voile);
+  --contre: 3 12 22;
+  color: var(--encre-ici);
+  transition: color 0.5s;
+}
+
+[data-theme='large'] [data-encre='sombre'] {
+  --encre-ici: var(--encre-nuit);
+  --contre: 255 250 238;
+}
+
+[data-theme='large'] [data-encre][data-juste='true']:not(:has([data-mots])) {
+  text-shadow:
+    0 0 0.7em rgb(var(--contre) / 0.82),
+    0 0 0.22em rgb(var(--contre) / 0.68);
+}

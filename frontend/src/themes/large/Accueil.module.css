@@ -1,0 +1,301 @@
+.accueil {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--blanc-voile);
+  font: 450 var(--t-texte) / 1.4 var(--police-texte);
+  user-select: none;
+  cursor: grab;
+}
+
+.accueil:active {
+  cursor: grabbing;
+}
+
+.accueil a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-user-drag: none;
+}
+
+.accueil [data-k] {
+  position: absolute;
+}
+
+.accueil b {
+  font: 800 1em / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
+  word-spacing: 0.07em;
+}
+
+.accueil kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9em;
+  height: 1.9em;
+  border: 1.5px solid currentcolor;
+  border-radius: 0.45em;
+  font: 600 max(13px, calc(15 * var(--u))) / 1 var(--police-texte);
+  transition:
+    translate 0.45s var(--glisse),
+    background 0.3s,
+    color 0.3s;
+}
+
+.marque {
+  left: var(--marge);
+  top: calc(40 * var(--u));
+  font: 800 max(26px, calc(42 * var(--u))) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+}
+
+.quand {
+  right: var(--marge);
+  top: calc(42 * var(--u));
+  display: grid;
+  justify-items: end;
+}
+
+.quand b {
+  font-size: max(24px, calc(36 * var(--u)));
+}
+
+.quand button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: max(13px, calc(15 * var(--u)));
+  opacity: 0.8;
+}
+
+.quand button:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+/* ---------- la séance, posée sur l'horizon ---------- */
+.heros {
+  left: calc(50vw - 572 * var(--u));
+  top: 0;
+  height: 62.09vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.quoi {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 0 0 calc(26 * var(--u)) 0.15em;
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.pavillon {
+  --p: var(--pavillon-volume);
+  display: inline-flex;
+  padding: 0.32em 1.35em 0.32em 0.8em;
+  background: var(--p);
+  color: var(--encre-nuit);
+  font-weight: 650;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.62em) 50%, 100% 100%, 0 100%);
+}
+.pavillon[data-type='force'] {
+  --p: var(--pavillon-force);
+}
+.pavillon[data-type='poids_de_corps'] {
+  --p: var(--pavillon-poids-de-corps);
+}
+.pavillon[data-type='test'] {
+  --p: var(--pavillon-test);
+}
+
+.titre {
+  --corps: calc(252 * var(--u) * var(--taille, 1));
+  display: block;
+  /* Les lettres sortent de l'eau : rien n'est montré sous l'horizon. */
+  clip-path: inset(-60px -900px 0 -60px);
+}
+
+.ligne {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(30 * var(--u));
+  width: max-content;
+  height: calc(var(--corps) * 0.82);
+}
+
+.ligne > b {
+  font-size: var(--corps);
+  line-height: calc(var(--corps) * 0.82);
+  white-space: nowrap;
+}
+
+.ligne:last-child {
+  height: calc(var(--corps) * 0.722);
+}
+
+.ligne:last-child > b {
+  line-height: calc(var(--corps) * 0.746);
+}
+
+.charge {
+  display: grid;
+  gap: 0.35em;
+  padding-top: calc(var(--corps) * 0.095);
+  white-space: nowrap;
+}
+
+.charge b {
+  font-size: calc(var(--corps) * 0.29);
+}
+
+.charge i {
+  font-style: normal;
+  font-weight: 560;
+}
+
+/* ---------- les quatre caps ---------- */
+.cap {
+  display: block;
+  border-radius: 10px;
+}
+
+.cap > b,
+.rang > b {
+  display: block;
+  font-size: calc(78 * var(--u));
+  white-space: nowrap;
+}
+
+.ou {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  margin-bottom: calc(12 * var(--u));
+  font-weight: 600;
+}
+
+.detail {
+  display: block;
+  margin-top: calc(9 * var(--u));
+}
+
+.cap:hover kbd,
+.cap:focus-visible kbd {
+  background: var(--encre-ici);
+  color: var(--encre-nuit);
+  border-color: var(--encre-ici);
+}
+.cap[data-encre='sombre']:hover kbd {
+  color: var(--blanc-voile);
+}
+.streetlifting:hover kbd {
+  translate: -7px 0;
+}
+.marine:hover kbd {
+  translate: 7px 0;
+}
+.vie:hover kbd {
+  translate: 0 -7px;
+}
+.objectif:hover kbd {
+  translate: 0 7px;
+}
+
+.vie {
+  left: 50vw;
+  top: calc(36 * var(--u));
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: calc(20 * var(--u));
+  align-items: center;
+}
+.vie > b {
+  grid-row: 1 / 3;
+}
+.vie .ou,
+.vie .detail {
+  margin: 0;
+}
+
+.streetlifting,
+.objectif,
+.marine {
+  bottom: calc(44 * var(--u));
+}
+.streetlifting {
+  left: var(--marge);
+  width: calc(480 * var(--u));
+}
+.objectif {
+  left: 50vw;
+  translate: -50% 0;
+  width: calc(560 * var(--u));
+}
+.marine {
+  right: var(--marge);
+  width: calc(430 * var(--u));
+}
+
+.rang {
+  display: flex;
+  align-items: center;
+  gap: calc(24 * var(--u));
+}
+.rang .detail {
+  margin: 0;
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+  line-height: 1.15;
+}
+
+.jauge {
+  position: relative;
+  display: block;
+  height: calc(8 * var(--u));
+  margin: calc(16 * var(--u)) 0 calc(10 * var(--u));
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.26);
+}
+.jauge i {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--fanal);
+  transform: scaleX(var(--p));
+  transform-origin: 0 50%;
+}
+.bornes {
+  display: flex;
+  justify-content: space-between;
+}
+
+.feu {
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.22em;
+  border-radius: 50%;
+  background: var(--f);
+  box-shadow: 0 0 0.5em var(--f);
+}
+.feu[data-niveau='vert'] {
+  --f: var(--feu-vert);
+}
+.feu[data-niveau='rouge'] {
+  --f: var(--feu-rouge);
+}
+.feu[data-niveau='noir'] {
+  --f: var(--feu-noir);
+  box-shadow: 0 0 0 2.5px var(--blanc-voile);
+}
+.feu[data-niveau='inconnu'] {
+  --f: #9aa7ab;
+}
