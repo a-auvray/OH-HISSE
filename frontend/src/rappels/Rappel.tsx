@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { api, ECRITURE } from '../api/client'
 import type { RappelEnCours } from '../api/types'
@@ -17,7 +17,9 @@ const DUREE_MESSAGE = 5000
 export function Rappel() {
   const [rappel, setRappel] = useState<RappelEnCours | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [deplie, setDeplie] = useState(false)
   const [ton] = useTon()
+  const { pathname } = useLocation()
 
   const verifier = useCallback(async () => {
     try {
@@ -49,15 +51,15 @@ export function Rappel() {
     }
   }, [verifier])
 
-  // Pile à l'heure annoncée par le serveur, si elle vient avant le passage régulier.
-  const prochain = rappel?.prochain
+  // Pile à l'heure annoncée par le serveur, si elle vient avant le passage régulier : après, Windows le notifierait.
+  // Chaque réponse relance le calcul, même si l'heure annoncée n'a pas changé.
   useEffect(() => {
-    if (!prochain) return
-    const dans = new Date(prochain).getTime() - Date.now() + 1000
+    if (!rappel) return
+    const dans = new Date(rappel.prochain).getTime() - Date.now() + 1000
     if (dans <= 0 || dans > DIX_MINUTES) return
     const minuterie = window.setTimeout(() => void verifier(), dans)
     return () => window.clearTimeout(minuterie)
-  }, [prochain, verifier])
+  }, [rappel, verifier])
 
   // Sous tes yeux : Windows n'a pas à le notifier en plus.
   const enAttente = (rappel?.sections.length ?? 0) > 0
@@ -76,12 +78,12 @@ export function Rappel() {
   async function reporter(choix: ChoixReport) {
     try {
       const { data } = await api.POST('/api/rappels/reporter', { body: { choix } })
-      if (!data) return
+      if (!data) throw new Error('refusé')
       setMessage(
         data.revient_le ? `Le rappel revient ${heure(data.revient_le)}.` : 'Plus de rappel aujourd’hui.',
       )
     } catch {
-      setMessage('Le serveur ne répond pas : rien n’est reporté.')
+      setMessage('Ça n’a pas marché : rien n’est reporté. Réessaie dans un instant.')
     }
     await verifier()
   }
@@ -98,21 +100,38 @@ export function Rappel() {
       </p>
     )
   }
-  if (!rappel || !enAttente) return null
+  // Sur la page où il mène, un rappel n'a plus rien à dire : il ne ferait que la cacher.
+  const sections = rappel?.sections.filter((s) => s.chemin !== pathname) ?? []
+  if (!rappel || sections.length === 0) return null
+
+  // Une ligne de détail se montre ; plusieurs se déplient : la barre ne doit pas cacher la page. « Poids à noter »
+  // dit déjà tout.
+  const detaillees = sections.filter((s) => s.genre !== 'saisie')
+  const aDeplier = detaillees.some((s) => s.lignes.length > 1)
 
   return (
-    <aside className={styles.rappel} data-ton={ton} aria-label="Rappel">
+    <aside className={styles.rappel} data-ton={ton} data-deplie={deplie} aria-label="Rappel">
       <ul className={styles.sujets}>
-        {rappel.sections.map((s) => (
+        {sections.map((s) => (
           <li key={s.genre} data-genre={s.genre}>
             <Link to={s.chemin}>{s.titre}</Link>
-            {/* « Poids et sommeil à noter » dit déjà tout : la barre reste sur une ligne. */}
-            {s.genre !== 'saisie' && <span className={styles.detail}>{s.lignes.join(' · ')}</span>}
+            {detaillees.includes(s) && (deplie || s.lignes.length === 1) && (
+              <ul className={styles.detail}>
+                {s.lignes.map((ligne, n) => (
+                  <li key={n}>{ligne}</li>
+                ))}
+              </ul>
+            )}
             {s.alerte && <span className={styles.alerte}>{s.alerte}</span>}
           </li>
         ))}
       </ul>
       <div className={styles.actions}>
+        {aDeplier && (
+          <button type="button" aria-expanded={deplie} onClick={() => setDeplie(!deplie)}>
+            {deplie ? 'Réduire' : 'Détail'}
+          </button>
+        )}
         {rappel.reports.map(({ choix }) => (
           <button key={choix} type="button" onClick={() => void reporter(choix)}>
             {LIBELLES[choix]}

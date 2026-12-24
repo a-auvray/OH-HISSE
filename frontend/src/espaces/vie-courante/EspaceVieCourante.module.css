@@ -3,7 +3,7 @@
   min-height: 100vh;
   isolation: isolate;
   overflow: hidden;
-  padding: var(--espace-12) var(--espace-12) 120px;
+  padding: var(--espace-12) var(--espace-12) calc(120px + var(--place-rappel, 0px));
   /* Lumière douce de fin de journée, qui tombe d'en haut. */
   background:
     radial-gradient(90% 60% at 50% -10%, rgb(63 174 94 / 0.22), transparent 70%),

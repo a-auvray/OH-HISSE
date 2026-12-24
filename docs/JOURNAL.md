@@ -1068,7 +1068,12 @@ Les tests du serveur tournent maintenant toujours « à midi » : deux d'entre e
 - **Une seule source :** le moteur `rappels.py` décide, le service rassemble les faits. Les charges et la récupération viennent du même service que « Séance du jour », pas d'une copie. L'appli et le programme Windows lisent la même réponse.
 - **Appli fermée :** un petit programme Windows (`outils/rappels/Rappels.cs`), désactivé au départ. Il n'a aucune règle à lui : il demande à Python quand l'heure annoncée est passée ou quand la base a changé (il regarde une fois par minute). Pas de réseau, rien à télécharger.
 - **Seulement en local :** l'activation est refusée en ligne, avec connexion, ou ailleurs que sous Windows.
-- **Petite fenêtre au choix :** les notifications sont coupées sur le PC d'essai. L'appli ne touche pas à ce réglage de Windows : elle le signale, et propose sa propre fenêtre. Elle ne prend pas le clavier et attend la fin d'un plein écran.
+- **Petite fenêtre au choix :** les notifications sont coupées sur le PC d'essai. L'appli ne touche pas à ce réglage de Windows : elle le signale, et propose sa propre fenêtre. Elle ne prend pas le clavier. Fenêtre ou notification, tout attend la fin d'un plein écran ou le déverrouillage.
+- **Relecture :**
+  - Deux séances prévues sur les mêmes jours (« entre le 14 et le 20 ») comptaient pour une dans le bilan : elles comptent pour deux. Une séance rattrapée de la semaine d'avant apparaît dans « autres séances faites » au lieu de disparaître.
+  - Changer l'heure d'un rappel déjà montré le fait revenir à la nouvelle heure.
+  - Appli ouverte, le rappel arrive à l'heure pile (il pouvait avoir jusqu'à dix minutes de retard, et Windows l'annonçait en double).
+  - La barre reste petite : les titres d'abord, « Détail » pour le reste. Elle se tait sur la page où elle mène, et les pages défilent assez pour montrer ce qu'elle cache.
 - **Choix à confirmer :** la plage vaut pour les trois rappels ; « ce soir » veut dire 19 h ; le bilan du dimanche porte sur la semaine en cours, celui d'un autre jour sur la dernière semaine finie ; une séance prévue sur plusieurs jours est rappelée le premier et le dernier.
 
 ### Où les rappels comptent

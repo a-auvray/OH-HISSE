@@ -72,7 +72,7 @@ static class Rappels
                     {
                         string bouton;
                         if (clics.TryDequeue(out bouton)) Cliquer(bouton);
-                        else if (FautDemander() && !(enFenetre && PleinEcran())) Appliquer(Demander("voir"));
+                        else if (FautDemander() && !Occupe()) Appliquer(Demander("voir"));
                     }
                     catch (Exception e)
                     {
@@ -209,11 +209,11 @@ static class Rappels
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
     [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int etat);
 
-    /// Un jeu, un film ou une présentation en plein écran : la fenêtre attend, comme le ferait Windows.
-    static bool PleinEcran()
+    /// Session verrouillée, jeu, film ou présentation en plein écran : le rappel attend qu'on puisse le voir.
+    static bool Occupe()
     {
         int etat;
-        return SHQueryUserNotificationState(out etat) == 0 && etat >= 2 && etat <= 4;
+        return SHQueryUserNotificationState(out etat) == 0 && etat < 5; // 5 : Windows accepte les notifications
     }
 
     /// N'apparaît jamais dans la barre des tâches et ne prend pas le clavier à ce qu'on est en train de faire.

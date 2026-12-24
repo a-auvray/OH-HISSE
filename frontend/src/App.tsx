@@ -75,11 +75,15 @@ export function App() {
             <Suspense fallback={null}>
               <Trophee />
               <Annonce />
-              {!etat.utilisateur.est_demo && <Rappel />}
             </Suspense>
             {etat.utilisateur.est_demo && <BandeauDemo utilisateur={etat.utilisateur} />}
           </>
         )}
+      {etat.statut === 'connecte' && !etat.utilisateur.est_demo && (
+        <Suspense fallback={null}>
+          <Rappel />
+        </Suspense>
+      )}
     </MotionConfig>
   )
 }

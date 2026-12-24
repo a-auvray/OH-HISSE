@@ -25,7 +25,11 @@ export const ECRITURE = 'oh-hisse:ecriture'
 api.use({
   onResponse({ request, response }) {
     const chemin = new URL(request.url).pathname
-    if (request.method !== 'GET' && response.ok && !/^\/api\/(succes|auth|rappels)\b/.test(chemin)) {
+    if (
+      request.method !== 'GET' &&
+      response.ok &&
+      !/^\/api\/(succes|auth|rappels\/(montre|vu|reporter))\b/.test(chemin)
+    ) {
       window.dispatchEvent(new Event(ECRITURE))
     }
   },

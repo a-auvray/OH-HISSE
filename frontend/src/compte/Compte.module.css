@@ -6,7 +6,7 @@
   justify-items: center;
   align-content: start;
   gap: var(--espace-6);
-  padding: var(--espace-12) var(--espace-4);
+  padding: var(--espace-12) var(--espace-4) calc(var(--espace-12) + var(--place-rappel, 0px));
   background: var(--fond);
   color: var(--texte);
 }

@@ -101,6 +101,17 @@ def test_le_lendemain_c_est_un_nouveau_rappel() -> None:
     assert (genres(d), d.a_signaler) == (["saisie"], True)
 
 
+def test_une_heure_repoussee_apres_coup_se_signale_de_nouveau() -> None:
+    """Montré à 8 h, puis l'heure est mise à 15 h : c'est un nouveau rendez-vous."""
+    reglages = Reglages(saisie_heure=dt.time(15), seance=False, bilan=False)
+    etats: dict[Genre, Etat] = {"saisie": Etat(JEUDI, montre_le=a("08:00"))}
+
+    assert decider(a("14:00"), reglages=reglages, etats=etats).prochain == a("15:00")
+    assert decider(a("15:00"), reglages=reglages, etats=etats).a_signaler
+    etats = {"saisie": Etat(JEUDI, montre_le=a("15:00"))}
+    assert not decider(a("15:10"), reglages=reglages, etats=etats).a_signaler
+
+
 def test_c_est_vu_fait_taire_pour_la_journee() -> None:
     assert decider(a("12:00"), etats={"saisie": Etat(JEUDI, vu=True)}).dus == ()
 
@@ -322,7 +333,7 @@ def bilan(**faits: object) -> tuple[str, ...]:
         "jusqu_a": DIMANCHE,
         "prevues": 0,
         "faites": 0,
-        "hors_programme": 0,
+        "autres": 0,
         "poids": {},
         "nuits": {},
     }
@@ -335,14 +346,14 @@ def test_le_bilan_compte_les_seances_les_moyennes_et_les_jours_manquants() -> No
     lignes = bilan(
         prevues=3,
         faites=2,
-        hors_programme=1,
+        autres=1,
         poids={j: 78.0 + n / 10 for n, j in enumerate(jours[:5])},
         nuits=dict.fromkeys(jours, 7.5),
     )
 
     assert lignes == (
         "2 séances faites sur 3 prévues",
-        "1 séance en plus du programme",
+        "1 autre séance faite",
         "Poids moyen : 78,2 kg (5 jours notés ; manque sam., dim.)",
         "Sommeil moyen : 7,5 h (7 nuits notées)",
     )
@@ -350,7 +361,7 @@ def test_le_bilan_compte_les_seances_les_moyennes_et_les_jours_manquants() -> No
 
 def test_le_bilan_sans_aucune_donnee_le_dit_sans_moyenne() -> None:
     assert bilan() == ("Aucune séance faite ni prévue", "Poids : rien de noté", "Sommeil : rien de noté")
-    assert bilan(hors_programme=2)[0] == "2 séances faites, aucune n'était prévue"
+    assert bilan(autres=2)[0] == "2 séances faites, rien n'était prévu au calendrier"
 
 
 def test_une_semaine_en_cours_ne_reproche_pas_les_jours_a_venir() -> None:

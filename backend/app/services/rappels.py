@@ -5,6 +5,7 @@ un rappel ne peut donc pas annoncer autre chose que l'appli.
 """
 
 import datetime as dt
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -72,7 +73,7 @@ def _faits(session: Session, utilisateur: Utilisateur, r: Reglages, jour: dt.dat
 
 def _section_seance(session: Session, utilisateur: Utilisateur, faits: Faits, jour: dt.date) -> Section:
     seance = blocs.seance_du_jour(session, utilisateur, jour)
-    plage = next((s for s in faits.seances if s[0] != s[1]), None)
+    en_plage = all(debut != fin for debut, fin in faits.seances)
     return moteur.texte_seance(
         moteur.FaitsSeance(
             nom=seance.nom or "à faire",
@@ -81,7 +82,7 @@ def _section_seance(session: Session, utilisateur: Utilisateur, faits: Faits, jo
                 for p in seance.propositions
             ),
             alertes=tuple(seance.forme.consignes) if seance.forme else (),
-            dernier_jour=plage[1] if plage else None,
+            dernier_jour=min(fin for _, fin in faits.seances) if en_plage else None,
         ),
         jour,
     )
@@ -90,29 +91,31 @@ def _section_seance(session: Session, utilisateur: Utilisateur, faits: Faits, jo
 def _section_bilan(session: Session, utilisateur: Utilisateur, prevu: dt.date, jour: dt.date) -> Section:
     lundi = moteur.semaine_du_bilan(prevu)
     dimanche = lundi + dt.timedelta(days=6)
-    # Deux programmes le même jour donnent une seule séance : on compte des jours.
-    par_jour: dict[dt.date, bool] = {}
-    au_programme: set[int | None] = set()
+    # Deux programmes le même jour donnent une seule séance. Deux séances du même programme en restent deux,
+    # même prévues sur les mêmes jours (« deux séances entre le 14 et le 20 »).
+    faites: set[int | None] = set()
+    manquees: set[tuple[dt.date | None, dt.date, int]] = set()
     for lu in suivi.suivis(session, utilisateur, jour).values():
-        au_programme |= {s.id for s in lu.faites.values()}
+        par_rang = {position % len(lu.modeles): s.id for position, s in lu.faites.items()}
+        deja: Counter[tuple[dt.date | None, dt.date]] = Counter()
         for rang, m in enumerate(lu.modeles):
             quand = m.date_fin or m.date
-            faite = rang in lu.rangs_faits
             if quand is None or not lundi <= quand <= dimanche or rang in lu.abandonnees:
                 continue
-            if not faite and lu.bloc.fin is not None and lu.bloc.fin < quand:
-                continue  # le programme s'est arrêté avant
-            par_jour[quand] = par_jour.get(quand, True) and faite
+            if rang in par_rang:
+                faites.add(par_rang[rang])
+            elif lu.bloc.fin is None or lu.bloc.fin >= quand:  # sinon, le programme s'est arrêté avant
+                manquees.add((m.date, quand, deja[m.date, quand]))
+                deja[m.date, quand] += 1
     realisees = streetlifting.seances(session, utilisateur, lundi, dimanche)
     poids, nuits = _valeurs(session, utilisateur, lundi, dimanche)
     return moteur.texte_bilan(
         moteur.FaitsBilan(
             lundi=lundi,
             jusqu_a=min(dimanche, jour),
-            prevues=len(par_jour),
-            faites=sum(par_jour.values()),
-            # Sans séance datée, une séance d'un programme libre compte comme faite, pas comme « en plus ».
-            hors_programme=sum(1 for s in realisees if not par_jour or s.id not in au_programme),
+            prevues=len(faites) + len(manquees),
+            faites=len(faites),
+            autres=sum(1 for s in realisees if s.id not in faites),
             poids=poids,
             nuits=nuits,
         )

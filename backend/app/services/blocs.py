@@ -629,7 +629,7 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
     )
     consignes: list[str] = []
     if sommeil_h is not None and sommeil_h < charger_regles().sommeil_court_h:
-        consignes.append(f"Nuit de {sommeil_h:g} h : séance adaptée")
+        consignes.append(f"Nuit de {f'{sommeil_h:g}'.replace('.', ',')} h : séance adaptée")
 
     propositions: list[Proposition] = []
     echauffement: list[PalierPrevu] = []

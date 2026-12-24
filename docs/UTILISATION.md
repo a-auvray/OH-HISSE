@@ -124,12 +124,12 @@ Les réglages (le point en bas à droite), ou « Mon compte », mènent à **Rap
 - **Bilan de la semaine** : séances faites et prévues, poids et sommeil moyens, jours sans rien de noté.
 
 Rien ne s'affiche en dehors de la plage horaire choisie (8 h à 21 h au départ). S'il y a plusieurs choses à rappeler,
-elles tiennent dans un seul rappel. « Dans 30 min », « Dans 1 h » et « Ce soir » le font revenir une fois ; la croix
+elles tiennent dans un seul rappel. « Détail » déplie une longue séance ou le bilan. « Dans 30 min », « Dans 1 h » et « Ce soir » le font revenir une fois ; la croix
 l'écarte pour la journée.
 
 | Situation | Ce qui se passe |
 |---|---|
-| Appli ouverte | le rappel s'affiche en bas à gauche |
+| Appli ouverte | le rappel s'affiche en bas à gauche, sauf sur la page où il mène |
 | Appli fermée, programme activé | il s'affiche sur l'ordinateur, s'il est allumé et ta session ouverte |
 | Appli fermée, programme non activé | rien |
 | Ordinateur éteint ou en veille | rien ; au réveil, le rappel manqué s'affiche une fois, s'il en est encore temps |
@@ -138,6 +138,8 @@ l'écarte pour la journée.
 Windows (rien n'est téléchargé), ajoute un raccourci « Oh Hisse - rappels » au dossier Démarrage et inscrit le nom et
 l'icône d'Oh Hisse pour les notifications. « Désactiver » l'arrête et retire les deux. Supprimer le raccourci à la main
 l'arrête aussi.
+
+Session verrouillée ou plein écran (jeu, film) : le rappel attend que tu puisses le voir.
 
 Si les notifications sont coupées dans Windows, la page le dit. Tu peux les rallumer (Paramètres › Système ›
 Notifications), ou choisir « une petite fenêtre d'Oh Hisse ». Un souci est noté dans `journal-rappels.txt`.

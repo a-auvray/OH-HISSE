@@ -144,11 +144,11 @@ def evaluer(reglages: Reglages, faits: Faits, etats: Mapping[Genre, Etat], insta
             continue
         dus.append(occurrence)
         reveils.append(instant_de(jour, reglages.fin))
-        a_signaler |= (
-            etat is None
-            or etat.montre_le is None
-            or (etat.reporte_a is not None and etat.montre_le < etat.reporte_a)
-        )
+        # Montré avant l'heure voulue : il revient d'un report, ou l'heure a été changée depuis.
+        voulu = instant_de(occurrence.jour, reglages.heure(occurrence.genre))
+        if etat is not None and etat.reporte_a is not None:
+            voulu = max(voulu, etat.reporte_a)
+        a_signaler |= etat is None or etat.montre_le is None or etat.montre_le < voulu
     return Decision(tuple(dus), a_signaler, min(reveils))
 
 
@@ -226,7 +226,7 @@ class FaitsBilan:
     jusqu_a: dt.date  # dernier jour compté : dimanche, ou aujourd'hui si la semaine n'est pas finie
     prevues: int
     faites: int  # parmi celles qui étaient prévues
-    hors_programme: int
+    autres: int  # faites, sans avoir été prévues cette semaine-là
     poids: Mapping[dt.date, float]
     nuits: Mapping[dt.date, float]
 
@@ -287,10 +287,10 @@ def texte_bilan(f: FaitsBilan) -> Section:
     lignes = []
     if f.prevues:
         lignes.append(f"{pluriel(f.faites, 'séance faite')} sur {pluriel(f.prevues, 'prévue')}")
-        if f.hors_programme:
-            lignes.append(f"{pluriel(f.hors_programme, 'séance')} en plus du programme")
-    elif f.hors_programme:
-        lignes.append(f"{pluriel(f.hors_programme, 'séance faite')}, aucune n'était prévue")
+        if f.autres:
+            lignes.append(f"{pluriel(f.autres, 'autre séance faite')}")
+    elif f.autres:
+        lignes.append(f"{pluriel(f.autres, 'séance faite')}, rien n'était prévu au calendrier")
     else:
         lignes.append("Aucune séance faite ni prévue")
 

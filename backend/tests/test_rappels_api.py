@@ -202,6 +202,14 @@ def test_une_recuperation_limitee_est_annoncee(connecte: TestClient) -> None:
     assert alerte == " · ".join(du_jour(connecte)["forme"]["consignes"])
 
 
+def test_une_nuit_courte_est_annoncee_avec_une_virgule(connecte: TestClient) -> None:
+    noter_nuit(connecte, heures=4.5)
+    importer(connecte, seance_prevue(dans(0)))
+    regler(connecte)
+
+    assert sections(connecte)["seance"]["alerte"] == "Nuit de 4,5 h : séance adaptée"
+
+
 def test_le_rappel_suit_une_seance_decalee(connecte: TestClient) -> None:
     bloc = importer(connecte, seance_prevue(dans(0)), seance_prevue(dans(9)))
     regler(connecte, saisie=False)
@@ -255,16 +263,59 @@ def test_un_programme_sans_dates_ne_rappelle_rien(connecte: TestClient) -> None:
     assert sections(connecte) == {}
 
 
+def test_une_seance_sur_plusieurs_jours_ne_prete_pas_sa_date_a_celle_du_jour(connecte: TestClient) -> None:
+    importer(connecte, seance_prevue(dans(0), date_fin=dans(3)))
+    regler(connecte, saisie=False)
+    assert sections(connecte)["seance"]["lignes"][-1].startswith("À faire d'ici ")
+
+    importer(connecte, dips(dans(0)))
+
+    assert len(sections(connecte)["seance"]["lignes"]) == 2
+
+
 # --- Le bilan ----------------------------------------------------------------------------------
 
 
-def test_le_bilan_compte_fait_prevu_et_manquant(
-    connecte: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@pytest.fixture
+def lundi(monkeypatch: pytest.MonkeyPatch) -> int:
+    """Dimanche, 19 h. Rend l'écart en jours entre aujourd'hui et le lundi de cette semaine."""
     dimanche = AUJOURD_HUI + dt.timedelta(days=6 - AUJOURD_HUI.weekday())
     soir = MIDI + (dimanche - AUJOURD_HUI) + dt.timedelta(hours=7)
     monkeypatch.setattr(vie_courante, "maintenant", lambda: soir)
-    lundi = (dimanche - dt.timedelta(days=6) - AUJOURD_HUI).days
+    return (dimanche - dt.timedelta(days=6) - AUJOURD_HUI).days
+
+
+def seances_du_bilan(client: TestClient) -> list[str]:
+    regler(client, saisie=False, bilan=True)
+    return [ligne for ligne in sections(client)["bilan"]["lignes"] if "séance" in ligne]
+
+
+def test_deux_seances_sur_la_meme_plage_comptent_pour_deux(connecte: TestClient, lundi: int) -> None:
+    plage = {"date_fin": dans(lundi + 6)}
+    importer(connecte, seance_prevue(dans(lundi), **plage), dips(dans(lundi), **plage))
+    assert seances_du_bilan(connecte) == ["0 séance faite sur 2 prévues"]
+
+    faire(connecte, lundi + 1)
+    assert seances_du_bilan(connecte) == ["1 séance faite sur 2 prévues"]
+
+
+def test_deux_programmes_le_meme_jour_comptent_pour_une_seance(connecte: TestClient, lundi: int) -> None:
+    importer(connecte, seance_prevue(dans(lundi)))
+    importer(connecte, dips(dans(lundi)))
+
+    assert seances_du_bilan(connecte) == ["0 séance faite sur 1 prévue"]
+
+
+def test_une_seance_rattrapee_de_la_semaine_d_avant_n_est_pas_oubliee(
+    connecte: TestClient, lundi: int
+) -> None:
+    importer(connecte, seance_prevue(dans(lundi - 1)), dips(dans(lundi + 2)))
+    faire(connecte, lundi)
+
+    assert seances_du_bilan(connecte) == ["0 séance faite sur 1 prévue", "1 autre séance faite"]
+
+
+def test_le_bilan_compte_fait_prevu_et_manquant(connecte: TestClient, lundi: int) -> None:
     bloc = importer(
         connecte, seance_prevue(dans(lundi)), dips(dans(lundi + 2)), seance_prevue(dans(lundi + 4))
     )

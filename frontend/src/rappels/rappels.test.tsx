@@ -89,6 +89,40 @@ describe('barre de rappel', () => {
     await waitFor(() => expect(recues.map((r) => r.appel)).toContain('POST /api/rappels/montre'))
   })
 
+  it('ne montre d’abord que le titre d’une longue séance, et le reste à la demande', async () => {
+    const [seance, saisie] = SEANCE.sections
+    const longue = {
+      ...seance!,
+      lignes: ['Dips lestés : 4 × 5 à +40 kg', 'Traction lestée : 3 × 5 à +10 kg'],
+    }
+    simulerApi({
+      'GET /api/rappels': () => json({ ...SEANCE, sections: [longue, saisie] }),
+      'POST /api/rappels/montre': () => json(null, 204),
+    })
+    rendre(<Rappel />)
+
+    const bouton = await screen.findByRole('button', { name: 'Détail' })
+    expect(screen.getByText('Dos pas encore remis')).toBeInTheDocument()
+    expect(screen.queryByText(/Dips lestés/)).toBeNull()
+
+    await userEvent.click(bouton)
+
+    expect(screen.getByText('Dips lestés : 4 × 5 à +40 kg')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Réduire' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('se tait sur la page où il mène', async () => {
+    const recues = simulerApi({
+      'GET /api/rappels': () => json(SEANCE),
+      'POST /api/rappels/montre': () => json(null, 204),
+    })
+    rendre(<Rappel />, { adresse: '/streetlifting/seance-du-jour' })
+
+    expect(await screen.findByText('Poids et sommeil à noter')).toBeInTheDocument()
+    expect(screen.queryByText(/Séance du jour/)).toBeNull()
+    await waitFor(() => expect(recues.map((r) => r.appel)).toContain('POST /api/rappels/montre'))
+  })
+
   it('reporte, dit quand ça revient, et ne propose que les reports possibles', async () => {
     let etat = A_NOTER
     const recues = simulerApi({
@@ -121,6 +155,36 @@ describe('barre de rappel', () => {
     act(() => void window.dispatchEvent(new Event(ECRITURE)))
 
     await waitFor(() => expect(screen.queryByLabelText('Rappel')).toBeNull())
+  })
+
+  it('se montre à l’heure annoncée, même annoncée des heures avant', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-24T06:00:00Z') })
+    let etat: RappelEnCours = { ...RIEN, prochain: '2026-12-24T07:05:00Z' }
+    simulerApi({
+      'GET /api/rappels': () => json(etat),
+      'POST /api/rappels/montre': () => json(null, 204),
+    })
+    rendre(<Rappel />)
+    await act(() => vi.advanceTimersByTimeAsync(64 * 60_000))
+    expect(screen.queryByLabelText('Rappel')).toBeNull()
+
+    etat = A_NOTER
+    await act(() => vi.advanceTimersByTimeAsync(62_000)) // 7 h 05 et une seconde
+
+    expect(screen.getByLabelText('Rappel')).toBeInTheDocument()
+  })
+
+  it('dit que rien n’est reporté quand le serveur refuse', async () => {
+    simulerApi({
+      'GET /api/rappels': () => json(A_NOTER),
+      'POST /api/rappels/montre': () => json(null, 204),
+      'POST /api/rappels/reporter': () => json({ detail: 'panne' }, 500),
+    })
+    rendre(<Rappel />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Dans 1 h' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('rien n’est reporté')
   })
 
   it('« C’est vu » l’écarte pour la journée', async () => {
