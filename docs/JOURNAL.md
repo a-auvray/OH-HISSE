@@ -1056,3 +1056,27 @@ Migration `d9a5b7c2e486`, qui ajoute seulement une table. Essayée dans les deux
 Migration `e1c7d9a4f352`, qui ajoute seulement une table. Essayée dans les deux sens sur une copie de la vraie base : les tables existantes sont identiques.
 
 Les tests du serveur tournent maintenant toujours « à midi » : deux d'entre eux échouaient juste après minuit, parce que la séance « d'hier » n'avait alors que quelques heures.
+
+---
+
+## 24/12/2026 — Vie courante et sommeil
+
+**Branche :** `feat/vie-courante` (retours de review du 23/12, points 6 et 7)
+
+- **Avant (sommeil) :** la durée d'une nuit n'apparaissait qu'au survol de la souris, donc jamais au doigt, et l'axe seul donnait une idée de l'heure.
+- **Maintenant :** chaque nuit notée est un bouton. Un appui la fait réagir et écrit « 7 h 30 » sur la barre ; la durée reste jusqu'au second appui. Souris, doigt et clavier. Une nuit trop courte porte sa durée au-dessus de la barre, un jour sans nuit n'est qu'un pointillé.
+- **Un seul dessin :** `BarresDeNuits` sert aux pages communes et aux trois thèmes qui les reprennent ; les deux variantes gardent leur dessin, avec le même geste.
+- **Avant (mise en page) :** des colonnes étroites, de grands vides et une barre de défilement alors que l'écran avait la place.
+- **Maintenant :** les panneaux se partagent la hauteur et la largeur de l'écran. Six muscles au plus d'abord, « et 7 autres » pour la suite. Le fond du thème va jusqu'aux bords.
+- **Corrigé au passage :** moins d'une demi-heure de récupération s'affichait « encore 0 h » (accueil, briefing) ; c'est « encore 1 h » jusqu'à la fin.
+
+### Où ça compte
+
+| Endroit | Effet |
+|---|---|
+| Aujourd'hui et Sommeil (tous les thèmes, deux variantes) | nouvelles barres, nouvelle mise en page |
+| Accueil des thèmes, briefings | seulement le « 0 h » corrigé |
+| Calculs (récupération, moyenne de sommeil, écart mérité) | rien ne change |
+| Base de données | rien ne change |
+
+Ces pages restent faites pour un écran d'ordinateur : sous 1100 px de large, elles défilent.
