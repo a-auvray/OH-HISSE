@@ -36,6 +36,7 @@ statut: brouillon
 - Naviguer de mois en mois
 - Cliquer sur un jour pour ouvrir la séance réalisée
 - 💡 Filtrer par exercice
+- Colorier une période (plusieurs jours, un mot, une couleur) : une explication, sans effet sur les séances ni sur les calculs. Visible au calendrier, derrière les courbes et dans le message pour l'IA
 - Décaler une séance prévue (glisser, ou date choisie dans son panneau), l'abandonner, annuler. Un conflit prévient sans bloquer
 - Une séance manquée reste « à rattraper » tant qu'elle n'est ni faite, ni décalée, ni abandonnée
 

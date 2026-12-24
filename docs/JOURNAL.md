@@ -1030,3 +1030,29 @@ Migration `c8f4a6b1d375`, qui ajoute seulement une table. Essayée dans les deux
 | Récupération, courbes, records | rien à changer : ils ne lisent que les séances faites |
 
 Migration `d9a5b7c2e486`, qui ajoute seulement une table. Essayée dans les deux sens sur une copie de la vraie base : les tables existantes sont identiques.
+
+---
+
+## 24/12/2026 — Colorier une période du calendrier
+
+**Branche :** `feat/periodes` (retours de review du 23/12, point 3)
+
+- **Avant :** un trou dans l'entraînement ne s'expliquait nulle part. Le calendrier ne connaissait que les séances et les blocs.
+- **Maintenant :** « Colorier une période », puis on glisse la souris du premier au dernier jour. Au doigt ou au clavier, on prend le premier puis le dernier, même d'un mois à l'autre. Pendant le choix, un bouton couvre chaque case : aucune séance ne s'ouvre ni ne se déplace par erreur.
+- **Une note, rien de plus :** aucune séance ni aucun calcul n'en dépend (un test compare le planning avant et après).
+- **Deux périodes qui se croisent** sont permises. La plus courte, donc la plus précise, donne sa couleur à la case ; les deux noms restent lisibles.
+- **Couleurs :** six teintes à l'écart de celles des types de séance. Contrastes mesurés à l'écran sur une case coloriée, dans les quatre thèmes, clair et sombre : au moins 8,9 pour les textes de la case.
+
+### Où une période compte
+
+| Endroit | Effet |
+|---|---|
+| Calendrier | cases teintées, nom au premier jour et chaque lundi, liste sous le mois |
+| Analyse (quatre thèmes, deux variantes) | bande derrière la courbe ou les barres, et liste datée au-dessus |
+| Message pour l'IA | les périodes récentes ou à venir y sont : un voyage sans salle change le programme |
+| Petites courbes (miniatures, objectifs) | pas de bande : elles sont trop petites pour qu'on y lise un nom |
+| Séances, récupération, objectifs, records | rien ne change |
+
+Migration `e1c7d9a4f352`, qui ajoute seulement une table. Essayée dans les deux sens sur une copie de la vraie base : les tables existantes sont identiques.
+
+Les tests du serveur tournent maintenant toujours « à midi » : deux d'entre eux échouaient juste après minuit, parce que la séance « d'hier » n'avait alors que quelques heures.

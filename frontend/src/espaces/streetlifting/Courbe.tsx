@@ -9,7 +9,9 @@ import { motion } from 'motion/react'
 import { type MouseEvent, useId, useState } from 'react'
 
 import { dateCourte, depuisIso, nombre } from '../../commun/format'
+import { Bandes } from './Bandes'
 import { legendePoint, type Point } from './chronologie'
+import type { Bande } from './periodes'
 import styles from './Courbe.module.css'
 
 interface Props {
@@ -19,6 +21,7 @@ interface Props {
   unite: string
   /** Un total par semaine ou par mois : des barres depuis zéro, jamais reliées. */
   barres?: boolean
+  bandes?: readonly Bande[]
 }
 
 const MARGES = { haut: 24, droite: 24, bas: 40, gauche: 56 }
@@ -26,7 +29,7 @@ const quand = (p: Point) => depuisIso(p.date)
 const y = (p: Point) => p.valeur
 
 /** Courbe d'évolution (aire dégradée, tracé animé) ou barres, avec le détail au survol. */
-export function Courbe({ points, largeur, hauteur, unite, barres = false }: Props) {
+export function Courbe({ points, largeur, hauteur, unite, barres = false, bandes }: Props) {
   const degrade = `degrade${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const [survol, setSurvol] = useState<Point | null>(null)
   const l = Math.max(0, largeur - MARGES.gauche - MARGES.droite)
@@ -76,6 +79,7 @@ export function Courbe({ points, largeur, hauteur, unite, barres = false }: Prop
           toOpacity={0}
         />
         <Group left={MARGES.gauche} top={MARGES.haut}>
+          <Bandes bandes={bandes} largeur={l} hauteur={h} />
           <GridRows scale={echelleY} width={l} numTicks={5} stroke="#2c2420" strokeDasharray="3 5" />
           {!barres && (
             <>

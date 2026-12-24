@@ -123,6 +123,7 @@ export function AnalysePapier() {
                 hauteur={400}
                 unite={unite}
                 barres={a.barres}
+                bandes={a.bandes}
               />
             )}
           </div>

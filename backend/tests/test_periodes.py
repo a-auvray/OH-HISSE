@@ -1,12 +1,14 @@
 """Périodes coloriées sur le calendrier."""
 
+import datetime as dt
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine
+from sqlmodel import Session
 
-from tests.conftest import creer_compte
+from app.models import Periode, Utilisateur
 from tests.test_planning import dans, importer, planning, seance_prevue
 
 ROUTE = "/api/streetlifting/periodes"
@@ -69,6 +71,35 @@ def test_une_periode_ne_touche_a_aucune_seance(connecte: TestClient) -> None:
     assert planning(connecte) == avant
 
 
-def test_les_periodes_d_un_autre_sont_invisibles(client: TestClient, moteur: Engine) -> None:
-    creer_compte(moteur, "autre@example.com")
-    assert client.get(ROUTE).status_code == 401
+def test_les_periodes_d_un_autre_sont_invisibles(connecte: TestClient, moteur: Engine) -> None:
+    with Session(moteur) as session:
+        autre = Utilisateur(nom_affiche="Autre", email="autre@example.com")
+        session.add(autre)
+        session.flush()
+        assert autre.id is not None
+        secrete = Periode(
+            utilisateur_id=autre.id,
+            debut=dt.date(2026, 12, 1),
+            fin=dt.date(2026, 12, 2),
+            libelle="Secret",
+            couleur="rose",
+        )
+        session.add(secrete)
+        session.commit()
+        numero = secrete.id
+
+    assert connecte.get(ROUTE).json() == []
+    assert connecte.put(f"{ROUTE}/{numero}", json=POLOGNE).status_code == 404
+    assert connecte.delete(f"{ROUTE}/{numero}").status_code == 404
+
+
+def test_le_message_pour_l_ia_dit_les_periodes_recentes_ou_a_venir(connecte: TestClient) -> None:
+    importer(connecte, seance_prevue(dans(1)))
+    message = connecte.get("/api/streetlifting/blocs/pour-ia").json()["message"]
+    assert "PARTICULIÈRES À RESPECTER\nAucune." in message
+
+    creer(connecte, debut=dans(-200), fin=dans(-190), libelle="Vieux voyage")
+    creer(connecte, debut=dans(2), fin=dans(4), libelle="Pas de salle")
+    message = connecte.get("/api/streetlifting/blocs/pour-ia").json()["message"]
+    assert ": Pas de salle\n" in message
+    assert "Vieux voyage" not in message

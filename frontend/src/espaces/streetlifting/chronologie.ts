@@ -71,7 +71,7 @@ function cle(iso: string, periode: Periode): string {
 }
 
 /** Le début de la semaine ou du mois suivant. */
-function suivante(iso: string, periode: Periode): string {
+export function suivante(iso: string, periode: Periode): string {
   const d = depuisIso(iso)
   if (periode === 'mois') d.setMonth(d.getMonth() + 1)
   else d.setDate(d.getDate() + 7)

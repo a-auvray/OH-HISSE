@@ -213,6 +213,7 @@ export function AnalyseBanc() {
                 unite={unite}
                 libelle={definition.libelle}
                 barres={a.barres}
+                bandes={a.bandes}
                 nomTrace="analyse-serie"
               />
             )}

@@ -1,7 +1,9 @@
 import { type MouseEvent, useId, useState } from 'react'
 
 import { dateCourte, depuisIso, nombre } from '../../../commun/format'
+import { Bandes } from '../../../espaces/streetlifting/Bandes'
 import { legendePoint, type Point } from '../../../espaces/streetlifting/chronologie'
+import type { Bande } from '../../../espaces/streetlifting/periodes'
 import { cheminLisse, echelle, graduations } from '../courbe'
 import styles from './Planche.module.css'
 
@@ -12,6 +14,7 @@ interface Props {
   unite: string
   /** Un total par semaine ou par mois : des barres depuis zéro, jamais reliées. */
   barres?: boolean
+  bandes?: readonly Bande[]
 }
 
 const MARGES = { haut: 18, droite: 20, bas: 38, gauche: 58 }
@@ -20,7 +23,7 @@ const MARGES = { haut: 18, droite: 20, bas: 38, gauche: 58 }
  * Une planche : un seul graphique, grand, tracé comme sur du papier millimétré.
  * Le tracé se dessine à l'apparition, le survol donne la valeur exacte.
  */
-export function Planche({ points, largeur, hauteur, unite, barres = false }: Props) {
+export function Planche({ points, largeur, hauteur, unite, barres = false, bandes }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [survol, setSurvol] = useState<number | null>(null)
   const l = Math.max(0, largeur - MARGES.gauche - MARGES.droite)
@@ -78,6 +81,7 @@ export function Planche({ points, largeur, hauteur, unite, barres = false }: Pro
         </pattern>
       </defs>
       <g transform={`translate(${MARGES.gauche} ${MARGES.haut})`}>
+        <Bandes bandes={bandes} largeur={l} hauteur={h} />
         {graduees.map((v) => {
           const y = echelle(v, bas, haut, h, 0)
           return (

@@ -2,7 +2,9 @@ import { type KeyboardEvent, type PointerEvent, useId, useState } from 'react'
 
 import { dateCourte, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
+import { Bandes } from '../../../espaces/streetlifting/Bandes'
 import { legendePoint, type Point } from '../../../espaces/streetlifting/chronologie'
+import type { Bande } from '../../../espaces/streetlifting/periodes'
 import styles from './GraphiqueSerie.module.css'
 import { indexLePlusProche, miseEnPageSerie } from './modele'
 import { useTraceDuJour } from './trace'
@@ -13,6 +15,7 @@ interface Props {
   libelle: string
   /** Des barres graphite (un total par semaine ou par mois) plutôt qu'un trait. */
   barres: boolean
+  bandes?: readonly Bande[]
   nomTrace: string
 }
 
@@ -24,7 +27,7 @@ const LARGEUR_PAR_DEFAUT = 720
  * Un repère vertical s'aimante aux mesures, à la souris comme au clavier ; la même lecture est
  * donnée en texte, et le tableau des valeurs est lisible par les lecteurs d'écran.
  */
-export function GraphiqueSerie({ points, unite, libelle, barres, nomTrace }: Props) {
+export function GraphiqueSerie({ points, unite, libelle, barres, bandes, nomTrace }: Props) {
   const [cadre, mesure] = useLargeur<HTMLDivElement>()
   const largeur = mesure > 0 ? mesure : LARGEUR_PAR_DEFAUT
   const hauteur = largeur < 480 ? 280 : 340
@@ -79,6 +82,9 @@ export function GraphiqueSerie({ points, unite, libelle, barres, nomTrace }: Pro
         onBlur={() => setLu(null)}
       >
         <svg width={largeur} height={hauteur} viewBox={`0 0 ${largeur} ${hauteur}`} aria-hidden="true">
+          <g transform={`translate(${m.marges.gauche} ${m.marges.haut})`}>
+            <Bandes bandes={bandes} largeur={m.zone.largeur} hauteur={m.zone.hauteur} />
+          </g>
           <g className={styles.grille}>
             {m.graduationsY.map((v) => (
               <g key={v}>

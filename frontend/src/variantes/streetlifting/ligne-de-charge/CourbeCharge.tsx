@@ -1,6 +1,8 @@
 import { type KeyboardEvent, type PointerEvent, useId } from 'react'
 
 import { dateCourte, nombre } from '../../../commun/format'
+import { Bandes } from '../../../espaces/streetlifting/Bandes'
+import type { Bande } from '../../../espaces/streetlifting/periodes'
 import styles from './CourbeCharge.module.css'
 import {
   geometrieCourbe,
@@ -18,6 +20,7 @@ interface Props {
   libelle: string
   /** Un total par semaine ou par mois : des barres depuis zéro. */
   barres?: boolean
+  bandes?: readonly Bande[]
   /** Le point lu (survolé ou choisi au clavier), ou null. */
   actif: number | null
   onActif: (indice: number | null) => void
@@ -36,6 +39,7 @@ export function CourbeCharge({
   unite,
   libelle,
   barres = false,
+  bandes,
   actif,
   onActif,
 }: Props) {
@@ -97,6 +101,7 @@ export function CourbeCharge({
           </linearGradient>
         </defs>
         <g transform={`translate(${MARGES.gauche} ${MARGES.haut})`}>
+          <Bandes bandes={bandes} largeur={l} hauteur={h} />
           {g.graduations.map((t) => (
             <g key={t.valeur}>
               <line className={styles.grille} x1={0} x2={l} y1={t.y} y2={t.y} />
