@@ -125,3 +125,21 @@
   justify-items: center;
   gap: var(--espace-6);
 }
+
+/* ================= Le large ================= */
+
+/* ---------- un lien reçu : le formulaire à même le ciel, à côté du titre ---------- */
+:global(html[data-theme='large']) .carte[data-lien] {
+  width: 100%;
+  gap: max(14px, calc(20 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--t-texte);
+}
+
+:global(html[data-theme='large']) .carte[data-lien] .champ {
+  gap: 7px;
+  font-weight: 560;
+}

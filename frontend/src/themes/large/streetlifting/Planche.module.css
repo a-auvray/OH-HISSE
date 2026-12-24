@@ -1,0 +1,226 @@
+.planche {
+  position: absolute;
+  inset: 0;
+}
+
+.planche > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.planche text {
+  font: 540 var(--petit) / 1 var(--police-texte);
+  fill: var(--blanc-voile);
+}
+
+.fond {
+  animation: paraitre 0.45s ease-out backwards;
+}
+
+.grille {
+  stroke: rgb(246 242 231 / 0.17);
+}
+
+.planche .graduation {
+  fill: var(--brume);
+}
+
+.cran {
+  fill: none;
+  stroke: rgb(246 242 231 / 0.75);
+  stroke-width: 2;
+}
+
+.bande {
+  fill: var(--periode);
+  fill-opacity: 0.2;
+}
+
+.planche .nomBande {
+  fill: color-mix(in oklab, var(--periode) 45%, #fff);
+}
+
+/* ---------- le cap ---------- */
+.cap {
+  animation: paraitre 0.5s ease-out 0.55s backwards;
+}
+
+.cap line {
+  stroke: var(--blanc-voile);
+  stroke-opacity: 0.75;
+  stroke-width: 2;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+
+.cap circle {
+  fill: var(--blanc-voile);
+}
+
+.cap line[data-voulu] {
+  stroke: var(--fanal);
+  stroke-opacity: 1;
+  stroke-width: 2.5;
+}
+
+.cap circle[data-voulu] {
+  fill: var(--fanal);
+}
+
+.planche .cap text[data-voulu] {
+  fill: var(--fanal);
+  font-weight: 650;
+}
+
+/* ---------- les charges ---------- */
+.barre {
+  fill: #d8ac69;
+}
+
+.charge {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: hisserCharge 0.6s var(--hisse) backwards;
+}
+
+.barre[data-en-cours] {
+  fill: url('#en-cours');
+}
+
+.ombre {
+  fill: rgb(1 9 15 / 0.4);
+}
+
+/* ---------- les nœuds et leurs valeurs ---------- */
+.noeuds {
+  animation: paraitre 0.4s ease-out 0.35s backwards;
+}
+
+.noeuds circle {
+  fill: #0a2431;
+  stroke: var(--blanc-voile);
+}
+
+.planche .valeur {
+  font: 800 var(--corps) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.01em;
+  /* Un liseré couleur de coque : le fil et la grille passent derrière le chiffre. */
+  paint-order: stroke;
+  stroke: #15455b;
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.dates {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+}
+
+.dates span,
+.suivi b {
+  position: absolute;
+  font: 540 var(--petit) / 1 var(--police-texte);
+  white-space: nowrap;
+}
+
+.dates span {
+  transform: translateX(-50%);
+  transition: opacity 0.2s;
+}
+
+.dates span[data-cache] {
+  opacity: 0;
+}
+
+/* ---------- le fil à plomb ---------- */
+.suivi {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  pointer-events: none;
+  transition: transform 0.42s var(--glisse);
+}
+
+.fil {
+  position: absolute;
+  left: -1px;
+  top: 0;
+  width: 2px;
+  background: linear-gradient(rgb(246 242 231 / 0), rgb(246 242 231 / 0.8) 18%, rgb(246 242 231 / 0.62));
+}
+
+.oeil {
+  position: absolute;
+  left: calc(-1 * var(--r));
+  top: calc(-1 * var(--r));
+  width: calc(2 * var(--r));
+  height: calc(2 * var(--r));
+  border: calc(var(--r) * 0.27) solid var(--blanc-voile);
+  border-radius: 50%;
+  background: var(--minium);
+  transition:
+    transform 0.42s var(--glisse),
+    opacity 0.2s;
+}
+
+.oeil[data-cap] {
+  background: var(--fanal);
+}
+
+.masse {
+  position: absolute;
+  left: -9px;
+  width: 18px;
+  height: 27px;
+  fill: var(--blanc-voile);
+  transition: fill 0.2s;
+}
+
+/* Fixé d'un clic : la masse s'allume, le fil revient là quand la souris s'en va. */
+.suivi[data-epingle] .masse {
+  fill: var(--fanal);
+}
+
+.suivi b {
+  left: 0;
+  transform: translateX(-50%);
+  font-weight: 700;
+}
+
+.prise {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+  border-radius: 8px;
+}
+
+.prise:focus-visible {
+  outline: 2px solid var(--fanal);
+  outline-offset: 6px;
+}
+
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hisserCharge {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+:global(html[data-animations='sobre']) .charge {
+  animation: paraitre 0.3s ease-out backwards;
+}
+
+:global(html[data-animations='immobile']) .planche * {
+  animation: none;
+  transition: none;
+}

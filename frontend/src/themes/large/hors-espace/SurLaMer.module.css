@@ -1,0 +1,101 @@
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden auto;
+  color: var(--blanc-voile);
+  font: 450 var(--t-texte) / 1.4 var(--police-texte);
+}
+
+/* ---------- le nom, posé sur l'horizon ---------- */
+.heros {
+  position: absolute;
+  left: calc(50vw - 572 * var(--u));
+  top: 0;
+  height: 62.09vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.titre {
+  --corps: calc(252 * var(--u) * var(--taille, 1));
+  margin: 0;
+  color: inherit;
+  /* Les lettres sortent de l'eau : rien n'est montré sous l'horizon. */
+  clip-path: inset(-60px -900px 0 -60px);
+}
+
+.ligne {
+  display: block;
+  width: max-content;
+  height: calc(var(--corps) * 0.82);
+}
+
+.ligne > b {
+  display: block;
+  font: 800 var(--corps) / calc(var(--corps) * 0.82) var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  word-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.ligne:last-child {
+  height: calc(var(--corps) * 0.722);
+}
+
+.ligne:last-child > b {
+  line-height: calc(var(--corps) * 0.746);
+}
+
+.phrase {
+  position: absolute;
+  left: var(--marge);
+  top: calc(44 * var(--u));
+  max-width: 30ch;
+  margin: 0;
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- le formulaire, dans l'eau ---------- */
+.fond {
+  position: absolute;
+  left: calc(50vw - 572 * var(--u));
+  top: 74vh;
+  width: calc(1310 * var(--u));
+  padding-bottom: 24px;
+}
+
+.page[data-place='cote'] .fond {
+  left: auto;
+  right: calc(50vw - 770 * var(--u));
+  top: 0;
+  width: max(350px, calc(500 * var(--u)));
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  padding: 24px 0;
+}
+
+/* Téléphone, ou forte loupe du navigateur : le formulaire monte dans le ciel, le nom reste sur l'eau. */
+@media (max-width: 899px) {
+  .heros {
+    left: 6vw;
+  }
+  .phrase {
+    display: none;
+  }
+  .fond,
+  .page[data-place='cote'] .fond {
+    left: 6vw;
+    right: 6vw;
+    top: 5vh;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+  }
+}

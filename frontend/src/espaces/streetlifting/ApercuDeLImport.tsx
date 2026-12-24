@@ -3,6 +3,7 @@ import { dateCourte, nombre } from '../../commun/format'
 import styles from './Blocs.module.css'
 import { SEANCES_VISIBLES, TYPES_BLOC } from './chronologie'
 import { METHODES } from './modules'
+import { Point } from './Point'
 import ui from './ui.module.css'
 
 /** Place du bloc dans le texte → ce qu'on en fait (un nombre : le bloc à remplacer). */
@@ -137,12 +138,19 @@ function UnBloc({
         </label>
       </header>
       <p className={styles.resume}>
-        <b className={styles.action}>{identique ? 'Déjà dans l’appli' : ACTIONS[lu.action]}</b> ·{' '}
-        {TYPES_BLOC[bloc.type]} ·{' '}
+        <b className={styles.action}>{identique ? 'Déjà dans l’appli' : ACTIONS[lu.action]}</b>
+        <Point />
+        {TYPES_BLOC[bloc.type]}
+        <Point />
         {(bloc.cycles ?? 1) > 1
           ? `${bloc.cycles} cycles de ${accord(bloc.seances.length, 'séance')}`
           : accord(bloc.seances.length, 'séance')}
-        {dates.length > 0 && ` · jusqu’au ${dateCourte(dates[dates.length - 1]!)}`}
+        {dates.length > 0 && (
+          <>
+            <Point />
+            jusqu’au {dateCourte(dates[dates.length - 1]!)}
+          </>
+        )}
       </p>
       {bilan && (
         <ul className={styles.bilan} aria-label="Ce qui change">
@@ -184,7 +192,12 @@ function UnBloc({
             <li key={i}>
               <strong>{s.nom}</strong>
               <span>
-                {s.date ? `${dateCourte(s.date)} · ` : ''}
+                {s.date && (
+                  <>
+                    {dateCourte(s.date)}
+                    <Point />
+                  </>
+                )}
                 {[
                   ...(s.exercices ?? []).map((e) => {
                     const series = Array.isArray(e.series) ? `${e.series[0]}–${e.series[1]}` : e.series

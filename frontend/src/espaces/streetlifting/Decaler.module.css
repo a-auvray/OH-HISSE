@@ -91,3 +91,75 @@
 .vue {
   display: contents;
 }
+
+/* Le large : une question et deux gestes, sans cadre. La liste « à rattraper » a ses propres règles. */
+:global(html[data-theme='large']) .decaler {
+  gap: calc(14 * var(--u));
+  padding-top: calc(20 * var(--u));
+  border-top: 1px solid rgb(246 242 231 / 0.2);
+}
+
+:global(html[data-theme='large']) .decaler .ligne {
+  align-items: flex-end;
+  gap: calc(12 * var(--u));
+}
+
+:global(html[data-theme='large']) .decaler .ligne:empty {
+  display: none;
+}
+
+:global(html[data-theme='large']) .decaler label {
+  gap: calc(8 * var(--u));
+}
+
+:global(html[data-theme='large']) .decaler label > span {
+  color: var(--blanc-voile);
+  font-size: var(--t-petit);
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .decaler input,
+:global(html[data-theme='large']) .bouton {
+  height: max(40px, calc(48 * var(--u)));
+  padding: 0 1.05em;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.13);
+  color: var(--blanc-voile);
+  font: 600 var(--t-petit) / 1 var(--police-texte);
+  transition:
+    background 0.2s,
+    transform 0.35s var(--glisse);
+}
+
+:global(html[data-theme='large']) .decaler input {
+  font-size: var(--t-texte);
+}
+
+:global(html[data-theme='large']) .bouton:hover:not(:disabled) {
+  background: rgb(246 242 231 / 0.24);
+}
+
+:global(html[data-theme='large']) .bouton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:global(html[data-theme='large']) .avertissements {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffdba0;
+  font-size: var(--t-texte);
+  font-weight: 560;
+  list-style: none;
+}
+
+:global(html[data-theme='large']) .journal {
+  font-size: var(--t-petit);
+}
+
+:global(html[data-theme='large'][data-animations='immobile']) .bouton {
+  transition: none;
+}

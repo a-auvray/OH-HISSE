@@ -1,0 +1,162 @@
+/* La drisse des séances : un filin en bas de l'écran, qui remonte à la lampe. */
+.drisse {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cordage {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.programmes {
+  position: absolute;
+  left: var(--marge);
+  bottom: calc(15.5vh + 34 * var(--u));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px calc(22 * var(--u));
+  max-width: calc(50vw + 13vh - var(--marge));
+}
+
+.programmes a {
+  color: inherit;
+  font: 700 max(17px, calc(26 * var(--u))) / 1.15 var(--police-grande);
+  font-stretch: 84%;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.programmes a:hover,
+.programmes .rattacher {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+}
+
+.legende {
+  color: var(--brume);
+  font-size: var(--t-petit);
+}
+
+.pavillons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pavillons li {
+  --p: var(--pavillon-force);
+  --large: max(23px, calc(29 * var(--u)));
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--large);
+  height: calc(var(--large) * 1.5);
+  transform: translate(calc(var(--px) - 50%), var(--py));
+  pointer-events: auto;
+}
+
+.pavillons li[data-type='volume'] {
+  --p: var(--pavillon-volume);
+}
+.pavillons li[data-type='poids_de_corps'] {
+  --p: var(--pavillon-poids-de-corps);
+}
+.pavillons li[data-type='test'] {
+  --p: var(--pavillon-test);
+}
+.pavillons li[data-etat='retard'] {
+  --p: var(--pavillon-retard);
+}
+
+/* Le pavillon pend au filin, sa queue d'aronde en bas ; on le hisse en deux élans. */
+.pavillons i {
+  position: absolute;
+  inset: 0;
+  background: var(--p);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+  transform-origin: 50% 0;
+  transition: transform 0.35s var(--glisse);
+  animation: hisser 0.8s var(--hisse) backwards;
+  animation-delay: calc(200ms + var(--rang) * 35ms);
+}
+
+/* Prévu ou à rattraper : toile sombre, bord de couleur. Fait : toile pleine. */
+.pavillons li:not([data-etat='faite']) i::after {
+  content: '';
+  position: absolute;
+  inset: max(3px, calc(4 * var(--u)));
+  bottom: max(5px, calc(6 * var(--u)));
+  background: color-mix(in oklab, var(--p) 26%, #071c28);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+
+.pavillons li[data-etat='abandonnee'] {
+  opacity: 0.4;
+}
+
+.pavillons li:hover i {
+  transform: scale(1.22);
+}
+
+.pavillons li[data-prochaine] i {
+  scale: 1.18;
+}
+
+.date {
+  position: absolute;
+  top: calc(100% + 5 * var(--u));
+  left: 50%;
+  translate: -50% 0;
+  font-size: max(13px, calc(15.5 * var(--u)));
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pavillons li[data-prochaine] .date {
+  top: calc(100% + 13 * var(--u));
+}
+
+.aujourdhui {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  font-size: max(13px, calc(15.5 * var(--u)));
+  font-weight: 560;
+}
+
+.aujourdhui i {
+  position: absolute;
+  width: max(11px, calc(14 * var(--u)));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--blanc-voile);
+  box-shadow: 0 0 0 max(3px, calc(4 * var(--u))) rgb(4 19 31 / 0.75);
+}
+
+.aujourdhui span {
+  position: absolute;
+  bottom: max(11px, calc(13 * var(--u)));
+  translate: -50% 0;
+}
+
+@keyframes hisser {
+  from {
+    opacity: 0;
+    transform: translateY(60%) scaleY(0.4);
+  }
+}
+
+:global(html[data-animations='immobile']) .drisse *,
+:global(html[data-animations='sobre']) .drisse * {
+  animation: none;
+  transition: none;
+}

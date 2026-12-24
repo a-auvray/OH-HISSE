@@ -14,11 +14,15 @@ export function ListePeriodes({
   return (
     <ul className={styles.liste} aria-label="Périodes coloriées">
       {periodes.map((p) => {
+        const [dates, duree] = datesDe(p).split(' · ')
         const contenu = (
           <>
             <span className={styles.pastille} aria-hidden="true" />
             <b>{p.libelle}</b>
-            <span>{datesDe(p)}</span>
+            <span>
+              {dates}
+              {duree && <span className={styles.duree}> · {duree}</span>}
+            </span>
           </>
         )
         return (

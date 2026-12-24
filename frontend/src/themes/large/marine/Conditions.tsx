@@ -1,6 +1,369 @@
-import type { Conditions as Donnees } from '../../../api/types'
-import { Conditions } from '../../../espaces/marine/Conditions'
+import { AnimatePresence } from 'motion/react'
+import { type ReactNode, useEffect, useMemo, useState, type WheelEvent } from 'react'
+import { Link } from 'react-router'
 
-export function ConditionsLarge({ conditions }: { conditions: Donnees; spotId: number | null }) {
-  return <Conditions conditions={conditions} />
+import type { Conditions, Niveau } from '../../../api/types'
+import { nombre } from '../../../commun/format'
+import { Fleche, IconeMeteo } from '../../../espaces/marine/Icones'
+import { beaufort, lireCodeMeteo, pointCardinal } from '../../../espaces/marine/lecture'
+import { titreMarine } from '../../../espaces/marine/titre'
+import { monde } from '../monde/monde'
+import { useDecalage } from '../monde/useMonde'
+import { Compteur } from '../pieces/Compteur'
+import styles from './Conditions.module.css'
+import { Maree } from './Maree'
+import { QuaranteHuit } from './QuaranteHuit'
+import { RoseDesVents } from './RoseDesVents'
+import {
+  courbeDeMaree,
+  direFenetre,
+  ecrireHeure,
+  espacer,
+  fenetreVerte,
+  HEURE,
+  lireA,
+  memeJour,
+  ms,
+  nomDuJour,
+  pourLeMonde,
+} from './temps'
+import { usePlan } from './usePlan'
+
+const NOM: Record<Niveau, string> = { vert: 'Vert', rouge: 'Rouge', noir: 'Noir' }
+const PHRASE: Record<Niveau, string> = {
+  vert: 'Conditions favorables',
+  rouge: 'Sortie déconseillée sans expérience',
+  noir: 'Ne pas y aller',
+}
+const TENDANCE = { montante: 'La mer monte', descendante: 'La mer descend', etale: 'Mer étale' } as const
+const MINUTE = 6e4
+
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+/** L'heure qu'il est, à la minute. */
+function useMaintenant(): number {
+  const [maintenant, setMaintenant] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setMaintenant(Date.now()), MINUTE)
+    return () => clearInterval(id)
+  }, [])
+  return maintenant
+}
+
+/** Vrai si la touche sert déjà ailleurs : un choix de plage, un champ, le curseur lui-même. */
+const occupe = (e: KeyboardEvent) =>
+  e.defaultPrevented ||
+  e.altKey ||
+  e.ctrlKey ||
+  e.metaKey ||
+  !!(e.target as HTMLElement | null)?.closest?.('input, textarea, select, [role="radiogroup"], [role="slider"]')
+
+/**
+ * Les conditions de la mer au Large : la grande bouée porte la couleur du danger, la réponse est écrite en
+ * grand, la marée traverse l'écran. On tire la marée (ou flèches, ou molette) et le monde entier passe à
+ * cette heure : le ciel, les vagues, le feu et tous les chiffres.
+ */
+export function ConditionsLarge({ conditions, spotId }: { conditions: Conditions; spotId: number | null }) {
+  const plan = usePlan(spotId)
+  const maintenant = useMaintenant()
+  const decalage = useDecalage()
+  const [detail, setDetail] = useState(false)
+
+  const courbe = useMemo(() => courbeDeMaree(conditions), [conditions])
+  const meteo = useMemo(() => pourLeMonde(conditions), [conditions])
+  useEffect(() => {
+    monde.donnerMeteo(meteo)
+    // Le monde lit aussi la météo de lui-même, pour la plage par défaut : ici, c'est la plage choisie qui compte.
+    return monde.abonner(() => monde.donnerMeteo(meteo))
+  }, [meteo])
+  useEffect(
+    () => () => {
+      // Un autre onglet de Marine montre le présent. Vers un autre lieu, le voyage s'en charge déjà.
+      if (window.location.pathname.startsWith('/marine')) monde.regarderHeure(0)
+    },
+    [],
+  )
+
+  const choisi = decalage > 0 ? Math.round((maintenant + decalage * HEURE) / MINUTE) * MINUTE : null
+  const instant = choisi ?? maintenant
+  const fin = maintenant + monde.horizon * HEURE
+  const lecture = lireA(conditions, courbe, choisi)
+  const { danger } = lecture
+
+  /** Relâché, le temps se cale sur l'heure pleine : les chiffres sont alors ceux de la prévision. */
+  const choisir = (t: number, lache = true) => {
+    let cible = t
+    if (lache) {
+      cible = Math.round(t / HEURE) * HEURE
+      if (cible > fin) cible -= HEURE
+    }
+    monde.regarderHeure(cible - maintenant < 5 * MINUTE ? 0 : (cible - maintenant) / HEURE)
+  }
+
+  useEffect(() => {
+    const auClavier = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && detail) setDetail(false)
+      else if (detail || occupe(e)) return
+      else if (e.key === 'ArrowRight') choisir(instant + HEURE)
+      else if (choisi !== null && e.key === 'ArrowLeft') choisir(instant - HEURE)
+      else if (choisi !== null && e.key === 'Escape') monde.regarderHeure(0)
+      // Flèche gauche maintenue : on s'arrête à maintenant, sans repartir à l'accueil dans l'élan.
+      else if (!(e.key === 'ArrowLeft' && e.repeat)) return
+      e.preventDefault()
+    }
+    // En capture : avant la coque, pour qui la flèche gauche ramène à l'accueil.
+    window.addEventListener('keydown', auClavier, true)
+    return () => window.removeEventListener('keydown', auClavier, true)
+  })
+
+  const aLaMolette = (e: WheelEvent) => {
+    if (detail) return
+    const suivant = decalage + (e.deltaY || e.deltaX) / 300
+    monde.regarderHeure(suivant < 0.1 ? 0 : suivant)
+  }
+
+  return (
+    <div className={styles.page} onWheel={aLaMolette}>
+      <div className={styles.dessus} inert={detail} data-couvert={detail || undefined}>
+        <Reponse
+          conditions={conditions}
+          plan={plan}
+          danger={danger}
+          nuit={lecture.nuit}
+          choisi={choisi}
+          maintenant={maintenant}
+        />
+        <Instruments conditions={conditions} lecture={lecture} />
+        <Maree
+          conditions={conditions}
+          courbe={courbe}
+          maintenant={maintenant}
+          instant={instant}
+          fin={fin}
+          choisir={choisir}
+        />
+        <footer className={styles.pied}>
+          <button type="button" className={styles.bouton} aria-expanded={detail} onClick={() => setDetail(true)}>
+            Voir les 48 heures
+          </button>
+          <p>
+            {conditions.perimees ? (
+              <strong>Open-Meteo ne répond pas, relevé gardé de </strong>
+            ) : (
+              'Relevé Open-Meteo de '
+            )}
+            {quandReleve(ms(conditions.maintenant.instant), maintenant)}. Marées estimées, pas un document de
+            navigation.
+          </p>
+        </footer>
+      </div>
+      <AnimatePresence>
+        {detail && (
+          <QuaranteHuit
+            conditions={conditions}
+            maintenant={maintenant}
+            instant={instant}
+            fin={fin}
+            choisir={(t) => {
+              setDetail(false)
+              choisir(t)
+            }}
+            fermer={() => setDetail(false)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+const quandReleve = (releve: number, maintenant: number) =>
+  `${memeJour(releve, maintenant) ? '' : `${nomDuJour(releve, maintenant)}, `}${ecrireHeure(releve)}`
+
+/** Peut-on y aller, quand, combien de temps : tout ce qu'il faut savoir d'un coup d'œil. */
+function Reponse({
+  conditions,
+  plan,
+  danger,
+  nuit,
+  choisi,
+  maintenant,
+}: {
+  conditions: Conditions
+  plan: ReturnType<typeof usePlan>
+  danger: Niveau
+  nuit: boolean
+  choisi: number | null
+  maintenant: number
+}) {
+  const creneau = plan?.creneau ?? null
+  const { titre, detail } = titreMarine(conditions, creneau)
+  const raisons = conditions.danger.raisons.map((r) => r.texte)
+  const instant = choisi ?? maintenant
+  // « Vas-y entre 11 h et 11 h 40 » se lit pour aujourd'hui : si c'est un autre jour, on le dit.
+  const autreJour =
+    danger === 'vert' && creneau && !memeJour(ms(creneau.debut), maintenant)
+      ? `${majuscule(nomDuJour(ms(creneau.debut), maintenant))}. `
+      : ''
+  const pourquoi =
+    choisi !== null
+      ? nuit
+        ? 'Il fait nuit à cette heure-là.'
+        : ''
+      : autreJour + (raisons.length ? `${raisons.join(', ')}.` : espacer(detail))
+  const durees = plan?.durees
+  return (
+    <header className={styles.reponse}>
+      <p className={styles.mot} role="status" data-encre="clair">
+        <span className="sr-only">Danger </span>
+        <span className={styles.fenetre}>
+          <b key={danger} data-mots>
+            {NOM[danger]}
+          </b>
+        </span>
+      </p>
+      <div className={styles.dit}>
+        <p className={styles.pavillon} data-niveau={danger}>
+          <span>{PHRASE[danger]}</span>
+        </p>
+        <div className={styles.quand}>
+          <h2 data-encre="clair">
+            {choisi === null
+              ? espacer(titre)
+              : `${majuscule(nomDuJour(choisi, maintenant))} à ${ecrireHeure(choisi)}`}
+          </h2>
+          {choisi !== null && (
+            <button type="button" className={styles.principal} onClick={() => monde.regarderHeure(0)}>
+              Maintenant
+            </button>
+          )}
+        </div>
+        <p className={styles.pourquoi} data-encre="clair">
+          {pourquoi && <span>{pourquoi} </span>}
+          <span>
+            {direFenetre(fenetreVerte(conditions.heures, instant, danger), danger, instant, maintenant)}
+          </span>
+        </p>
+        <p className={styles.duree} data-encre="clair">
+          {durees &&
+            (durees.conseille_min == null ? (
+              <span>{durees.texte} </span>
+            ) : (
+              <span>
+                Dans l’eau sans combinaison : <b>{durees.conseille_min}&nbsp;min</b>, {durees.maximum_min} au plus.{' '}
+              </span>
+            ))}
+          <Link to="/marine/assistant">Préparer ma sortie</Link>
+        </p>
+      </div>
+    </header>
+  )
+}
+
+const entier = (v: number) => nombre(Math.round(v))
+const dixieme = (v: number) => nombre(Math.round(v * 10) / 10)
+
+function Instruments({ conditions, lecture: l }: { conditions: Conditions; lecture: ReturnType<typeof lireA> }) {
+  const soleil = conditions.soleil.find((s) => memeJour(ms(s.lever), l.instant)) ?? conditions.soleil[0]
+  const ciel = lireCodeMeteo(l.ciel)
+  return (
+    <section className={styles.instruments} aria-label="Instruments">
+      <Instrument nom="Hauteur d’eau" valeur={l.hauteur} ecrire={dixieme} unite="m">
+        {l.tendance && <span>{TENDANCE[l.tendance]}</span>}
+        {l.distance !== null && (
+          <span>
+            {l.distance < 1
+              ? 'L’eau au pied de la digue'
+              : `≈ ${nombre(Math.round(l.distance / 10) * 10)} m de sable`}
+          </span>
+        )}
+      </Instrument>
+
+      <Instrument
+        nom={l.ventDe === null ? 'Vent' : `Vent de ${pointCardinal(l.ventDe)}`}
+        valeur={l.vent}
+        ecrire={entier}
+        unite="km/h"
+        marque={<RoseDesVents de={l.ventDe} kmh={l.vent} />}
+      >
+        {l.rafales !== null && <span>Rafales {entier(l.rafales)}&nbsp;km/h</span>}
+        {l.vent !== null && <span>Force {beaufort(l.vent)}</span>}
+      </Instrument>
+
+      <Instrument nom="Eau" valeur={l.eau} ecrire={dixieme} unite="°">
+        <span>
+          {l.air === null ? 'Air inconnu' : `Air ${entier(l.air)}°`}
+          {l.ressenti !== null && `, ressenti ${entier(l.ressenti)}°`}
+        </span>
+        {l.eau !== null && <span>{l.eau < 15 ? 'Sous 15° : entre lentement' : 'Au-dessus du seuil de choc'}</span>}
+      </Instrument>
+
+      <Instrument nom="Vagues" valeur={l.vagues} ecrire={dixieme} unite="m">
+        {l.periode !== null && <span>Période {entier(l.periode)}&nbsp;s</span>}
+        {l.houle !== null && (
+          <span>
+            Houle {dixieme(l.houle)}&nbsp;m <Fleche degres={l.vaguesDe} taille={13} />
+          </span>
+        )}
+      </Instrument>
+
+      <Instrument nom="Courant" valeur={l.courant} ecrire={dixieme} unite="km/h">
+        {l.courantVers !== null && (
+          <span>
+            Vers {pointCardinal(l.courantVers)} <Fleche degres={l.courantVers} provenance={false} taille={13} />
+          </span>
+        )}
+      </Instrument>
+
+      <article className={styles.instrument} data-encre="clair">
+        <h3>{ciel.libelle}</h3>
+        <p className={styles.valeur}>
+          <IconeMeteo code={l.ciel} taille={54} />
+        </p>
+        <p className={styles.notes}>
+          {l.nuages !== null && <span>{entier(l.nuages)}&nbsp;% de nuages</span>}
+          {l.pluie !== null && l.pluie >= 1 && <span>{entier(l.pluie)}&nbsp;% de risque de pluie</span>}
+          {soleil && (
+            <span>
+              Soleil de {ecrireHeure(ms(soleil.lever))} à {ecrireHeure(ms(soleil.coucher))}
+            </span>
+          )}
+        </p>
+      </article>
+    </section>
+  )
+}
+
+function Instrument({
+  nom,
+  valeur,
+  ecrire,
+  unite,
+  marque,
+  children,
+}: {
+  nom: string
+  valeur: number | null
+  ecrire: (v: number) => string
+  unite: string
+  marque?: ReactNode
+  children?: ReactNode
+}) {
+  return (
+    <article className={styles.instrument} data-marque={marque ? true : undefined} data-encre="clair">
+      {marque}
+      <h3>{nom}</h3>
+      <p className={styles.valeur}>
+        {valeur === null ? (
+          '—'
+        ) : (
+          <>
+            <Compteur valeur={valeur} ecrire={ecrire} duree={450} />
+            {unite === '°' ? '' : '\u00a0'}
+            {unite}
+          </>
+        )}
+      </p>
+      <p className={styles.notes}>{children}</p>
+    </article>
+  )
 }

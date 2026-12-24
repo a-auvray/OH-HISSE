@@ -1,0 +1,172 @@
+/*
+ * Le large seulement : les séances à rattraper sont des pavillons ambre, sur la ligne de la date. Elles ne
+ * poussent rien ; ce qu'on décide pour l'une d'elles s'ouvre juste dessous. Les autres thèmes gardent la
+ * mise en page de Decaler.module.css.
+ */
+.precision,
+.jour {
+  display: none;
+}
+
+:global(html[data-theme='large']) .rattraper {
+  position: absolute;
+  z-index: 3;
+  top: 4px;
+  left: calc(772 * var(--u) + var(--marge));
+  width: calc(620 * var(--u));
+  display: grid;
+  justify-items: end;
+  gap: calc(8 * var(--u));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blanc-voile);
+}
+
+:global(html[data-theme='large']) .rattraper h2 {
+  color: #ffdba0;
+  font: 600 var(--t-petit) / 1.2 var(--police-texte);
+  letter-spacing: 0;
+}
+
+:global(html[data-theme='large']) .precision {
+  display: inline;
+  color: var(--brume);
+  font-weight: 450;
+}
+
+:global(html[data-theme='large']) .rattraper > ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(8 * var(--u));
+}
+
+:global(html[data-theme='large']) .rattraper > ul > li {
+  position: relative;
+  display: block;
+}
+
+:global(html[data-theme='large']) .pavillon {
+  display: block;
+  padding: 0.42em 1.5em 0.46em 0.8em;
+  background: var(--pavillon-retard);
+  color: var(--encre-nuit);
+  font: 560 max(13px, calc(16 * var(--u))) / 1.2 var(--police-texte);
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
+  transform-origin: 0 50%;
+  transition:
+    transform 0.45s var(--glisse),
+    background 0.2s;
+}
+
+:global(html[data-theme='large']) .pavillon b {
+  font-weight: 650;
+}
+
+:global(html[data-theme='large']) .longue {
+  display: none;
+}
+
+:global(html[data-theme='large']) .jour {
+  display: inline;
+}
+
+/* Le bouton couvre tout le pavillon : son nom reste celui que lisent les lecteurs d'écran. */
+:global(html[data-theme='large']) .decider {
+  position: absolute;
+  inset: -2px;
+  z-index: 1;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  font-size: 0;
+  opacity: 1;
+}
+
+:global(html[data-theme='large']) .decider:hover:not(:disabled) {
+  background: none;
+}
+
+:global(html[data-theme='large']) .rattraper li:hover .pavillon {
+  background: #ffd48d;
+  transform: scale(1.035);
+}
+
+:global(html[data-theme='large']) .rattraper li:has(.decider[aria-expanded='true']) .pavillon {
+  background: var(--blanc-voile);
+}
+
+:global(html[data-theme='large']) .rattraper li:active .pavillon {
+  transform: scale(0.98);
+}
+
+:global(html[data-theme='large']) .decision {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max(400px, calc(560 * var(--u)));
+  padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(24 * var(--u));
+  border-radius: 10px;
+  background: #0b2634;
+  box-shadow: 0 calc(24 * var(--u)) calc(60 * var(--u)) rgb(0 8 14 / 0.5);
+  animation: deplier 0.35s var(--glisse) backwards;
+}
+
+:global(html[data-theme='large']) .decision > div {
+  padding: 0;
+  border: 0;
+}
+
+:global(html[data-theme='large']) .decision > p {
+  margin: 0 0 calc(14 * var(--u));
+  font-size: var(--t-texte);
+}
+
+.rappel {
+  display: none;
+}
+
+:global(html[data-theme='large']) .rappel {
+  display: block;
+}
+
+/* La vue du Large dit déjà le jour et les blocs réunis, en grand. */
+:global(html[data-theme='large']) .dejaDit {
+  display: none;
+}
+
+/* À partir de trois, les pavillons ont leur propre rangée au-dessus de la séance. */
+:global(html[data-theme='large']) .rattraper:has(> ul > li:nth-child(3)) {
+  left: var(--marge);
+  width: calc(1300 * var(--u));
+  justify-items: start;
+}
+
+:global(html[data-theme='large']) .rattraper:has(> ul > li:nth-child(3)) > ul {
+  justify-content: flex-start;
+}
+
+:global(html[data-theme='large']) .rattraper:has(> ul > li:nth-child(3)) .decision {
+  right: auto;
+  left: 0;
+}
+
+:global(html[data-theme='large']) .rattraper:has(> ul > li:nth-child(3)) ~ * {
+  --haut-rattrapage: max(72px, calc(84 * var(--u)));
+}
+
+@keyframes deplier {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+:global(html[data-animations='immobile']) .decision,
+:global(html[data-animations='immobile']) .pavillon {
+  animation: none;
+  transition: none;
+}

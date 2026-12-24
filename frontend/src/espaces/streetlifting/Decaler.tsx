@@ -65,7 +65,11 @@ export function Decaler({ seance, proposition, fait }: PropsDecaler) {
               }}
             />
           </label>
-          <button type="submit" className={ui.bouton} disabled={enCours || !au || au === seance.date}>
+          <button
+            type="submit"
+            className={`${ui.bouton} ${styles.bouton}`}
+            disabled={enCours || !au || au === seance.date}
+          >
             {avertissements.length > 0 ? 'Décaler quand même' : 'Décaler'}
           </button>
         </form>
@@ -86,7 +90,7 @@ export function Decaler({ seance, proposition, fait }: PropsDecaler) {
         {!abandonnee && (
           <button
             type="button"
-            className={`${ui.bouton} ${ui.danger}`}
+            className={`${ui.bouton} ${ui.danger} ${styles.bouton}`}
             disabled={enCours}
             onClick={() => void demander({ action: 'abandonner' }, `« ${seance.titre} » est abandonnée`)}
           >
@@ -96,7 +100,7 @@ export function Decaler({ seance, proposition, fait }: PropsDecaler) {
         {annulable && (
           <button
             type="button"
-            className={ui.bouton}
+            className={`${ui.bouton} ${styles.bouton}`}
             disabled={enCours}
             onClick={() =>
               void demander({ action: 'annuler' }, `« ${seance.titre} » reprend sa place d’avant`)

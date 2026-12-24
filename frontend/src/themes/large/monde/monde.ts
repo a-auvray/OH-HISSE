@@ -3,20 +3,27 @@ import type { IdEspace } from '../../../espaces/espaces'
 import type { NiveauAnimation } from '../../types'
 import {
   borne,
+  cielSimple,
   type Couleur,
   COUCHER,
+  enCss,
   heureDeReference,
+  hexa,
   hisse,
   LEVER,
   lisse,
+  type Lumiere,
   lumiere,
   mix,
   pasDeRessort,
   phaseDeLaLune,
   type Ressort,
   sorti,
+  type Temps,
+  tempsQuIlFait,
+  ternir,
 } from './lumiere'
-import { type Etat, Peintre, type Quatre } from './peintre'
+import { type Carte, type Etat, Peintre, type Quatre } from './peintre'
 
 /*
  * Le monde du Large : une côte vivante, peinte à l'heure et à la météo
@@ -62,11 +69,39 @@ const COULEUR_DANGER: Record<'vert' | 'rouge' | 'noir' | 'inconnu', Couleur> = {
   noir: [0.55, 0.5, 0.75],
   inconnu: [0.9, 0.86, 0.7],
 }
+/** Le pavillon du grand mât : la couleur de la prochaine séance (celles de large.css). */
+const PAVILLONS: Readonly<Record<string, Couleur>> = {
+  force: hexa('#ff705a'),
+  volume: hexa('#62a8ff'),
+  poids_de_corps: hexa('#45cf93'),
+  test: hexa('#bca2ff'),
+}
 /** L'objectif, une lampe sous la surface. */
 export const LAMPE = { x: 0.36, y: -0.23 }
 const HEURE = 36e5
 /** L'horizon sur l'accueil, en fraction de la hauteur de l'écran. */
 export const HORIZON = 0.6209
+/** Durée de l'entrée en scène : l'horizon s'ouvre, les lettres sortent de l'eau. */
+const ENTREE = 2500
+/** Au repos, l'encre se vérifie de temps en temps : les nuages avancent. */
+const ENCRE_REPOS = 4000
+
+/** De quoi peindre une vue : là où est la caméra, ou là où elle va. */
+interface Vue {
+  x: number
+  y: number
+  kx: number
+  ky: number
+  voile: number
+  decalage: number
+  roulis: number
+  ouverture: number
+  /** Secondes depuis le début de l'entrée en scène ; Infinity quand elle est finie. */
+  entree: number
+  filtre: [number, number]
+  temps: Temps
+  eclair: number
+}
 
 class Monde {
   private peintre: Peintre | null = null
@@ -87,6 +122,8 @@ class Monde {
   private decalage = 0
   private decalageVu = 0
   private abonnes = new Set<() => void>()
+  private lent = false
+  private parImage = new Set<(instant: number, decalage: number) => void>()
   private horloge = Math.random() * 200 + 20
   private image = 0
   private derniere = 0
@@ -95,13 +132,28 @@ class Monde {
   private dernierGeste = 0
   private durees: number[] = []
   private aEncrer = true
+  private encree = 0
   private filtre: [number, number] = [0, 0]
-  private ouverture = 0
-  private monte = 0
+  private filtreVoulu: [number, number] = [0, 0]
+  /** Le début de l'entrée en scène ; 0 une fois jouée. */
   private naissance = 0
+  /** Le moment où les lettres commencent à monter : au plus tôt avec l'horizon, au plus tard quand elles arrivent. */
+  private leve = 0
+  private arrive = false
+  /** La main tient le paysage : la caméra la suit de près. */
+  private main: [number, number] | null = null
+  private rebond = false
+  private glisse = 0
+  private tempsVu: Temps = { pluie: 0, neige: 0, brume: 0, orage: 0 }
+  private eclair = 0
+  private prochainEclair = 0
+  private pavillon: Quatre = [0, 0, 0, 0]
+  private lampe = 0
+  private lampeVue = 0
   private heros: { l: number; b: number; w: number; h: number; cx: number; cy: number } | null = null
   private lignes: HTMLElement[] = []
   private encreHeros: Couleur = [0.93, 0.9, 0.82]
+  private encreVoulue: Couleur = [0.93, 0.9, 0.82]
 
   // ---------- vie ----------
 
@@ -109,23 +161,30 @@ class Monde {
   installer(animation: NiveauAnimation): void {
     this.regler(animation)
     if (this.peintre) return
-    const peintre = new Peintre()
+    const racine = document.documentElement
+    const peintre = new Peintre(this.quandPret, () => delete racine.dataset.mondePeint)
     this.peintre = peintre
     document.body.prepend(peintre.toile)
-    if (peintre.ouvrir()) document.documentElement.dataset.mondePeint = ''
-    else peintre.toile.hidden = true
-    if (animation === 'immobile') {
-      this.ouverture = 1
-      this.monte = 9
-    } else {
-      this.ouverture = 0
-      this.monte = 0
+    if (!peintre.ouvrir()) peintre.toile.hidden = true
+    this.arrive = false
+    if (animation === 'cinema') {
       this.naissance = performance.now()
+      racine.dataset.naissance = ''
     }
     window.addEventListener('resize', this.redimensionner)
     window.addEventListener('pointermove', this.toucher, { passive: true })
     document.addEventListener('visibilitychange', this.changerVisibilite)
     void document.fonts?.ready.then(() => this.redimensionner())
+    this.poserCiel()
+    this.reveiller()
+  }
+
+  /** La carte graphique est prête : le monde prend la place du ciel en dégradé, en fondu. */
+  private quandPret = () => {
+    this.refleter()
+    this.peindre()
+    document.documentElement.dataset.mondePeint = ''
+    this.aEncrer = true
     this.reveiller()
   }
 
@@ -137,7 +196,18 @@ class Monde {
     document.removeEventListener('visibilitychange', this.changerVisibilite)
     this.peintre?.fermer()
     this.peintre = null
-    delete document.documentElement.dataset.mondePeint
+    this.heros = null
+    this.naissance = 0
+    this.leve = 0
+    this.main = null
+    this.decalage = 0
+    this.decalageVu = 0
+    this.derniere = 0
+    this.dessinee = 0
+    const racine = document.documentElement
+    for (const cle of ['mondePeint', 'naissance', 'voyage', 'jour']) delete racine.dataset[cle]
+    for (const p of ['haut', 'milieu', 'horizon', 'mer', 'large', 'fond'])
+      racine.style.removeProperty(`--ciel-${p}`)
   }
 
   regler(animation: NiveauAnimation): void {
@@ -157,24 +227,46 @@ class Monde {
     const change = lieu !== this.lieu
     this.lieu = lieu
     this.penche = [0, 0]
+    this.main = null
+    this.rebond = false
     this.cadrage = { coque: cadrage.coque ?? this.cadrage.coque, voile: cadrage.voile ?? 0 }
     // Premier affichage, ou animations coupées : on y est déjà.
-    if (this.animation !== 'cinema' || (this.naissance && performance.now() - this.naissance < 400)) {
-      const [x, y] = PLACES[lieu]
-      Object.assign(this.x, { x, v: 0 })
-      Object.assign(this.y, { x: y, v: 0 })
-      Object.assign(this.kx, { x: this.cadrage.coque[0], v: 0 })
-      Object.assign(this.ky, { x: this.cadrage.coque[1], v: 0 })
-      Object.assign(this.v, { x: this.cadrage.voile, v: 0 })
-    }
+    if (!this.arrive || this.animation !== 'cinema') this.yEtre()
+    this.arrive = true
     if (change) this.regarderHeure(0)
     this.aEncrer = true
     this.reveiller()
   }
 
-  /** La caméra se penche (survol d'un cap, main qui tire) : fraction du trajet, de -1 à 1. */
+  private yEtre(): void {
+    const [x, y] = PLACES[this.lieu]
+    Object.assign(this.x, { x, v: 0 })
+    Object.assign(this.y, { x: y, v: 0 })
+    Object.assign(this.kx, { x: this.cadrage.coque[0], v: 0 })
+    Object.assign(this.ky, { x: this.cadrage.coque[1], v: 0 })
+    Object.assign(this.v, { x: this.cadrage.voile, v: 0 })
+  }
+
+  /** La caméra se penche vers un cap survolé : fraction du trajet, de -1 à 1. */
   pencher(x: number, y: number): void {
+    if (this.main) return
     this.penche = [x, y]
+    this.reveiller()
+  }
+
+  /** La main tient le paysage et le tire : la caméra la suit de près, sans l'inertie d'un voyage. */
+  tirer(x: number, y: number): void {
+    this.main = [x, y]
+    this.penche = [0, 0]
+    this.rebond = false
+    this.reveiller()
+  }
+
+  /** La main lâche avant le large : le paysage revient en se balançant, comme un bateau à son mouillage. */
+  lacher(): void {
+    if (!this.main) return
+    this.main = null
+    this.rebond = true
     this.reveiller()
   }
 
@@ -182,6 +274,10 @@ class Monde {
   monter(el: HTMLElement, lieu: Lieu): () => void {
     const scene: SceneMontee = { el, lieu, plans: [], net: false, visible: true, arrivee: null }
     this.scenes.add(scene)
+    if (!this.arrive) {
+      this.lieu = lieu
+      this.yEtre()
+    }
     this.placer()
     this.aEncrer = true
     this.reveiller()
@@ -221,9 +317,26 @@ class Monde {
     this.reveiller()
   }
 
-  /** Regarder plus tard dans la journée : le ciel, la mer et le danger suivent. 0 = maintenant. */
-  regarderHeure(heures: number): void {
+  /** La couleur du pavillon hissé au grand mât ; null : pas de séance, pas de pavillon. */
+  donnerSeance(type: string | null): void {
+    const c = type ? PAVILLONS[type] : undefined
+    this.pavillon = c ? [...c, 1] : [0, 0, 0, 0]
+    this.reveiller()
+  }
+
+  /** Un objectif en cours allume la lampe au fond de l'eau, sous l'accueil. */
+  donnerObjectif(present: boolean): void {
+    this.lampe = present ? 1 : 0
+    this.reveiller()
+  }
+
+  /**
+   * Regarder plus tard dans la journée : le ciel, la mer et le danger suivent. 0 = maintenant.
+   * `lent` : la journée se rembobine au lieu de sauter.
+   */
+  regarderHeure(heures: number, lent = false): void {
     const suivant = borne(heures, 0, this.horizon)
+    this.lent = lent
     if (suivant === this.decalage) return
     this.decalage = suivant
     this.aEncrer = true
@@ -251,6 +364,13 @@ class Monde {
     return () => this.abonnes.delete(suite)
   }
 
+  /** Suit l'heure peinte image par image (l'horloge de l'accueil) : trop vif pour passer par React. */
+  surImage(suite: (instant: number, decalage: number) => void): () => void {
+    this.parImage.add(suite)
+    suite(Date.now() + this.decalageVu * HEURE, this.decalageVu)
+    return () => this.parImage.delete(suite)
+  }
+
   private prevenir(): void {
     for (const f of this.abonnes) f()
   }
@@ -270,7 +390,11 @@ class Monde {
   }
 
   /** Une mesure à un instant, interpolée entre les deux heures qui l'entourent. */
-  private mesure(champ: 'nuages_pct' | 'vagues_m', instant: number, defaut: number): number {
+  private mesure(
+    champ: 'nuages_pct' | 'vagues_m' | 'vent_kmh' | 'hauteur_eau_m',
+    instant: number,
+    defaut: number,
+  ): number {
     const heures = this.meteo?.heures ?? []
     for (let i = 0; i < heures.length - 1; i++) {
       const a = new Date(heures[i]!.instant).getTime()
@@ -281,6 +405,15 @@ class Monde {
     return this.meteo?.maintenant[champ] ?? defaut
   }
 
+  /** Où en est la marée : 0 à la plus basse des prochains jours, 1 à la plus haute. Sans données, mi-marée. */
+  maree(instant: number): number {
+    const hauteurs = (this.meteo?.marees ?? []).map((m) => m.hauteur_m)
+    const bas = Math.min(...hauteurs)
+    const haut = Math.max(...hauteurs)
+    const h = this.mesure('hauteur_eau_m', instant, NaN)
+    return hauteurs.length < 2 || haut - bas < 0.3 || Number.isNaN(h) ? 0.6 : borne((h - bas) / (haut - bas))
+  }
+
   // ---------- grandes lettres sur l'eau ----------
 
   /**
@@ -289,8 +422,32 @@ class Monde {
    */
   poserTitre(lignes: HTMLElement[]): void {
     this.lignes = lignes
+    // Les lettres montent une fois, à l'ouverture ; arrivées en retard (réseau lent), elles montent quand même.
+    if (lignes.length && this.naissance && !this.leve) {
+      this.leve = Math.max(this.naissance + 260, performance.now())
+      this.naissance = Math.max(this.naissance, this.leve - 900)
+    }
     this.refleter()
+    this.placer()
+    this.aEncrer = true
     this.reveiller()
+  }
+
+  /** L'accueil défile (écran étroit) : le reflet s'éloigne avec les lettres. */
+  glisserTitre(pixels: number): void {
+    this.glisse = pixels
+    this.aEncrer = true
+    this.reveiller()
+  }
+
+  /** Lit la page comme si la caméra était arrivée : le temps de mesurer, ses plans reprennent leur place. */
+  private auRepos<T>(scene: SceneMontee | undefined, lire: () => T): T {
+    const deplaces = scene?.plans.filter((p) => p.style.transform) ?? []
+    const avant = deplaces.map((p) => p.style.transform)
+    for (const p of deplaces) p.style.transform = ''
+    const vu = lire()
+    deplaces.forEach((p, i) => (p.style.transform = avant[i]!))
+    return vu
   }
 
   private refleter(): void {
@@ -342,7 +499,7 @@ class Monde {
         this.heros = {
           l: gauche,
           // Le titre est posé sur l'horizon : son reflet part de là.
-          b: HORIZON * window.innerHeight,
+          b: HORIZON * window.innerHeight + this.glisse,
           w,
           h,
           cx: (cadre?.left ?? 0) + (ox ?? 0),
@@ -358,62 +515,146 @@ class Monde {
 
   /**
    * Choisit l'encre de chaque texte posé à même le monde (`data-encre`) d'après la lumière réellement
-   * peinte derrière lui. Un filtre gradué, comme en photo, assombrit le haut ou le bas si rien ne passe.
+   * peinte derrière lui, là où la caméra va : la page arrive déjà lisible. Un filtre gradué, comme en
+   * photo, assombrit le haut ou le bas quand aucune des deux encres ne passe.
    */
-  private encrer(): void {
-    const peintre = this.peintre
-    if (!peintre?.pret) return
-    const elements = [...this.scenes]
-      .filter((s) => s.lieu === this.lieu)
-      .flatMap((s) => [...s.el.querySelectorAll<HTMLElement>('[data-encre]')])
+  private encrer(n: number): void {
+    const page = [...this.scenes].find((s) => s.lieu === this.lieu && !s.arrivee)
+    const elements = page ? [...page.el.querySelectorAll<HTMLElement>('[data-encre]')] : []
+    this.poserCiel()
     if (elements.length === 0) {
-      this.filtre = [0, 0]
+      this.filtreVoulu = [0, 0]
+      this.aEncrer = false
+      this.encree = n
       return
     }
+    const [x, y] = PLACES[this.lieu]
+    const rembobine = Math.abs(this.decalage - this.decalageVu) > 0.02
+    const decalage = rembobine ? this.decalageVu : this.decalage
+    const vue: Vue = {
+      x,
+      y,
+      kx: this.cadrage.coque[0],
+      ky: this.cadrage.coque[1],
+      voile: this.cadrage.voile,
+      decalage,
+      roulis: 0,
+      ouverture: 1,
+      entree: Infinity,
+      filtre: [0, 0],
+      temps: rembobine ? this.tempsVu : this.tempsA(Date.now() + decalage * HEURE),
+      eclair: 0,
+    }
+    const lieu = this.lieu
+    const suite = (carte: Carte) => {
+      if (this.lieu === lieu && page?.el.isConnected) this.choisirEncres(page, elements, carte)
+    }
+    if (this.peintre?.pret) {
+      if (!this.peintre.sonder(this.etat(vue), suite)) return
+    } else suite(this.carteSimple(vue))
+    this.aEncrer = false
+    this.encree = n
+  }
+
+  /** Sans peinture encore, la lumière se devine : le ciel en dégradé, ou une page toujours sombre. */
+  private carteSimple(vue: Vue): Carte {
+    const hauteur = 60
+    const l = new Float32Array(hauteur)
+    const sombre = this.lieu === 'streetlifting' || this.lieu === 'objectifs'
+    const ciel = cielSimple(this.lumiereA(vue).L, HORIZON)
+    for (let i = 0; i < hauteur; i++) {
+      const y = (i + 0.5) / hauteur
+      const k = Math.max(
+        0,
+        ciel.findLastIndex((c) => c.y <= y),
+      )
+      const a = ciel[k]!
+      const b = ciel[Math.min(k + 1, ciel.length - 1)]!
+      const t = b.y > a.y ? (y - a.y) / (b.y - a.y) : 0
+      const c = a.couleur.map((v, n) => mix(v, b.couleur[n]!, t)) as Couleur
+      l[i] = sombre ? 0.02 : (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) * (1 - vue.voile * 0.85)
+    }
+    return { l, largeur: 1, hauteur }
+  }
+
+  private choisirEncres(page: SceneMontee, elements: HTMLElement[], carte: Carte): void {
     const H = window.innerHeight
     const W = window.innerWidth
-    const cadres = elements.map((el) => {
-      const cible = el.querySelector<HTMLElement>('[data-mots]') ?? el
-      return cible.getBoundingClientRect()
-    })
+    const cadres = this.auRepos(page, () =>
+      elements.map((el) => (el.querySelector<HTMLElement>('[data-mots]') ?? el).getBoundingClientRect()),
+    )
     const vu = (r: DOMRect) => r.width > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H
-    const contrastes = (r: DOMRect): [number, number] => {
-      const l = peintre.lire(r)
-      return l ? [(CLAIR + 0.05) / (l[1] + 0.05), (l[0] + 0.05) / (SOMBRE + 0.05)] : [21, 1]
+    const { l, largeur, hauteur } = carte
+    /** Contraste de l'encre claire et de l'encre sombre sur un rectangle, filtre compris (monde.frag). */
+    const contrastes = (r: DOMRect, haut: number, bas: number): [number, number] => {
+      const x0 = borne(Math.floor((r.left / W) * largeur), 0, largeur - 1)
+      const x1 = borne(Math.ceil((r.right / W) * largeur), x0 + 1, largeur)
+      const y0 = borne(Math.floor((r.top / H) * hauteur), 0, hauteur - 1)
+      const y1 = borne(Math.ceil((r.bottom / H) * hauteur), y0 + 1, hauteur)
+      const valeurs: number[] = []
+      for (let y = y0; y < y1; y++) {
+        const p = 0.5 - (y + 0.5) / hauteur
+        const f = 1 - haut * lisse(0.285, 0.375, p) - bas * (1 - lisse(-0.38, -0.2, p))
+        for (let x = x0; x < x1; x++) valeurs.push(l[y * largeur + x]! * f)
+      }
+      valeurs.sort((a, b) => a - b)
+      const sombre = valeurs[Math.floor(valeurs.length * 0.06)]!
+      const clair = valeurs[Math.floor(valeurs.length * 0.94)]!
+      return [(CLAIR + 0.05) / (clair + 0.05), (sombre + 0.05) / (SOMBRE + 0.05)]
     }
-    const chercher = (cote: 0 | 1, zone: (r: DOMRect) => boolean) => {
+    const chercher = (
+      zone: (r: DOMRect) => boolean,
+      mesurer: (r: DOMRect, f: number) => [number, number],
+    ) => {
       const concernes = cadres.filter((r) => vu(r) && zone(r))
-      if (concernes.length === 0) return
       let mieux = 0
       let choisi = 0
-      for (let f = 0; f <= 0.72; f += 0.12) {
-        this.filtre[cote] = f
-        this.peindre()
-        const pire = Math.min(...concernes.map((r) => Math.max(...contrastes(r))))
-        if (pire > mieux + 0.15) {
+      for (let f = 0; f <= 0.78 && concernes.length; f += 0.06) {
+        const pire = Math.min(...concernes.map((r) => Math.max(...mesurer(r, f))))
+        if (pire > mieux + 0.06) {
           mieux = pire
           choisi = f
         }
-        if (pire > 4.9) break
+        if (pire > 5) break
       }
-      this.filtre[cote] = choisi
+      return choisi
     }
-    this.filtre = [0, 0]
-    chercher(0, (r) => r.bottom < H * 0.24)
-    chercher(1, (r) => r.top > H * 0.66)
-    this.peindre()
+    const haut = chercher(
+      (r) => r.bottom < H * 0.24,
+      (r, f) => contrastes(r, f, 0),
+    )
+    const bas = chercher(
+      (r) => r.top > H * 0.66,
+      (r, f) => contrastes(r, 0, f),
+    )
+    this.filtreVoulu = [haut, bas]
     elements.forEach((el, i) => {
       const r = cadres[i]!
       if (!vu(r)) return
-      const [clair, sombre] = contrastes(r)
+      const [clair, sombre] = contrastes(r, haut, bas)
       const grand = el.querySelector('[data-mots]') !== null
-      const encre = (grand && sombre > 3.1) || sombre > clair ? 'sombre' : 'clair'
-      el.dataset.encre = encre
-      el.dataset.juste = String(Math.max(clair, sombre) < 5)
-      el.dataset.contraste = Math.max(clair, sombre).toFixed(1)
-      if (grand) this.encreHeros = encre === 'clair' ? [0.93, 0.9, 0.82] : [0.004, 0.012, 0.022]
+      const avant = el.dataset.encre === 'sombre'
+      // Un texte ne change d'encre que s'il y gagne vraiment : pas de clignotement au passage d'un nuage.
+      const vire = avant ? clair < sombre * 1.12 : sombre > clair * 1.12
+      const encre = grand ? (sombre > (avant ? 2.8 : 3.2) ? 'sombre' : 'clair') : vire ? 'sombre' : 'clair'
+      const contraste = encre === 'sombre' ? sombre : clair
+      if (el.dataset.encre !== encre) el.dataset.encre = encre
+      el.dataset.juste = String(contraste < 5)
+      el.dataset.contraste = contraste.toFixed(1)
+      if (grand) this.encreVoulue = encre === 'clair' ? [0.93, 0.9, 0.82] : [0.004, 0.012, 0.022]
     })
     document.documentElement.dataset.jour = String(elements[0]?.dataset.encre === 'sombre')
+    this.reveiller(false)
+  }
+
+  /** Le ciel en dégradé (large.css), à l'heure du monde. */
+  private poserCiel(): void {
+    const instant = Date.now() + this.decalageVu * HEURE
+    const { L } = this.lumiereA({ decalage: this.decalageVu, temps: this.tempsA(instant) })
+    const noms = ['haut', 'milieu', 'horizon', 'mer', 'large', 'fond']
+    cielSimple(L, HORIZON).forEach((c, i) =>
+      document.documentElement.style.setProperty(`--ciel-${noms[i]}`, enCss(c.couleur)),
+    )
   }
 
   // ---------- boucle ----------
@@ -428,21 +669,24 @@ class Monde {
       this.image = 0
     } else {
       this.derniere = 0
+      this.dessinee = 0
       this.reveiller()
     }
   }
 
   private redimensionner = () => {
-    this.peintre?.taille()
     this.refleter()
     this.aEncrer = true
     this.reveiller()
   }
 
-  reveiller(): void {
+  /** Relance le dessin, à plein régime un instant (`vif`) ou au rythme du repos. */
+  reveiller(vif = true): void {
     const n = performance.now()
-    this.actifJusqua = n + 260
-    this.dernierGeste = n
+    if (vif) {
+      this.actifJusqua = n + 260
+      this.dernierGeste = n
+    }
     if (this.peintre && !this.image && !document.hidden) this.image = requestAnimationFrame(this.boucle)
   }
 
@@ -452,73 +696,95 @@ class Monde {
     const dt = this.derniere ? Math.min(0.05, (n - this.derniere) / 1000) : 0.016
     this.derniere = n
     const [px, py] = PLACES[this.lieu]
-    const cx = px + this.penche[0]
-    const cy = py + this.penche[1]
+    const [tx, ty] = this.main ?? this.penche
+    const cx = px + tx
+    const cy = py + ty
     const [kx, ky] = this.cadrage.coque
     if (this.animation === 'cinema') {
       const pas = Math.max(1, Math.ceil(dt / 0.008))
       const h = dt / pas
+      const vif = this.main ? 17 : 0
+      const amorti = this.rebond ? 0.42 : 1
       for (let i = 0; i < pas; i++) {
-        pasDeRessort(this.x, cx, 5.4, h)
-        pasDeRessort(this.y, cy, 4.9, h)
+        pasDeRessort(this.x, cx, vif || (this.rebond ? 7.5 : 5.4), h, amorti)
+        pasDeRessort(this.y, cy, vif || (this.rebond ? 7.5 : 4.9), h, amorti)
         pasDeRessort(this.kx, kx, 5, h)
         pasDeRessort(this.ky, ky, 5, h)
         pasDeRessort(this.v, this.cadrage.voile, 6, h)
       }
     } else {
-      Object.assign(this.x, { x: cx, v: 0 })
-      Object.assign(this.y, { x: cy, v: 0 })
-      Object.assign(this.kx, { x: kx, v: 0 })
-      Object.assign(this.ky, { x: ky, v: 0 })
-      Object.assign(this.v, { x: this.cadrage.voile, v: 0 })
+      this.yEtre()
+      this.x.x = cx
+      this.y.x = cy
     }
+
     const ecartHeure = this.decalage - this.decalageVu
     this.decalageVu +=
-      Math.abs(ecartHeure) < 0.004 || fige ? ecartHeure : ecartHeure * (1 - Math.exp(-dt * 7))
-    if (this.naissance && n - this.naissance > 3300) {
-      this.naissance = 0
-      this.ouverture = 1
-      this.monte = 9
-      this.aEncrer = true
+      Math.abs(ecartHeure) < 0.004 || fige
+        ? ecartHeure
+        : ecartHeure * (1 - Math.exp(-dt * (this.lent ? 2.6 : 7)))
+    const instant = Date.now() + this.decalageVu * HEURE
+    for (const f of this.parImage) f(instant, this.decalageVu)
+
+    const temps = this.tempsA(instant)
+    for (const cle of ['pluie', 'neige', 'brume', 'orage'] as const) {
+      const e = temps[cle] - this.tempsVu[cle]
+      this.tempsVu[cle] += Math.abs(e) < 0.004 || fige ? e : e * (1 - Math.exp(-dt * 2.2))
     }
-    const bouge =
+    this.foudroyer(n, dt)
+    this.lampeVue += (this.lampe - this.lampeVue) * (fige ? 1 : 1 - Math.exp(-dt * 2.4))
+    const doux = fige ? 1 : 1 - Math.exp(-dt * 8)
+    this.filtre = this.filtre.map((f, i) => mix(f, this.filtreVoulu[i]!, doux)) as [number, number]
+    this.encreHeros = this.encreHeros.map((c, i) => mix(c, this.encreVoulue[i]!, doux)) as Couleur
+
+    if (this.naissance && n - this.naissance > ENTREE) {
+      this.naissance = 0
+      delete document.documentElement.dataset.naissance
+    }
+    const trajet =
       Math.abs(this.x.v) + Math.abs(this.y.v) + Math.abs(this.v.v) > 0.002 ||
       Math.abs(this.x.x - cx) + Math.abs(this.y.x - cy) + Math.abs(this.v.x - this.cadrage.voile) > 0.0006 ||
-      Math.abs(this.kx.v) + Math.abs(this.ky.v) > 0.003 ||
-      Math.abs(ecartHeure) > 0.004 ||
-      this.naissance > 0
-    if (bouge) this.actifJusqua = n + 120
+      Math.abs(this.kx.v) + Math.abs(this.ky.v) > 0.003
+    if (!trajet && this.rebond) this.rebond = false
+    const defile = Math.abs(ecartHeure) > 0.004
+    if (trajet || defile || this.naissance > 0) this.actifJusqua = n + 120
     const rapide = n < this.actifJusqua
 
-    // Plein régime pendant un mouvement ; 30 images par seconde au repos ; 12 après deux minutes sans personne.
-    const intervalle = rapide ? 0 : n - this.dernierGeste > 12e4 ? 82 : 32
+    // Plein régime pendant un mouvement ; 30 images par seconde au repos (60 sous la pluie) ; 12 après deux minutes sans personne.
+    const tombe = this.tempsVu.pluie + this.tempsVu.neige > 0.02
+    const intervalle = rapide ? 0 : n - this.dernierGeste > 12e4 ? 82 : tombe ? 16 : 32
     if (n - this.dessinee >= intervalle - 1.5 || fige) {
       if (rapide && this.dessinee && !fige) this.mesurer(n - this.dessinee)
       this.horloge += fige ? 0 : Math.min(0.1, (n - (this.dessinee || n)) / 1000)
       this.dessinee = n
-      if (this.naissance) {
-        const t = (n - this.naissance) / 1000
-        this.ouverture = sorti(t / 2.1)
-        this.monte = t
-      }
       this.placer()
       this.peindre()
-      if (!rapide && this.aEncrer) {
-        this.aEncrer = false
-        this.encrer()
-      }
+      // L'encre se choisit avant d'arriver, suit la journée qui défile, et se vérifie de loin en loin.
+      if (n - this.encree > (this.aEncrer ? 90 : defile ? 200 : ENCRE_REPOS)) this.encrer(n)
+      if (!this.peintre?.pret && defile) this.poserCiel()
     }
-    if (rapide) this.aEncrer = true
-    if (!fige || rapide) this.image = requestAnimationFrame(this.boucle)
+    if (trajet) this.aEncrer = true
+    if (!fige || rapide || this.aEncrer) this.image = requestAnimationFrame(this.boucle)
+  }
+
+  /** L'orage : un éclair de temps en temps, qui se rallume une fois avant de s'éteindre. Seulement en cinéma. */
+  private foudroyer(n: number, dt: number): void {
+    this.eclair *= Math.exp(-dt * 7)
+    if (this.tempsVu.orage < 0.5 || this.animation !== 'cinema') return
+    if (!this.prochainEclair) this.prochainEclair = n + 2500 + Math.random() * 6000
+    if (n < this.prochainEclair) return
+    const rappel = this.eclair < 0.05
+    this.eclair = rappel ? 0.32 : 0.55
+    this.prochainEclair = n + (rappel ? 130 : 5000 + Math.random() * 11000)
   }
 
   private mesurer(duree: number): void {
+    if (this.peintre?.chronometre) return
     this.durees.push(duree)
     if (this.durees.length < 24) return
     this.durees.sort((a, b) => a - b)
     const mediane = this.durees[12]!
     if (mediane > 19.5) this.peintre?.qualite(0.84)
-    else if (mediane < 9 && (this.peintre?.pixels ?? 1e9) < 4e5) this.peintre?.qualite(1.1)
     this.durees = []
   }
 
@@ -569,12 +835,18 @@ class Monde {
       }
     }
     document.documentElement.toggleAttribute('data-voyage', bouge)
-    if (this.lignes.length)
-      this.lignes.forEach((l, i) => {
-        const r = hisse((this.monte - 0.55 - i * 0.16) / 1.35)
-        const t = r < 1 ? `translateY(${((1 - r) * 112).toFixed(2)}%)` : ''
-        if (l.style.transform !== t) l.style.transform = t
-      })
+    this.lignes.forEach((l, i) => {
+      const r = this.montee(i)
+      const t = r < 1 ? `translateY(${((1 - r) * 112).toFixed(2)}%)` : ''
+      if (l.style.transform !== t) l.style.transform = t
+    })
+  }
+
+  /** Où en est la ligne `i` du titre, hissée hors de l'eau : 0 dessous, 1 en place. */
+  private montee(i: number): number {
+    if (!this.naissance) return 1
+    if (!this.leve) return 0
+    return hisse((performance.now() - this.leve - i * 130) / 1250)
   }
 
   private plans(s: SceneMontee): HTMLElement[] {
@@ -582,9 +854,15 @@ class Monde {
     return plans.length ? plans : [s.el]
   }
 
-  /** L'heure du jour affichée et la lumière qui va avec. */
-  private etatDuJour() {
-    const instant = Date.now() + this.decalageVu * HEURE
+  /** Le temps qu'il fait à un instant, d'après l'heure de prévision la plus proche. */
+  private tempsA(instant: number): Temps {
+    const code = this.prevision(instant)?.code_meteo ?? this.meteo?.maintenant.code_meteo
+    return tempsQuIlFait(code)
+  }
+
+  /** L'instant peint et sa lumière : celle de l'heure, ternie quand le ciel se ferme. */
+  private lumiereA(vue: Pick<Vue, 'decalage' | 'temps'>): { instant: number; L: Lumiere; nuages: number } {
+    const instant = Date.now() + vue.decalage * HEURE
     const date = new Date(instant)
     const h = date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600
     const jour = this.meteo?.soleil.find((s) => new Date(s.lever).toDateString() === date.toDateString())
@@ -594,17 +872,43 @@ class Monde {
       jour ? heures(jour.lever) : LEVER,
       jour ? heures(jour.coucher) : COUCHER,
     )
-    return { instant, reference }
+    const nuages = this.mesure('nuages_pct', instant, 45) / 100
+    const { pluie, neige, brume, orage } = vue.temps
+    const ferme = borne(
+      lisse(0.8, 1, nuages) * 0.3 + pluie * 0.45 + neige * 0.3 + brume * 0.25 + orage * 0.2,
+      0,
+      0.85,
+    )
+    return { instant, L: ternir(lumiere(reference), ferme), nuages }
   }
 
   private peindre(): void {
     if (!this.peintre?.pret) return
+    const t = this.naissance ? performance.now() - this.naissance : Infinity
+    this.peintre.peindre(
+      this.etat({
+        x: this.x.x,
+        y: this.y.x,
+        kx: this.kx.x,
+        ky: this.ky.x,
+        voile: this.v.x,
+        decalage: this.decalageVu,
+        roulis: this.animation === 'cinema' ? this.x.v * -0.018 : 0,
+        ouverture: sorti(t / 1700),
+        entree: t / 1000,
+        filtre: this.filtre,
+        temps: this.tempsVu,
+        eclair: this.eclair,
+      }),
+    )
+  }
+
+  /** Tout ce que le peintre doit savoir pour peindre une vue. */
+  private etat(vue: Vue): Etat {
     const W = window.innerWidth
     const H = window.innerHeight
-    const x = this.x.x
-    const y = this.y.x
-    const { instant, reference } = this.etatDuJour()
-    const L = lumiere(reference)
+    const { x, y } = vue
+    const { instant, L, nuages } = this.lumiereA(vue)
     const A = W / H
     const e = lisse(0, 1, borne(-x))
     const g = lisse(0, 1, borne(x))
@@ -623,6 +927,14 @@ class Monde {
     const horizon = -Math.tan(pitch) / 0.83
     const descente = y > 0 ? horizon + 0.12 : 0
     const plonge = y < 0 ? horizon + 0.12 : 0
+    const lacet = x * (x > 0 ? 1.32 : 1.12) + borne(y) * (L.azimut - 0.4)
+
+    // L'entrée en scène : le navire vient de la gauche, la bouée remonte, l'astre se lève.
+    const navireEntre = 1 - sorti(vue.entree / 2.1)
+    const boueeEntre = 1 - hisse((vue.entree - 0.35) / 1.5)
+    const astreEntre = 1 - sorti((vue.entree - 0.15) / 2.1)
+    const maree = this.maree(instant)
+    const flot = (maree - 0.6) * 0.014
 
     let heros: Quatre = [0, 0, 1, 1]
     let heroVisible = 0
@@ -631,58 +943,76 @@ class Monde {
       const zoom = 1 + d * 0.16 * 1.15
       const t = this.heros
       const X = (t.l - t.cx) * zoom + t.cx - x * W * 0.62 * 1.15
-      const Y = (t.b - t.cy) * zoom + t.cy + y * H * 0.8 * 1.15
+      const Y = (t.b - this.glisse - t.cy) * zoom + t.cy + y * H * 0.8 * 1.15
       heros = [(X - W / 2) / H, 0.5 - Y / H, (t.w * zoom) / H, (t.h * zoom) / H]
-      heroVisible = borne(1.05 - d * 2.2)
+      heroVisible = borne(1.05 - d * 2.2) * borne(1 - this.glisse / 90)
     }
 
     const danger = this.prevision(instant)?.danger ?? this.meteo?.danger.niveau ?? 'inconnu'
     const phase = phaseDeLaLune(instant)
     const eclat = L.lune ? mix(0.3, 1, 0.5 - 0.5 * Math.cos(phase * 2 * Math.PI)) : 1
-    const etat: Etat = {
+    const { pluie, neige, brume } = vue.temps
+    // Au-dessus des nuages il ne pleut pas ; devant la coque, la pluie s'efface derrière la page.
+    const dehors = borne(1 - y * 1.6) * (1 - 0.65 * e)
+    return {
       temps: this.horloge,
       position: [x, y],
       surface: y < -0.001 ? mix(-0.66, 0.56, lisse(-0.02, 1, -y)) : -9,
-      filtre: this.filtre,
-      voile: borne(this.v.x) * 0.94,
-      camera: [
-        x * (x > 0 ? 1.32 : 1.12) + borne(y) * (L.azimut - 0.4),
-        pitch,
-        this.animation === 'cinema' ? this.x.v * -0.018 : 0,
-      ],
+      filtre: vue.filtre,
+      voile: borne(vue.voile) * 0.94,
+      camera: [lacet, pitch, vue.roulis],
       lumiere: L,
-      couverture: borne(0.42 + (this.mesure('nuages_pct', instant, 45) / 100) * 0.3, 0.42, 0.7),
+      couverture: borne(0.42 + nuages * 0.3 + (pluie + neige) * 0.12, 0.42, 0.84),
       vagues: 0.55 + this.mesure('vagues_m', instant, 0.5) * 0.75,
       phase,
-      rayon: mix(L.rayon, L.rayon * 1.9, borne(y)),
+      astre: this.astreALEcran(L.direction, lacet, pitch, mix(L.rayon, L.rayon * 1.9, borne(y)), astreEntre),
       miroitement: eclat,
-      anneau: borne(y * 1.4 - 0.4) * (1 - borne(this.v.x * 1.6)) * this.recuperation,
+      anneau: borne(y * 1.4 - 0.4) * (1 - borne(vue.voile * 1.6)) * this.recuperation,
       navire: [
-        mix(-A / 2 + 0.3, this.kx.x, pres) - Math.max(0, x) * A * 1.05,
-        mix(-0.137, this.ky.x, pres) + descente * (1 - pres) + plonge,
+        mix(-A / 2 + 0.3, vue.kx, pres) - Math.max(0, x) * A * 1.05 - navireEntre * 0.42 * (1 - e),
+        mix(-0.137 + flot, vue.ky, pres) + descente * (1 - pres) + plonge,
         taille,
-        x < -0.12 ? 1 : 0,
+        lisse(0.06, 0.34, -x),
       ],
       bouee: [
         mix(A / 2 - 0.1, A / 2 - 0.44, presBouee) - Math.min(0, x) * A * 0.9,
-        mix(-0.165, -0.225, presBouee) + descente + plonge,
+        mix(-0.165 + flot * 1.4, -0.225 + flot * 1.4, presBouee) + descente + plonge - boueeEntre * 0.13,
         b,
         borne(1 - Math.max(0, -x) * 2.4),
       ],
       danger: COULEUR_DANGER[danger],
       heros,
-      monte: this.naissance ? -(1 - hisse((this.monte - 0.71) / 1.35)) * 0.45 : 0,
+      monte: this.naissance && vue.entree !== Infinity ? -(1 - this.montee(0)) * 0.45 : 0,
       heroVisible,
-      ouverture: this.ouverture,
+      ouverture: vue.ouverture,
       encre: this.encreHeros,
+      // La lampe est à l'aplomb de sa place dans Objectifs : on plonge, elle monte droit vers nous.
       but: [
-        y < 0 ? mix(0, LAMPE.x, -y) : 0,
+        LAMPE.x,
         y < 0 ? mix(-0.5, LAMPE.y, lisse(0, 1, -y)) : -0.5,
         0.34 * borne(1 - Math.max(Math.abs(x), Math.max(y, 0) * 2)),
         borne(-y * 1.6),
       ],
+      meteo: [pluie * dehors, neige * dehors, brume, vue.eclair],
+      ambiance: [maree, borne(this.mesure('vent_kmh', instant, 15) / 60), this.lampeVue],
+      pavillon: this.pavillon,
     }
-    this.peintre.peindre(etat)
+  }
+
+  /** Le soleil ou la lune, projeté à l'écran : un disque rond partout, et un rayon nul derrière soi. */
+  private astreALEcran(
+    [sx, sy, sz]: Couleur,
+    lacet: number,
+    pitch: number,
+    rayon: number,
+    entre: number,
+  ): [number, number, number] {
+    const x = sx * Math.cos(lacet) - sz * Math.sin(lacet)
+    const z1 = sx * Math.sin(lacet) + sz * Math.cos(lacet)
+    const y = sy * Math.cos(pitch) - z1 * Math.sin(pitch)
+    const z = sy * Math.sin(pitch) + z1 * Math.cos(pitch)
+    if (z < 0.08) return [0, 0, 0]
+    return [x / z / 0.83, y / z / 0.83 - entre * 0.16, rayon / 0.83]
   }
 }
 

@@ -1,0 +1,157 @@
+.maree {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(330 * var(--u));
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  color: var(--blanc-voile);
+}
+
+.maree:focus-visible {
+  outline: none;
+}
+
+.maree:focus-visible .repereHeure b {
+  outline: 3px solid var(--blanc-voile);
+  outline-offset: 3px;
+}
+
+.dessin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bande {
+  transition: transform 0.5s var(--glisse);
+}
+
+/* La marée se lève à l'arrivée : l'eau monte, puis son trait se tire d'un bord à l'autre. */
+.eau {
+  animation: monter 0.8s var(--glisse) backwards;
+}
+
+.surface {
+  fill: none;
+  stroke: var(--blanc-voile);
+  stroke-linecap: round;
+  stroke-dasharray: 1.001;
+  animation: tirer 0.9s var(--glisse) backwards;
+}
+
+@keyframes monter {
+  from {
+    transform: translateY(60px);
+    opacity: 0;
+  }
+}
+
+@keyframes tirer {
+  from {
+    stroke-dashoffset: 1.001;
+  }
+}
+
+.repere {
+  fill: var(--blanc-voile);
+}
+
+.nom,
+.detail,
+.heure {
+  fill: var(--blanc-voile);
+  font: 600 max(13.5px, calc(18 * var(--u))) var(--police-texte);
+  text-anchor: middle;
+}
+
+.detail {
+  font-weight: 450;
+  font-size: max(13px, calc(16.5 * var(--u)));
+}
+
+.heure {
+  font-weight: 560;
+}
+
+.noir {
+  stroke: var(--blanc-voile);
+  stroke-width: 2;
+}
+
+/* L'heure regardée : son créneau est cerclé dans la bande du danger. */
+.actif {
+  fill: none;
+  stroke: var(--blanc-voile);
+  stroke-width: 2.5;
+  transition: transform 0.35s var(--glisse);
+}
+
+/* ---------- le repère : une hampe, son pavillon d'heure, et la bille qui flotte ---------- */
+.repereHeure {
+  position: absolute;
+  left: 0;
+  top: calc(4 * var(--u));
+  width: 0;
+  height: calc(251 * var(--u));
+  transition: transform 0.5s var(--glisse);
+  pointer-events: none;
+}
+
+.repereHeure::before {
+  content: '';
+  position: absolute;
+  left: -1.5px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--fanal);
+}
+
+.repereHeure b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.24em 1em 0.24em 0.42em;
+  background: var(--fanal);
+  color: var(--encre-nuit);
+  font: 800 max(21px, calc(34 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.5em) 50%, 100% 100%, 0 100%);
+}
+
+/* Près du bord droit, le pavillon flotte de l’autre côté. */
+.repereHeure b[data-bord='droit'] {
+  left: auto;
+  right: 0;
+  padding: 0.24em 0.42em 0.24em 1em;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0.5em 50%);
+}
+
+.repereHeure i {
+  position: absolute;
+  left: calc(-9 * var(--u) - 1px);
+  top: calc(-13 * var(--u) - 1px);
+  width: calc(18 * var(--u) + 2px);
+  aspect-ratio: 1;
+  border: 3px solid var(--encre-nuit);
+  border-radius: 50%;
+  background: var(--fanal);
+}
+
+.maree[data-tire] .bande,
+.maree[data-tire] .repereHeure,
+.maree[data-tire] .actif {
+  transition: none;
+}
+
+:global(html[data-animations='immobile']) :is(.bande, .repereHeure, .actif) {
+  transition: none;
+}
+:global(html:not([data-animations='cinema'])) :is(.eau, .surface) {
+  animation: none;
+}

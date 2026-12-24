@@ -1,0 +1,200 @@
+/* La corde, la lampe et les plaques : posées sur l'écran entier, au pixel de la lampe du monde. */
+.sonde {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.corde {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+/* ---------- la lumière ---------- */
+.nuit,
+.lueur,
+.jour {
+  position: absolute;
+  transition: opacity 0.5s;
+}
+
+.nuit {
+  left: var(--x);
+  top: var(--fond);
+  width: 150vh;
+  height: 150vh;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, #06151f 0 16%, rgb(6 21 31 / 0.88) 34%, rgb(6 21 31 / 0));
+  opacity: 0;
+}
+
+.lueur {
+  left: var(--x);
+  top: var(--fond);
+  width: 90vh;
+  height: 90vh;
+  translate: -50% -50%;
+  background: radial-gradient(
+    closest-side,
+    #fff1cf 0 3%,
+    rgb(255 205 125 / 0.72) 9%,
+    rgb(255 170 85 / 0.28) 26%,
+    rgb(255 160 80 / 0.09) 52%,
+    rgb(255 160 80 / 0)
+  );
+  opacity: 0;
+}
+
+/* La lampe arrivée en haut éclaire toute la surface. */
+.jour {
+  inset: 0;
+  background: radial-gradient(90vw 90vh at var(--x) 12vh, rgb(255 205 130 / 0.3), rgb(255 190 110 / 0));
+  opacity: 0;
+}
+
+.sonde[data-lampe='surface'] .nuit,
+.sonde[data-lampe='eteinte'] .nuit,
+.sonde[data-lampe='surface'] .lueur {
+  opacity: 1;
+}
+
+.sonde[data-lampe='surface'] .jour {
+  opacity: 1;
+  transition: opacity 1.2s 0.9s;
+}
+
+.treuil {
+  position: absolute;
+  inset: 0;
+  transition: transform 1.7s var(--hisse);
+}
+
+.sonde[data-lampe='surface'] .treuil {
+  transform: translateY(var(--monte));
+}
+
+.verre {
+  fill: rgb(255 236 190 / 0.62);
+  stroke: rgb(255 246 224 / 0.8);
+  stroke-width: 1.5;
+  transition: fill 0.5s;
+}
+
+.sonde[data-lampe='eteinte'] .verre {
+  fill: #12303d;
+  stroke: #45616b;
+}
+
+.sonde[data-lampe='eteinte'] .fanal {
+  opacity: 0.8;
+}
+
+/* Pas encore de cap : la corde se perd dans le noir. */
+.sonde[data-nue] .corde {
+  mask-image: linear-gradient(#000 34%, transparent 86%);
+}
+
+/* ---------- les plaques ---------- */
+.but,
+.plaques p {
+  position: absolute;
+  left: calc(var(--x) + 60 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: 3px calc(22 * var(--u));
+  width: max-content;
+  max-width: var(--place);
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--t-texte);
+  font-weight: 520;
+  line-height: 1.2;
+}
+
+.but span,
+.plaques span {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.but b,
+.plaques b {
+  flex: none;
+  font: 800 max(27px, calc(48 * var(--u))) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  font-variant-numeric: tabular-nums;
+}
+
+.but {
+  translate: 0 -50%;
+}
+
+.but b {
+  color: var(--fanal);
+  font-size: max(40px, calc(92 * var(--u)));
+}
+
+.plaques {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity 0.35s;
+}
+
+.sonde[data-lampe='surface'] .plaques {
+  opacity: 0;
+}
+
+.plaques li {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform: translateY(var(--y));
+  animation: poser 0.6s var(--glisse) backwards;
+  animation-delay: calc(260ms + var(--rang) * 90ms);
+}
+
+/* La plaque elle-même : une barrette de voile cousue en travers de la corde. */
+.plaques li > i {
+  position: absolute;
+  left: calc(var(--x) - 38 * var(--u));
+  top: calc(-5 * var(--u));
+  width: calc(76 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: 99px;
+  background: var(--blanc-voile);
+}
+
+/* Un texte écarté de ses voisins reste relié à sa profondeur. */
+.plaques li > svg {
+  position: absolute;
+  left: calc(var(--x) + 24 * var(--u));
+  top: 0;
+  overflow: visible;
+}
+
+.plaques path {
+  fill: none;
+  stroke: rgb(246 242 231 / 0.6);
+  stroke-width: 1.5;
+}
+
+.plaques p {
+  top: var(--ecarte);
+  translate: 0 -50%;
+}
+
+@keyframes poser {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--y) - 60 * var(--u)));
+  }
+}
+
+:global(html[data-animations='immobile']) .sonde *,
+:global(html[data-animations='sobre']) .sonde * {
+  animation: none;
+  transition: none;
+}

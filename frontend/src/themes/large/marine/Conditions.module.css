@@ -1,0 +1,274 @@
+/*
+ * La mer au Large. Trois temps de lecture : le mot du danger et la réponse, les
+ * instruments posés sur l'horizon, puis la marée qui traverse l'écran.
+ */
+.page {
+  position: absolute;
+  /* La page prend tout l'écran, sous l'en-tête : la marée touche les trois bords. */
+  inset: 0;
+  overflow: hidden;
+}
+
+.dessus {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.35s;
+}
+
+.dessus[data-couvert] {
+  opacity: 0.25;
+}
+
+/* ---------- la réponse ---------- */
+.reponse {
+  position: absolute;
+  left: var(--marge);
+  top: calc(14 * var(--u));
+  display: flex;
+  gap: calc(56 * var(--u));
+}
+
+.mot {
+  font: 800 calc(316 * var(--u)) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.022em;
+}
+
+/* Le mot se hisse derrière cette fenêtre, un peu plus large que lui pour ne rien rogner au repos. */
+.fenetre {
+  display: block;
+  margin: -0.08em -0.06em -0.14em;
+  padding: 0.08em 0.06em 0.14em;
+  overflow: hidden;
+}
+
+.mot b {
+  display: block;
+  margin-left: -0.035em;
+  font-weight: inherit;
+  animation: hisser 0.85s var(--hisse) backwards;
+}
+
+@keyframes hisser {
+  from {
+    transform: translateY(104%);
+  }
+}
+
+.dit {
+  display: grid;
+  align-content: start;
+  gap: calc(15 * var(--u));
+  width: calc(660 * var(--u));
+  padding-top: calc(42 * var(--u));
+}
+
+.dit > * {
+  animation: poser 0.6s 0.18s var(--glisse) backwards;
+}
+.dit > :nth-child(2) {
+  animation-delay: 0.24s;
+}
+.dit > :nth-child(3) {
+  animation-delay: 0.3s;
+}
+.dit > :nth-child(4) {
+  animation-delay: 0.36s;
+}
+
+@keyframes poser {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+
+/* La consigne ne dépend jamais de la lumière du ciel : un pavillon plein, encre sombre sur couleur vive. */
+.pavillon {
+  --fond-pavillon: var(--feu-rouge);
+  --encre-pavillon: var(--encre-nuit);
+  justify-self: start;
+  padding: 2.5px;
+  background: var(--fond-pavillon);
+  color: var(--encre-pavillon);
+  font-size: max(16px, calc(25 * var(--u)));
+  font-weight: 680;
+  line-height: 1.2;
+}
+.pavillon,
+.pavillon span {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
+}
+.pavillon span {
+  display: block;
+  padding: 0.32em 1.5em 0.34em 0.7em;
+  background: var(--fond-pavillon);
+}
+.pavillon[data-niveau='vert'] {
+  --fond-pavillon: var(--feu-vert);
+}
+/* Noir : bordé de toile, il se détache même la nuit. */
+.pavillon[data-niveau='noir'] {
+  --encre-pavillon: var(--blanc-voile);
+  background: var(--blanc-voile);
+}
+.pavillon[data-niveau='noir'] span {
+  background: var(--feu-noir);
+}
+
+.quand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(10 * var(--u)) calc(26 * var(--u));
+}
+
+.quand h2 {
+  font: 800 calc(76 * var(--u)) / 0.92 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  word-spacing: 0.07em;
+  text-wrap: balance;
+}
+
+.pourquoi {
+  font-size: max(16px, calc(25 * var(--u)));
+  font-weight: 560;
+  line-height: 1.32;
+  text-wrap: pretty;
+}
+
+.duree {
+  font-size: max(14.5px, calc(20 * var(--u)));
+  font-weight: 500;
+  line-height: 1.4;
+}
+.duree b {
+  font-weight: 700;
+}
+.duree a {
+  font-weight: 650;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1.5px;
+}
+
+.principal,
+.bouton {
+  min-height: max(36px, calc(44 * var(--u)));
+  padding: 0 1.1em;
+  border: 0;
+  border-radius: 9px;
+  font-size: max(14.5px, calc(19 * var(--u)));
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    scale 0.2s var(--glisse),
+    background 0.2s;
+}
+.principal {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+.bouton {
+  background: rgb(246 242 231 / 0.13);
+  color: var(--blanc-voile);
+}
+.bouton:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+:is(.principal, .bouton):active {
+  scale: 0.97;
+}
+
+/* ---------- les instruments ---------- */
+.instruments {
+  position: absolute;
+  left: var(--marge);
+  bottom: calc(362 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  gap: calc(40 * var(--u));
+}
+
+.instrument {
+  display: grid;
+  grid-template-rows: auto auto minmax(2.7em, auto);
+  font-size: max(13.5px, calc(18 * var(--u)));
+  line-height: 1.35;
+  animation: poser 0.6s 0.36s var(--glisse) backwards;
+}
+.instrument:nth-child(n + 3) {
+  animation-delay: 0.42s;
+}
+.instrument:nth-child(n + 5) {
+  animation-delay: 0.48s;
+}
+
+.instrument[data-marque] {
+  grid-template-columns: auto auto;
+  column-gap: calc(16 * var(--u));
+}
+.instrument[data-marque] > svg {
+  grid-row: 1 / 4;
+  align-self: center;
+}
+
+.instrument h3 {
+  grid-row: 2;
+  font: 650 1em / 1.35 var(--police-texte);
+}
+
+.valeur {
+  grid-row: 1;
+  display: flex;
+  align-items: flex-end;
+  height: calc(56 * var(--u));
+  min-height: 34px;
+  font: 800 max(30px, calc(58 * var(--u))) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+.valeur svg {
+  width: max(34px, calc(58 * var(--u)));
+  height: max(34px, calc(58 * var(--u)));
+}
+
+.notes {
+  grid-row: 3;
+  display: grid;
+  align-content: start;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.notes svg {
+  vertical-align: -0.12em;
+}
+
+/* ---------- le pied ---------- */
+.pied {
+  position: absolute;
+  left: var(--marge);
+  bottom: calc(14 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(24 * var(--u));
+  color: var(--brume);
+  font-size: max(13px, calc(16 * var(--u)));
+  pointer-events: none;
+}
+.pied button {
+  pointer-events: auto;
+}
+.pied strong {
+  color: var(--fanal);
+}
+
+:global(html:not([data-animations='cinema'])) :is(.mot b, .dit > *, .instrument) {
+  animation: none;
+}
+:global(html[data-animations='immobile']) :is(.dessus, .principal, .bouton) {
+  transition: none;
+}

@@ -13,7 +13,7 @@ export const lisse = (a: number, b: number, x: number): number => {
 }
 /** sRVB → lumière linéaire. */
 export const lineaire = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-const hexa = (h: string): Couleur => [
+export const hexa = (h: string): Couleur => [
   lineaire(parseInt(h.slice(1, 3), 16) / 255),
   lineaire(parseInt(h.slice(3, 5), 16) / 255),
   lineaire(parseInt(h.slice(5, 7), 16) / 255),
@@ -153,6 +153,76 @@ export function hisse(t: number): number {
 }
 
 export const sorti = (t: number): number => 1 - (1 - borne(t)) ** 4
+
+/** Ce que la météo ajoute à la scène, chaque part de 0 (rien) à 1 (au plus fort). */
+export interface Temps {
+  pluie: number
+  neige: number
+  brume: number
+  orage: number
+}
+
+/** Pluie, neige, brume et orage d'après le code météo de l'OMM (celui d'Open-Meteo). */
+export function tempsQuIlFait(code: number | null | undefined): Temps {
+  const t: Temps = { pluie: 0, neige: 0, brume: 0, orage: 0 }
+  if (code == null) return t
+  const fort = (faible: number, moyen: number, franc: number, base: number) =>
+    code <= base ? faible : code <= base + 2 ? moyen : franc
+  if (code === 45 || code === 48) t.brume = 0.95
+  else if (code >= 51 && code <= 57) Object.assign(t, { pluie: fort(0.22, 0.32, 0.42, 51), brume: 0.3 })
+  else if (code >= 61 && code <= 67) Object.assign(t, { pluie: fort(0.5, 0.72, 0.95, 61), brume: 0.22 })
+  else if (code >= 71 && code <= 77) Object.assign(t, { neige: fort(0.45, 0.7, 1, 71), brume: 0.35 })
+  else if (code >= 80 && code <= 82) Object.assign(t, { pluie: 0.6 + 0.2 * (code - 80), brume: 0.15 })
+  else if (code === 85 || code === 86) Object.assign(t, { neige: code === 85 ? 0.6 : 1, brume: 0.3 })
+  else if (code >= 95) Object.assign(t, { pluie: 0.9, brume: 0.25, orage: 1 })
+  return t
+}
+
+/**
+ * Un ciel couvert éteint les couleurs et l'astre. `voile` : 0 ciel dégagé, 1 plafond bas.
+ * L'eau et la terre suivent moins : c'est le ciel qui se ferme.
+ */
+export function ternir(l: Lumiere, voile: number): Lumiere {
+  if (voile <= 0) return l
+  const couleurs = l.couleurs.map((c, i) => {
+    const gris = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    const k = voile * [0.62, 0.6, 0.5, 0.75, 0.6, 0.55, 0.3, 0.2][i]!
+    const ombre = 1 - voile * [0.3, 0.26, 0.18, 0.7, 0.34, 0.2, 0.15, 0.1][i]!
+    return [0.94, 1, 1.07].map((t, n) => mix(c[n]!, gris * t, k) * ombre) as Couleur
+  })
+  return { ...l, couleurs, teinte: l.teinte.map((v) => v * (1 - 0.6 * voile)) as Couleur }
+}
+
+/** Lumière linéaire → sRVB, de 0 à 255. */
+const octet = (c: number): number =>
+  Math.round(255 * borne(c <= 0.0031308 ? c * 12.92 : 1.055 * borne(c) ** (1 / 2.4) - 0.055))
+export const enCss = ([r, v, b]: Couleur): string => `rgb(${octet(r)} ${octet(v)} ${octet(b)})`
+
+/**
+ * Le même ciel en dégradé, du haut vers le bas de l'écran : il tient la place du monde pendant que la
+ * carte graphique se prépare, et le remplace sur une machine qui ne sait pas le peindre.
+ * `y` : 0 en haut de l'écran, 1 en bas. Les deux derniers repères sont l'eau, sous l'horizon.
+ */
+export function cielSimple(l: Lumiere, horizon: number): { y: number; couleur: Couleur }[] {
+  const [zenith, milieu, bas, , , , eau] = l.couleurs as [
+    Couleur,
+    Couleur,
+    Couleur,
+    Couleur,
+    Couleur,
+    Couleur,
+    Couleur,
+  ]
+  const entre = (a: Couleur, b: Couleur, t: number) => a.map((v, i) => mix(v, b[i]!, t)) as Couleur
+  return [
+    { y: 0, couleur: entre(zenith, milieu, 0.35) },
+    { y: horizon * 0.62, couleur: entre(milieu, bas, 0.22) },
+    { y: horizon, couleur: bas },
+    { y: horizon, couleur: entre(bas, eau, 0.35) },
+    { y: horizon + (1 - horizon) * 0.42, couleur: entre(eau, milieu, 0.12) },
+    { y: 1, couleur: eau.map((v) => v * 0.45) as Couleur },
+  ]
+}
 
 export interface Ressort {
   v: number

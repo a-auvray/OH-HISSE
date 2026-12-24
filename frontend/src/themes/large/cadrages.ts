@@ -7,7 +7,7 @@ export interface CadragePage extends Cadrage {
 
 /** Trois places le long de la coque : à l'étrave (on voit la mer à droite), au milieu, à la poupe. */
 const ETRAVE = [0.33, -0.44] as const
-const MILIEU = [1.75, -0.6] as const
+const MILIEU = [1.75, -0.503] as const
 const POUPE = [2.6, -0.52] as const
 
 /**
@@ -15,13 +15,20 @@ const POUPE = [2.6, -0.52] as const
  * une page dessinée pour le Large le laisse à nu.
  */
 const CADRAGES: Readonly<Record<string, CadragePage>> = {
-  '/streetlifting': { coque: MILIEU },
-  '/streetlifting/seance-du-jour': { coque: ETRAVE },
+  // Le calendrier écrit son pied de page dans le rouge de la carène : la ligne blanche passe juste au-dessus.
+  '/streetlifting': { coque: [1.75, -0.509] },
+  '/streetlifting/seance-du-jour': { coque: ETRAVE, plein: true },
   '/streetlifting/saisie': { coque: POUPE, voile: 0.35 },
-  '/streetlifting/analyse': { coque: MILIEU, voile: 0.2 },
+  // Comme le calendrier, l’analyse écrit dans le rouge : le rail des grandeurs.
+  '/streetlifting/analyse': { coque: MILIEU, plein: true },
   '/vie-courante': { voile: 0.8 },
-  '/marine': { voile: 0.8 },
-  '/objectifs': { voile: 0.55 },
+  '/marine': { plein: true },
+  '/marine/assistant': { voile: 0.6 },
+  '/marine/carte': { voile: 0.3 },
+  '/marine/carnet': { voile: 0.6 },
+  '/objectifs': { plein: true },
+  '/objectifs/blocs': { voile: 0.72 },
+  '/objectifs/max': { voile: 0.6 },
 }
 
 export function cadrageDe(chemin: string): CadragePage {

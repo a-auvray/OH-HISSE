@@ -82,7 +82,8 @@ export function PanneauPeriode({ brouillon, fait, fermer }: Props) {
         exit={{ opacity: 0 }}
       />
       <motion.aside
-        className={`${ui.carte} ${styles.detail}`}
+        className={`${ui.carte} ${styles.detail} ${periode.panneau}`}
+        data-periode={couleur}
         role="dialog"
         aria-modal="true"
         aria-label={titre}
@@ -91,7 +92,9 @@ export function PanneauPeriode({ brouillon, fait, fermer }: Props) {
         exit={{ x: '105%' }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       >
-        <p className={ui.etiquette}>{fin >= debut ? datesDe({ debut, fin }) : 'Dates à revoir'}</p>
+        <p className={`${ui.etiquette} ${styles.quand}`}>
+          {fin >= debut ? datesDe({ debut, fin }) : 'Dates à revoir'}
+        </p>
         <h2 className={ui.titre}>{titre}</h2>
         <form className={periode.formulaire} onSubmit={enregistrer}>
           <label>
@@ -156,18 +159,19 @@ export function PanneauPeriode({ brouillon, fait, fermer }: Props) {
           <div className={periode.boutons}>
             <button
               type="submit"
-              className={ui.principal}
+              className={`${ui.principal} ${styles.principal}`}
               disabled={enCours || !libelle.trim() || !debut || !fin || fin < debut}
             >
               Enregistrer
             </button>
-            <button type="button" className={ui.bouton} onClick={fermer}>
+            <button type="button" className={`${ui.bouton} ${styles.bouton}`} onClick={fermer}>
               Fermer
             </button>
             {id !== undefined && (
               <button
                 type="button"
-                className={`${ui.bouton} ${ui.danger}`}
+                className={`${ui.bouton} ${ui.danger} ${styles.bouton}`}
+                data-confirme={aConfirmer || undefined}
                 disabled={enCours}
                 onClick={supprimer}
               >

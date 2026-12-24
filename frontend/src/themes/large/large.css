@@ -54,9 +54,33 @@ html[data-theme='large'] {
   color: var(--blanc-voile);
 }
 
-/* Machine sans WebGL2 : un ciel et une mer peints en CSS, l'appli marche pareil. */
-[data-theme='large']:not([data-monde-peint]) body {
-  background: linear-gradient(#0b2146, #2a5677 62%, #0a2a3b 62.2%, #04131d) fixed;
+/*
+ * Sous le monde, le même ciel en dégradé, aux couleurs de l'heure (monde.ts) : on le voit pendant que la
+ * carte graphique se prépare, et toujours sur une machine sans WebGL2. L'appli marche pareil.
+ */
+[data-theme='large'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(
+    var(--ciel-haut, #0b2146),
+    var(--ciel-milieu, #1b4767) 38.5%,
+    var(--ciel-horizon, #2a5677) 62.09%,
+    var(--ciel-mer, #0f3a4d) 62.12%,
+    var(--ciel-large, #0a2a3b) 78%,
+    var(--ciel-fond, #04131d)
+  );
+}
+
+[data-theme='large'][data-naissance] body::before {
+  animation: ouvrir-horizon 1.5s var(--glisse) both;
+}
+
+@keyframes ouvrir-horizon {
+  from {
+    clip-path: inset(62% 0 37.8%);
+  }
 }
 
 canvas[data-monde] {
@@ -66,6 +90,16 @@ canvas[data-monde] {
   width: 100vw;
   height: 100vh;
   display: block;
+  opacity: 0;
+  transition: opacity 0.55s;
+}
+
+[data-monde-peint] canvas[data-monde] {
+  opacity: 1;
+}
+
+html[data-animations='immobile'] canvas[data-monde] {
+  transition: none;
 }
 
 /* Un texte posé à même le monde : son encre suit la lumière peinte derrière lui (monde.ts). */

@@ -19,7 +19,8 @@ export interface Etat {
   couverture: number
   vagues: number
   phase: number
-  rayon: number
+  /** Le soleil ou la lune à l'écran : position, rayon (0 : derrière soi). */
+  astre: [number, number, number]
   miroitement: number
   anneau: number
   navire: Quatre
@@ -31,10 +32,29 @@ export interface Etat {
   ouverture: number
   encre: Couleur
   but: Quatre
+  /** Pluie, neige, brume, éclair. */
+  meteo: Quatre
+  /** Marée (0 basse, 1 pleine), vent (0 à 1), lampe de l'objectif allumée. */
+  ambiance: [number, number, number]
+  /** Le pavillon hissé au grand mât, à la couleur de la séance ; 0 en dernier : pas de pavillon. */
+  pavillon: Quatre
 }
 
-/** Largeur maximale peinte : au-delà l'œil ne gagne rien, la carte graphique paie. */
-const PLAFOND = 1440
+/** Les luminances peintes à l'écran, en petit : de quoi choisir l'encre d'un texte. */
+export interface Carte {
+  l: Float32Array
+  largeur: number
+  hauteur: number
+}
+
+/** Largeur peinte au départ : une bonne carte monte ensuite jusqu'à la définition de l'écran. */
+const DEPART = 1440
+const LARGEUR_MAX = 2560
+/** Au-delà, l'image commence à peser ; en deçà de la moitié, il reste de la place. */
+const BUDGET_MS = 7.5
+const LARGEUR_SONDE = 360
+
+type ChronoGL = { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }
 
 /**
  * Le peintre : un seul contexte WebGL2, un triangle, une passe. Il ne décide
@@ -45,27 +65,43 @@ export class Peintre {
   private gl: WebGL2RenderingContext | null = null
   private u: Record<string, WebGLUniformLocation | null> = {}
   private lettres: WebGLTexture | null = null
-  private echelle = 1
+  private sonde: { image: WebGLFramebuffer; tampon: WebGLBuffer; largeur: number; hauteur: number } | null =
+    null
+  private sondage = false
+  private largeur = DEPART
+  private ferme = false
+  private chrono: ChronoGL | null = null
+  private question: WebGLQuery | null = null
+  private images = 0
+  private mesures: number[] = []
+  private readonly quandPret: () => void
 
-  constructor() {
+  /** `quandPret` : la machine sait peindre, ou sait de nouveau ; `quandPerdu` : la carte graphique a repris la main. */
+  constructor(quandPret: () => void, quandPerdu: () => void) {
+    this.quandPret = quandPret
     this.toile.setAttribute('aria-hidden', 'true')
     this.toile.dataset.monde = ''
     this.toile.addEventListener('webglcontextlost', (e) => {
       e.preventDefault()
       this.gl = null
+      this.sonde = null
+      this.sondage = false
+      this.question = null
+      if (!this.ferme) quandPerdu()
     })
-    this.toile.addEventListener('webglcontextrestored', () => this.ouvrir())
+    this.toile.addEventListener('webglcontextrestored', () => {
+      if (!this.ferme) this.ouvrir()
+    })
   }
 
   get pret(): boolean {
     return this.gl !== null
   }
 
-  get pixels(): number {
-    return this.toile.width * this.toile.height
-  }
-
-  /** Vrai si la machine sait peindre le monde ; sinon le thème garde un ciel peint en CSS. */
+  /**
+   * Prépare la peinture. La compilation se fait à côté (une seconde la toute première fois) : la page
+   * reste vive, un ciel en dégradé tient la place, et `quandPret` prévient. Faux si la machine ne sait pas.
+   */
   ouvrir(): boolean {
     let gl: WebGL2RenderingContext | null = null
     try {
@@ -92,12 +128,27 @@ export class Peintre {
       gl.attachShader(programme, s)
     }
     gl.linkProgram(programme)
+    const ailleurs = gl.getExtension('KHR_parallel_shader_compile')
+    const image = bruit()
+    const attendre = () => {
+      if (this.ferme || gl.isContextLost()) return
+      if (ailleurs && !gl.getProgramParameter(programme, ailleurs.COMPLETION_STATUS_KHR))
+        setTimeout(attendre, 12)
+      else this.finir(gl, programme, image)
+    }
+    setTimeout(attendre, 0)
+    return true
+  }
+
+  private finir(gl: WebGL2RenderingContext, programme: WebGLProgram, image: Uint8Array): void {
     if (!gl.getProgramParameter(programme, gl.LINK_STATUS)) {
-      console.error('Le monde ne se peint pas :', gl.getProgramInfoLog(programme))
-      return false
+      const journaux = gl.getAttachedShaders(programme)?.map((s) => gl.getShaderInfoLog(s)) ?? []
+      console.error('Le monde ne se peint pas :', gl.getProgramInfoLog(programme), ...journaux)
+      return
     }
     gl.useProgram(programme)
     gl.bindVertexArray(gl.createVertexArray())
+    this.u = {}
     const nombre = gl.getProgramParameter(programme, gl.ACTIVE_UNIFORMS) as number
     for (let i = 0; i < nombre; i++) {
       const nom = gl.getActiveUniform(programme, i)?.name
@@ -106,7 +157,7 @@ export class Peintre {
 
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, bruit())
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, image)
     gl.generateMipmap(gl.TEXTURE_2D)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
     const fin = gl.getExtension('EXT_texture_filter_anisotropic')
@@ -121,25 +172,35 @@ export class Peintre {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     gl.uniform1i(this.u.uN ?? null, 0)
     gl.uniform1i(this.u.uX ?? null, 1)
+    this.chrono = gl.getExtension('EXT_disjoint_timer_query_webgl2') as ChronoGL | null
     this.gl = gl
     this.taille()
-    return true
+    this.quandPret()
   }
 
+  /** Cale l'image sur la fenêtre. */
   taille(): void {
     const gl = this.gl
     if (!gl) return
-    const k = Math.min(1, PLAFOND / window.innerWidth) * this.echelle
-    this.toile.width = Math.max(1, Math.round(window.innerWidth * k))
-    this.toile.height = Math.max(1, Math.round(window.innerHeight * k))
-    gl.viewport(0, 0, this.toile.width, this.toile.height)
+    const ecran = window.innerWidth * (window.devicePixelRatio || 1)
+    const k = Math.min(ecran, this.largeur, LARGEUR_MAX) / window.innerWidth
+    const l = Math.max(1, Math.round(window.innerWidth * k))
+    const h = Math.max(1, Math.round(window.innerHeight * k))
+    if (this.toile.width === l && this.toile.height === h) return
+    this.toile.width = l
+    this.toile.height = h
   }
 
-  /** Une machine qui peine reçoit moins de pixels, jamais moins d'images. */
+  /** Une machine qui peine reçoit moins de pixels, jamais moins d'images ; une bonne carte en reçoit plus. */
   qualite(facteur: number): void {
-    const avant = this.echelle
-    this.echelle = borne(avant * facteur, 0.42, 1)
-    if (Math.abs(avant - this.echelle) > 0.02) this.taille()
+    const ecran = Math.min(window.innerWidth * (window.devicePixelRatio || 1), LARGEUR_MAX)
+    const avant = Math.min(this.largeur, ecran)
+    this.largeur = borne(avant * facteur, Math.min(ecran, 620), ecran)
+  }
+
+  /** Vrai si la carte dit elle-même le temps qu'elle passe : inutile alors de le deviner aux images perdues. */
+  get chronometre(): boolean {
+    return this.chrono !== null
   }
 
   /** Les grandes lettres posées sur l'eau, pour leur reflet. */
@@ -154,9 +215,19 @@ export class Peintre {
   peindre(e: Etat): void {
     const gl = this.gl
     if (!gl) return
+    // La toile change de taille juste avant d'être repeinte : jamais d'image vide entre les deux.
+    this.taille()
+    this.regler(gl, e, this.toile.width, this.toile.height)
+    const mesure = this.commencerMesure(gl)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    if (mesure) gl.endQuery(mesure.TIME_ELAPSED_EXT)
+  }
+
+  private regler(gl: WebGL2RenderingContext, e: Etat, largeur: number, hauteur: number): void {
     const u = (nom: string) => this.u[nom] ?? null
     const l = e.lumiere
-    gl.uniform2f(u('uR'), this.toile.width, this.toile.height)
+    gl.viewport(0, 0, largeur, hauteur)
+    gl.uniform2f(u('uR'), largeur, hauteur)
     gl.uniform1f(u('uT'), e.temps)
     gl.uniform2f(u('uP'), ...e.position)
     gl.uniform1f(u('uYl'), e.surface)
@@ -164,7 +235,8 @@ export class Peintre {
     gl.uniform2f(u('uNd'), ...e.filtre)
     gl.uniform4f(u('uCam'), ...e.camera, 0)
     gl.uniform4f(u('uA'), l.nuit, e.couverture, e.vagues, e.phase)
-    gl.uniform4f(u('uLune'), e.rayon, l.lune ? 1 : 0, e.miroitement, e.anneau)
+    gl.uniform4f(u('uLune'), l.rayon, l.lune ? 1 : 0, e.miroitement, e.anneau)
+    gl.uniform3f(u('uAs'), ...e.astre)
     gl.uniform3fv(u('uC'), l.couleurs.flat())
     gl.uniform3fv(u('uS'), l.direction)
     gl.uniform3fv(u('uSc'), l.teinte)
@@ -175,39 +247,104 @@ export class Peintre {
     gl.uniform4f(u('uHp'), e.monte, e.heroVisible, e.ouverture, l.lampes)
     gl.uniform3fv(u('uInk'), e.encre)
     gl.uniform4fv(u('uGoal'), e.but)
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.uniform4fv(u('uMt'), e.meteo)
+    gl.uniform3f(u('uMa'), ...e.ambiance)
+    gl.uniform4fv(u('uPav'), e.pavillon)
   }
 
-  /** Les luminances sombre et claire réellement peintes sous un rectangle de l'écran. */
-  lire(r: DOMRect): [number, number] | null {
+  /** Une image sur vingt est chronométrée par la carte ; la définition suit, jamais à chaque image. */
+  private commencerMesure(gl: WebGL2RenderingContext): ChronoGL | null {
+    const chrono = this.chrono
+    if (!chrono) return null
+    if (this.question) {
+      if (!gl.getQueryParameter(this.question, gl.QUERY_RESULT_AVAILABLE)) return null
+      const fausse = gl.getParameter(chrono.GPU_DISJOINT_EXT) as boolean
+      const ms = (gl.getQueryParameter(this.question, gl.QUERY_RESULT) as number) / 1e6
+      gl.deleteQuery(this.question)
+      this.question = null
+      if (!fausse && ms > 0) this.mesures.push(ms)
+      if (this.mesures.length >= 5) {
+        const mediane = this.mesures.sort((a, b) => a - b)[2]!
+        this.mesures = []
+        if (mediane > BUDGET_MS * 1.35) this.qualite(Math.max(0.7, Math.sqrt(BUDGET_MS / mediane)))
+        else if (mediane < BUDGET_MS * 0.4) this.qualite(1.34)
+        return null
+      }
+    }
+    if (++this.images % (this.images < 90 ? 7 : 20) !== 0) return null
+    this.question = gl.createQuery()
+    if (this.question) gl.beginQuery(chrono.TIME_ELAPSED_EXT, this.question)
+    return this.question ? chrono : null
+  }
+
+  /**
+   * Peint l'image en petit, à part, et rend ses luminances une ou deux images plus tard (faux : occupé) : lire la toile
+   * elle-même obligerait la carte à s'arrêter.
+   */
+  sonder(e: Etat, suite: (carte: Carte) => void): boolean {
     const gl = this.gl
-    if (!gl) return null
-    const { width, height } = this.toile
-    const k = width / window.innerWidth
-    const x = borne(Math.floor(r.left * k), 0, width - 1)
-    const l = Math.round(borne(Math.ceil(r.width * k), 1, width - x))
-    const h = Math.round(borne(Math.ceil(r.height * k), 1, height))
-    const y = Math.round(borne(height - Math.floor(r.top * k) - h, 0, height - h))
-    const octets = new Uint8Array(l * h * 4)
-    gl.readPixels(x, y, l, h, gl.RGBA, gl.UNSIGNED_BYTE, octets)
-    const luminances: number[] = []
-    const pas = Math.max(1, ((l * h) / 700) | 0) * 4
-    for (let i = 0; i < octets.length; i += pas)
-      luminances.push(
-        0.2126 * lineaire(octets[i]! / 255) +
-          0.7152 * lineaire(octets[i + 1]! / 255) +
-          0.0722 * lineaire(octets[i + 2]! / 255),
-      )
-    luminances.sort((a, b) => a - b)
-    return [
-      luminances[Math.floor(luminances.length * 0.06)]!,
-      luminances[Math.floor(luminances.length * 0.94)]!,
-    ]
+    if (!gl || this.sondage) return false
+    const largeur = LARGEUR_SONDE
+    const hauteur = Math.max(1, Math.round((largeur * window.innerHeight) / window.innerWidth))
+    if (!this.sonde || this.sonde.hauteur !== hauteur) {
+      gl.activeTexture(gl.TEXTURE2)
+      const texture = gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, largeur, hauteur, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      const image = gl.createFramebuffer()
+      gl.bindFramebuffer(gl.FRAMEBUFFER, image)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
+      const tampon = gl.createBuffer()
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, tampon)
+      gl.bufferData(gl.PIXEL_PACK_BUFFER, largeur * hauteur * 4, gl.STREAM_READ)
+      this.sonde = { image, tampon, largeur, hauteur }
+    }
+    const { image, tampon } = this.sonde
+    gl.bindFramebuffer(gl.FRAMEBUFFER, image)
+    this.regler(gl, e, largeur, hauteur)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, tampon)
+    gl.readPixels(0, 0, largeur, hauteur, gl.RGBA, gl.UNSIGNED_BYTE, 0)
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    const barriere = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    gl.flush()
+    if (!barriere) return false
+    this.sondage = true
+    let essais = 0
+    const attendre = () => {
+      if (!this.sondage || this.gl !== gl || this.ferme) return
+      if (gl.clientWaitSync(barriere, 0, 0) === gl.TIMEOUT_EXPIRED && ++essais < 60) {
+        setTimeout(attendre, 8)
+        return
+      }
+      gl.deleteSync(barriere)
+      const octets = new Uint8Array(largeur * hauteur * 4)
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, tampon)
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, octets)
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null)
+      this.sondage = false
+      const l = new Float32Array(largeur * hauteur)
+      for (let y = 0; y < hauteur; y++)
+        for (let x = 0; x < largeur; x++) {
+          const i = ((hauteur - 1 - y) * largeur + x) * 4
+          l[y * largeur + x] =
+            0.2126 * LINEAIRE[octets[i]!]! +
+            0.7152 * LINEAIRE[octets[i + 1]!]! +
+            0.0722 * LINEAIRE[octets[i + 2]!]!
+        }
+      suite({ l, largeur, hauteur })
+    }
+    setTimeout(attendre, 8)
+    return true
   }
 
   fermer(): void {
+    this.ferme = true
     this.gl?.getExtension('WEBGL_lose_context')?.loseContext()
     this.gl = null
     this.toile.remove()
   }
 }
+
+const LINEAIRE = Float32Array.from({ length: 256 }, (_, i) => lineaire(i / 255))

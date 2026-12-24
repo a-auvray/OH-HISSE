@@ -8,6 +8,7 @@
 import '@fontsource-variable/bricolage-grotesque/standard.css'
 import '@fontsource-variable/geist'
 import './large.css'
+import './hors-espace/hors-espace.css'
 
 import { lazy } from 'react'
 

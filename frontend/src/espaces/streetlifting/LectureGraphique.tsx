@@ -24,6 +24,7 @@ export function LectureGraphique({ analyse }: { analyse: Analyse }) {
               type="button"
               role="radio"
               aria-checked={n.id === nature}
+              data-nature={n.id}
               onClick={() => choisirNature(n.id)}
             >
               {n.libelle} <span>{n.seances}</span>
