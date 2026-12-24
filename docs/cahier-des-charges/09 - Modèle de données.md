@@ -134,6 +134,8 @@ erDiagram
 - **Champs propres à chaque type de sortie en colonnes optionnelles** : plus simple en V1 ; à revoir si le carnet de plongée s'enrichit beaucoup.
 - **Exercices** : une liste commune, pré-remplie (tractions, dips, muscle-up…).
 
+- **Rappels** : `REGLAGESRAPPELS` (une ligne par compte : plage, heures, jour du bilan) et `ETATRAPPEL` (une ligne par sorte de rappel : montré, reporté à, écarté). Le texte n'est jamais stocké, il est refait à chaque fois.
+
 ## ❓ À trancher
 - Programme type d'un bloc : quelle table porte la structure de base des séances ? (cf. [[13 - Décisions et questions ouvertes|Questions ouvertes]])
 - Conditions météo d'une sortie : quelques colonnes suffisent-elles, ou faut-il un relevé complet ?

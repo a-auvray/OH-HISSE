@@ -116,9 +116,10 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
             ))}
           </div>
           {compte && (
-            <Link className={styles.compte} to="/compte">
-              Mon compte
-            </Link>
+            <div className={styles.liens}>
+              <Link to="/rappels">Rappels</Link>
+              <Link to="/compte">Mon compte</Link>
+            </div>
           )}
         </section>
       )}

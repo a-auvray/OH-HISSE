@@ -110,7 +110,7 @@
   padding-bottom: calc(clamp(64px, 9vh, 104px) + 24px);
 }
 .coque[data-dos='bas'] .contenu {
-  padding-bottom: 8px;
+  padding-bottom: calc(8px + var(--place-rappel, 0px));
 }
 
 /* Grain du papier. */
@@ -406,7 +406,7 @@
   min-height: 0;
   overflow-y: auto;
   /* Place pour l'ombre des cartes, et un peu d'air en bas de page. */
-  padding: 4px 6px 40px;
+  padding: 4px 6px calc(40px + var(--place-rappel, 0px));
   margin: -4px -6px 0;
 }
 
