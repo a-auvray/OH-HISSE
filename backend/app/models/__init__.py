@@ -15,6 +15,7 @@ from app.models.streetlifting import (
     RenfoSeance,
     Seance,
     Serie,
+    VersionBloc,
 )
 from app.models.succes import SuccesObtenu, SuiviSucces
 from app.models.utilisateur import LienAcces, Utilisateur
@@ -40,4 +41,5 @@ __all__ = [
     "SuccesObtenu",
     "SuiviSucces",
     "Utilisateur",
+    "VersionBloc",
 ]

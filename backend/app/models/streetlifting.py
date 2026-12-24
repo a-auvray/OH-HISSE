@@ -84,6 +84,16 @@ class ChangementSeance(Personnel, table=True):
     annule_le: dt.datetime | None = Field(default=None, sa_type=DateHeureUTC)
 
 
+class VersionBloc(Personnel, table=True):
+    """Un bloc tel qu'il était avant qu'un import le remplace : de quoi revenir en arrière."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    bloc_id: int = Field(foreign_key="bloc.id", ondelete="CASCADE", index=True)
+    remplacee_le: dt.datetime = Field(default_factory=maintenant, sa_type=DateHeureUTC)
+    # Le bloc, ses objectifs, la place de ses séances faites et ses décalages.
+    instantane: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+
+
 class Seance(Personnel, table=True):
     __table_args__ = (CheckConstraint("ressenti IS NULL OR ressenti BETWEEN 1 AND 10"),)
 

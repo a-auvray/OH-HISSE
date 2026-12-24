@@ -1,0 +1,202 @@
+{
+  "blocs": [
+    {
+      "nom": "Force traction",
+      "type": "force",
+      "cycles": 1,
+      "debut": "2027-04-05",
+      "objectifs": [
+        {
+          "exercice": "traction",
+          "valeur_cible_kg": 55,
+          "date_cible": "2027-04-24"
+        }
+      ],
+      "seances": [
+        {
+          "nom": "Traction lourde",
+          "date": "2027-04-06",
+          "type_seance": "force",
+          "exercices": [
+            {
+              "exercice": "traction",
+              "series": 4,
+              "reps": 3,
+              "rpe_cible": 8
+            }
+          ]
+        },
+        {
+          "nom": "Traction lourde",
+          "date": "2027-04-13",
+          "type_seance": "force",
+          "exercices": [
+            {
+              "exercice": "traction",
+              "series": 4,
+              "reps": 2,
+              "rpe_cible": 8.5
+            }
+          ]
+        },
+        {
+          "nom": "Jour du max",
+          "date": "2027-04-24",
+          "type_seance": "test",
+          "exercices": [
+            {
+              "exercice": "traction",
+              "series": 1,
+              "reps": 3,
+              "charge_kg": 30,
+              "echauffement": true
+            },
+            {
+              "exercice": "traction",
+              "series": 1,
+              "reps": 1,
+              "charge_kg": 45,
+              "echauffement": true
+            },
+            {
+              "exercice": "traction",
+              "series": 1,
+              "reps": 1,
+              "rpe_cible": 9,
+              "charge_kg": 55
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Volume dips",
+      "type": "volume",
+      "cycles": 1,
+      "debut": "2027-04-05",
+      "objectifs": [
+        {
+          "exercice": "dips",
+          "valeur_cible_kg": 70,
+          "date_cible": "2027-06-12"
+        }
+      ],
+      "seances": [
+        {
+          "nom": "Dips volume 1",
+          "date": "2027-04-08",
+          "renfo": [
+            {
+              "exercice": "extension-triceps",
+              "series": 3
+            }
+          ],
+          "exercices": [
+            {
+              "exercice": "dips",
+              "series": [
+                3,
+                5
+              ],
+              "reps": 8,
+              "rpe_cible": 7
+            }
+          ]
+        },
+        {
+          "nom": "Dips volume 2",
+          "date": "2027-04-15",
+          "renfo": [
+            {
+              "exercice": "extension-triceps",
+              "series": 3
+            }
+          ],
+          "exercices": [
+            {
+              "exercice": "dips",
+              "series": [
+                3,
+                5
+              ],
+              "reps": 8,
+              "rpe_cible": 7
+            }
+          ]
+        },
+        {
+          "nom": "Dips volume 3",
+          "date": "2027-04-22",
+          "renfo": [
+            {
+              "exercice": "extension-triceps",
+              "series": 3
+            }
+          ],
+          "exercices": [
+            {
+              "exercice": "dips",
+              "series": [
+                3,
+                5
+              ],
+              "reps": 8,
+              "rpe_cible": 7
+            }
+          ]
+        },
+        {
+          "nom": "Dips volume 4",
+          "date": "2027-04-29",
+          "renfo": [
+            {
+              "exercice": "extension-triceps",
+              "series": 3
+            }
+          ],
+          "exercices": [
+            {
+              "exercice": "dips",
+              "series": [
+                3,
+                5
+              ],
+              "reps": 8,
+              "rpe_cible": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "nom": "Rappels muscle-up",
+      "type": "specifique",
+      "cycles": 1,
+      "debut": "2027-04-05",
+      "seances": [
+        {
+          "nom": "Muscle-up technique",
+          "date": "2027-04-08",
+          "exercices": [
+            {
+              "exercice": "muscle-up-pdc",
+              "series": 5,
+              "reps": 2
+            }
+          ]
+        },
+        {
+          "nom": "Muscle-up technique",
+          "date": "2027-05-06",
+          "exercices": [
+            {
+              "exercice": "muscle-up-pdc",
+              "series": 5,
+              "reps": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

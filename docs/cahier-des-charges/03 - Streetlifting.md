@@ -172,9 +172,11 @@ La prise (supination, pronation, neutre) se choisit à chaque série de traction
 - **Plusieurs objectifs** (22/12/2026) : un par mouvement, chacun avec sa cible et sa date. L'ancien format, avec un seul `objectif`, marche toujours.
 - **Isolation** : dans les mêmes séances, sous `renfo` ou parmi les exercices ; seul le nombre de séries compte.
 - **Test 1RM** (22/12/2026) : `"type_seance": "test"`. Les paliers de la montée en charge portent `"echauffement": true`, la tentative non. Un programme écrit en toutes lettres (« TEST 1RM : montée 30x3, 37.5, 42.5, 45, puis 47.5 / 50 ») est compris aussi.
-- **Un seul bloc en cours** : la séance du jour vient du bloc commencé le plus récemment. Un programme complet tient donc dans un bloc, pas dans trois.
+- **Plusieurs blocs à la fois** (23/12/2026) : `{"blocs": [...]}`, une liste, ou plusieurs JSON à la suite. Chaque bloc s'arrête après sa dernière séance, donc les fins peuvent être différentes. Schéma : `docs/import/schema-blocs.json`.
+- **Ajouter, remplacer ou ignorer** : un bloc qui porte l'`id` ou le nom d'un bloc existant le remplace. Les séances faites restent, les décalages suivent leur séance, et la version d'avant est gardée. Un bloc identique est ignoré, un bloc absent du texte n'est pas touché. L'aperçu le dit avant, et on peut choisir autrement.
+- **La séance du jour** vient du bloc dont la séance est datée le plus tôt ; à défaut, du plus récent. Deux blocs le même jour donnent une seule séance, la plus lourde d'abord, qui compte pour les deux.
 - Au-delà de 12 répétitions, la table RPE ne dit plus rien : la charge part de ce qui a été fait, ou reste à choisir.
-- Exemples : `docs/exemples/programme-plusieurs-objectifs.json` (complet) et `docs/exemples/bloc-force.json` (ancien format).
+- Exemples : `docs/exemples/plusieurs-blocs.json` (trois blocs), `docs/exemples/programme-plusieurs-objectifs.json` (complet) et `docs/exemples/bloc-force.json` (ancien format).
 
 **Charge proposée** — même table RPE que le 1RM :
 - charge totale = 1RM estimé récent × %(reps, RPE cible) ; lest = charge totale − poids du corps, **arrondi à 1,25 kg**, jamais négatif

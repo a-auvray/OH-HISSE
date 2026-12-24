@@ -1005,3 +1005,28 @@ La fiche de l'objectif le dit maintenant, avec les dates et les chiffres du mome
 | Export et suppression du compte | rien à changer : ils prennent toute nouvelle table |
 
 Migration `c8f4a6b1d375`, qui ajoute seulement une table. Essayée dans les deux sens sur une copie de la vraie base : toutes les tables existantes sont identiques.
+
+---
+
+## 23/12/2026 — Importer plusieurs blocs, sans rien perdre
+
+**Branche :** `feat/import-plusieurs-blocs` (retours de review du 23/12, point 5)
+
+- **Avant :** un seul bloc par import, toujours ajouté. `{"blocs": [...]}` et une liste de blocs étaient refusés. Deux JSON collés à la suite, ou dans deux encadrés : le second disparaissait sans message. Un texte entre crochets avant le JSON, ou un JSON échappé, faisait tout échouer.
+- **Lecture :** tous les JSON du texte sont lus. Un morceau illisible est signalé, avec sa ligne, sans empêcher les autres. Un JSON abrégé par « … » est refusé avec le conseil de redemander la version complète : deviner la suite serait pire.
+- **Remplacer :** les séances se retrouvent par leur jour et un mouvement commun. Une séance faite reste exactement comme elle était. Une séance à venir est gardée, modifiée, ajoutée ou retirée selon le texte, et l'aperçu donne le compte. Pour un programme sans dates, qui se répète, la suite est remplacée en entier.
+- **Revenir en arrière :** avant chaque remplacement, le bloc, ses objectifs, la place de ses séances faites et ses décalages sont copiés dans `versionbloc`.
+- **Tout ou rien :** l'enregistrement refait la même lecture que l'aperçu, en une seule transaction.
+- **Pour l'IA :** l'appli écrit elle-même le message, avec les blocs, le format et ce qui a été fait. Recollé tel quel, il est reconnu identique : rien ne change.
+
+### Où plusieurs blocs comptent
+
+| Endroit | Effet |
+|---|---|
+| Séance du jour, accueil, briefing, saisie | adaptés : deux blocs le même jour donnent une seule séance |
+| Reconnaissance d'une séance faite | adaptée : elle peut compter pour deux blocs, mais une même série ne sert qu'une fois |
+| Calendrier, à rattraper | déjà prévus pour plusieurs blocs |
+| Objectifs | un objectif du même titre avec une autre cible n'est pas écrasé : l'aperçu le signale |
+| Récupération, courbes, records | rien à changer : ils ne lisent que les séances faites |
+
+Migration `d9a5b7c2e486`, qui ajoute seulement une table. Essayée dans les deux sens sur une copie de la vraie base : les tables existantes sont identiques.

@@ -416,7 +416,27 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/streetlifting/blocs/apercu': {
+  '/api/streetlifting/blocs/pour-ia': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Blocs Pour Ia
+     * @description Les blocs en cours au format d'import, et le message à donner à une IA pour les faire évoluer.
+     */
+    get: operations['blocs_pour_ia_api_streetlifting_blocs_pour_ia_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/streetlifting/blocs/import/apercu': {
     parameters: {
       query?: never
       header?: never
@@ -426,10 +446,50 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Apercu Bloc
-     * @description Ce que l'import comprendrait du texte collé, sans rien enregistrer.
+     * Apercu Import
+     * @description Ce que l'import ferait du texte collé, bloc par bloc, sans rien enregistrer.
      */
-    post: operations['apercu_bloc_api_streetlifting_blocs_apercu_post']
+    post: operations['apercu_import_api_streetlifting_blocs_import_apercu_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/streetlifting/blocs/import': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Importer Blocs
+     * @description Enregistre les blocs du texte : tous, ou aucun si l'un d'eux ne passe pas.
+     */
+    post: operations['importer_blocs_api_streetlifting_blocs_import_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/streetlifting/blocs/{bloc_id}/revenir': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Revenir En Arriere
+     * @description Remet le bloc comme avant son dernier remplacement par un import.
+     */
+    post: operations['revenir_en_arriere_api_streetlifting_blocs__bloc_id__revenir_post']
     delete?: never
     options?: never
     head?: never
@@ -1056,12 +1116,32 @@ export interface paths {
 export type webhooks = Record<string, never>
 export interface components {
   schemas: {
+    /** ApercuDUnBloc */
+    ApercuDUnBloc: {
+      bloc: components['schemas']['BlocImporte'] | null
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: 'ajouter' | 'remplacer' | 'ignorer'
+      existant: components['schemas']['BlocNomme'] | null
+      bilan: components['schemas']['BilanDuRemplacement'] | null
+      /** Avertissements */
+      avertissements: string[]
+      /** Erreurs */
+      erreurs: components['schemas']['ProblemeImport'][]
+    }
     /**
-     * ApercuBloc
+     * ApercuImport
      * @description Ce que l'import comprendrait du texte, avant d'enregistrer quoi que ce soit.
      */
-    ApercuBloc: {
-      bloc: components['schemas']['BlocImporte'] | null
+    ApercuImport: {
+      /** Blocs */
+      blocs: components['schemas']['ApercuDUnBloc'][]
+      /** Inchanges */
+      inchanges: components['schemas']['BlocNomme'][]
+      /** Existants */
+      existants: components['schemas']['BlocNomme'][]
       /** Noms */
       noms: {
         [key: string]: string
@@ -1113,6 +1193,34 @@ export interface components {
       total: number
       /** Rang Modele */
       rang_modele: number
+    }
+    /**
+     * BilanDuRemplacement
+     * @description Ce qui arrive à chaque séance du bloc remplacé.
+     */
+    BilanDuRemplacement: {
+      /**
+       * Faites
+       * @default 0
+       */
+      faites: number
+      /**
+       * Inchangees
+       * @default 0
+       */
+      inchangees: number
+      /**
+       * Modifiees
+       * @default 0
+       */
+      modifiees: number
+      /**
+       * Ajoutees
+       * @default 0
+       */
+      ajoutees: number
+      /** Retirees */
+      retirees?: string[]
     }
     /** BlocAssocie */
     BlocAssocie: {
@@ -1189,6 +1297,10 @@ export interface components {
       faites?: components['schemas']['SeanceFaiteDuBloc'][]
       /** Changements */
       changements?: components['schemas']['SeanceChangee'][]
+      /** Fin Prevue */
+      fin_prevue?: string | null
+      /** Remplacee Le */
+      remplacee_le?: string | null
       /** Adaptations */
       adaptations?: string[]
       /** Objectifs Crees */
@@ -1213,6 +1325,20 @@ export interface components {
        * @default false
        */
       rouvrir: boolean
+    }
+    /** BlocNomme */
+    BlocNomme: {
+      /** Id */
+      id: number
+      /** Nom */
+      nom: string
+    }
+    /** BlocsPourIA */
+    BlocsPourIA: {
+      /** Message */
+      message: string
+      /** Contenu */
+      contenu: string
     }
     /** BriefingLu */
     BriefingLu: {
@@ -1673,6 +1799,39 @@ export interface components {
       nom: string
       /** Series Equivalentes */
       series_equivalentes: number
+    }
+    /**
+     * ImportDemande
+     * @description Ce que l'utilisateur a collé, tel quel, et ce qu'il a décidé en voyant l'aperçu.
+     */
+    ImportDemande: {
+      /** Texte */
+      texte: string
+      /**
+       * Choix
+       * @description Place du bloc dans le texte → « ajouter », « ignorer », ou l'identifiant à remplacer
+       */
+      choix?: {
+        [key: string]: ('ajouter' | 'ignorer') | number
+      }
+      /**
+       * Objectif Id
+       * @description Objectif auquel rattacher les blocs importés
+       */
+      objectif_id?: number | null
+    }
+    /** ImportFait */
+    ImportFait: {
+      /** Ajoutes */
+      ajoutes?: string[]
+      /** Remplaces */
+      remplaces?: string[]
+      /** Ignores */
+      ignores?: string[]
+      /** Objectifs Crees */
+      objectifs_crees?: string[]
+      /** Objectifs Retrouves */
+      objectifs_retrouves?: string[]
     }
     /** Inscription */
     Inscription: {
@@ -2258,6 +2417,10 @@ export interface components {
         | null
       /** Charge Ecrite Kg */
       charge_ecrite_kg?: number | null
+      /** Type Bloc */
+      type_bloc?: ('force' | 'volume' | 'deload' | 'specifique') | null
+      /** Type Seance */
+      type_seance?: ('test' | 'force' | 'volume' | 'poids_de_corps') | null
       /** Justifications */
       justifications: string[]
     }
@@ -2462,6 +2625,8 @@ export interface components {
       prevue_le?: string | null
       /** A Rattraper */
       a_rattraper?: components['schemas']['SeanceEnRetard'][]
+      /** Reunies */
+      reunies?: components['schemas']['SeanceReunie'][]
     }
     /** SeanceDuProgramme */
     SeanceDuProgramme: {
@@ -2653,6 +2818,15 @@ export interface components {
       date_fin: string | null
       /** Automatique */
       automatique: boolean
+    }
+    /**
+     * SeanceReunie
+     * @description La séance qu'un bloc prévoyait, réunie avec celle d'un autre bloc le même jour.
+     */
+    SeanceReunie: {
+      bloc: components['schemas']['AvancementBloc']
+      /** Nom */
+      nom: string | null
     }
     /** SectionLue */
     SectionLue: {
@@ -2957,14 +3131,6 @@ export interface components {
       valeur?: number | null
       /** Seuil */
       seuil?: number | null
-    }
-    /**
-     * TexteDeBloc
-     * @description Ce que l'utilisateur a collé, tel quel.
-     */
-    TexteDeBloc: {
-      /** Texte */
-      texte: string
     }
     /**
      * TraitDeCote
@@ -4101,7 +4267,7 @@ export interface operations {
       }
     }
   }
-  apercu_bloc_api_streetlifting_blocs_apercu_post: {
+  blocs_pour_ia_api_streetlifting_blocs_pour_ia_get: {
     parameters: {
       query?: never
       header?: never
@@ -4110,11 +4276,7 @@ export interface operations {
         oh_hisse_session?: string | null
       }
     }
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['TexteDeBloc']
-      }
-    }
+    requestBody?: never
     responses: {
       /** @description Successful Response */
       200: {
@@ -4122,7 +4284,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['ApercuBloc']
+          'application/json': components['schemas']['BlocsPourIA']
         }
       }
       /** @description Validation Error */
@@ -4133,6 +4295,126 @@ export interface operations {
         content: {
           'application/json': components['schemas']['HTTPValidationError']
         }
+      }
+    }
+  }
+  apercu_import_api_streetlifting_blocs_import_apercu_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportDemande']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ApercuImport']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  importer_blocs_api_streetlifting_blocs_import_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportDemande']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ImportFait']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
+  revenir_en_arriere_api_streetlifting_blocs__bloc_id__revenir_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        bloc_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['BlocLu']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

@@ -9,6 +9,7 @@ import datetime as dt
 import re
 import tomllib
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -41,6 +42,7 @@ class Probleme:
 @dataclass
 class Resultat:
     bloc: dict[str, Any] | None = None
+    id: int | None = None  # le numéro du bloc dans l'appli, quand le texte vient d'elle
     avertissements: list[str] = field(default_factory=list)
     erreurs: list[Probleme] = field(default_factory=list)
 
@@ -95,6 +97,8 @@ def _champs(objet: dict[str, Any], voulus: tuple[str, ...], lieu: str, resultat:
                 trouves[champ] = objet[normalises[nom]]
                 pris.add(nom)
                 break
+    # Ce que l'appli écrit elle-même pour l'IA (« faite_le »…) se relit sans remarque.
+    pris |= set(regles_import()["reconnus"]["champs"])
     for normalise, original in normalises.items():
         if normalise not in pris:
             resultat.avertissements.append(f"{lieu} : champ « {original} » ignoré.")
@@ -270,7 +274,7 @@ def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> l
             continue
         champs = _champs(
             seance,
-            ("nom", "exercices", "renfo", "date_seance", "type_seance", "consigne"),
+            ("nom", "exercices", "renfo", "date_seance", "date_fin", "type_seance", "consigne"),
             nom_defaut,
             resultat,
         )
@@ -296,6 +300,8 @@ def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> l
             propre["renfo"] = renfo[: limites["renfo_par_seance"]]
         if date := _date(champs.get("date_seance")):
             propre["date"] = date.isoformat()
+            if (fin := _date(champs.get("date_fin"))) and fin > date:
+                propre["date_fin"] = fin.isoformat()
         type_voulu = re.sub(r"[^a-z0-9]+", "_", sans_accents(str(champs.get("type_seance") or "")))
         types: dict[str, list[str]] = regles_import()["types_de_seance"]
         if connu := next((t for t, noms in types.items() if type_voulu.strip("_") in noms), None):
@@ -422,6 +428,60 @@ def _regrouper(avertissements: list[str]) -> list[str]:
     return regroupes
 
 
+def _est_un_bloc(valeur: object) -> bool:
+    """Un objet qui contient des séances (et non une séance, qui contient des exercices)."""
+    if not isinstance(valeur, dict):
+        return False
+    noms = set(regles_import()["champs"]["seances"])
+    return any(re.sub(r"[^a-z0-9]+", "_", sans_accents(c)).strip("_") in noms for c in valeur)
+
+
+def _deballer(valeur: object) -> object:
+    """{"bloc": {...}} ou {"programme": {...}} : le contenu."""
+    if isinstance(valeur, dict) and len(valeur) == 1:
+        ((cle, contenu),) = valeur.items()
+        if sans_accents(cle) in ("bloc", "programme", "block", "program") and isinstance(contenu, dict):
+            return contenu
+    return valeur
+
+
+def separer(valeurs: Iterable[object]) -> list[object]:
+    """Les blocs contenus dans un texte : `{"blocs": [...]}`, une liste, plusieurs JSON à la suite."""
+    enveloppes = set(regles_import()["reconnus"]["enveloppes"])
+    buts = set(regles_import()["champs"]["objectif"])
+    blocs: list[object] = []
+    for valeur in valeurs:
+        if isinstance(valeur, list) and any(_est_un_bloc(_deballer(v)) for v in valeur):
+            blocs += valeur
+            continue
+        if isinstance(valeur, dict) and not _est_un_bloc(valeur):
+            cles = {re.sub(r"[^a-z0-9]+", "_", sans_accents(c)).strip("_"): c for c in valeur}
+            if cle := next((cles[c] for c in cles if c in enveloppes), None):
+                contenu = valeur[cle]
+                if isinstance(contenu, dict) and not _est_un_bloc(contenu):
+                    # {"blocs": {"Force": {...}, "Volume": {...}}}
+                    contenu = [
+                        {"nom": nom, **b} if isinstance(b, dict) and "nom" not in b else b
+                        for nom, b in contenu.items()
+                    ]
+                contenu = contenu if isinstance(contenu, list) else [contenu]
+                communs = next((valeur[cles[c]] for c in cles if c in buts), None)
+                blocs += [_avec_objectifs(b, communs) for b in contenu]
+                continue
+        blocs.append(valeur)
+    return blocs
+
+
+def _avec_objectifs(bloc: object, communs: object) -> object:
+    """Des objectifs écrits une fois pour tous les blocs vont à chacun ; les siens l'emportent."""
+    if not communs or not isinstance(bloc, dict):
+        return bloc
+    noms = {sans_accents(c) for c in bloc}
+    if noms & set(regles_import()["champs"]["objectif"]):
+        return bloc
+    return {**bloc, "objectifs": communs, "_objectifs_communs": True}
+
+
 def normaliser(brut: object, connus: list[ExerciceConnu], jour: dt.date) -> Resultat:
     """Le bloc au format exact (ou None si rien n'est utilisable), avec avertissements et erreurs."""
     resultat = _normaliser(brut, connus, jour)
@@ -434,17 +494,15 @@ def _normaliser(brut: object, connus: list[ExerciceConnu], jour: dt.date) -> Res
     defauts, limites = regles_import()["defauts"], regles_import()["limites"]
     if isinstance(brut, list):
         brut = {"seances": brut}
-    # {"bloc": {...}} ou {"programme": {...}} : on prend le contenu.
-    if isinstance(brut, dict) and len(brut) == 1:
-        ((cle, contenu),) = brut.items()
-        if sans_accents(cle) in ("bloc", "programme", "block", "program") and isinstance(contenu, dict):
-            brut = contenu
+    brut = _deballer(brut)
     if not isinstance(brut, dict):
         resultat.erreurs.append(
             Probleme("bloc", "Ce JSON n'est pas un bloc.", "Il doit commencer par « { ».")
         )
         return resultat
 
+    if isinstance(numero := brut.get("id"), int) and not isinstance(numero, bool):
+        resultat.id = numero
     champs = _champs(brut, ("nom", "type", "cycles", "seances", "debut", "objectif"), "Bloc", resultat)
     seances = _seances(champs.get("seances"), connus, resultat)
     if not seances:
@@ -475,6 +533,12 @@ def _normaliser(brut: object, connus: list[ExerciceConnu], jour: dt.date) -> Res
         "cycles": cycles,
         "seances": seances,
     }
+    ecrite = next((_date(brut[c]) for c in ("fin", "date_fin", "end") if c in brut), None)
+    derniere = max((s.get("date_fin") or s["date"] for s in seances if "date" in s), default=None)
+    if ecrite and ecrite.isoformat() != derniere:
+        resultat.avertissements.append(
+            f"Bloc : fin le {ecrite:%d/%m/%Y} non retenue, le bloc s'arrête après sa dernière séance."
+        )
     if champs.get("debut"):
         if debut := _date(champs["debut"]):
             bloc["debut"] = debut.isoformat()
@@ -482,7 +546,11 @@ def _normaliser(brut: object, connus: list[ExerciceConnu], jour: dt.date) -> Res
             resultat.avertissements.append(f"Date de début « {champs['debut']} » illisible : aujourd'hui.")
     if champs.get("objectif"):
         premier = next((e["exercice"] for s in seances for e in s["exercices"]), None)
-        if objectifs := _objectifs(champs["objectif"], connus, premier, jour, resultat):
+        objectifs = _objectifs(champs["objectif"], connus, premier, jour, resultat)
+        if brut.get("_objectifs_communs"):
+            travailles = {e["exercice"] for s in seances for e in s["exercices"]}
+            objectifs = [o for o in objectifs if o["exercice"] in travailles]
+        if objectifs:
             bloc["objectifs"] = objectifs
     resultat.bloc = bloc
     return resultat

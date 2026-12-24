@@ -2,17 +2,16 @@
 
 import datetime as dt
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from fastapi import HTTPException, status
-from pydantic import ValidationError
 from sqlmodel import Session, col, select
 
-from app.models import Bloc, BlocObjectif, Exercice, Objectif, Utilisateur
-from app.moteurs import adaptation, fatigue, import_bloc, lecture_json, poids, recuperation
+from app.models import Bloc, BlocObjectif, Exercice, Objectif, Utilisateur, VersionBloc
+from app.moteurs import adaptation, fatigue, import_bloc, poids, recuperation
 from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, kg, proposer
 from app.moteurs.rattachement import mouvement
 from app.schemas.blocs import (
-    ApercuBloc,
     AvancementBloc,
     BlocImporte,
     BlocLu,
@@ -23,7 +22,6 @@ from app.schemas.blocs import (
     ObjectifDuBloc,
     PalierPrevu,
     PoidsUtilise,
-    ProblemeImport,
     Proposition,
     RenfoDuProgramme,
     RenfoPrevu,
@@ -33,11 +31,11 @@ from app.schemas.blocs import (
     SeanceEnRetard,
     SeanceFaiteDuBloc,
     SeancePrevue,
+    SeanceReunie,
 )
 from app.services import objectifs as service_objectifs
 from app.services import streetlifting as service
 from app.services import suivi, vie_courante
-from app.services.programme import enrichir
 
 
 def slugs_vers_ids(session: Session, utilisateur: Utilisateur) -> dict[str, tuple[int, str]]:
@@ -54,46 +52,6 @@ def resoudre_exercice(texte: str, connus: dict[str, tuple[int, str]]) -> str | N
     catalogue = [import_bloc.ExerciceConnu(slug, nom) for slug, (_, nom) in connus.items()]
     trouve = import_bloc.trouver_exercice(texte, catalogue)
     return trouve.slug if trouve else None
-
-
-def apercu(session: Session, utilisateur: Utilisateur, texte: str, jour: dt.date) -> ApercuBloc:
-    """Lit le texte collé et dit ce que l'import en ferait, sans rien enregistrer."""
-    connus = [
-        import_bloc.ExerciceConnu(e.slug, e.nom, e.categorie, e.charge_externe)
-        for e in service.exercices_accessibles(session, utilisateur)
-    ]
-    noms = {e.slug: e.nom for e in connus}
-    try:
-        lecture = lecture_json.lire(texte)
-    except lecture_json.ErreurLecture as e:
-        probleme = ProblemeImport(
-            message=e.message, ligne=e.ligne, colonne=e.colonne, correction=e.correction
-        )
-        return ApercuBloc(bloc=None, noms=noms, avertissements=[], erreurs=[probleme])
-    resultat = import_bloc.normaliser(lecture.valeur, connus, jour)
-    avertissements = [f"Texte réparé : {r}." for r in lecture.reparations] + resultat.avertissements
-    erreurs = [
-        ProblemeImport(champ=p.champ, message=p.message, correction=p.correction) for p in resultat.erreurs
-    ]
-    bloc = None
-    if resultat.bloc is not None:
-        try:
-            bloc = BlocImporte.model_validate(resultat.bloc)
-        except ValidationError as e:
-            erreurs += [
-                ProblemeImport(champ=" › ".join(str(x) for x in d["loc"]), message=d["msg"])
-                for d in e.errors()
-            ]
-    if bloc is not None:
-        # L'aperçu montre les dates et méthodes comprises, y compris celles seulement écrites dans le nom.
-        for seance in bloc.seances:
-            lue = enrichir(seance.model_dump(mode="json"), jour, noms)
-            seance.exercices = [
-                e.model_copy(update={"methode": comprise.methode})
-                for e, comprise in zip(seance.exercices, lue.exercices, strict=True)
-            ]
-            seance.date, seance.date_fin, seance.titre = lue.date, lue.date_fin, lue.titre
-    return ApercuBloc(bloc=bloc, noms=noms, avertissements=avertissements, erreurs=erreurs)
 
 
 def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImporte) -> BlocImporte:
@@ -411,6 +369,12 @@ def vers_lecture(
         seances_realisees=len(lu.faites),
         seances_total=total(bloc),
         actif=actif,
+        fin_prevue=max((m.date_fin or m.date for m in lu.modeles if m.date), default=None),
+        remplacee_le=session.exec(
+            select(VersionBloc.remplacee_le)
+            .where(VersionBloc.bloc_id == bloc.id)
+            .order_by(col(VersionBloc.id).desc())
+        ).first(),
         faites=[
             SeanceFaiteDuBloc(rang_modele=position % len(lu.modeles), seance_id=s.id, date=s.date)
             for position, s in sorted(lu.faites.items())
@@ -438,9 +402,39 @@ def blocs(session: Session, utilisateur: Utilisateur) -> list[Bloc]:
     return list(session.exec(requete).all())
 
 
-def bloc_actif(tous: dict[int, suivi.Suivi], jour: dt.date) -> suivi.Suivi | None:
-    """Le bloc en cours le plus récent (en cas de chevauchement, le dernier commencé l'emporte)."""
-    return next((s for s in tous.values() if est_actif(s, jour)), None)
+ORDRE_DANS_LA_SEANCE = {"test": 0, "force": 1}
+
+
+def blocs_du_jour(tous: dict[int, suivi.Suivi], jour: dt.date) -> list[suivi.Suivi]:
+    """Les blocs dont la séance est à faire maintenant : un seul d'ordinaire, plusieurs le même jour.
+
+    Le plus récent l'emporte, sauf si un autre a une séance datée plus tôt. Deux séances prévues le même jour
+    se font ensemble ; une séance sans date, ou en retard, n'est jamais ajoutée d'office à une autre (celle en
+    retard est aussi dans « à rattraper »).
+    """
+    actifs = [s for s in tous.values() if est_actif(s, jour)]
+    if not actifs:
+        return []
+
+    def quand(s: suivi.Suivi) -> dt.date | None:
+        modele = s.modeles[s.rang or 0]
+        return max(modele.date, jour) if modele.date else None
+
+    def en_retard(s: suivi.Suivi) -> bool:
+        modele = s.modeles[s.rang or 0]
+        return (fin := modele.date_fin or modele.date) is not None and fin < jour
+
+    dates = {id(s): quand(s) for s in actifs}
+    limite = dates[id(actifs[0])] or jour
+    premiere = min((d for d in dates.values() if d and d <= limite), default=None)
+    if premiere is None:
+        return actifs[:1]
+    ce_jour = [s for s in actifs if dates[id(s)] == premiere]
+    ensemble = [s for s in ce_jour if not en_retard(s)] or ce_jour[:1]
+    # Le plus lourd d'abord, tant qu'on est frais.
+    return sorted(
+        ensemble, key=lambda s: ORDRE_DANS_LA_SEANCE.get(s.modeles[s.rang or 0].type_seance or "", 2)
+    )
 
 
 def _instant(jour: dt.date) -> dt.datetime:
@@ -478,48 +472,45 @@ def _baisse_du_jour(forme: Forme, sommeil_court_h: float, *, test: bool) -> tupl
     return 0.0, None
 
 
-def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) -> SeanceDuJour:
-    tous = suivi.suivis(session, utilisateur, jour)
-    a_rattraper = en_retard(tous, jour)
-    en_cours = bloc_actif(tous, jour)
-    if en_cours is None:
-        return SeanceDuJour(
-            bloc=None,
-            nom=None,
-            poids=None,
-            propositions=[],
-            message="Aucun bloc en cours : importe un bloc pour recevoir ta séance du jour.",
-            a_rattraper=a_rattraper,
-        )
+@dataclass(frozen=True)
+class _JourJ:
+    """Ce qui vaut pour toute la journée, quel que soit le bloc."""
 
-    bloc, rang = en_cours.bloc, en_cours.rang
-    assert rang is not None and en_cours.prochaine is not None and bloc.id is not None  # noqa: S101
-    pdc = poids.poids_a_la_date(service.pesees(session, utilisateur), jour)
-    exercices = slugs_vers_ids(session, utilisateur)
-    modele = en_cours.modeles[rang]
+    jour: dt.date
+    pdc: poids.PoidsDuCorps | None
+    exercices: dict[str, tuple[int, str]]
+    externes: frozenset[int]
+    catalogue: dict[int, Exercice]
+    etat: fatigue.EtatMusculaire
+    sommeil_h: float | None
+
+
+def _propositions(
+    session: Session,
+    utilisateur: Utilisateur,
+    en_cours: suivi.Suivi,
+    modele: SeanceDuProgramme,
+    suites: dict[str, suivi.SuiteDuMouvement],
+    jour_j: _JourJ,
+    consignes: list[str],
+) -> list[Proposition]:
+    """Ce qu'il y a à soulever pour ce bloc. Complète `consignes` si la forme du jour change quelque chose."""
+    bloc = en_cours.bloc
     regles = charger_regles()
-    etat, sommeil_h = suivi.forme_du_jour(session, utilisateur, _instant(jour))
-    suites = suivi.adapter(session, utilisateur, en_cours, jour)
-    consignes: list[str] = []
-    if sommeil_h is not None and sommeil_h < regles.sommeil_court_h:
-        consignes.append(f"Nuit de {sommeil_h:g} h : séance adaptée")
-
-    externes = service.exercices_externes(session, utilisateur)
-    catalogue = service.exercices_par_id(session, utilisateur)
     propositions = []
     for ligne in (e for e in modele.exercices if not e.echauffement):
-        exercice_id, nom = exercices[ligne.exercice]
-        externe = exercice_id in externes
-        base = service.poids_pris_en_compte(externe, pdc)
+        exercice_id, nom = jour_j.exercices[ligne.exercice]
+        externe = exercice_id in jour_j.externes
+        base = service.poids_pris_en_compte(externe, jour_j.pdc)
         prevu = ExercicePrevu(
             ligne.exercice, ligne.series_min, ligne.series_max, ligne.reps, ligne.rpe_cible, ligne.methode
         )
-        forme = forme_pour(etat, ligne.exercice, sommeil_h)
+        forme = forme_pour(jour_j.etat, ligne.exercice, jour_j.sommeil_h)
         if forme.raison_recuperation:
             raison = f"{nom} — {forme.raison_recuperation}"
             if raison not in consignes:  # deux lignes du même exercice : une seule fois
                 consignes.append(raison)
-        if catalogue[exercice_id].categorie == "poids_de_corps":
+        if jour_j.catalogue[exercice_id].categorie == "poids_de_corps":
             # Pas de charge à calculer : seuls les séries et le RPE visé s'ajustent à la forme.
             souple = proposer(prevu, bloc.type, [], 0.0, forme, regles)  # type: ignore[arg-type]
             propositions.append(
@@ -580,8 +571,8 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
                 )
             )
             continue
-        historique = service.performances(session, utilisateur, exercice_id, avant=jour)
-        resultat = proposer(prevu, bloc.type, historique, base, forme, regles, jour)  # type: ignore[arg-type]
+        historique = service.performances(session, utilisateur, exercice_id, avant=jour_j.jour)
+        resultat = proposer(prevu, bloc.type, historique, base, forme, regles, jour_j.jour)  # type: ignore[arg-type]
         propositions.append(
             Proposition(
                 methode=ligne.methode,
@@ -595,26 +586,94 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
                 justifications=list(resultat.justifications),
             )
         )
+    return propositions
 
+
+def _avancement(en_cours: suivi.Suivi) -> AvancementBloc:
+    bloc, rang = en_cours.bloc, en_cours.rang
+    assert rang is not None and en_cours.prochaine is not None and bloc.id is not None  # noqa: S101
+    return AvancementBloc(
+        id=bloc.id,
+        nom=bloc.nom,
+        type=bloc.type,
+        numero=en_cours.prochaine + 1,
+        total=total(bloc),
+        rang_modele=rang,
+    )
+
+
+def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) -> SeanceDuJour:
+    tous = suivi.suivis(session, utilisateur, jour)
+    a_rattraper = en_retard(tous, jour)
+    du_jour = blocs_du_jour(tous, jour)
+    if not du_jour:
+        return SeanceDuJour(
+            bloc=None,
+            nom=None,
+            poids=None,
+            propositions=[],
+            message="Aucun bloc en cours : importe un bloc pour recevoir ta séance du jour.",
+            a_rattraper=a_rattraper,
+        )
+
+    pdc = poids.poids_a_la_date(service.pesees(session, utilisateur), jour)
+    etat, sommeil_h = suivi.forme_du_jour(session, utilisateur, _instant(jour))
+    jour_j = _JourJ(
+        jour=jour,
+        pdc=pdc,
+        exercices=slugs_vers_ids(session, utilisateur),
+        externes=service.exercices_externes(session, utilisateur),
+        catalogue=service.exercices_par_id(session, utilisateur),
+        etat=etat,
+        sommeil_h=sommeil_h,
+    )
+    consignes: list[str] = []
+    if sommeil_h is not None and sommeil_h < charger_regles().sommeil_court_h:
+        consignes.append(f"Nuit de {sommeil_h:g} h : séance adaptée")
+
+    propositions: list[Proposition] = []
+    echauffement: list[PalierPrevu] = []
+    renfo: dict[int, RenfoPrevu] = {}
+    modeles: list[SeanceDuProgramme] = []
+    for en_cours in du_jour:
+        assert en_cours.rang is not None  # noqa: S101
+        modele = en_cours.modeles[en_cours.rang]
+        suites = suivi.adapter(session, utilisateur, en_cours, jour)
+        siennes = _propositions(session, utilisateur, en_cours, modele, suites, jour_j, consignes)
+        if modeles:  # venue d'un autre bloc : la saisie doit savoir de quel genre de séance il s'agit
+            for p in siennes:
+                p.type_bloc = en_cours.bloc.type  # type: ignore[assignment]
+                p.type_seance = modele.type_seance
+        modeles.append(modele)
+        propositions += siennes
+        echauffement += _paliers(
+            modele,
+            jour_j.exercices,
+            jour_j.externes,
+            _adaptation(suites, jour_j.externes, jour_j.exercices, pdc, set()),
+        )
+        for r in _renfo_prevu(modele, jour_j.exercices):
+            deja = renfo.get(r.exercice_id)
+            if deja is None or deja.series < r.series:  # le même renfo dans les deux blocs : une fois suffit
+                renfo[r.exercice_id] = r
+
+    premier = modeles[0]
     return SeanceDuJour(
-        bloc=AvancementBloc(
-            id=bloc.id,
-            nom=bloc.nom,
-            type=bloc.type,
-            numero=en_cours.prochaine + 1,
-            total=total(bloc),
-            rang_modele=rang,
-        ),
-        nom=modele.titre,
-        prevue_le=modele.date if modele.date and modele.date > jour else None,
+        bloc=_avancement(du_jour[0]),
+        nom=" + ".join(dict.fromkeys(m.titre or m.nom for m in modeles)),
+        prevue_le=premier.date if premier.date and premier.date > jour else None,
         a_rattraper=a_rattraper,
-        consigne=modele.consigne,
-        type_seance=modele.type_seance,
+        reunies=[
+            SeanceReunie(bloc=_avancement(s), nom=m.titre or m.nom)
+            for s, m in zip(du_jour, modeles, strict=True)
+        ]
+        if len(du_jour) > 1
+        else [],
+        consigne="\n".join(m.consigne for m in modeles if m.consigne) or None,
+        type_seance=premier.type_seance,
         poids=PoidsUtilise(kg=pdc.kg, a_jour=pdc.a_jour) if pdc else None,
-        echauffement=_paliers(
-            modele, exercices, externes, _adaptation(suites, externes, exercices, pdc, set())
-        ),
+        echauffement=echauffement,
         propositions=propositions,
-        renfo=_renfo_prevu(modele, exercices),
+        renfo=list(renfo.values()),
         forme=FormeDuJour(sommeil_h=sommeil_h, recuperation_restant_h=etat.restant_h, consignes=consignes),
     )

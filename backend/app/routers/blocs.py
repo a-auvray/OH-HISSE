@@ -9,18 +9,20 @@ from app.core.authentification import UtilisateurDep
 from app.core.base_de_donnees import SessionDep
 from app.models import Bloc, Objectif
 from app.schemas.blocs import (
-    ApercuBloc,
+    ApercuImport,
     BlocImporte,
     BlocLu,
     BlocModifie,
+    BlocsPourIA,
     ChangementDemande,
     ChangementFait,
+    ImportDemande,
+    ImportFait,
     SeanceDuJour,
     SeancePrevue,
-    TexteDeBloc,
 )
 from app.services import blocs as service
-from app.services import changements, suivi, vie_courante
+from app.services import changements, export_ia, import_blocs, suivi, vie_courante
 
 routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 
@@ -35,10 +37,32 @@ def lister_blocs(utilisateur: UtilisateurDep, session: SessionDep) -> list[BlocL
     ]
 
 
-@routeur.post("/blocs/apercu")
-def apercu_bloc(donnees: TexteDeBloc, utilisateur: UtilisateurDep, session: SessionDep) -> ApercuBloc:
-    """Ce que l'import comprendrait du texte collé, sans rien enregistrer."""
-    return service.apercu(session, utilisateur, donnees.texte, vie_courante.aujourdhui())
+@routeur.get("/blocs/pour-ia")
+def blocs_pour_ia(utilisateur: UtilisateurDep, session: SessionDep) -> BlocsPourIA:
+    """Les blocs en cours au format d'import, et le message à donner à une IA pour les faire évoluer."""
+    return export_ia.pour_ia(session, utilisateur, vie_courante.aujourdhui())
+
+
+@routeur.post("/blocs/import/apercu", responses={404: {}})
+def apercu_import(donnees: ImportDemande, utilisateur: UtilisateurDep, session: SessionDep) -> ApercuImport:
+    """Ce que l'import ferait du texte collé, bloc par bloc, sans rien enregistrer."""
+    return import_blocs.apercu(session, utilisateur, donnees)
+
+
+@routeur.post("/blocs/import", status_code=status.HTTP_201_CREATED, responses={404: {}, 422: {}})
+def importer_blocs(donnees: ImportDemande, utilisateur: UtilisateurDep, session: SessionDep) -> ImportFait:
+    """Enregistre les blocs du texte : tous, ou aucun si l'un d'eux ne passe pas."""
+    choisi = a_moi(session, Objectif, donnees.objectif_id, utilisateur) if donnees.objectif_id else None
+    return import_blocs.importer(session, utilisateur, donnees, choisi)
+
+
+@routeur.post("/blocs/{bloc_id}/revenir", responses={404: {}, 422: {}})
+def revenir_en_arriere(bloc_id: int, utilisateur: UtilisateurDep, session: SessionDep) -> BlocLu:
+    """Remet le bloc comme avant son dernier remplacement par un import."""
+    bloc = a_moi(session, Bloc, bloc_id, utilisateur)
+    import_blocs.revenir(session, utilisateur, bloc)
+    session.refresh(bloc)
+    return service.vers_lecture(session, utilisateur, bloc, vie_courante.aujourdhui())
 
 
 @routeur.post("/blocs", status_code=status.HTTP_201_CREATED, responses={404: {}, 422: {}})

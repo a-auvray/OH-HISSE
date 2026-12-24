@@ -70,8 +70,23 @@ uv run python scripts/creer_compte.py
 
 Puis, dans **Streetlifting → Blocs**, importe un bloc (exemples : `docs/exemples/`).
 Le bloc se **colle directement** (Ctrl+V dans la zone, ou bouton « Coller ») : un aperçu montre ce qui a été compris et ce
-qui a été deviné, puis « Importer ce bloc » enregistre. Le texte n'a pas besoin d'être exact. Les `objectifs` du
+qui a été deviné, puis « Importer » enregistre. Le texte n'a pas besoin d'être exact. Les `objectifs` du
 bloc, un par mouvement, sont créés dans **Objectifs** et rattachés, ou retrouvés s'ils existent déjà.
+
+### Passer d'un bloc au suivant avec une IA
+
+1. Dans **Objectifs → Blocs**, clique sur « Copier le message pour l'IA ».
+2. Colle-le dans ta conversation et écris ta demande à l'endroit indiqué.
+3. Copie toute la réponse, reviens dans **Blocs** et clique sur « Coller ».
+4. L'aperçu dit pour chaque bloc : ajouté, remplacé, ou déjà dans l'appli. La liste « À l'import » permet de choisir
+   autrement.
+5. Clique sur « Importer ».
+
+- Les séances déjà faites restent telles quelles, même si l'IA les a oubliées. Tes décalages restent aussi.
+- Un bloc absent du texte n'est pas touché.
+- Un bloc fini n'est pas écrasé par un nouveau du même nom : le nouveau est ajouté à côté.
+- « Revenir à la version d'avant », sur la carte du bloc, annule le dernier remplacement.
+- Deux blocs le même jour donnent une seule séance du jour. Une fois faite, elle compte pour les deux.
 
 ## Noter une séance
 

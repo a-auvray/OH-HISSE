@@ -72,6 +72,18 @@ export function AvecRattrapage({ children }: { children: ReactNode }) {
           Rien de prévu aujourd’hui. Voici ta prochaine séance, <b>{dateLongue(seance.prevue_le)}</b>.
         </p>
       )}
+      {(seance?.reunies ?? []).length > 1 && (
+        <p className={styles.plusTard}>
+          {(seance?.reunies ?? []).length} blocs prévoient une séance ce jour-là :{' '}
+          {(seance?.reunies ?? []).map((r, i) => (
+            <span key={r.bloc.id}>
+              {i > 0 && ', '}
+              <b>{r.nom}</b> ({r.bloc.nom})
+            </span>
+          ))}
+          . Les voici en une seule séance ; elle comptera pour chacun.
+        </p>
+      )}
       <div key={version} className={styles.vue}>
         {children}
       </div>

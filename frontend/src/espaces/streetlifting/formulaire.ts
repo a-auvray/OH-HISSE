@@ -147,9 +147,9 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
           exercice_id: p.exercice_id,
           methode: p.methode ?? null,
           module:
-            seance.type_seance === 'test'
+            (p.type_seance ?? seance.type_seance) === 'test'
               ? moduleDuTest(p.reps)
-              : seance.bloc?.type === 'volume'
+              : (p.type_bloc ?? seance.bloc?.type) === 'volume'
                 ? ('volume' as const)
                 : ('force' as const),
           series: Array.from({ length: p.series }, () => ({

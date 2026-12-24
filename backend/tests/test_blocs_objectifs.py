@@ -54,10 +54,11 @@ def test_l_exemple_a_plusieurs_objectifs_s_importe_tel_quel(connecte: TestClient
     fichier = EXEMPLE.with_name("programme-plusieurs-objectifs.json")
     texte = fichier.read_text(encoding="utf-8")
 
-    apercu = connecte.post("/api/streetlifting/blocs/apercu", json={"texte": texte}).json()
-    reponse = connecte.post("/api/streetlifting/blocs", json=apercu["bloc"])
+    apercu = connecte.post("/api/streetlifting/blocs/import/apercu", json={"texte": texte}).json()
+    reponse = connecte.post("/api/streetlifting/blocs", json=apercu["blocs"][0]["bloc"])
 
     assert (apercu["erreurs"], apercu["avertissements"]) == ([], [])
+    assert apercu["blocs"][0]["erreurs"] == []
     assert reponse.status_code == 201
     lu = reponse.json()
     assert (len(lu["objectifs_ids"]), lu["seances_total"]) == (3, 9)

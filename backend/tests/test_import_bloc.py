@@ -255,10 +255,15 @@ COLLE_DEPUIS_UNE_CONVERSATION = """Voici ton programme :
 
 
 def apercu(client: TestClient, texte: str) -> dict[str, Any]:
-    reponse = client.post("/api/streetlifting/blocs/apercu", json={"texte": texte})
+    reponse = client.post("/api/streetlifting/blocs/import/apercu", json={"texte": texte})
     assert reponse.status_code == 200
     lu: dict[str, Any] = reponse.json()
-    return lu
+    premier = lu["blocs"][0] if lu["blocs"] else {"bloc": None, "avertissements": [], "erreurs": []}
+    return lu | {
+        "bloc": premier["bloc"],
+        "avertissements": lu["avertissements"] + premier["avertissements"],
+        "erreurs": lu["erreurs"] + premier["erreurs"],
+    }
 
 
 def test_l_apercu_lit_un_texte_imparfait_sans_rien_enregistrer(connecte: TestClient) -> None:

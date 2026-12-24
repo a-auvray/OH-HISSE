@@ -109,8 +109,8 @@ def test_le_depart_se_donne_dans_le_json_d_un_bloc(connecte: TestClient) -> None
         '{"nom": "x", "seances": [{"exercices": ["traction 3x5"]}], '
         '"objectif": {"exercice": "traction", "cible": 50, "max actuel": 40}}'
     )
-    apercu = connecte.post("/api/streetlifting/blocs/apercu", json={"texte": texte}).json()
-    assert connecte.post("/api/streetlifting/blocs", json=apercu["bloc"]).status_code == 201
+    apercu = connecte.post("/api/streetlifting/blocs/import/apercu", json={"texte": texte}).json()
+    assert connecte.post("/api/streetlifting/blocs", json=apercu["blocs"][0]["bloc"]).status_code == 201
 
     assert connecte.get("/api/objectifs").json()[0]["depart_kg"] == 40
 

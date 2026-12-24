@@ -1,50 +1,58 @@
 import { type ChangeEvent, type ClipboardEvent, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api/client'
-import { type ApercuBloc, messageErreur, type ObjectifLu } from '../../api/types'
-import { dateCourte, nombre } from '../../commun/format'
-import { METHODES } from './modules'
+import { type ApercuImport, type ImportFait, messageErreur, type ObjectifLu } from '../../api/types'
+import { ApercuDeLImport, type Choix } from './ApercuDeLImport'
 import styles from './Blocs.module.css'
-import { SEANCES_VISIBLES, TYPES_BLOC } from './chronologie'
+import { PourIA } from './PourIA'
 import ui from './ui.module.css'
 
 const EXEMPLE = `{
-  "nom": "Printemps — trois mouvements",
-  "type": "force",
-  "cycles": 1,
-  "objectifs": [
-    { "exercice": "traction", "valeur_cible_kg": 55, "date_cible": "2027-03-27" },
-    { "exercice": "dips", "valeur_cible_kg": 70, "date_cible": "2027-04-03" }
-  ],
-  "seances": [
-    { "nom": "Haut du corps lourd", "date": "2027-01-04",
-      "exercices": [
-        { "exercice": "traction", "series": [3, 5], "reps": 3, "rpe_cible": 8 },
-        { "exercice": "dips", "series": 4, "reps": 3, "rpe_cible": 7.5, "methode": "cluster" }
-      ],
-      "renfo": [{ "exercice": "curl", "series": 3 }] }
+  "blocs": [
+    {
+      "nom": "Force traction",
+      "type": "force",
+      "cycles": 1,
+      "objectifs": [{ "exercice": "traction", "valeur_cible_kg": 55, "date_cible": "2027-03-27" }],
+      "seances": [
+        { "nom": "Traction lourde", "date": "2027-01-04",
+          "exercices": [{ "exercice": "traction", "series": [3, 5], "reps": 3, "rpe_cible": 8 }],
+          "renfo": [{ "exercice": "curl", "series": 3 }] }
+      ]
+    },
+    {
+      "nom": "Volume dips",
+      "type": "volume",
+      "cycles": 1,
+      "seances": [
+        { "nom": "Dips", "date": "2027-01-06",
+          "exercices": [{ "exercice": "dips", "series": 4, "reps": 8, "charge_kg": 20 }] }
+      ]
+    }
   ]
 }`
 
 const PANNE = 'Le serveur ne répond pas. Réessaie dans un instant.'
 
 /**
- * Import d'un bloc en deux temps : le texte (collé, tapé ou venu d'un fichier) est lu par le serveur, qui
- * montre ce qu'il a compris, ce qu'il a deviné et ce qui bloque ; rien n'est enregistré avant « Importer ».
+ * Import d'un ou plusieurs blocs en deux temps : le texte (collé, tapé ou venu d'un fichier) est lu par le
+ * serveur, qui dit bloc par bloc ce qu'il ferait (ajouter, remplacer, ignorer) ; rien n'est enregistré avant
+ * « Importer ». Changer un choix refait la lecture : l'aperçu montre toujours exactement ce qui sera fait.
  */
 export function ImportBloc({
   apresImport,
   objectif = null,
 }: {
   apresImport: () => void
-  /** L'objectif depuis lequel on importe : le bloc lui est rattaché. */
+  /** L'objectif depuis lequel on importe : les blocs lui sont rattachés. */
   objectif?: ObjectifLu | null
 }) {
   const fichier = useRef<HTMLInputElement>(null)
   const zone = useRef<HTMLTextAreaElement>(null)
   const reponse = useRef<HTMLDivElement>(null)
   const [texte, setTexte] = useState('')
-  const [apercu, setApercu] = useState<ApercuBloc | null>(null)
+  const [apercu, setApercu] = useState<ApercuImport | null>(null)
+  const [choix, setChoix] = useState<Choix>({})
   const [erreur, setErreur] = useState<string | null>(null)
   const [succes, setSucces] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
@@ -56,20 +64,22 @@ export function ImportBloc({
 
   function oublierLaReponse() {
     setApercu(null)
+    setChoix({})
     setErreur(null)
     setSucces(null)
   }
 
-  async function verifier(contenu: string) {
-    oublierLaReponse()
+  async function verifier(contenu: string, voulus: Choix = {}) {
+    if (Object.keys(voulus).length === 0) oublierLaReponse()
+    setChoix(voulus)
     if (!contenu.trim()) {
-      setErreur('Rien à lire : colle le JSON du bloc.')
+      setErreur('Rien à lire : colle le JSON de tes blocs.')
       return
     }
     setEnCours(true)
     try {
-      const { data, error } = await api.POST('/api/streetlifting/blocs/apercu', {
-        body: { texte: contenu },
+      const { data, error } = await api.POST('/api/streetlifting/blocs/import/apercu', {
+        body: { texte: contenu, choix: voulus },
       })
       if (data) setApercu(data)
       else setErreur(messageErreur(error, 'Lecture impossible.'))
@@ -115,28 +125,21 @@ export function ImportBloc({
   }
 
   async function importer() {
-    if (!apercu?.bloc) return
+    if (!apercu) return
     setErreur(null)
     setEnCours(true)
     try {
-      const { data, error } = await api.POST('/api/streetlifting/blocs', {
+      const { data, error } = await api.POST('/api/streetlifting/blocs/import', {
         // L'objectif choisi l'emporte sur celui que le texte décrirait pour le même mouvement.
-        body: objectif ? { ...apercu.bloc, objectif_id: objectif.id } : apercu.bloc,
+        body: { texte, choix, objectif_id: objectif?.id ?? null },
       })
       if (!data) {
         setErreur(messageErreur(error, 'Import impossible.'))
         return
       }
-      const suite = [
-        phraseObjectifs('Créé et rattaché', data.objectifs_crees ?? []),
-        phraseObjectifs('Rattaché, déjà existant', [
-          ...(objectif ? [objectif.titre] : []),
-          ...(data.objectifs_retrouves ?? []),
-        ]),
-      ].join('')
-      setApercu(null)
+      oublierLaReponse()
       setTexte('')
-      setSucces(`« ${data.nom} » importé : ${data.seances_total} séances.${suite}`)
+      setSucces(phraseDeFin(data, objectif))
       apresImport()
     } catch {
       setErreur(PANNE)
@@ -149,7 +152,7 @@ export function ImportBloc({
     <>
       {objectif && (
         <p className={styles.vise}>
-          Le bloc importé sera rattaché à l’objectif <strong>{objectif.titre}</strong>.
+          Ce que tu importes sera rattaché à l’objectif <strong>{objectif.titre}</strong>.
         </p>
       )}
       <div className={styles.actionsImport}>
@@ -179,14 +182,14 @@ export function ImportBloc({
       </div>
 
       <label className={styles.zone}>
-        <span className={ui.etiquette}>Ou colle le bloc ici (Ctrl+V)</span>
+        <span className={ui.etiquette}>Ou colle le texte ici, un ou plusieurs blocs (Ctrl+V)</span>
         <textarea
           ref={zone}
           className={`${ui.champ} ${styles.texte}`}
           value={texte}
           rows={5}
           spellCheck={false}
-          placeholder={'{ "nom": "…", "seances": [ … ] }'}
+          placeholder={'{ "blocs": [ … ] }'}
           onPaste={auCollage}
           onChange={(e) => {
             setTexte(e.target.value)
@@ -217,18 +220,26 @@ export function ImportBloc({
           </p>
         )}
         {apercu && (
-          <Apercu
+          <ApercuDeLImport
             apercu={apercu}
             enCours={enCours}
+            changer={(rang, voulu) => void verifier(texte, { ...choix, [rang]: voulu })}
             importer={() => void importer()}
             annuler={oublierLaReponse}
           />
         )}
       </div>
 
+      <PourIA />
+
       <details className={styles.format}>
         <summary>Format attendu</summary>
         <pre>{EXEMPLE}</pre>
+        <p>
+          Un seul bloc, une liste de blocs ou plusieurs JSON à la suite marchent aussi. Un bloc du même nom
+          qu’un bloc existant le remplace, sans toucher aux séances déjà faites ; l’aperçu te laisse choisir
+          autrement. Chaque bloc s’arrête après sa dernière séance : les fins peuvent être différentes.
+        </p>
         <p>
           Pas besoin d’être exact : les oublis prennent une valeur par défaut, annoncée dans l’aperçu. Seul le
           nom de l’exercice compte vraiment (traction, dips, muscle-up, développé couché, soulevé de terre).
@@ -250,97 +261,19 @@ export function ImportBloc({
   )
 }
 
-function phraseObjectifs(debut: string, titres: string[]): string {
-  if (titres.length === 0) return ''
-  return ` ${debut} : ${titres.map((t) => `« ${t} »`).join(', ')}.`
-}
+const citer = (noms: string[]) => noms.map((n) => `« ${n} »`).join(', ')
 
-interface PropsApercu {
-  apercu: ApercuBloc
-  enCours: boolean
-  importer: () => void
-  annuler: () => void
-}
-
-function Apercu({ apercu, enCours, importer, annuler }: PropsApercu) {
-  const { bloc, noms, avertissements, erreurs } = apercu
-  const nomDe = (slug: string) => noms[slug] ?? slug
-
-  return (
-    <section className={styles.apercu} aria-label="Aperçu du bloc">
-      {erreurs.map((e, i) => (
-        <div key={i} className={ui.erreur} role="alert">
-          <p>
-            {e.ligne != null && <strong>{`Ligne ${e.ligne}, colonne ${e.colonne} : `}</strong>}
-            {e.champ && <strong>{`${e.champ} : `}</strong>}
-            {e.message}
-          </p>
-          {e.correction && <p>{e.correction}</p>}
-        </div>
-      ))}
-
-      {bloc && (
-        <>
-          <h2 className={ui.titre}>{bloc.nom}</h2>
-          <p className={styles.resume}>
-            {TYPES_BLOC[bloc.type]} · {bloc.cycles} cycle{bloc.cycles > 1 ? 's' : ''} · {bloc.seances.length}{' '}
-            séance{bloc.seances.length > 1 ? 's' : ''} par cycle
-          </p>
-          {(bloc.objectifs ?? []).length > 0 && (
-            <ul className={styles.objectifsLus} aria-label="Objectifs du bloc">
-              {(bloc.objectifs ?? []).map((o) => (
-                <li key={o.exercice}>
-                  Objectif : {nomDe(o.exercice)}, {nombre(o.valeur_cible_kg)} kg pour le{' '}
-                  {dateCourte(o.date_cible)}
-                </li>
-              ))}
-            </ul>
-          )}
-          <ol className={styles.modeles} data-long={bloc.seances.length > SEANCES_VISIBLES || undefined}>
-            {bloc.seances.map((s, i) => (
-              <li key={i}>
-                <strong>{s.nom}</strong>
-                <span>
-                  {s.date ? `${dateCourte(s.date)} · ` : ''}
-                  {[
-                    ...(s.exercices ?? []).map((e) => {
-                      const series = Array.isArray(e.series) ? `${e.series[0]}–${e.series[1]}` : e.series
-                      const rpe = e.rpe_cible != null ? ` RPE ${nombre(e.rpe_cible)}` : ''
-                      const methode = METHODES.find((m) => m.valeur === e.methode)?.nom.toLowerCase()
-                      return `${nomDe(e.exercice)} ${series}×${e.reps}${methode ? ` ${methode}` : ''}${rpe}`
-                    }),
-                    ...(s.renfo ?? []).map((r) => `${nomDe(r.exercice)} ${r.series} séries`),
-                  ].join(' · ')}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-
-      {avertissements.length > 0 && (
-        <details className={styles.avertissements} open>
-          <summary>
-            {avertissements.length} point{avertissements.length > 1 ? 's' : ''} à vérifier
-          </summary>
-          <ul>
-            {avertissements.map((a, i) => (
-              <li key={i}>{a}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      <div className={styles.actionsTexte}>
-        {bloc && (
-          <button type="button" className={ui.principal} onClick={importer} disabled={enCours}>
-            Importer ce bloc
-          </button>
-        )}
-        <button type="button" className={ui.discret} onClick={annuler}>
-          Annuler
-        </button>
-      </div>
-    </section>
-  )
+function phraseDeFin(fait: ImportFait, objectif: ObjectifLu | null): string {
+  const ajoutes = fait.ajoutes ?? []
+  const remplaces = fait.remplaces ?? []
+  const retrouves = [...(objectif ? [objectif.titre] : []), ...(fait.objectifs_retrouves ?? [])]
+  return [
+    ajoutes.length > 0 && `Ajouté : ${citer(ajoutes)}.`,
+    remplaces.length > 0 && `Remplacé, séances faites gardées : ${citer(remplaces)}.`,
+    (fait.objectifs_crees ?? []).length > 0 &&
+      `Objectif créé et rattaché : ${citer(fait.objectifs_crees ?? [])}.`,
+    retrouves.length > 0 && `Objectif rattaché, déjà existant : ${citer([...new Set(retrouves)])}.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
 }

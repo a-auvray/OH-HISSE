@@ -8,6 +8,9 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Import de plusieurs blocs d'un coup, avec des fins différentes. L'aperçu dit pour chacun s'il est ajouté, remplacé ou ignoré, ce qui change et ce qui mérite une vérification ; tu peux choisir autrement. Les séances faites ne bougent jamais, et un bloc remplacé peut revenir à sa version d'avant.
+- « Copier le message pour l'IA » : tous tes blocs, ce que tu as fait et le format à respecter, prêts à coller. Schéma : `docs/import/schema-blocs.json`. Exemple : `docs/exemples/plusieurs-blocs.json`.
+- Deux blocs prévus le même jour donnent une seule séance du jour, qui compte pour les deux.
 - Calendrier : une séance prévue se décale en la glissant vers un autre jour, ou depuis son panneau. Une séance manquée reste « à rattraper » jusqu'à ce que tu la fasses, la décales ou l'abandonnes. L'appli prévient d'un conflit sans jamais bloquer, et chaque changement s'annule.
 - Objectifs : « D'où viennent ces chiffres » explique, sur chaque fiche, pourquoi l'Analyse, la progression et le niveau actuel ne donnent pas le même max.
 - Accueil : dans les quatre thèmes, il s'empile en une colonne sur téléphone, tablette ou avec un fort zoom, au lieu de déborder en largeur. Les autres écrans restent prévus pour l'ordinateur.
@@ -34,6 +37,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Exercices au poids du corps (pompes, tractions, dips, muscle-up, squat), noms explicites (« Traction lestée »…) et module de saisie sur chaque série ; l'import de bloc distingue lest et poids du corps.
 
 ### Modifié
+- Import par collage : tout le texte est lu, même en plusieurs morceaux, entre crochets, cité ou échappé. Avant, un second bloc collé à la suite était perdu sans message.
 - Analyse : une courbe ne relie plus que des séances du même type (force, volume, cluster, poids du corps, test), au choix. Tonnage, séries et répétitions deviennent des barres par semaine ou par mois. Chaque graphique affiche la question à laquelle il répond.
 - Streetlifting s'ouvre sur le calendrier ; la séance du jour garde son onglet, et l'accueil y mène directement.
 - Max d'une séance : la moyenne de ses séries, avec le calcul de chacune à l'écran ; une répétition à la limite fait foi seule. Charges, récupération, sommeil et objectifs : onze incohérences corrigées (`docs/recherche/coherence-des-formules.md`).

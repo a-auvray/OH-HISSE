@@ -23,11 +23,31 @@ const BLOC = {
   ],
 }
 
-const APERCU = {
+const lu = (extra: object = {}) => ({
   bloc: BLOC,
+  action: 'ajouter',
+  existant: null,
+  bilan: null,
+  avertissements: [],
+  erreurs: [],
+  ...extra,
+})
+
+const APERCU = {
+  blocs: [lu()],
+  inchanges: [],
+  existants: [{ id: 9, nom: 'Force' }],
   noms: { traction: 'Tractions', dips: 'Dips', curl: 'Curl' },
   avertissements: ['Texte réparé : espaces invisibles du copier-coller retirés.'],
   erreurs: [],
+}
+
+const FAIT = {
+  ajoutes: ['Force'],
+  remplaces: [],
+  ignores: [],
+  objectifs_crees: ['55 kg de lest aux tractions', 'Dips : +70 kg'],
+  objectifs_retrouves: [],
 }
 
 const IMPORTE = {
@@ -54,7 +74,7 @@ describe('Blocs : import', () => {
   beforeEach(() => {
     envois = []
     apercu = () => Response.json(APERCU)
-    enregistrement = () => Response.json(IMPORTE, { status: 201 })
+    enregistrement = () => Response.json(FAIT, { status: 201 })
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
       const r = requete instanceof Request ? requete : new Request(String(requete))
       if (r.method !== 'POST') return Response.json([])
@@ -63,7 +83,7 @@ describe('Blocs : import', () => {
     })
   })
 
-  const zone = () => screen.getByRole('textbox', { name: /colle le bloc/i })
+  const zone = () => screen.getByRole('textbox', { name: /colle le texte/i })
   const verifier = async (texte: string) => {
     fireEvent.change(zone(), { target: { value: texte } })
     await userEvent.click(screen.getByRole('button', { name: 'Vérifier' }))
@@ -73,7 +93,7 @@ describe('Blocs : import', () => {
     rendre(<Blocs />)
     await verifier('{ mon bloc }')
 
-    const bloc = await screen.findByRole('region', { name: 'Aperçu du bloc' })
+    const bloc = await screen.findByRole('region', { name: 'Aperçu de l’import' })
     expect(within(bloc).getByRole('heading', { name: 'Force' })).toBeInTheDocument()
     expect(bloc).toHaveTextContent('Tractions 3–5×5 RPE 8')
     expect(bloc).toHaveTextContent('Curl 3 séries')
@@ -81,7 +101,9 @@ describe('Blocs : import', () => {
     expect(bloc).toHaveTextContent('Objectif : Tractions, 55 kg')
     expect(bloc).toHaveTextContent('Objectif : Dips, 70 kg')
     expect(bloc).toHaveTextContent('1 point à vérifier')
-    expect(envois).toEqual([{ url: '/api/streetlifting/blocs/apercu', corps: { texte: '{ mon bloc }' } }])
+    expect(envois).toEqual([
+      { url: '/api/streetlifting/blocs/import/apercu', corps: { texte: '{ mon bloc }', choix: {} } },
+    ])
   })
 
   it('importe exactement ce que l’aperçu montre, puis dit ce qui est fait', async () => {
@@ -91,9 +113,12 @@ describe('Blocs : import', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Importer ce bloc' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '« Force » importé : 2 séances. Créé et rattaché : « 55 kg de lest aux tractions », « Dips : +70 kg ».',
+      'Ajouté : « Force ». Objectif créé et rattaché : « 55 kg de lest aux tractions », « Dips : +70 kg ».',
     )
-    expect(envois[1]).toEqual({ url: '/api/streetlifting/blocs', corps: BLOC })
+    expect(envois[1]).toEqual({
+      url: '/api/streetlifting/blocs/import',
+      corps: { texte: '{ mon bloc }', choix: {}, objectif_id: null },
+    })
     expect(zone()).toHaveValue('')
   })
 
@@ -102,8 +127,8 @@ describe('Blocs : import', () => {
 
     fireEvent.paste(zone(), { clipboardData: { getData: () => '{ collé }' } })
 
-    expect(await screen.findByRole('region', { name: 'Aperçu du bloc' })).toBeInTheDocument()
-    expect(envois[0]?.corps).toEqual({ texte: '{ collé }' })
+    expect(await screen.findByRole('region', { name: 'Aperçu de l’import' })).toBeInTheDocument()
+    expect(envois[0]?.corps).toEqual({ texte: '{ collé }', choix: {} })
     expect(zone()).toHaveValue('{ collé }')
   })
 
@@ -116,8 +141,8 @@ describe('Blocs : import', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Coller' }))
 
-    expect(await screen.findByRole('region', { name: 'Aperçu du bloc' })).toBeInTheDocument()
-    expect(envois[0]?.corps).toEqual({ texte: '{ presse-papiers }' })
+    expect(await screen.findByRole('region', { name: 'Aperçu de l’import' })).toBeInTheDocument()
+    expect(envois[0]?.corps).toEqual({ texte: '{ presse-papiers }', choix: {} })
   })
 
   it('propose Ctrl+V quand le navigateur refuse le presse-papiers', async () => {
@@ -141,7 +166,9 @@ describe('Blocs : import', () => {
   it('dit la ligne, la colonne et la correction quand le texte est cassé', async () => {
     apercu = () =>
       Response.json({
-        bloc: null,
+        blocs: [],
+        inchanges: [],
+        existants: [],
         noms: {},
         avertissements: [],
         erreurs: [
@@ -165,7 +192,7 @@ describe('Blocs : import', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Importer ce bloc' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Refusé.')
-    expect(screen.getByRole('region', { name: 'Aperçu du bloc' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Aperçu de l’import' })).toBeInTheDocument()
   })
 
   it('rattache le bloc à l’objectif depuis lequel on importe', async () => {
@@ -176,7 +203,7 @@ describe('Blocs : import', () => {
       envois.push({ url: new URL(r.url).pathname, corps: await r.json() })
       return r.url.endsWith('/apercu')
         ? apercu()
-        : Response.json({ ...IMPORTE, objectifs_crees: ['Dips : +70 kg'] }, { status: 201 })
+        : Response.json({ ...FAIT, objectifs_crees: ['Dips : +70 kg'] }, { status: 201 })
     })
     rendre(<Blocs />, { adresse: '/objectifs/blocs?objectif=7' })
     expect(await screen.findByText('Traction +45 kg')).toBeInTheDocument()
@@ -185,19 +212,125 @@ describe('Blocs : import', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Importer ce bloc' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Rattaché, déjà existant : « Traction +45 kg ».',
+      'Objectif rattaché, déjà existant : « Traction +45 kg ».',
     )
-    expect(envois[1]?.corps).toMatchObject({ objectif_id: 7, objectifs: BLOC.objectifs })
+    expect(envois[1]?.corps).toMatchObject({ objectif_id: 7 })
   })
 
   it('oublie l’aperçu dès que le texte change', async () => {
     rendre(<Blocs />)
     await verifier('{ mon bloc }')
-    await screen.findByRole('region', { name: 'Aperçu du bloc' })
+    await screen.findByRole('region', { name: 'Aperçu de l’import' })
 
     fireEvent.change(zone(), { target: { value: '{ autre }' } })
 
-    expect(screen.queryByRole('region', { name: 'Aperçu du bloc' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Aperçu de l’import' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Blocs : plusieurs à la fois', () => {
+  const plusieurs = {
+    ...APERCU,
+    avertissements: [],
+    inchanges: [{ id: 12, nom: 'Muscle-up' }],
+    blocs: [
+      lu({
+        action: 'remplacer',
+        existant: { id: 9, nom: 'Force' },
+        bilan: { faites: 2, inchangees: 1, modifiees: 2, ajoutees: 3, retirees: ['Traction 5×5'] },
+      }),
+      lu({ bloc: { ...BLOC, nom: 'Volume' }, avertissements: ['Une séance est déjà passée.'] }),
+      lu({ bloc: { ...BLOC, nom: 'Dips' }, action: 'ignorer', existant: { id: 10, nom: 'Dips' } }),
+      lu({ bloc: null, action: 'ignorer', erreurs: [{ champ: 'seances', message: 'Aucune séance.' }] }),
+    ],
+  }
+  let envois: { url: string; corps: Record<string, unknown> }[]
+
+  beforeEach(async () => {
+    envois = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const r = requete instanceof Request ? requete : new Request(String(requete))
+      if (r.url.endsWith('/pour-ia')) return Response.json({ message: 'Tu es…', contenu: '{}' })
+      if (r.method !== 'POST') return Response.json([])
+      envois.push({ url: new URL(r.url).pathname, corps: await r.json() })
+      return r.url.endsWith('/apercu')
+        ? Response.json(plusieurs)
+        : Response.json({ ...FAIT, ajoutes: ['Volume'], remplaces: ['Force'], objectifs_crees: [] })
+    })
+    rendre(<Blocs />)
+    fireEvent.paste(screen.getByRole('textbox', { name: /colle le texte/i }), {
+      clipboardData: { getData: () => 'texte' },
+    })
+    await screen.findByRole('region', { name: 'Aperçu de l’import' })
+  })
+
+  it('dit pour chaque bloc ce qui se passera, et ce qui reste', () => {
+    const force = screen.getByRole('article', { name: 'Force' })
+    expect(force).toHaveTextContent('Remplacé')
+    expect(force).toHaveTextContent('2 séances déjà faites : on n’y touche pas')
+    expect(force).toHaveTextContent('1 séance sans changement')
+    expect(force).toHaveTextContent('2 séances modifiées')
+    expect(force).toHaveTextContent('3 séances en plus')
+    expect(force).toHaveTextContent('1 séance en moins : Traction 5×5')
+    expect(screen.getByRole('article', { name: 'Volume' })).toHaveTextContent('Ajouté')
+    expect(screen.getByRole('article', { name: 'Dips' })).toHaveTextContent('Déjà dans l’appli')
+    expect(screen.getByText('Bloc 4 illisible')).toBeInTheDocument()
+    expect(screen.getByText(/gardé tel quel/)).toHaveTextContent('« Muscle-up »')
+  })
+
+  it('refait l’aperçu quand on choisit autrement, puis importe avec ce choix', async () => {
+    const force = screen.getByRole('article', { name: 'Force' })
+    await userEvent.selectOptions(within(force).getByLabelText('À l’import'), 'Ajouter')
+    expect(envois[1]?.corps).toEqual({ texte: 'texte', choix: { 0: 'ajouter' } })
+
+    const volume = await screen.findByRole('article', { name: 'Volume' })
+    await userEvent.selectOptions(within(volume).getByLabelText('À l’import'), 'Remplacer « Force »')
+    expect(envois[2]?.corps).toEqual({ texte: 'texte', choix: { 0: 'ajouter', 1: 9 } })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Importer les 2 blocs' }))
+    expect(envois[3]?.corps).toEqual({
+      texte: 'texte',
+      choix: { 0: 'ajouter', 1: 9 },
+      objectif_id: null,
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Ajouté : « Volume ». Remplacé, séances faites gardées : « Force ».',
+    )
+  })
+
+  it('copie le message pour l’IA, ou le montre si la copie est refusée', async () => {
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('non'))
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    const bouton = screen.getByRole('button', { name: 'Copier le message pour l’IA' })
+
+    fireEvent.click(bouton)
+    expect(await screen.findByText(/Message copié/)).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledWith('Tu es…')
+
+    fireEvent.click(bouton)
+    expect(await screen.findByLabelText('Message pour l’IA')).toHaveValue('Tu es…')
+  })
+})
+
+describe('Blocs : revenir à la version d’avant', () => {
+  it('demande confirmation, puis remet le bloc', async () => {
+    const envois: string[] = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
+      const r = requete instanceof Request ? requete : new Request(String(requete))
+      if (r.method === 'POST') envois.push(new URL(r.url).pathname)
+      const bloc = { ...IMPORTE, fin_prevue: '2027-02-05', remplacee_le: '2026-12-23T10:00:00Z' }
+      return Response.json(r.method === 'POST' ? bloc : r.url.endsWith('/blocs') ? [bloc] : [])
+    })
+    rendre(<Blocs />)
+
+    expect(await screen.findByText(/Remplacé par un import le 23 déc/)).toBeInTheDocument()
+    expect(screen.getByText(/→/)).toHaveTextContent('5 févr.')
+    await userEvent.click(screen.getByRole('button', { name: 'Revenir à la version d’avant' }))
+    expect(envois).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmer le retour' }))
+
+    expect(envois).toEqual(['/api/streetlifting/blocs/1/revenir'])
+    expect(await screen.findByRole('button', { name: 'Revenir à la version d’avant' })).toBeInTheDocument()
   })
 })
 

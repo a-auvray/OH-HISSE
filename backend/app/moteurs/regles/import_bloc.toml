@@ -41,11 +41,17 @@ date_cible = ["date_cible", "date", "echeance", "deadline", "pour_le"]
 principal = ["principal", "priorite"]
 depart_kg = ["depart_kg", "depart", "max_actuel", "max_de_depart", "max"]
 date_seance = ["date", "jour", "le"]
+date_fin = ["date_fin", "au", "jusqu_au"]
 type_seance = ["type_seance", "type"]
 consigne = ["consigne", "note", "notes", "description", "details"]
 charge_kg = ["charge_kg", "charge", "lest_kg", "lest", "poids"]
 echauffement = ["echauffement", "montee", "warmup"]
 methode = ["methode", "technique", "intensification"]
+
+# Ce qui se lit sans remarque : écrit par l'appli elle-même, ou simple emballage.
+[reconnus]
+champs = ["id", "format", "version", "titre", "fin", "date_fin", "end", "faite_le", "fait", "abandonnee", "objectifs_communs"]
+enveloppes = ["blocs", "blocks", "programmes", "programs", "plans"]
 
 # Les méthodes qui changent la nature d'une série (comparées sans accents, espaces ni tirets).
 [methodes]
