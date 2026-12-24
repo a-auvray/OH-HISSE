@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 
+import { heuresRestantes } from '../../../commun/format'
 import type { NiveauAnimation } from '../../../themes/types'
 import styles from './Champ.module.css'
 import { dessinerColonne } from './dessin'
@@ -35,7 +36,7 @@ export function Colonne({ progression, recupere, restantH, palier, animation, en
       <Toile className={styles.toile} animation={animation} cle={cle} dessiner={dessin} />
       <div className={styles.pied} aria-hidden="true">
         <span className={styles.pourcent}>{pourcent} %</span>
-        <span className={styles.duree}>{recupere ? 'prêt' : `encore ${Math.round(restantH)} h`}</span>
+        <span className={styles.duree}>{recupere ? 'prêt' : `encore ${heuresRestantes(restantH)} h`}</span>
         <span className={styles.date}>{palier.nom}</span>
       </div>
     </div>

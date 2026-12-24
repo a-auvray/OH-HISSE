@@ -2,8 +2,9 @@ import { type CSSProperties, type FormEvent, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { EtatDuJour, Nuit } from '../../../api/types'
-import { aujourdhui, nombre } from '../../../commun/format'
+import { aujourdhui, nombre, heuresRestantes } from '../../../commun/format'
 import { noterNuit, useEtatDuJour } from '../../../espaces/vie-courante/etat'
+import { MusclesFatigues } from '../../../espaces/vie-courante/MusclesFatigues'
 import styles from './Aujourdhui.module.css'
 import { Balance } from './Balance'
 import { Champ } from './Champ'
@@ -235,9 +236,12 @@ function Mur({ etat, nuits, etatNuits, erreurNuits, recharger, rechargerNuits }:
                 : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
             </p>
             <p className={styles.texte}>
-              {r.recupere ? 'Prêt' : `Encore ${Math.round(r.restant_h)} h`} · souffle{' '}
+              {r.recupere ? 'Prêt' : `Encore ${heuresRestantes(r.restant_h)} h`} · souffle{' '}
               <strong className={styles.chiffre}>{palier.nom}</strong>
             </p>
+            <div className={styles.muscles}>
+              <MusclesFatigues recuperation={r} />
+            </div>
             {r.raisons.length > 0 && (
               <details className={styles.details}>
                 <summary>Pourquoi · {r.raisons[0]}</summary>
@@ -331,7 +335,8 @@ function Mur({ etat, nuits, etatNuits, erreurNuits, recharger, rechargerNuits }:
                 ))}
               </div>
               <p className={styles.texte}>
-                <strong className={styles.chiffre}>{v.points}</strong> point{v.points > 1 ? 's' : ''} sur 4
+                <strong className={styles.chiffre}>{v.points}</strong> point
+                {Math.abs(v.points) > 1 ? 's' : ''} sur 4
               </p>
             </div>
             {v.details.length > 0 && (

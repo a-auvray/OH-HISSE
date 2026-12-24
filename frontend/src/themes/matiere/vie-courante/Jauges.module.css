@@ -3,7 +3,7 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: min(100%, 260px);
+  width: 100%;
   aspect-ratio: 1;
 }
 

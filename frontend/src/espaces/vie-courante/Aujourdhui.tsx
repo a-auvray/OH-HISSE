@@ -3,11 +3,13 @@ import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { EtatDuJour } from '../../api/types'
-import { kg, nombre } from '../../commun/format'
+import { kg, nombre, heuresRestantes } from '../../commun/format'
+import { Panneau } from '../../themes/Panneau'
 import { Anneau } from './Anneau'
 import styles from './Aujourdhui.module.css'
 import { noterEcart, noterNuit, peser, useEtatDuJour } from './etat'
-import { musclesEnCours } from './muscles'
+import { MusclesFatigues } from './MusclesFatigues'
+import { SemaineDeNuits } from './SemaineDeNuits'
 
 const QUAND = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'long',
@@ -48,10 +50,9 @@ export function Aujourdhui() {
 
 function Recuperation({ etat }: { etat: EtatDuJour }) {
   const r = etat.recuperation
-  const muscles = musclesEnCours(r.muscles)
   return (
     <motion.section
-      className={`${styles.carte} ${styles.large}`}
+      className={`${styles.carte} ${styles.recup}`}
       {...apparaitre(0)}
       aria-labelledby="titre-recup"
     >
@@ -59,12 +60,17 @@ function Recuperation({ etat }: { etat: EtatDuJour }) {
         Récupération
       </h2>
       <div className={styles.recuperation}>
-        <Anneau valeur={r.progression} libelle={`Récupération à ${Math.round(r.progression * 100)} %`}>
+        <Anneau
+          taille="clamp(150px, 32vh, 300px)"
+          epaisseur={11}
+          valeur={r.progression}
+          libelle={`Récupération à ${Math.round(r.progression * 100)} %`}
+        >
           {r.recupere ? (
             <span className={styles.geant}>Prêt</span>
           ) : (
             <>
-              <span className={styles.geant}>{Math.round(r.restant_h)} h</span>
+              <span className={styles.geant}>{heuresRestantes(r.restant_h)} h</span>
               <span className={styles.petit}>restantes</span>
             </>
           )}
@@ -75,11 +81,21 @@ function Recuperation({ etat }: { etat: EtatDuJour }) {
               ? 'Tu es récupéré : la prochaine séance peut être intense.'
               : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
           </p>
-          <ul className={styles.raisons}>
-            {r.raisons.map((raison) => (
-              <li key={raison}>{raison}</li>
-            ))}
-          </ul>
+          {r.raisons.length > 2 ? (
+            <Panneau id="vie-recuperation" titre="Pourquoi" resume={r.raisons[0]}>
+              <ul className={styles.raisons}>
+                {r.raisons.map((raison) => (
+                  <li key={raison}>{raison}</li>
+                ))}
+              </ul>
+            </Panneau>
+          ) : (
+            <ul className={styles.raisons}>
+              {r.raisons.map((raison) => (
+                <li key={raison}>{raison}</li>
+              ))}
+            </ul>
+          )}
           {r.recup_active_conseillee && (
             <Link to="/marine/assistant" className={styles.lien}>
               Une baignade courte t’aiderait : voir l’assistant de sortie →
@@ -87,19 +103,7 @@ function Recuperation({ etat }: { etat: EtatDuJour }) {
           )}
         </div>
       </div>
-      {muscles.length > 0 && (
-        <ul className={styles.muscles} aria-label="Muscles pas encore récupérés">
-          {muscles.map((m) => (
-            <li key={m.code} data-niveau={m.niveau}>
-              <span>{m.nom}</span>
-              <span className={styles.jauge} aria-hidden="true">
-                <span style={{ width: `${m.part * 100}%` }} />
-              </span>
-              <span className={styles.heures}>{m.heures} h</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <MusclesFatigues recuperation={r} />
     </motion.section>
   )
 }
@@ -117,14 +121,18 @@ function CheatMeal({ etat, apresEcart }: { etat: EtatDuJour; apresEcart: () => v
   }
 
   return (
-    <motion.section className={styles.carte} {...apparaitre(1)} aria-labelledby="titre-ecart">
+    <motion.section
+      className={`${styles.carte} ${styles.zoneEcart}`}
+      {...apparaitre(1)}
+      aria-labelledby="titre-ecart"
+    >
       <h2 id="titre-ecart" className={styles.etiquette}>
         Écart mérité ?
       </h2>
       <div className={styles.ecart}>
         <Anneau
           valeur={Math.max(0, v.points) / 4}
-          taille={130}
+          taille="clamp(92px, 15vh, 140px)"
           epaisseur={12}
           couleur={style.couleur}
           libelle={`${v.points} points`}
@@ -172,50 +180,57 @@ function Nuit({ etat, apresSaisie }: { etat: EtatDuJour; apresSaisie: () => void
   }
 
   return (
-    <motion.section className={styles.carte} {...apparaitre(2)} aria-labelledby="titre-nuit">
+    <motion.section
+      className={`${styles.carte} ${styles.zoneNuit}`}
+      {...apparaitre(2)}
+      aria-labelledby="titre-nuit"
+    >
       <h2 id="titre-nuit" className={styles.etiquette}>
         Cette nuit
       </h2>
-      <form className={styles.saisie} onSubmit={enregistrer}>
-        <label>
-          <span className="sr-only">Heures dormies</span>
-          <input
-            inputMode="decimal"
-            placeholder="7,5"
-            value={heures}
-            onChange={(e) => setHeures(e.target.value)}
-            required
-          />
-          <span>h</span>
-        </label>
-        <div className={styles.lunes} role="radiogroup" aria-label="Qualité du sommeil">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              role="radio"
-              aria-checked={qualite === n}
-              aria-label={`Qualité ${n} sur 5`}
-              data-allume={qualite !== null && n <= qualite ? true : undefined}
-              onClick={() => setQualite(qualite === n ? null : n)}
-            >
-              ☾
-            </button>
-          ))}
-        </div>
-        <button type="submit" className={styles.bouton}>
-          Noter
-        </button>
-      </form>
-      {erreur && <p className={styles.erreur}>{erreur}</p>}
-      <p className={styles.phrase}>
-        {s.moyenne_h !== null && s.moyenne_h !== undefined
-          ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
-          : 'Pas encore de nuit notée cette semaine.'}
-      </p>
-      <Link to="/vie-courante/sommeil" className={styles.lien}>
-        Voir la tendance →
-      </Link>
+      <div className={styles.saisieNuit}>
+        <form className={styles.saisie} onSubmit={enregistrer}>
+          <label>
+            <span className="sr-only">Heures dormies</span>
+            <input
+              inputMode="decimal"
+              placeholder="7,5"
+              value={heures}
+              onChange={(e) => setHeures(e.target.value)}
+              required
+            />
+            <span>h</span>
+          </label>
+          <div className={styles.lunes} role="radiogroup" aria-label="Qualité du sommeil">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                role="radio"
+                aria-checked={qualite === n}
+                aria-label={`Qualité ${n} sur 5`}
+                data-allume={qualite !== null && n <= qualite ? true : undefined}
+                onClick={() => setQualite(qualite === n ? null : n)}
+              >
+                ☾
+              </button>
+            ))}
+          </div>
+          <button type="submit" className={styles.bouton}>
+            Noter
+          </button>
+        </form>
+        {erreur && <p className={styles.erreur}>{erreur}</p>}
+        <p className={styles.phrase}>
+          {s.moyenne_h !== null && s.moyenne_h !== undefined
+            ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
+            : 'Pas encore de nuit notée cette semaine.'}
+        </p>
+        <Link to="/vie-courante/sommeil" className={styles.lien}>
+          Voir la tendance →
+        </Link>
+      </div>
+      <SemaineDeNuits instant={etat.instant} />
     </motion.section>
   )
 }
@@ -237,7 +252,11 @@ function Poids({ etat, apresSaisie }: { etat: EtatDuJour; apresSaisie: () => voi
   }
 
   return (
-    <motion.section className={styles.carte} {...apparaitre(3)} aria-labelledby="titre-poids">
+    <motion.section
+      className={`${styles.carte} ${styles.zonePoids}`}
+      {...apparaitre(3)}
+      aria-labelledby="titre-poids"
+    >
       <h2 id="titre-poids" className={styles.etiquette}>
         Poids du corps
       </h2>

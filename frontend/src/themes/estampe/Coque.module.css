@@ -245,6 +245,28 @@
   gap: var(--espace-8, 32px);
 }
 
+/* Vie courante : la page remplit la hauteur de la coque, sans hauteur minimale (une seule barre de défilement). */
+.coque[data-espace='vie-courante'] {
+  min-height: 0;
+}
+
+.coque[data-espace='vie-courante'] .contenu {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 46px;
+}
+
+/* Le fond de Vie courante : les cernes d'un arbre, gravés dans un angle de la feuille. */
+.coque[data-espace='vie-courante']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--olive) 24%, transparent);
+  mask: url('../cernes.svg') -34vw 30vh / 130vw auto no-repeat;
+}
+
 .ton {
   position: fixed;
   right: 52px;

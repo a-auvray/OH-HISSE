@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 
 import { CarteDuJour } from '../../accueil/CarteDuJour'
 import { useBriefing } from '../../accueil/useBriefing'
-import { charge, chargeSansUnite, kg, nombre } from '../../commun/format'
+import { charge, chargeSansUnite, kg, nombre, heuresRestantes } from '../../commun/format'
 import type { Direction, IdEspace } from '../../espaces/espaces'
 import { nomEtJour } from '../../espaces/streetlifting/changements'
 import { useSession } from '../../session/contexte'
@@ -170,7 +170,7 @@ export function AccueilPapier() {
                 {vie
                   ? vie.recuperation.recupere
                     ? 'pleine forme'
-                    : `encore ${Math.round(vie.recuperation.restant_h)} h avant pleine forme`
+                    : `encore ${heuresRestantes(vie.recuperation.restant_h)} h avant pleine forme`
                   : 'estimée à partir des séances et du sommeil'}
               </p>
             </div>

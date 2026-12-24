@@ -1,8 +1,16 @@
 /* Aujourd'hui, Matière : des plaques posées sur la dalle, la phrase en grotesque condensé. */
 .page {
+  flex: 1 0 auto;
   display: grid;
-  gap: 16px;
-  max-width: 1120px;
+  grid-template-rows: auto 1fr;
+  gap: clamp(12px, 2.2vh, 22px);
+}
+
+.tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 28px;
 }
 
 .attente,
@@ -18,28 +26,31 @@
 
 .phrase {
   margin: 0;
-  font: 800 clamp(2.4rem, 5vw, 4.2rem) / 0.95 var(--police-titre);
+  font: 800 clamp(2.2rem, 3.6vw, 3.8rem) / 0.95 var(--police-titre);
   font-stretch: 82%;
   letter-spacing: -0.02em;
   text-transform: uppercase;
 }
 
 .sousPhrase {
-  margin: -4px 0 4px;
+  margin: 0;
   max-width: 60ch;
   color: var(--texte-doux);
 }
 
+/* Quatre plaques ajustées bord à bord : la récupération en grand, l'écart et le poids, la nuit dessous. */
 .corps {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template:
+    'recup ecart pesee' auto
+    'recup nuit nuit' 1fr
+    / minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
+  max-height: 700px;
 }
 
 .colonne {
-  display: grid;
-  gap: 14px;
+  display: contents;
 }
 
 .recup,
@@ -55,6 +66,59 @@
   border-radius: 14px;
   background: var(--surface);
   box-shadow: var(--ombre-carte);
+}
+
+.recup {
+  grid-area: recup;
+  grid-template-columns: minmax(0, min(46%, 42vh)) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+  align-items: center;
+  column-gap: 28px;
+}
+
+.recup > .rubrique {
+  grid-column: 1 / -1;
+}
+
+.details {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 12px;
+  width: 100%;
+}
+
+.details > section,
+.ecart > section {
+  width: 100%;
+}
+
+.ecart {
+  grid-area: ecart;
+}
+
+/* La nuit prend la largeur : la saisie à gauche, la semaine à droite. */
+.nuit {
+  grid-area: nuit;
+  grid-template: auto 1fr / minmax(0, clamp(290px, 20vw, 370px)) minmax(0, 1fr);
+  align-content: stretch;
+  column-gap: 32px;
+}
+
+.nuit > .rubrique {
+  grid-column: 1 / -1;
+}
+
+.saisieNuit {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 12px;
+}
+
+.pesee {
+  grid-area: pesee;
 }
 
 .recup > *,
@@ -201,8 +265,35 @@
   cursor: not-allowed;
 }
 
-@media (max-width: 900px) {
+/* Fenêtre étroite : la récupération passe au-dessus, puis tout s'empile. */
+@media (max-width: 1180px) {
   .corps {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template:
+      'recup recup' auto
+      'ecart pesee' auto
+      'nuit nuit' minmax(250px, 1fr)
+      / minmax(0, 1fr) minmax(0, 1fr);
+    max-height: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .corps {
+    grid-template:
+      'recup' auto
+      'ecart' auto
+      'pesee' auto
+      'nuit' auto
+      / minmax(0, 1fr);
+  }
+
+  .recup {
+    grid-template: none / minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .nuit {
+    grid-template: auto auto minmax(230px, auto) / minmax(0, 1fr);
+    row-gap: 14px;
   }
 }

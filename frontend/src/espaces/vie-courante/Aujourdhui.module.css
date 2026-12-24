@@ -1,7 +1,46 @@
+/* La récupération d'abord, en grand ; l'écart, le poids et la nuit à sa droite. Toute la page sert. */
 .grille {
+  flex: 1 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template:
+    'recup ecart poids' auto
+    'recup nuit nuit' 1fr
+    / minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: var(--espace-4);
+  max-height: 780px;
+}
+
+.recup {
+  grid-area: recup;
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+}
+
+.zoneEcart {
+  grid-area: ecart;
+}
+
+/* La nuit prend la largeur : la saisie à gauche, la semaine à droite. */
+.zoneNuit {
+  grid-area: nuit;
+  grid-template: auto 1fr / minmax(0, clamp(290px, 20vw, 370px)) minmax(0, 1fr);
+  align-content: stretch;
+  column-gap: var(--espace-8);
+}
+
+.zoneNuit > .etiquette {
+  grid-column: 1 / -1;
+}
+
+.saisieNuit {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--espace-3);
+}
+
+.zonePoids {
+  grid-area: poids;
 }
 
 /* Cartes douces : coins très arrondis, verre vert pâle, aucune arête dure. */
@@ -9,7 +48,7 @@
   display: grid;
   align-content: start;
   gap: var(--espace-4);
-  padding: var(--espace-8);
+  padding: clamp(16px, 2.8vh, 32px) var(--espace-8);
   border-radius: var(--rayon-grand);
   background:
     linear-gradient(
@@ -19,12 +58,6 @@
     ),
     var(--fond-panneau);
   border: 1px solid color-mix(in srgb, var(--accent-clair) 10%, transparent);
-  backdrop-filter: blur(14px);
-}
-
-.large {
-  grid-column: span 2;
-  grid-row: span 2;
 }
 
 .etiquette {
@@ -40,7 +73,7 @@
   display: flex;
   align-items: center;
   gap: var(--espace-12);
-  padding: var(--espace-6) 0;
+  padding: clamp(0px, 1.6vh, 24px) 0;
 }
 
 .geant {
@@ -199,44 +232,35 @@
   color: var(--texte-doux);
 }
 
-.muscles {
-  list-style: none;
-  margin: var(--espace-4) 0 0;
-  padding: 0;
-  display: grid;
-  gap: var(--espace-2);
+/* Fenêtre étroite : la récupération passe au-dessus, puis tout s'empile. */
+@media (max-width: 1180px) {
+  .grille {
+    grid-template:
+      'recup recup' auto
+      'ecart poids' auto
+      'nuit nuit' minmax(250px, 1fr)
+      / minmax(0, 1fr) minmax(0, 1fr);
+    max-height: none;
+  }
 }
 
-.muscles li {
-  display: grid;
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 4ch;
-  align-items: center;
-  gap: var(--espace-4);
-  font-size: 0.9rem;
-}
+@media (max-width: 760px) {
+  .grille {
+    grid-template:
+      'recup' auto
+      'ecart' auto
+      'poids' auto
+      'nuit' auto
+      / minmax(0, 1fr);
+  }
 
-.jauge {
-  height: 6px;
-  border-radius: 3px;
-  background: color-mix(in oklab, currentColor 14%, transparent);
-  overflow: hidden;
-}
+  .recuperation {
+    flex-wrap: wrap;
+    gap: var(--espace-6);
+  }
 
-.jauge span {
-  display: block;
-  height: 100%;
-  background: var(--vie-courante);
-}
-
-.muscles li[data-niveau='alleger'] .jauge span {
-  background: #c9d36a;
-}
-
-.muscles li[data-niveau='repos'] .jauge span {
-  background: var(--danger);
-}
-
-.heures {
-  font-family: var(--police-chiffres);
-  text-align: right;
+  .zoneNuit {
+    grid-template: auto auto minmax(230px, auto) / minmax(0, 1fr);
+    row-gap: 14px;
+  }
 }

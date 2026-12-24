@@ -61,3 +61,16 @@ export function couleurRessenti(ressenti: number): 'rouge' | 'orange' | 'vert' {
   if (ressenti <= 6) return 'orange'
   return 'vert'
 }
+
+/** Une durée en heures et minutes : 7.5 → « 7 h 30 », 8 → « 8 h ». */
+export function duree(heures: number): string {
+  const minutes = Math.round(Math.max(0, heures) * 60)
+  const reste = minutes % 60
+  const h = Math.floor(minutes / 60)
+  return reste === 0 ? `${h} h` : `${h} h ${String(reste).padStart(2, '0')}`
+}
+
+/** Des heures de récupération, arrondies : jamais « 0 h » tant que ce n'est pas fini. */
+export function heuresRestantes(heures: number): number {
+  return heures > 0 ? Math.max(1, Math.round(heures)) : 0
+}

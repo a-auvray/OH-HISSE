@@ -1,41 +1,38 @@
-import { motion } from 'motion/react'
+import { useState } from 'react'
 
-import { api } from '../../api/client'
-import { messageErreur, type Nuit } from '../../api/types'
-import { depuisIso, isoLocal, nombre } from '../../commun/format'
-import { exiger, useDonnees } from '../../commun/useDonnees'
+import { nombre } from '../../commun/format'
+import { BarresDeNuits } from './BarresDeNuits'
+import { basculer, derniersJours, useNuits } from './etat'
 import styles from './Sommeil.module.css'
 
-const JOURS = 30
-const MAX_H = 10
-const JOUR = new Intl.DateTimeFormat('fr-FR', { weekday: 'narrow', day: 'numeric' })
+const PERIODES = [7, 14, 30] as const
+const PLUS_LONGUE = 30
 
-/** Les 30 dernières nuits, avec le repère des 7 h et des 6 h (note 05). */
+/** Les dernières nuits, avec le repère des 7 h et des 6 h (note 05). Une nuit se touche pour lire sa durée. */
 export function Sommeil() {
-  const [nuits] = useDonnees(
-    async () =>
-      exiger(await api.GET('/api/vie-courante/nuits', { params: { query: { jours: JOURS } } }), (e) =>
-        messageErreur(e),
-      ),
-    [],
-  )
-  if (nuits.etat !== 'pret') return null
+  const [nuits] = useNuits(PLUS_LONGUE)
+  const [periode, setPeriode] = useState<number>(PLUS_LONGUE)
+  const [ouvertes, setOuvertes] = useState<ReadonlySet<string>>(new Set())
 
-  const parJour = new Map<string, Nuit>(nuits.valeur.map((n) => [n.date, n]))
-  const jours = Array.from({ length: JOURS }, (_, i) => {
-    const d = new Date()
-    d.setDate(d.getDate() - (JOURS - 1 - i))
-    return isoLocal(d)
-  })
-  const notees = nuits.valeur
+  if (nuits.etat === 'chargement') return <p className={styles.attente}>Un instant…</p>
+  if (nuits.etat === 'erreur')
+    return (
+      <p className={styles.erreur} role="alert">
+        {nuits.message}
+      </p>
+    )
+
+  const jours = derniersJours(periode)
+  // Les chiffres ne comptent que les nuits montrées : ce qu'on lit et ce qu'on voit disent la même chose.
+  const notees = nuits.valeur.filter((n) => jours.includes(n.date))
   const moyenne = notees.length ? notees.reduce((s, n) => s + n.heures, 0) / notees.length : null
   const courtes = notees.filter((n) => n.heures < 6).length
 
   return (
-    <section className={styles.sommeil}>
+    <section className={styles.sommeil} aria-label="Sommeil">
       <div className={styles.resume}>
-        <div>
-          <p className={styles.etiquette}>Moyenne sur 30 jours</p>
+        <div className={styles.moyenne}>
+          <p className={styles.etiquette}>Moyenne sur {periode} jours</p>
           <p className={styles.geant}>
             {moyenne !== null ? `${nombre(Math.round(moyenne * 10) / 10)} h` : '—'}
           </p>
@@ -45,43 +42,31 @@ export function Sommeil() {
           <p className={styles.moyen}>{notees.length}</p>
         </div>
         <div>
-          <p className={styles.etiquette}>Nuits de moins de 6 h</p>
+          <p className={styles.etiquette}>Moins de 6 h</p>
           <p className={styles.moyen}>{courtes}</p>
+        </div>
+        <div className={styles.periodes} role="group" aria-label="Nuits à montrer">
+          {PERIODES.map((p) => (
+            <button key={p} type="button" aria-pressed={periode === p} onClick={() => setPeriode(p)}>
+              {p} nuits
+            </button>
+          ))}
         </div>
       </div>
 
-      <div className={styles.graphique} role="img" aria-label="Heures de sommeil des 30 dernières nuits">
-        <span className={styles.repere} style={{ bottom: `${(7 / MAX_H) * 100}%` }} data-libelle="7 h" />
-        <span
-          className={`${styles.repere} ${styles.alerte}`}
-          style={{ bottom: `${(6 / MAX_H) * 100}%` }}
-          data-libelle="6 h"
+      <div className={styles.trace}>
+        <BarresDeNuits
+          key={periode}
+          jours={jours}
+          nuits={notees}
+          ouvertes={ouvertes}
+          onBasculer={(date) => setOuvertes((avant) => basculer(avant, date))}
         />
-        {jours.map((jour, i) => {
-          const nuit = parJour.get(jour)
-          return (
-            <div
-              key={jour}
-              className={styles.colonne}
-              title={nuit ? `${nombre(nuit.heures)} h` : 'Pas notée'}
-            >
-              <motion.span
-                className={styles.barre}
-                data-courte={nuit && nuit.heures < 6 ? true : undefined}
-                data-vide={!nuit || undefined}
-                initial={{ scaleY: 0 }}
-                animate={{ scaleY: 1 }}
-                transition={{ delay: i * 0.02, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                style={{ height: `${nuit ? Math.min(100, (nuit.heures / MAX_H) * 100) : 4}%` }}
-              />
-              <span className={styles.jour}>{i % 3 === 2 ? JOUR.format(depuisIso(jour)) : ''}</span>
-            </div>
-          )
-        })}
+        <p className={styles.note}>
+          {notees.length > 0 && 'Touche une nuit pour voir sa durée. '}
+          Une nuit de moins de 6 h allège la séance du lendemain ; moins de 4 h, pas de tentative de max.
+        </p>
       </div>
-      <p className={styles.note}>
-        Une nuit de moins de 6 h allège la séance du lendemain ; moins de 4 h, pas de tentative de max.
-      </p>
     </section>
   )
 }

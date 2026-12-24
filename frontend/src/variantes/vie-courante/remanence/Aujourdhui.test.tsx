@@ -163,6 +163,39 @@ describe('Aujourd’hui, variante Rémanence', () => {
     expect(nuits[5]).toHaveFocus()
   })
 
+  it('pose la durée sur l’empreinte touchée, en garde plusieurs, et la retire à l’appui suivant', async () => {
+    rendre(<AujourdhuiRemanence />)
+    await screen.findByRole('heading', { level: 2 })
+    const nuits = within(screen.getByRole('group', { name: 'Les sept dernières nuits' })).getAllByRole(
+      'button',
+    )
+    const hier = nuits[5] as HTMLElement
+    const jour = nuits[6] as HTMLElement
+
+    fireEvent.click(hier)
+    fireEvent.click(jour)
+    expect(hier).toHaveAttribute('aria-pressed', 'true')
+    // Une fois sous la barre (toujours là), une fois sur l'empreinte (à la demande).
+    expect(within(hier).getAllByText('5 h 30')).toHaveLength(2)
+    expect(within(jour).getAllByText('7 h 12')).toHaveLength(2)
+
+    fireEvent.click(hier)
+    expect(within(hier).getAllByText('5 h 30')).toHaveLength(1)
+    expect(jour).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('n’ouvre rien sur un jour sans nuit notée', async () => {
+    rendre(<AujourdhuiRemanence />)
+    await screen.findByRole('heading', { level: 2 })
+    const vide = within(screen.getByRole('group', { name: 'Les sept dernières nuits' })).getAllByRole(
+      'button',
+    )[0] as HTMLElement
+
+    fireEvent.click(vide)
+    expect(vide).toHaveAttribute('aria-disabled', 'true')
+    expect(vide).not.toHaveAttribute('aria-pressed')
+  })
+
   it('montre la récupération en colonne, avec le palier écrit', async () => {
     rendre(<AujourdhuiRemanence />)
     await screen.findByRole('heading', { level: 2 })
