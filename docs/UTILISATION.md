@@ -99,6 +99,11 @@ bloc, un par mouvement, sont créés dans **Objectifs** et rattachés, ou retrou
 5. **Colorier une période** (en haut du calendrier) : glisse du premier au dernier jour, ou touche le premier puis le dernier, et écris pourquoi (« Pologne : pas de salle »). Les séances de ces jours ne bougent pas. Pour la modifier ou l'effacer, clique son nom.
 5. Une séance prévue se **décale** : glisse-la vers un autre jour, ou ouvre-la et choisis une date. Tu peux aussi l'abandonner, et annuler. Une séance manquée reste affichée « à rattraper » jusqu'à ta décision.
 
+## Vie courante
+
+Ta récupération, l'écart, ton poids et tes nuits tiennent sur une page. Un clic (ou un appui) sur une nuit écrit sa durée
+sur la barre ; elle y reste, un second clic la retire. L'onglet « Sommeil » montre les trente dernières nuits.
+
 ## Marine
 
 L'espace Marine lit Open-Meteo (météo, houle, température de l'eau) : il demande une connexion internet.

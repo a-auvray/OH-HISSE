@@ -6,7 +6,8 @@ import styles from './Anneau.module.css'
 interface Props {
   /** De 0 à 1. */
   valeur: number
-  taille?: number
+  /** En pixels, ou une longueur CSS qui suit la taille de l'écran. */
+  taille?: number | string
   epaisseur?: number
   couleur?: string
   children?: ReactNode

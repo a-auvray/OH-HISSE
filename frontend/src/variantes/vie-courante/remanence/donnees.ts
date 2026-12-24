@@ -2,17 +2,10 @@ import { api } from '../../../api/client'
 import { messageErreur } from '../../../api/types'
 import { aujourdhui } from '../../../commun/format'
 import { exiger, useDonnees } from '../../../commun/useDonnees'
+import { useNuits } from '../../../espaces/vie-courante/etat'
 
 /** Les nuits de la semaine : ce que le mur montre en sept empreintes. */
-export function useNuitsDeLaSemaine() {
-  return useDonnees(
-    async () =>
-      exiger(await api.GET('/api/vie-courante/nuits', { params: { query: { jours: 7 } } }), (e) =>
-        messageErreur(e),
-      ),
-    [],
-  )
-}
+export const useNuitsDeLaSemaine = () => useNuits(7)
 
 /** Toutes les pesées : la balance en garde les douze dernières semaines. */
 export function usePesees() {

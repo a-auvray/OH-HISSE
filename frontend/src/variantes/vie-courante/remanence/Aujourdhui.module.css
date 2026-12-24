@@ -4,8 +4,8 @@
  * si bien que le contraste est celui que le thème donne à son propre texte, dans chaque ton.
  */
 .page {
+  flex: 1 0 auto;
   display: grid;
-  max-width: 1180px;
 }
 
 .attente,
@@ -39,9 +39,10 @@
 
   position: relative;
   display: grid;
-  gap: 28px;
+  align-content: start;
+  gap: clamp(14px, 2.4vh, 28px);
   overflow: hidden;
-  padding: clamp(20px, 3.4vw, 44px) clamp(16px, 3.4vw, 44px) 0;
+  padding: clamp(18px, 3.2vh, 44px) clamp(16px, 2.6vw, 44px) 0;
   border-radius: 18px;
   color: var(--rem-lumiere);
   /* Un badigeon de chaux : deux lavis très lents et des reprises de brosse à peine visibles. */
@@ -75,14 +76,13 @@
 .hero {
   display: grid;
   gap: 10px;
-  max-width: min(100%, 760px);
 }
 
 .phrase {
   margin: 0;
-  /* Deux lignes réservées : réécrire la phrase ne décale jamais la page. */
+  /* La hauteur est réservée : réécrire la phrase ne décale jamais la page. */
   min-height: 1.9em;
-  font: 300 clamp(2.8rem, 7.4vw, 6.4rem) / 0.95 var(--police-espace);
+  font: 300 clamp(2.6rem, 4vw, 4.8rem) / 0.95 var(--police-espace);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
@@ -109,7 +109,8 @@
 .blocs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-  gap: 28px clamp(20px, 3vw, 40px);
+  align-content: start;
+  gap: clamp(16px, 2.6vh, 28px) clamp(20px, 2.4vw, 40px);
 }
 
 .bloc {
@@ -332,8 +333,9 @@
 /* Le rebord bas : la braise du cheat meal y monte, et nulle part ailleurs. */
 .rebord {
   position: relative;
-  height: 72px;
-  margin: 0 calc(-1 * clamp(16px, 3.4vw, 44px));
+  align-self: end;
+  height: clamp(36px, 5vh, 72px);
+  margin: 0 calc(-1 * clamp(16px, 2.6vw, 44px));
   border-top: 1px solid var(--rem-filet);
   overflow: hidden;
 }
@@ -396,6 +398,57 @@
 @keyframes fondu {
   from {
     opacity: 0;
+  }
+}
+
+/* Les muscles prennent les encres du mur : ses jetons remplacent ceux du thème, pensés pour un autre fond. */
+.muscles {
+  --texte: var(--rem-lumiere);
+  --texte-doux: var(--rem-doux);
+  --accent: var(--rem-lumiere);
+  --alerte-texte: var(--rem-orange);
+  --danger-texte: var(--rem-erreur);
+  width: 100%;
+}
+
+/* Au large : la nuit à gauche, les quatre blocs à droite, la braise sous les deux. */
+@media (min-width: 1300px) {
+  .mur {
+    align-content: stretch;
+    grid-template:
+      'hero blocs' auto
+      'scene blocs' 1fr
+      'erreur blocs' auto
+      'rebord rebord' auto
+      / minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: clamp(28px, 3vw, 56px);
+  }
+
+  .hero {
+    grid-area: hero;
+  }
+
+  .phrase {
+    min-height: 0.95em;
+    white-space: nowrap;
+  }
+
+  .scene {
+    grid-area: scene;
+    align-items: stretch;
+  }
+
+  .mur > .erreur {
+    grid-area: erreur;
+  }
+
+  .blocs {
+    grid-area: blocs;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rebord {
+    grid-area: rebord;
   }
 }
 

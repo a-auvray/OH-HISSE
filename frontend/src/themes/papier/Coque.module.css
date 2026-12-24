@@ -173,7 +173,17 @@
   opacity: 0.35;
 }
 
-/* Vie courante : une lumière douce qui respire, rien d'autre. */
+/* Vie courante : une lumière douce qui respire, et les cernes d'un arbre gaufrés dans la feuille. */
+.coque[data-espace='vie-courante']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--vert) 30%, transparent);
+  mask: url('../cernes.svg') 70vw 46vh / 100vw auto no-repeat;
+}
+
 .coque[data-espace='vie-courante'] .decor {
   background: radial-gradient(
     60% 50% at 50% -8%,
@@ -328,7 +338,7 @@
   font-variation-settings: 'opsz' 144;
 }
 .coque[data-espace='vie-courante'] .titre {
-  font-size: clamp(3.8rem, 6.6vw, 6.2rem);
+  font-size: clamp(2.8rem, 4vw, 4.2rem);
   font-weight: 400;
   font-style: italic;
 }
@@ -408,6 +418,21 @@
   /* Place pour l'ombre des cartes, et un peu d'air en bas de page. */
   padding: 4px 6px calc(40px + var(--place-rappel, 0px));
   margin: -4px -6px 0;
+}
+
+/* Vie courante : la page remplit la hauteur de la coque, sans hauteur minimale (une seule barre de défilement). */
+.coque[data-espace='vie-courante'] {
+  min-height: 0;
+}
+
+.coque[data-espace='vie-courante'] .contenu {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 8px;
+}
+
+.coque[data-espace='vie-courante'] .entete {
+  margin-bottom: clamp(14px, 2.4vh, 28px);
 }
 
 .ton {

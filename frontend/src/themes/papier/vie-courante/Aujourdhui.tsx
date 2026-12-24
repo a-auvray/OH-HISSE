@@ -2,8 +2,10 @@ import { motion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 
-import { kg, nombre } from '../../../commun/format'
+import { kg, nombre, heuresRestantes } from '../../../commun/format'
 import { noterEcart, noterNuit, peser, useEtatDuJour } from '../../../espaces/vie-courante/etat'
+import { MusclesFatigues } from '../../../espaces/vie-courante/MusclesFatigues'
+import { SemaineDeNuits } from '../../../espaces/vie-courante/SemaineDeNuits'
 import { Panneau } from '../../Panneau'
 import { Assiette } from './Assiette'
 import styles from './Aujourdhui.module.css'
@@ -79,12 +81,14 @@ export function AujourdhuiPapier() {
 
   return (
     <div className={styles.page}>
-      <motion.h2 className={styles.phrase} {...apparaitre(0)}>
-        {VERDICTS[v.verdict]}
-      </motion.h2>
-      <motion.p className={styles.sousPhrase} {...apparaitre(1)}>
-        {v.phrase}
-      </motion.p>
+      <header className={styles.tete}>
+        <motion.h2 className={styles.phrase} {...apparaitre(0)}>
+          {VERDICTS[v.verdict]}
+        </motion.h2>
+        <motion.p className={styles.sousPhrase} {...apparaitre(1)}>
+          {v.phrase}
+        </motion.p>
+      </header>
 
       <div className={styles.corps}>
         <motion.section className={styles.recup} aria-labelledby="papier-recup" {...apparaitre(2)}>
@@ -99,30 +103,33 @@ export function AujourdhuiPapier() {
               <span className={styles.grand}>Prêt</span>
             ) : (
               <>
-                <span className={styles.grand}>{Math.round(r.restant_h)} h</span>
+                <span className={styles.grand}>{heuresRestantes(r.restant_h)} h</span>
                 <span className={styles.petit}>restantes</span>
               </>
             )}
           </Souffle>
-          <p className={styles.texte}>
-            {r.recupere
-              ? 'Tu es récupéré : la prochaine séance peut être intense.'
-              : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
-          </p>
-          {r.raisons.length > 0 && (
-            <Panneau id="vie-recuperation" titre="Pourquoi" resume={r.raisons[0]}>
-              <ul className={styles.raisons}>
-                {r.raisons.map((raison) => (
-                  <li key={raison}>{raison}</li>
-                ))}
-              </ul>
-            </Panneau>
-          )}
-          {r.recup_active_conseillee && (
-            <Link to="/marine/assistant" className={styles.lien}>
-              Une baignade courte t’aiderait : l’assistant de sortie →
-            </Link>
-          )}
+          <div className={styles.details}>
+            <p className={styles.texte}>
+              {r.recupere
+                ? 'Tu es récupéré : la prochaine séance peut être intense.'
+                : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
+            </p>
+            <MusclesFatigues recuperation={r} />
+            {r.raisons.length > 0 && (
+              <Panneau id="vie-recuperation" titre="Pourquoi" resume={r.raisons[0]}>
+                <ul className={styles.raisons}>
+                  {r.raisons.map((raison) => (
+                    <li key={raison}>{raison}</li>
+                  ))}
+                </ul>
+              </Panneau>
+            )}
+            {r.recup_active_conseillee && (
+              <Link to="/marine/assistant" className={styles.lien}>
+                Une baignade courte t’aiderait : l’assistant de sortie →
+              </Link>
+            )}
+          </div>
         </motion.section>
 
         <div className={styles.colonne}>
@@ -133,7 +140,7 @@ export function AujourdhuiPapier() {
             <div className={styles.assiette}>
               <Assiette points={v.points} libelle={`${v.points} points`} />
               <p className={styles.texte}>
-                <strong>{v.points}</strong> point{v.points > 1 ? 's' : ''} sur 4
+                <strong>{v.points}</strong> point{Math.abs(v.points) > 1 ? 's' : ''} sur 4
               </p>
             </div>
             {v.details.length > 0 && (
@@ -150,53 +157,64 @@ export function AujourdhuiPapier() {
             </button>
           </motion.section>
 
-          <motion.section className={styles.matin} aria-labelledby="papier-nuit" {...apparaitre(4)}>
+          <motion.section
+            className={`${styles.matin} ${styles.nuit}`}
+            aria-labelledby="papier-nuit"
+            {...apparaitre(4)}
+          >
             <h3 id="papier-nuit" className={styles.rubrique}>
               Cette nuit
             </h3>
-            <form className={styles.champ} onSubmit={enregistrerNuit}>
-              <label>
-                <span className="sr-only">Heures dormies</span>
-                <input
-                  inputMode="decimal"
-                  placeholder="7,5"
-                  value={nuit}
-                  onChange={(ev) => setHeures(ev.target.value)}
-                  required
-                />
-                <span>h</span>
-              </label>
-              <div className={styles.lunes} role="radiogroup" aria-label="Qualité du sommeil">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    role="radio"
-                    aria-checked={qualite === n}
-                    aria-label={`Qualité ${n} sur 5`}
-                    data-allume={qualite !== null && n <= qualite ? true : undefined}
-                    onClick={() => setQualite(qualite === n ? null : n)}
-                  >
-                    ☾
-                  </button>
-                ))}
-              </div>
-              <button type="submit" className={styles.bouton}>
-                Noter
-              </button>
-            </form>
-            {erreurNuit && <p className={styles.erreur}>{erreurNuit}</p>}
-            <p className={styles.texte}>
-              {s.moyenne_h !== null && s.moyenne_h !== undefined
-                ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
-                : 'Pas encore de nuit notée cette semaine.'}{' '}
-              <Link to="/vie-courante/sommeil" className={styles.lien}>
-                La tendance →
-              </Link>
-            </p>
+            <div className={styles.saisieNuit}>
+              <form className={styles.champ} onSubmit={enregistrerNuit}>
+                <label>
+                  <span className="sr-only">Heures dormies</span>
+                  <input
+                    inputMode="decimal"
+                    placeholder="7,5"
+                    value={nuit}
+                    onChange={(ev) => setHeures(ev.target.value)}
+                    required
+                  />
+                  <span>h</span>
+                </label>
+                <div className={styles.lunes} role="radiogroup" aria-label="Qualité du sommeil">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={qualite === n}
+                      aria-label={`Qualité ${n} sur 5`}
+                      data-allume={qualite !== null && n <= qualite ? true : undefined}
+                      onClick={() => setQualite(qualite === n ? null : n)}
+                    >
+                      ☾
+                    </button>
+                  ))}
+                </div>
+                <button type="submit" className={styles.bouton}>
+                  Noter
+                </button>
+              </form>
+              {erreurNuit && <p className={styles.erreur}>{erreurNuit}</p>}
+              <p className={styles.texte}>
+                {s.moyenne_h !== null && s.moyenne_h !== undefined
+                  ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
+                  : 'Pas encore de nuit notée cette semaine.'}{' '}
+                <Link to="/vie-courante/sommeil" className={styles.lien}>
+                  La tendance →
+                </Link>
+              </p>
+            </div>
+            <SemaineDeNuits instant={e.instant} />
           </motion.section>
 
-          <motion.section className={styles.matin} aria-labelledby="papier-poids" {...apparaitre(5)}>
+          <motion.section
+            className={`${styles.matin} ${styles.pesee}`}
+            aria-labelledby="papier-poids"
+            {...apparaitre(5)}
+          >
             <h3 id="papier-poids" className={styles.rubrique}>
               Poids du corps
             </h3>

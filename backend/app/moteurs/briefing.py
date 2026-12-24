@@ -140,7 +140,9 @@ def quotidien(f: FaitsJour) -> Briefing:
     else:
         sections.append(Section("streetlifting", "Séance du jour", None, ("Pas de bloc en cours",)))
 
-    recup = "Récupéré" if f.recuperation_restant_h <= 0 else f"Encore {_n(f.recuperation_restant_h, 0)} h"
+    recup = (
+        "Récupéré" if f.recuperation_restant_h <= 0 else f"Encore {_n(max(1, f.recuperation_restant_h), 0)} h"
+    )
     lignes_vie = []
     if f.sommeil_h is not None:
         lignes_vie.append(

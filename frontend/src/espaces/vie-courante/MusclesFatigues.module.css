@@ -1,0 +1,81 @@
+/* Muscle par muscle : une ligne fine chacun, sur une ou deux colonnes selon la place. */
+.muscles {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  width: 100%;
+  font-family: var(--police-texte);
+}
+
+.muscles ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 6px 28px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.muscles li {
+  --teinte: var(--accent);
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(36px, 1fr) 5ch;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--texte-doux);
+}
+
+.muscles li[data-niveau='alleger'] {
+  --teinte: var(--alerte-texte);
+}
+
+.muscles li[data-niveau='repos'] {
+  --teinte: var(--danger-texte);
+}
+
+.muscles li[data-decisif] {
+  color: var(--texte);
+  font-weight: 700;
+}
+
+.jauge {
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--texte) 14%, transparent);
+  overflow: hidden;
+}
+
+.jauge span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--teinte);
+  transform-origin: left;
+}
+
+.heures {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.suite {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--texte);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.note {
+  margin: 0;
+  font-family: var(--police-texte);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--texte-doux);
+}

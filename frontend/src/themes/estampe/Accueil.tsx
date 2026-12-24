@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 
 import { CarteDuJour } from '../../accueil/CarteDuJour'
 import { useBriefing } from '../../accueil/useBriefing'
-import { chargeSansUnite, nombre } from '../../commun/format'
+import { chargeSansUnite, nombre, heuresRestantes } from '../../commun/format'
 import type { IdEspace } from '../../espaces/espaces'
 import { nomEtJour } from '../../espaces/streetlifting/changements'
 import { useTheme } from '../contexte'
@@ -58,7 +58,7 @@ export function AccueilEstampe() {
       detail: vie
         ? vie.recuperation.recupere
           ? 'récupération complète'
-          : `récupération · encore ${Math.round(vie.recuperation.restant_h)} h`
+          : `récupération · encore ${heuresRestantes(vie.recuperation.restant_h)} h`
         : 'récupération',
       progression: { libelle: 'Récupération', valeur: recuperation ?? 0, max: 100 },
     },

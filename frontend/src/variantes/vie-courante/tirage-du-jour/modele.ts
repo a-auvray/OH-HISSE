@@ -1,3 +1,4 @@
+import { heuresRestantes } from '../../../commun/format'
 import type { EtatDuJour } from '../../../api/types'
 
 /*
@@ -59,7 +60,7 @@ export function choisirUne(etat: EtatDuJour, pris: boolean): Une {
   if (!r.recupere && r.restant_h > SEUIL_ALLEGEMENT_H)
     return {
       titre: 'Séance allégée aujourd’hui.',
-      surTitre: `RÉCUPÉRATION · ENCORE ${Math.round(r.restant_h)} H`,
+      surTitre: `RÉCUPÉRATION · ENCORE ${heuresRestantes(r.restant_h)} H`,
       impression: 'vide',
       allegee: true,
     }

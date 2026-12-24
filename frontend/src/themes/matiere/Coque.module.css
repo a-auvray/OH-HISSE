@@ -223,6 +223,30 @@
   gap: var(--espace-8, 32px);
 }
 
+/* Vie courante : la page remplit la hauteur de la coque, sans hauteur minimale (une seule barre de défilement). */
+.coque[data-espace='vie-courante'] {
+  min-height: 0;
+}
+
+.coque[data-espace='vie-courante'] .contenu {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 46px;
+}
+
+/* Le fond de Vie courante : la dalle est d'albâtre, veinée, éclairée par la tranche depuis le haut. */
+.coque[data-espace='vie-courante']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 58% at 78% -6%, rgb(255 244 214 / 0.2), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='900' viewBox='0 0 1600 900' preserveAspectRatio='none' fill='none' stroke='%23b99a68'%3E%3Cpath d='M-20 640C260 560 380 720 640 610S1010 380 1240 420 1500 260 1640 210' stroke-width='3' opacity='.34'/%3E%3Cpath d='M-20 700C240 640 420 790 700 670S1060 470 1300 480 1540 350 1640 320' stroke-width='1.4' opacity='.4'/%3E%3Cpath d='M640 610C760 690 820 780 980 920M1240 420C1330 520 1420 560 1640 600M380 660C340 760 250 830 180 920' stroke-width='1.2' opacity='.3'/%3E%3Cpath d='M-20 180C200 240 420 90 700 170S1200 60 1640 40' stroke-width='1.6' opacity='.24'/%3E%3C/svg%3E")
+      center / 100% 100% no-repeat;
+}
+
 .ton {
   position: fixed;
   right: 52px;

@@ -1,0 +1,197 @@
+/*
+ * Une barre par nuit. La place des durées ne dépend que de la largeur de la colonne : à plat quand
+ * elles tiennent, à la verticale sinon. Elles restent donc toujours dans leur colonne, sans jamais
+ * toucher la voisine ni sortir du graphique.
+ */
+.graphique {
+  --gouttiere: 34px;
+  --pied: 24px;
+  position: relative;
+}
+
+.colonnes {
+  position: absolute;
+  inset: 0 0 0 var(--gouttiere);
+  display: grid;
+  gap: clamp(3px, 0.4vw, 8px);
+}
+
+.colonne {
+  position: relative;
+  container-type: inline-size;
+}
+
+/* Toute la hauteur du jour répond : une nuit de deux heures se touche aussi facilement qu'une de neuf. */
+.nuit {
+  position: absolute;
+  inset: 0 0 var(--pied);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rayon-petit) var(--rayon-petit) 0 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--duree-rapide);
+}
+
+.nuit:hover {
+  background: var(--voile);
+}
+
+.pousse {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--h) * 100%);
+  max-width: 140px;
+  margin-inline: auto;
+  transform-origin: bottom;
+  animation: pousser 600ms calc(var(--rang) * 16ms) var(--courbe-sortie) backwards;
+}
+
+.barre {
+  display: block;
+  height: 100%;
+  border-radius: min(10px, var(--rayon-grand)) min(10px, var(--rayon-grand)) 0 0;
+  transform-origin: bottom;
+  background: linear-gradient(
+    0deg,
+    color-mix(in oklab, var(--vie-courante) 45%, transparent),
+    var(--vie-courante-clair)
+  );
+}
+
+.nuit[data-courte] .barre {
+  background: linear-gradient(0deg, color-mix(in srgb, var(--alerte) 40%, transparent), var(--alerte));
+}
+
+.nuit:active .barre {
+  transform: scaleY(0.96);
+}
+
+.nuit[aria-pressed='true'] .barre {
+  animation: rebondir 460ms var(--courbe-sortie);
+}
+
+/* La durée : une pastille opaque, lisible sur toutes les barres et dans tous les thèmes. */
+.duree {
+  position: absolute;
+  /* Côtés physiques et non logiques : à la verticale, « inline » deviendrait haut et bas. */
+  right: 0;
+  left: 0;
+  top: calc((1 - var(--h)) * 100% + 6px);
+  width: max-content;
+  height: max-content;
+  margin: 0 auto;
+  padding: 3px 7px;
+  border-radius: var(--rayon-petit);
+  background: var(--fond);
+  color: var(--texte);
+  font: 700 13px/1.15 var(--police-texte);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: poser 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.duree[data-au-dessus] {
+  top: auto;
+  bottom: calc(var(--h) * 100% + 6px);
+}
+
+@container (max-width: 62px) {
+  .duree {
+    padding: 5px 1px;
+    font-size: 12px;
+    writing-mode: vertical-rl;
+  }
+}
+
+/* Un jour sans nuit notée : un pointillé au sol, rien à toucher. */
+.vide {
+  position: absolute;
+  inset: auto 12% var(--pied);
+  height: 9px;
+  max-width: 140px;
+  margin-inline: auto;
+  border: 1px dashed color-mix(in srgb, var(--texte) 30%, transparent);
+  border-bottom: 0;
+}
+
+.jour {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  line-height: 18px;
+  color: var(--texte-doux);
+  white-space: nowrap;
+}
+
+/* Les repères des 7 h et des 6 h passent derrière les barres ; leur chiffre a sa place à gauche. */
+.repere {
+  position: absolute;
+  right: 0;
+  left: var(--gouttiere);
+  bottom: calc(var(--pied) + var(--h) * (100% - var(--pied)));
+  border-top: 1px dashed color-mix(in srgb, var(--accent-clair) 45%, transparent);
+  pointer-events: none;
+}
+
+.repere[data-alerte] {
+  border-top-color: color-mix(in srgb, var(--alerte) 60%, transparent);
+}
+
+.repere span {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -0.7em;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--texte-doux);
+  white-space: nowrap;
+}
+
+@keyframes pousser {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes rebondir {
+  0% {
+    transform: scaleY(0.94);
+  }
+  45% {
+    transform: scaleY(1.035);
+  }
+}
+
+@keyframes poser {
+  from {
+    transform: translateY(10px) scale(0.5);
+  }
+}
+
+@keyframes poser-sobre {
+  from {
+    transform: scale(0.92);
+  }
+}
+
+:root[data-animations='sobre'] .pousse,
+:root[data-animations='sobre'] .barre,
+:root[data-animations='immobile'] .pousse,
+:root[data-animations='immobile'] .barre,
+:root[data-animations='immobile'] .duree {
+  animation: none;
+}
+
+:root[data-animations='sobre'] .duree {
+  animation: poser-sobre 160ms ease-out;
+}
+
+:root[data-animations='immobile'] .nuit:active .barre {
+  transform: none;
+}
