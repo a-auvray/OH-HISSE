@@ -114,7 +114,7 @@ float sdT(vec2 p,vec2 a,vec2 b,vec2 c){ // demi-plans, sens horaire
   return max(max(dot(p-a,vec2(-e.y,e.x))/length(e),dot(p-b,vec2(-f.y,f.x))/length(f)),dot(p-c,vec2(-g.y,g.x))/length(g));
 }
 vec4 navire(vec2 q,float px,float net){ // net : 0 au loin (gréement, sabords), 1 à couple (tôles)
-  if(q.x>1.75||q.x<-6.35||q.y>6.||q.y<-.4)return vec4(0);
+  if(q.x>1.75||q.x<-6.35||q.y>6.7||q.y<-.4)return vec4(0);
   float y=clamp(q.y,0.,1.6);
   float xb=.34*pow(y,1.55)-.05*smoothstep(.25,0.,q.y);
   float pont=1.+.30*smoothstep(-2.4,.4,q.x)+.12*smoothstep(-4.,-5.6,q.x);
@@ -359,8 +359,8 @@ vec3 mer(vec3 d,vec2 p,float yh,out vec2 n,out float su){
   // miroitement
   float q=max(dot(R,uS),0.);
   float gl=pow(q,900.)*9.+pow(q,160.)*1.1+pow(q,26.)*.1;
-  c+=uSc*gl*uLune.z;
-  float dep=-d.y,az0=atan(d.x,d.z);
+  float dep=-d.y;c+=uSc*gl*uLune.z*smoothstep(.0015,.009,dep); // sans pointillés au ras de l'horizon
+  float az0=atan(d.x,d.z);
   // à marée basse, les bancs découvrent : du sable mouillé, qui tient encore le ciel
   if(uMa.x<.75&&dep<.12&&uP.y>-.3){
     float la=az0-.74,lb=az0-1.95,lt=log(t);
@@ -430,7 +430,7 @@ vec3 merNuages(vec3 d){
   float s=max(dot(normalize(vec3(d.x,0.,d.z)),normalize(vec3(uS.x,0.,uS.z))),0.);
   vec3 c=mix(cS*.55+cM*.05,cL*1.12,l);
   c+=cG*pow(s,5.)*(.25+l*.9)+uSc*pow(s,24.)*l*.16;
-  return mix(c,mix(cH,cL,.25)+cG*.3*pow(s,4.),smoothstep(.11,.0,-d.y)*.7);
+  return mix(c,mix(cH,cL,.25)+cG*.3*pow(s,4.),smoothstep(.11,.0,-d.y)*.7+smoothstep(.03,.004,-d.y)*.3);
 }
 vec3 fond(vec2 p,float v){
   // v : distance sous la surface

@@ -359,19 +359,23 @@
   border: 1px solid rgb(63 174 94 / 0.45);
 }
 
+/* La liaison entre la durée conseillée et la durée maximale. */
+.point {
+  font-style: inherit;
+}
+
 /*
  * ---------- Le Large ----------
- * Le plan de la sortie, écrit à même la mer : les réglages en tête, l'heure de départ en très grand,
- * les autres créneaux à côté, et à droite de quoi se préparer. Des filets, pas de cartes.
+ * Au-dessus de l'horizon, quand partir : le meilleur créneau en très grand, les autres à côté, la bouée
+ * libre à droite. Dessous, une eau sombre monte d'un bord à l'autre et porte de quoi se préparer : les
+ * consignes de sécurité ne dépendent ainsi jamais de la lumière du ciel ni de ce qui flotte derrière.
  */
-:global(html[data-theme='large']) .assistant {
-  grid-template-columns: 1.16fr 1fr;
-  align-items: start;
-  gap: calc(38 * var(--u)) calc(84 * var(--u));
+:global(html[data-theme='large'] [data-espace='marine']) > :has(> .assistant) {
+  align-content: stretch;
 }
-/* Tant qu'il n'y a que les créneaux (ou un message), ils prennent toute la largeur. */
-:global(html[data-theme='large']) .assistant > :is(.reglages, .attente, .erreur, :last-child:not(.preparer)) {
-  grid-column: 1 / -1;
+:global(html[data-theme='large']) .assistant {
+  grid-template-rows: auto auto 1fr;
+  gap: calc(34 * var(--u));
 }
 :global(html[data-theme='large']) .etiquette {
   color: var(--texte);
@@ -439,18 +443,28 @@
   background: var(--encre-nuit);
 }
 
-/* Créneaux : le premier est la réponse. */
+/* Créneaux : le premier est la réponse, les autres se lisent à sa droite. Tout s'arrête avant la bouée. */
 :global(html[data-theme='large']) .creneaux {
-  grid-template-columns: 1fr 1fr;
-  gap: calc(40 * var(--u)) calc(56 * var(--u));
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(20 * var(--u)) calc(64 * var(--u));
+  max-width: calc(1290 * var(--u));
 }
 :global(html[data-theme='large']) .creneau {
-  gap: calc(14 * var(--u));
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(6 * var(--u)) calc(22 * var(--u));
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
   backdrop-filter: none;
+}
+:global(html[data-theme='large']) .creneau:first-child {
+  grid-row: 1 / span 6;
+  row-gap: calc(14 * var(--u));
+}
+:global(html[data-theme='large']) .creneau > :is(.horaire, .atouts, .reserves) {
+  grid-column: 1 / -1;
 }
 :global(html[data-theme='large']) .jour {
   color: var(--texte);
@@ -477,22 +491,42 @@
   font-weight: 500;
   vertical-align: 0.22em;
 }
+/* L'heure vient sous le jour et le pavillon, qui se lisent d'une traite. */
+:global(html[data-theme='large']) .creneau .horaire {
+  order: 1;
+}
+:global(html[data-theme='large']) .creneau > :is(.atouts, .reserves) {
+  order: 2;
+}
 :global(html[data-theme='large']) .creneau:first-child .horaire {
-  font-size: calc(196 * var(--u));
+  margin-top: calc(6 * var(--u));
+  font-size: calc(184 * var(--u));
   letter-spacing: -0.03em;
 }
-:global(html[data-theme='large']) .creneau:first-child {
-  grid-column: 1 / -1;
-  grid-template-columns: auto 1fr;
-  column-gap: calc(56 * var(--u));
+/* « Vert, conditions favorables » : le pavillon le dit déjà. Rouge ou noir, on garde la phrase et ses raisons. */
+:global(html[data-theme='large'])
+  .creneau:not(:first-child)[data-niveau='vert']
+  [role='status']
+  strong
+  + span {
+  position: absolute;
+  clip-path: inset(50%);
 }
-:global(html[data-theme='large']) .creneau:first-child :is(.jour, .horaire) {
+:global(html[data-theme='large']) .creneau:first-child [role='status'] > div {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: calc(16 * var(--u));
+}
+:global(html[data-theme='large']) .creneau:first-child [role='status'] ul {
   grid-column: 1 / -1;
 }
 :global(html[data-theme='large']) :is(.atouts, .reserves) {
   color: var(--texte);
   font-size: var(--t-texte);
   line-height: 1.4;
+}
+:global(html[data-theme='large']) .atouts li::before {
+  color: var(--feu-vert);
 }
 :global(html[data-theme='large']) :is(.aucun, .attente) {
   color: var(--texte);
@@ -503,12 +537,28 @@
 
 /* Préparer : combien de temps, dans quel sens, avec quoi, et les gestes qui sauvent. */
 :global(html[data-theme='large']) .preparer {
-  grid-template-columns: 1fr 1.2fr;
-  gap: calc(26 * var(--u)) calc(56 * var(--u));
+  position: relative;
+  grid-template-columns: 0.86fr 0.92fr 1.18fr 1.62fr;
+  align-content: start;
+  gap: calc(16 * var(--u)) calc(60 * var(--u));
+  /* L'eau va jusqu'aux bords et au fond de l'écran, sous la marge de la page. */
+  margin: calc(18 * var(--u)) calc(-1 * var(--marge)) -56px;
+  padding: calc(8 * var(--u)) var(--marge) calc(28 * var(--u));
+  background: rgb(2 16 26 / 0.94);
+}
+:global(html[data-theme='large']) .preparer::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: calc(34 * var(--u));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 34' preserveAspectRatio='none'%3E%3Cpath d='M0 20C160 20 220 5 420 5S760 27 980 27 1300 8 1480 8 1760 22 1920 22V34H0Z' fill='%2302101a' fill-opacity='.94'/%3E%3Cpath d='M0 20C160 20 220 5 420 5S760 27 980 27 1300 8 1480 8 1760 22 1920 22' fill='none' stroke='%23f6f2e7' stroke-width='3'/%3E%3C/svg%3E")
+    0 0 / 100% 100% no-repeat;
+}
+:global(html[data-theme='large']) .preparer > * {
+  margin: 0;
 }
 :global(html[data-theme='large']) .preparer > :is(.titre, .reprise, .recuperation, .mention) {
   grid-column: 1 / -1;
-  margin-bottom: 0;
 }
 :global(html[data-theme='large']) .grille {
   display: contents;
@@ -522,7 +572,7 @@
 }
 :global(html[data-theme='large']) .grand {
   color: var(--texte);
-  font: 800 calc(150 * var(--u)) / 0.86 var(--police-grande);
+  font: 800 calc(132 * var(--u)) / 0.86 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.02em;
 }
@@ -617,5 +667,20 @@
   }
   50% {
     transform: translateX(7px);
+  }
+}
+
+:global(html[data-theme='large']) .point {
+  display: none;
+}
+
+/* L'eau monte à l'arrivée ; elle ne remonte pas quand on change un réglage dessous. */
+:global(html[data-theme='large'][data-animations='cinema']) .preparer {
+  animation: monter 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes monter {
+  from {
+    transform: translateY(90px);
+    opacity: 0;
   }
 }

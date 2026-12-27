@@ -280,6 +280,8 @@
 .titre {
   --corps: calc(252 * var(--u));
   display: block;
+  margin: 0;
+  font: inherit;
   /* Les lettres sortent de l'eau : rien n'est montré sous l'horizon. */
   clip-path: inset(-90px -900px 0 -60px);
 }

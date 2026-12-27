@@ -152,6 +152,8 @@ class Monde {
   private aEncrer = true
   /** Le dernier cadrage demandé par chaque lieu. */
   private cadrages = new Map<Lieu, Cadrage>()
+  /** Le lieu de la page demandée, dès qu'elle est montée. */
+  private presente: Lieu | null = null
   private encree = 0
   private filtre: Filtre = [0, 0, 0]
   private filtreVoulu: Filtre = [0, 0, 0]
@@ -245,9 +247,10 @@ class Monde {
   /** Met le cap sur un lieu. Le trajet part d'où l'on est, même au milieu d'un autre. */
   aller(lieu: Lieu, cadrage: Cadrage = {}): void {
     this.cadrages.set(lieu, cadrage)
-    const change = lieu !== this.lieu
     // Une page qu'on vient de quitter peut finir de se charger après coup : elle n'emmène plus la caméra.
-    if (change && [...this.scenes].some((s) => s.lieu === lieu && s.arrivee)) return
+    const montee = (l: Lieu | null) => [...this.scenes].some((s) => s.lieu === l)
+    if (lieu !== this.presente && montee(lieu) && montee(this.presente)) return
+    const change = lieu !== this.lieu
     this.lieu = lieu
     this.penche = [0, 0]
     this.main = null
@@ -321,6 +324,7 @@ class Monde {
     for (const s of this.scenes) {
       if (s.el !== el) continue
       s.arrivee = null
+      this.presente = s.lieu
       if (s.lieu !== this.lieu) this.aller(s.lieu, this.cadrages.get(s.lieu))
     }
   }

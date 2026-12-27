@@ -1,4 +1,4 @@
-import { type PointerEvent as PointerReact, useRef, useState } from 'react'
+import { type DragEvent, type PointerEvent as PointerReact, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import type { IdEspace } from '../../../espaces/espaces'
@@ -105,7 +105,7 @@ export function useTirage(apres: () => void) {
         void naviguer(`/${capDuGeste(axe, tire)}`)
       },
       onPointerCancel: abandonner,
-      onDragStart: (e: React.DragEvent) => e.preventDefault(),
+      onDragStart: (e: DragEvent) => e.preventDefault(),
     },
   }
 }

@@ -128,7 +128,7 @@
 }
 
 /* La pastille glisse d'une plage à l'autre (layoutId). */
-.pastille {
+.spots button .pastille {
   position: absolute;
   inset: 0;
   border-radius: var(--rayon-grand);

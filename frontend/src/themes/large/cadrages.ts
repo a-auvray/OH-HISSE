@@ -24,8 +24,8 @@ const CADRAGES: Readonly<Record<string, CadragePage>> = {
   '/streetlifting/analyse': { coque: MILIEU, plein: true },
   // Le ciel à nu : l’anneau peint autour de l’astre est la récupération.
   '/vie-courante': { plein: true },
-  '/vie-courante/sommeil': { voile: 0.72 },
-  '/vie-courante/briefings': { voile: 0.72 },
+  '/vie-courante/sommeil': { plein: true, voile: 0.84 },
+  '/vie-courante/briefings': { voile: 0.84 },
   '/marine': { plein: true },
   '/marine/assistant': { voile: 0.68 },
   '/marine/carte': { voile: 0.3 },

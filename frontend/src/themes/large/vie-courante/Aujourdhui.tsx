@@ -65,6 +65,9 @@ export function AujourdhuiLarge() {
   )
 }
 
+/** Le serveur écrit des espaces ordinaires : un « : » ne doit pas commencer une ligne. */
+const insecable = (texte: string) => texte.replace(/ ([:;!?%])/g, '\u00a0$1')
+
 /** Jamais « 100 % » tant qu'il reste une heure à attendre. */
 const pourcent = (part: number) => (part >= 1 ? 100 : Math.min(99, Math.round(part * 100)))
 
@@ -81,7 +84,7 @@ function Recuperation({
 
   const baignade = r.recup_active_conseillee && (
     <Link to="/marine/assistant" className={styles.lien}>
-      Une baignade courte t’aiderait : l’assistant de sortie <i aria-hidden="true">→</i>
+      Une baignade courte t’aiderait&nbsp;: l’assistant de sortie <i aria-hidden="true">→</i>
     </Link>
   )
 
@@ -143,7 +146,7 @@ function Recuperation({
           {r.raisons.length > 0 && (
             <ul className={styles.raisons}>
               {r.raisons.map((raison) => (
-                <li key={raison}>{raison}</li>
+                <li key={raison}>{insecable(raison)}</li>
               ))}
             </ul>
           )}
@@ -324,11 +327,11 @@ function Ecart({ verdict: v, apresEcart }: { verdict: EtatDuJour['cheat_meal']; 
           <strong>{nombre(v.points)}</strong> point{Math.abs(v.points) > 1 ? 's' : ''} sur 4
         </span>
       </p>
-      <p className={styles.texte}>{v.phrase}</p>
+      <p className={styles.texte}>{insecable(v.phrase)}</p>
       {v.details.length > 0 && (
         <ul className={styles.raisons}>
           {v.details.map((d, i) => (
-            <li key={`${i}-${d}`}>{d}</li>
+            <li key={`${i}-${d}`}>{insecable(d)}</li>
           ))}
         </ul>
       )}

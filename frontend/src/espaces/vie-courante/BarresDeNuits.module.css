@@ -272,7 +272,13 @@
   }
 }
 
-@container (min-width: 43px) {
+@container (max-width: 46px) {
+  :global(html[data-theme='large']) .duree {
+    font-size: 16px;
+  }
+}
+
+@container (min-width: 37px) {
   :global(html[data-theme='large']) .duree {
     writing-mode: horizontal-tb;
   }

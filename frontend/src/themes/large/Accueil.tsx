@@ -246,7 +246,7 @@ function Ou({
 }
 
 /** La plus grande taille où la séance tient : en hauteur sous le haut de l'écran, en largeur jusqu'à la bouée. */
-function useCorps(titre: RefObject<HTMLSpanElement | null>, cle: string, cadre: Cadre, rangees: number) {
+function useCorps(titre: RefObject<HTMLHeadingElement | null>, cle: string, cadre: Cadre, rangees: number) {
   const { hauteur, largeur, corps: maximum, entre } = cadre
   useLayoutEffect(() => {
     const el = titre.current
@@ -278,7 +278,7 @@ function Seance({
   maintenant: Date
   fenetre: Fenetre
 }) {
-  const titre = useRef<HTMLSpanElement>(null)
+  const titre = useRef<HTMLHeadingElement>(null)
   const seance = donnees?.seance
   const bloc = seance?.bloc
   const { largeur, hauteur, u, etroit } = fenetre
@@ -330,7 +330,7 @@ function Seance({
           <span>{seance?.message ?? 'Importe un bloc pour recevoir ta séance du jour.'}</span>
         )}
       </span>
-      <span className={styles.titre} ref={titre}>
+      <h1 className={styles.titre} ref={titre}>
         {lignes.map((l) => (
           <span className={styles.ligne} data-ligne key={l.cle}>
             <b data-mots>{l.mots}</b>
@@ -342,7 +342,7 @@ function Seance({
             )}
           </span>
         ))}
-      </span>
+      </h1>
     </Link>
   )
 }

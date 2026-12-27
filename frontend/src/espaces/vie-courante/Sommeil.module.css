@@ -124,3 +124,116 @@
     font-size: 3.2rem;
   }
 }
+
+/* ================= Le large ================= */
+/* Un mois de nuits posé sur l'horizon : la moyenne dans le ciel, une barre de lune par nuit dessous. */
+:global(html[data-theme='large']) .sommeil {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: calc(30 * var(--u));
+  height: 100%;
+  max-height: none;
+  padding: calc(8 * var(--u)) 0 calc(34 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+:global(html[data-theme='large']) .resume {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: calc(84 * var(--u));
+}
+
+:global(html[data-theme='large']) .etiquette {
+  margin: 0 0 calc(16 * var(--u));
+  color: inherit;
+  font-size: var(--t-texte);
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .moyenne .etiquette {
+  font-size: var(--t-sous-titre);
+}
+
+:global(html[data-theme='large']) :is(.geant, .moyen) {
+  margin: 0;
+  color: inherit;
+  font: 800 calc(312 * var(--u)) / 0.8 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.026em;
+  white-space: nowrap;
+  animation: lever-chiffre 0.9s var(--hisse) backwards;
+}
+
+:global(html[data-theme='large']) .moyen {
+  font-size: calc(132 * var(--u));
+  animation-delay: 0.1s;
+}
+
+@keyframes lever-chiffre {
+  from {
+    opacity: 0;
+    transform: translateY(34%);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+:global(html[data-theme='large']) .periodes {
+  align-self: flex-start;
+  gap: 0;
+  margin: 0 0 0 auto;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.13);
+}
+
+:global(html[data-theme='large']) .periodes button {
+  min-height: 44px;
+  padding: 0 calc(22 * var(--u));
+  border: 0;
+  border-radius: 9px;
+  color: inherit;
+  font: 560 var(--t-texte) / 1 var(--police-texte);
+  transition:
+    background 0.2s,
+    scale 0.25s var(--glisse);
+}
+
+:global(html[data-theme='large']) .periodes button:hover {
+  background: rgb(246 242 231 / 0.13);
+}
+
+:global(html[data-theme='large']) .periodes button:active {
+  scale: 0.97;
+}
+
+:global(html[data-theme='large']) .periodes button[aria-pressed='true'] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+:global(html[data-theme='large']) .trace {
+  gap: calc(20 * var(--u));
+}
+
+:global(html[data-theme='large']) .note {
+  margin: 0;
+  color: inherit;
+  font-size: var(--t-texte);
+}
+
+:global(html[data-theme='large']) :is(.attente, .erreur) {
+  color: inherit;
+  font: 800 var(--t-titre) / 0.95 var(--police-grande);
+  font-stretch: 80%;
+}
+
+:global(html[data-theme='large'][data-animations='sobre']) :is(.geant, .moyen),
+:global(html[data-theme='large'][data-animations='immobile']) :is(.geant, .moyen) {
+  animation: none;
+}
