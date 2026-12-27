@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes } from 'react-router'
 
 import { CibleRevueCourte } from './CibleRevue'
@@ -237,13 +237,29 @@ export function Objectifs() {
   )
 }
 
+/** Ce que le formulaire décrit pendant qu'on le remplit. */
+export interface ObjectifEnCours {
+  titre: string
+  cible: number | null
+  depart: number | null
+  date: string
+  externe: boolean
+}
+
 interface PropsFormulaire {
   exercices: Exercice[]
   premier: boolean
   apresCreation: () => void
+  /** Un thème peut dessiner l'objectif à mesure qu'on l'écrit. */
+  suivre?: (objectif: ObjectifEnCours) => void
 }
 
-export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsFormulaire) {
+const kgOuRien = (texte: string) => {
+  const kg = Number(texte.replace(',', '.'))
+  return texte.trim() && Number.isFinite(kg) && kg > 0 ? kg : null
+}
+
+export function FormulaireObjectif({ exercices, premier, apresCreation, suivre }: PropsFormulaire) {
   const [valeurs, setValeurs] = useState<ObjectifEcrit>({
     titre: '',
     type: 'max',
@@ -265,6 +281,11 @@ export function FormulaireObjectif({ exercices, premier, apresCreation }: PropsF
 
   // Barre seule (développé, soulevé de terre) : la cible est la charge totale, pas un lest.
   const externe = exercices.find((e) => e.id === valeurs.exercice_id)?.charge_externe ?? false
+
+  const { titre, date_cible: date } = valeurs
+  useEffect(() => {
+    suivre?.({ titre, cible: kgOuRien(cible), depart: kgOuRien(depart), date, externe })
+  }, [suivre, titre, cible, depart, date, externe])
 
   const champ = <K extends keyof ObjectifEcrit>(cle: K, valeur: ObjectifEcrit[K]) =>
     setValeurs((v) => ({ ...v, [cle]: valeur }))

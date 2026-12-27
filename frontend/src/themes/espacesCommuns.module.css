@@ -45,3 +45,64 @@
   gap: 8px;
   color: var(--danger-texte);
 }
+
+/*
+ * Le Large : les plages se lisent comme les onglets, à même le ciel. L'encre suit celle du titre, que le
+ * monde choisit d'après la lumière (data-jour).
+ */
+:global(html[data-theme='large']) .plages {
+  --encre: var(--blanc-voile);
+  --papier: var(--encre-nuit);
+  gap: calc(6 * var(--u));
+}
+:global(html[data-theme='large'][data-jour='true']) .plages {
+  --encre: var(--encre-nuit);
+  --papier: var(--blanc-voile);
+}
+
+:global(html[data-theme='large']) .plages button {
+  min-height: 36px;
+  padding: 0 calc(14 * var(--u) + 2px);
+  border: 0;
+  border-radius: 9px;
+  color: var(--encre);
+  font: 560 max(13.5px, calc(18 * var(--u))) / 1.2 var(--police-texte);
+  letter-spacing: 0;
+  text-transform: none;
+  transition:
+    color 0.4s,
+    background 0.25s,
+    scale 0.2s var(--glisse);
+}
+:global(html[data-theme='large']) .plages button:hover {
+  background: color-mix(in srgb, var(--encre) 14%, transparent);
+}
+:global(html[data-theme='large']) .plages button:active {
+  scale: 0.97;
+}
+:global(html[data-theme='large']) .plages button[aria-checked='true'] {
+  background: var(--encre);
+  color: var(--papier);
+}
+
+:global(html[data-theme='large']) .attente {
+  font: 800 var(--t-titre) / 0.9 var(--police-grande);
+  font-stretch: 80%;
+  color: var(--texte);
+}
+:global(html[data-theme='large']) .erreur {
+  gap: 16px;
+  color: var(--texte);
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+}
+:global(html[data-theme='large']) .erreur button {
+  min-height: 44px;
+  padding: 0 1.2em;
+  border: 0;
+  border-radius: 9px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-size: var(--t-texte);
+  font-weight: 650;
+}

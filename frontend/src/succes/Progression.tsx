@@ -22,7 +22,8 @@ export function Niveau({ niveau }: { niveau: Vitrine['niveau'] }) {
           aria-label="Progression vers le niveau suivant"
         />
         <span className={styles.doux}>
-          {nombre(niveau.experience)} points · encore {nombre(reste)} pour le niveau {niveau.niveau + 1}
+          <span className={styles.points}>{nombre(niveau.experience)} points</span>
+          <span className={styles.puce}> · </span>encore {nombre(reste)} pour le niveau {niveau.niveau + 1}
         </span>
       </div>
     </section>

@@ -1,0 +1,63 @@
+.rose {
+  width: calc(112 * var(--u));
+  min-width: 80px;
+  aspect-ratio: 1;
+  flex: none;
+  overflow: visible;
+  color: inherit;
+}
+
+.cercle,
+.cran,
+.hampe {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
+.cercle {
+  opacity: 0.5;
+}
+
+.cran {
+  opacity: 0.75;
+}
+
+.nord,
+.pointe {
+  fill: currentcolor;
+}
+
+.hampe {
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* Le vent tourne d'un cap à l'autre, comme une girouette. */
+.vent {
+  transition: rotate 0.7s var(--glisse);
+}
+
+.filets path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 16 26;
+  opacity: 0.62;
+  animation: filer linear infinite;
+}
+
+@keyframes filer {
+  to {
+    stroke-dashoffset: -42;
+  }
+}
+
+:global(html:not([data-animations='cinema'])) .filets path {
+  animation: none;
+}
+
+:global(html[data-animations='immobile']) .vent {
+  transition: none;
+}

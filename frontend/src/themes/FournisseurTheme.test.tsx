@@ -50,7 +50,7 @@ function Sonde() {
 const etat = () => screen.getByTestId('etat').textContent
 
 describe('FournisseurTheme', () => {
-  const CLE = 'oh-hisse.themes.v2'
+  const CLE = 'oh-hisse.themes.v3'
   const partirDeClassique = () => localStorage.setItem(CLE, JSON.stringify({ theme: 'classique' }))
 
   beforeEach(() => {
@@ -69,23 +69,23 @@ describe('FournisseurTheme', () => {
     expect(document.documentElement.dataset.theme).toBe('classique')
   })
 
-  it('démarre sur Papier sans rien mémoriser tant qu’on n’a rien choisi', async () => {
+  it('démarre sur Le large sans rien mémoriser tant qu’on n’a rien choisi', async () => {
     const a = fabrique('classique')
-    const b = fabrique('papier')
+    const b = fabrique('large')
     render(
       <FournisseurTheme themes={[a.meta, b.meta]} dureeVoile={0}>
         <Sonde />
       </FournisseurTheme>,
     )
 
-    await waitFor(() => expect(etat()).toBe('papier|charge|repos|-|cinema|'))
+    await waitFor(() => expect(etat()).toBe('large|charge|repos|-|cinema|'))
     expect(a.meta.charger).not.toHaveBeenCalled()
     expect(localStorage.getItem(CLE)).toBeNull()
   })
 
-  it('retombe sur Classique si Papier ne se charge pas', async () => {
+  it('retombe sur Classique si Le large ne se charge pas', async () => {
     const a = fabrique('classique')
-    const b = fabrique('papier')
+    const b = fabrique('large')
     b.meta.charger = vi.fn(async () => {
       throw new Error('réseau')
     })
@@ -98,11 +98,31 @@ describe('FournisseurTheme', () => {
     await waitFor(() => expect(etat()).toBe('classique|charge|repos|-|cinema|'))
   })
 
+  it('montre Le large une fois à qui avait un autre thème, et garde l’ancien dans ses favoris', async () => {
+    const ancienne = JSON.stringify({ theme: 'papier', favoris: ['classique'], animation: 'sobre' })
+    localStorage.setItem('oh-hisse.themes.v2', ancienne)
+    const themes = [fabrique('classique').meta, fabrique('papier').meta, fabrique('large').meta]
+    render(
+      <FournisseurTheme themes={themes} dureeVoile={0}>
+        <Sonde />
+        <Selecteur />
+      </FournisseurTheme>,
+    )
+    await waitFor(() => expect(etat()).toBe('large|charge|repos|-|sobre|classique+papier'))
+    // Un nouveau choix est respecté, et l'ancien réglage n'est jamais effacé.
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Réglages du thème' }))
+    await user.click(screen.getByRole('button', { name: /^PAPIER/ }))
+    await waitFor(() => expect(etat()).toContain('papier|charge|repos'))
+    expect(JSON.parse(localStorage.getItem(CLE) ?? '{}')).toMatchObject({ theme: 'papier' })
+    expect(localStorage.getItem('oh-hisse.themes.v2')).toBe(ancienne)
+  })
+
   it('reprend le thème mémorisé, et ignore un thème devenu inconnu', async () => {
     const a = fabrique('classique')
     const b = fabrique('papier')
     localStorage.setItem(
-      'oh-hisse.themes.v2',
+      'oh-hisse.themes.v3',
       JSON.stringify({ theme: 'papier', favoris: ['papier', 'disparu'], animation: 'sobre' }),
     )
     render(
@@ -113,7 +133,7 @@ describe('FournisseurTheme', () => {
     await waitFor(() => expect(etat()).toBe('papier|charge|repos|-|sobre|papier'))
     expect(a.meta.charger).not.toHaveBeenCalled()
 
-    localStorage.setItem('oh-hisse.themes.v2', JSON.stringify({ theme: 'disparu' }))
+    localStorage.setItem('oh-hisse.themes.v3', JSON.stringify({ theme: 'disparu' }))
   })
 
   it('retombe sur le thème par défaut si le thème mémorisé ne se charge pas', async () => {
@@ -122,7 +142,7 @@ describe('FournisseurTheme', () => {
     b.meta.charger = vi.fn(async () => {
       throw new Error('réseau')
     })
-    localStorage.setItem('oh-hisse.themes.v2', JSON.stringify({ theme: 'papier' }))
+    localStorage.setItem('oh-hisse.themes.v3', JSON.stringify({ theme: 'papier' }))
     render(
       <FournisseurTheme themes={[a.meta, b.meta]} dureeVoile={0}>
         <Sonde />
@@ -152,7 +172,7 @@ describe('FournisseurTheme', () => {
     await waitFor(() => expect(etat()).toBe('papier|charge|repos|-|cinema|'))
     expect(document.documentElement.dataset.theme).toBe('papier')
     expect(liberer).toHaveBeenCalledTimes(1)
-    expect(JSON.parse(localStorage.getItem('oh-hisse.themes.v2') ?? '{}')).toMatchObject({ theme: 'papier' })
+    expect(JSON.parse(localStorage.getItem('oh-hisse.themes.v3') ?? '{}')).toMatchObject({ theme: 'papier' })
   })
 
   it('garde le thème en place quand le nouveau ne se charge pas, puis réessaie', async () => {

@@ -162,3 +162,173 @@ button:disabled {
 [data-bloc='specifique'] {
   --bloc: #d9534f;
 }
+
+/*
+ * Le large : tout est peint à même la coque. Pas de carton, un filet pour séparer, des boutons pleins.
+ * Les sélecteurs restent légers (:where) : les règles propres à une page passent toujours devant.
+ */
+:global(html:where([data-theme='large'])) .carte {
+  padding: calc(24 * var(--u)) 0 0;
+  border: 0;
+  border-top: 1px solid rgb(246 242 231 / 0.2);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:global(html:where([data-theme='large'])) .etiquette {
+  color: var(--brume);
+  font: 560 var(--t-petit) / 1.3 var(--police-texte);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global(html:where([data-theme='large'])) .titre,
+:global(html:where([data-theme='large'])) .vide h2 {
+  color: var(--blanc-voile);
+  font: 800 max(34px, calc(64 * var(--u))) / 0.92 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  word-spacing: 0.07em;
+  text-transform: none;
+}
+
+:global(html:where([data-theme='large'])) .chiffre {
+  color: var(--blanc-voile);
+  font: 800 var(--t-chiffre) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
+}
+
+:global(html:where([data-theme='large'])) .bouton {
+  justify-content: center;
+  min-height: max(38px, calc(48 * var(--u)));
+  padding: 0.4em 1.1em;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.13);
+  color: var(--blanc-voile);
+  font: 600 var(--t-petit) / 1.15 var(--police-texte);
+  letter-spacing: 0;
+  text-transform: none;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.4s var(--glisse);
+}
+
+:global(html:where([data-theme='large'])) .bouton:hover:not(:disabled) {
+  background: rgb(246 242 231 / 0.24);
+}
+
+:global(html:where([data-theme='large'])) .bouton:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 0.2s, 0.2s, 0.08s;
+}
+
+:global(html:where([data-theme='large'])) .principal {
+  min-height: max(42px, calc(56 * var(--u)));
+  padding: 0.4em 1.4em;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-size: var(--t-texte);
+  font-weight: 650;
+  box-shadow: none;
+}
+
+:global(html:where([data-theme='large'])) .principal:hover:not(:disabled) {
+  background: #fff;
+  color: var(--encre-nuit);
+  transform: none;
+}
+
+:global(html:where([data-theme='large'])) .principal:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:global(html:where([data-theme='large'])) .discret {
+  background: transparent;
+  color: var(--brume);
+}
+
+:global(html:where([data-theme='large'])) .discret:hover:not(:disabled) {
+  background: rgb(246 242 231 / 0.12);
+  color: var(--blanc-voile);
+}
+
+:global(html:where([data-theme='large'])) .danger:hover:not(:disabled) {
+  background: #a5301b;
+  color: #fff;
+}
+
+:global(html:where([data-theme='large'])) .champ {
+  min-height: max(38px, calc(48 * var(--u)));
+  padding: 0.35em 0.75em;
+  border: 0;
+  border-radius: 9px;
+  background-color: rgb(1 12 20 / 0.42);
+  box-shadow: inset 0 0 0 1px rgb(246 242 231 / 0.18);
+  color: var(--blanc-voile);
+  font: 540 var(--t-texte) / 1.25 var(--police-texte);
+  letter-spacing: 0;
+  text-transform: none;
+  transition:
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+
+:global(html:where([data-theme='large'])) .champ::placeholder {
+  color: #a9bdc2;
+}
+
+:global(html:where([data-theme='large'])) .champ:hover {
+  background-color: rgb(1 12 20 / 0.58);
+}
+
+:global(html:where([data-theme='large'])) .champ:focus {
+  border: 0;
+  background-color: rgb(1 12 20 / 0.66);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+:global(html:where([data-theme='large'])) select.champ {
+  padding-right: 2em;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23f6f2e7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 0.75em center;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+}
+
+:global(html:where([data-theme='large'])) .champ option,
+:global(html:where([data-theme='large'])) .champ optgroup {
+  background: #0d2c3b;
+  color: var(--blanc-voile);
+}
+
+:global(html:where([data-theme='large'])) .erreur {
+  padding: 0.7em 1em;
+  border: 0;
+  border-radius: 9px;
+  background: #6d2114;
+  color: #ffe4dc;
+  font-size: var(--t-texte);
+  font-weight: 540;
+}
+
+:global(html:where([data-theme='large'])) .vide {
+  gap: calc(22 * var(--u));
+  padding: calc(60 * var(--u)) 0;
+  border: 0;
+}
+
+:global(html:where([data-theme='large'])) .vide p {
+  color: var(--brume);
+  font-size: var(--t-sous-titre);
+}
+
+:global(html[data-theme='large'][data-animations='immobile']) .bouton,
+:global(html[data-theme='large'][data-animations='immobile']) .champ {
+  transition: none;
+}

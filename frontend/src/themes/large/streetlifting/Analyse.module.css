@@ -1,0 +1,534 @@
+/*
+ * L'analyse du Large, à l'échelle de la coque : à gauche ce qu'on lit, à
+ * droite la corde, en bas les autres grandeurs peintes sur le minium.
+ */
+.page {
+  --clair: var(--blanc-voile);
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / calc(414 * var(--u)) minmax(0, 1fr);
+  grid-template-areas: 'tete tete' 'lecture trace' 'rail rail';
+  column-gap: calc(28 * var(--u));
+  height: 100%;
+}
+
+.page[data-explique] {
+  grid-template-columns: calc(414 * var(--u)) minmax(0, 1fr) max(360px, calc(500 * var(--u)));
+  grid-template-areas: 'tete tete tete' 'lecture trace panneau' 'rail rail rail';
+}
+
+.page p,
+.page dl,
+.page dd,
+.page ul,
+.page figure {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- le nom de l'exercice, et les autres ---------- */
+.tete {
+  grid-area: tete;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(40 * var(--u));
+  margin-bottom: calc(14 * var(--u));
+}
+
+.exercice {
+  margin: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  font: 800 var(--t-titre) / 1.06 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.014em;
+  word-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.exercice span {
+  display: block;
+  animation: hisser 0.85s var(--hisse) backwards;
+}
+
+.choix {
+  display: flex;
+  gap: calc(4 * var(--u));
+}
+
+.choix button,
+.pourquoi {
+  min-height: max(36px, calc(44 * var(--u)));
+  padding: 0 calc(17 * var(--u));
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--clair);
+  font: 560 max(14px, calc(18.5 * var(--u))) / 1 var(--police-texte);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    scale 0.35s var(--glisse);
+}
+
+.choix button:hover,
+.pourquoi:hover {
+  background: rgb(246 242 231 / 0.13);
+}
+
+.choix button:active,
+.pourquoi:active,
+.rail button:active {
+  scale: 0.97;
+}
+
+.choix button[aria-checked='true'] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-weight: 640;
+}
+
+/* ---------- ce qu'on lit ---------- */
+.lecture {
+  grid-area: lecture;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: calc(12 * var(--u));
+  min-height: 0;
+  padding-top: calc(10 * var(--u));
+}
+
+.quand,
+.quoi {
+  font-size: max(16px, calc(25 * var(--u)));
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  line-height: 1.22;
+}
+
+.geant {
+  --lettre: min(calc(196 * var(--u)), calc(1010 * var(--u) / var(--signes, 5)));
+  height: calc(172 * var(--u));
+  display: grid;
+  align-content: end;
+  font: 800 var(--lettre) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.page .geant {
+  margin: calc(4 * var(--u)) 0 calc(20 * var(--u)) -0.02em;
+}
+
+/* Rien à mesurer : une phrase, à la taille d'un titre. */
+.page .geant[data-vide] {
+  height: auto;
+  margin: 0;
+  font-size: var(--t-chiffre);
+}
+
+.geant small {
+  margin-left: 0.14em;
+  font-size: max(20px, 0.34em);
+  letter-spacing: -0.01em;
+}
+
+.details {
+  display: grid;
+  gap: 0.32em;
+  color: var(--brume);
+  font-size: max(14px, calc(18 * var(--u)));
+  line-height: 1.32;
+}
+
+.page .details {
+  margin-top: calc(12 * var(--u));
+}
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: calc(14 * var(--u));
+  border-top: 1px solid rgb(246 242 231 / 0.2);
+}
+
+.page .chiffres {
+  padding-top: calc(14 * var(--u));
+}
+
+.chiffres dt,
+.date {
+  font-size: max(13px, calc(16 * var(--u)));
+  color: var(--brume);
+  white-space: nowrap;
+}
+
+.chiffres dd:not(.date) {
+  font: 800 max(21px, calc(36 * var(--u))) / 1.12 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* ---------- la corde ---------- */
+.trace {
+  grid-area: trace;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto;
+  gap: calc(4 * var(--u)) calc(24 * var(--u));
+  min-width: 0;
+  min-height: 0;
+  padding-top: calc(10 * var(--u));
+}
+
+/* La question, puis sur la même ligne ce qui est mesuré, le type de séance comparé et la remarque. */
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: calc(8 * var(--u)) calc(22 * var(--u));
+  min-height: calc(84 * var(--u));
+}
+
+.question > div {
+  display: contents;
+}
+
+.question > div > p:first-child {
+  order: -1;
+  flex: 1 0 100%;
+  font-size: max(16px, calc(23 * var(--u)));
+  text-wrap: balance;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  line-height: 1.22;
+}
+
+.mesure,
+.question > div > p:not(:first-child) {
+  color: var(--brume);
+  font-size: var(--t-petit);
+  line-height: 1.3;
+}
+
+.question > div > p:not(:first-child) {
+  flex: 0 1 auto;
+}
+
+/* Le type de séance est un pavillon, hissé quand il est choisi. */
+.question [role='radiogroup'] {
+  display: flex;
+  gap: calc(8 * var(--u));
+}
+
+.question [data-nature] {
+  --p: var(--pavillon-volume);
+  min-height: 36px;
+  padding: 0 1.5em 0 0.8em;
+  border: 0;
+  background: linear-gradient(90deg, var(--p) 5px, color-mix(in srgb, var(--p) 34%, #06212e) 5px);
+  color: var(--clair);
+  font: 600 var(--t-petit) / 1 var(--police-texte);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.7em) 50%, 100% 100%, 0 100%);
+  transition: scale 0.35s var(--glisse);
+}
+
+.question [data-nature='force'] {
+  --p: var(--pavillon-force);
+}
+
+/* Le cluster est du travail de force, en séries coupées : même pavillon, plus pâle. */
+.question [data-nature='cluster'] {
+  --p: #ffa392;
+}
+
+.question [data-nature='poids_de_corps'] {
+  --p: var(--pavillon-poids-de-corps);
+}
+
+.question [data-nature='test'] {
+  --p: var(--pavillon-test);
+}
+
+.question [data-nature][aria-checked='true'] {
+  background: var(--p);
+  color: var(--encre-nuit);
+}
+
+.question [data-nature]:active {
+  scale: 0.97;
+}
+
+.question [data-nature] span {
+  margin-left: 0.3em;
+  color: inherit;
+  font: inherit;
+}
+
+/* Les périodes sont nommées sur leurs bandes ; si elles n'y tiennent pas toutes, leur liste datée revient. */
+.page .trace .question ul {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 calc(8 * var(--u));
+  margin-left: -9px;
+  padding: 0;
+}
+
+.page .trace .question ul li > span > span:last-child {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  clip-path: none !important;
+}
+
+.page .trace:has([data-nommees]) .question ul {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.reglages {
+  margin-top: calc(-7 * var(--u));
+  display: flex;
+  align-items: flex-start;
+  gap: calc(16 * var(--u));
+}
+
+.pourquoi {
+  background: rgb(246 242 231 / 0.13);
+}
+
+.pourquoi:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+
+.dessin {
+  position: relative;
+  grid-column: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* La corde pend, sans rien à porter : on dit pourquoi, dessous. */
+.vide {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  translate: -50% 0;
+  display: grid;
+  gap: 1em;
+  width: min(100%, calc(940 * var(--u)));
+  max-height: 64%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: var(--t-texte);
+}
+
+.vide > p:first-child {
+  font-size: max(16px, calc(25 * var(--u)));
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+/* ---------- d'où vient le max ---------- */
+.panneau {
+  grid-area: panneau;
+  min-height: 0;
+  margin: calc(10 * var(--u)) 0 calc(24 * var(--u));
+  padding: calc(22 * var(--u)) calc(26 * var(--u));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+  border-radius: 10px;
+  background: rgb(2 16 25 / 0.5);
+  animation: venir 0.6s var(--glisse) backwards;
+}
+
+.page :global(.explication-max) {
+  max-width: none;
+  color: var(--brume);
+  font-size: max(14.5px, calc(17.5 * var(--u)));
+  line-height: 1.45;
+}
+
+.page :global(.explication-max) :is(p, ol) {
+  margin-bottom: 0.7em;
+}
+
+.page :global(.explication-max) ol {
+  display: grid;
+  gap: 0.5em;
+  padding-left: 1.3em;
+  list-style: decimal;
+}
+
+.page :global(.explication-max) :is(strong, summary, dd) {
+  color: var(--clair);
+}
+
+.page :global(.explication-max) dt {
+  font-size: max(13px, calc(16 * var(--u)));
+  opacity: 1;
+}
+
+.page :global(.explication-max-reel) {
+  gap: 0.6em 2em;
+  margin: 1em 0;
+}
+
+.page :global(.etiquette-methode) {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: rgb(246 242 231 / 0.15);
+  font-size: 0.94em;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.panneau :global(.explication-max) > p:first-child strong {
+  font: 800 max(24px, calc(40 * var(--u))) / 1.1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- les autres grandeurs, sur la ligne de flottaison ---------- */
+.rail {
+  position: relative;
+  grid-area: rail;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  height: max(62px, calc(90 * var(--u)));
+}
+
+.page .rail {
+  /* La ligne de flottaison, blanche, passe dans cet espace. */
+  margin-top: calc(40 * var(--u));
+  /* Le petit bouton des succès est posé dans le coin. */
+  margin-right: calc(26 * var(--u));
+}
+
+/* La toile claire glisse d'une grandeur à l'autre. */
+.rail::before {
+  content: '';
+  position: absolute;
+  inset: calc(6 * var(--u)) 0 calc(8 * var(--u));
+  width: calc(100% / 6);
+  border-radius: 8px;
+  background: var(--blanc-voile);
+  transform: translateX(calc(var(--rang) * 100%));
+  transition: transform 0.55s var(--glisse);
+}
+
+.rail li {
+  display: grid;
+  min-width: 0;
+}
+
+.rail button {
+  position: relative;
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  column-gap: calc(12 * var(--u));
+  padding: 0 calc(20 * var(--u));
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--clair);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 0.25s,
+    scale 0.35s var(--glisse);
+}
+
+.rail button[aria-pressed='true'] {
+  color: var(--encre-nuit);
+}
+
+.nomMetrique {
+  font-size: max(13px, calc(16.5 * var(--u)));
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.rail b {
+  grid-row: 2;
+  font: 800 max(22px, calc(38 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.01em;
+}
+
+.miniature {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: calc(116 * var(--u));
+  height: calc(48 * var(--u));
+  overflow: visible;
+  transition: translate 0.45s var(--glisse);
+}
+
+.rail button:hover .miniature {
+  translate: 0 -3px;
+}
+
+.miniature rect {
+  fill: #d8ac69;
+}
+
+.miniature circle {
+  fill: #5d3d18;
+  stroke: #d8ac69;
+  stroke-width: 4;
+}
+
+.rail button[aria-pressed='true'] .miniature rect {
+  fill: #a06f2c;
+}
+
+@keyframes hisser {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes venir {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+:global(html[data-animations='sobre']) .exercice span,
+:global(html[data-animations='sobre']) .panneau {
+  animation: paraitre 0.25s ease-out backwards;
+}
+
+:global(html[data-animations='sobre']) .rail::before {
+  transition: none;
+}
+
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}
+
+:global(html[data-animations='immobile']) .page * {
+  animation: none;
+  transition: none;
+}

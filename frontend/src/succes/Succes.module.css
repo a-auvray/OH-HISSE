@@ -303,3 +303,539 @@
 .marches i[data-gravie='true'] {
   background: var(--streetlifting);
 }
+
+/* Une boîte de rangement, sans effet hors du large. */
+.vitrine {
+  display: contents;
+}
+
+/* ================= Le large : les succès pendent à une drisse, frappés dans le métal ================= */
+
+:global(html[data-theme='large']) .entete {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 6px calc(40 * var(--u));
+  width: auto;
+}
+
+:global(html[data-theme='large']) .entete .onglets {
+  gap: calc(34 * var(--u));
+  width: auto;
+}
+
+:global(html[data-theme='large']) .entete .onglets button {
+  position: relative;
+  padding: 0.5em 0;
+  border: 0;
+  background: none;
+  color: var(--texte);
+  font-size: max(15px, calc(22 * var(--u)));
+  font-weight: 560;
+  opacity: 0.82;
+  transition: opacity 0.25s;
+}
+
+:global(html[data-theme='large']) .entete .onglets button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -3px;
+  height: 8px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    115deg,
+    #f0d29a 0 5px,
+    #b98a4a 5px 7px,
+    #dcb573 7px 11px,
+    #8c622f 11px 12px
+  );
+  opacity: 0;
+  transform: scaleX(0.3);
+  transition:
+    opacity 0.2s,
+    transform 0.6s var(--glisse);
+}
+
+:global(html[data-theme='large']) .entete .onglets button:is(:hover, [aria-pressed='true']) {
+  opacity: 1;
+}
+
+:global(html[data-theme='large']) .entete .onglets button[aria-pressed='true']::after {
+  opacity: 1;
+  transform: none;
+}
+
+:global(html[data-theme='large']) .entete > a {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(246 242 231 / 0.13);
+  font-weight: 600;
+}
+
+:global(html[data-theme='large']) .entete > a:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+
+:global(html[data-theme='large']) .compte {
+  margin-left: auto;
+  color: var(--texte);
+  font: 800 max(24px, calc(36 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+}
+
+/* À gauche, le niveau, qui reste ; à droite, les rangs puis les médailles. */
+:global(html[data-theme='large']) .vitrine {
+  display: grid;
+  gap: calc(38 * var(--u)) calc(72 * var(--u));
+}
+
+:global(html[data-theme='large']) .vitrine:has(> .gauche) {
+  grid-template-columns: max(230px, calc(330 * var(--u))) minmax(0, 1fr);
+}
+
+:global(html[data-theme='large']) .vitrine:has(> .gauche) > * {
+  grid-column: 2;
+}
+
+:global(html[data-theme='large']) .vitrine > .gauche {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: calc(44 * var(--u));
+  grid-row: 1 / span 2;
+  grid-column: 1;
+  align-self: start;
+}
+
+:global(html[data-theme='large']) :is(.niveau, .rangs, .rang, .grille, .carte) {
+  justify-self: stretch;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+:global(html[data-theme='large']) .niveau {
+  display: block;
+}
+
+:global(html[data-theme='large']) .numero {
+  display: block;
+  margin: calc(-12 * var(--u)) 0 0 calc(-2 * var(--u));
+  color: var(--texte);
+  font: 800 var(--t-geant) / 0.8 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.03em;
+}
+
+:global(html[data-theme='large']) .niveau h2 {
+  margin: calc(26 * var(--u)) 0 calc(16 * var(--u));
+  font: 800 max(38px, calc(72 * var(--u))) / 0.9 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+}
+
+:global(html[data-theme='large']) .points {
+  display: block;
+  color: var(--texte);
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+}
+
+:global(html[data-theme='large']) .puce {
+  display: none;
+}
+
+:global(html[data-theme='large']) .niveau .progression {
+  display: block;
+  height: max(7px, calc(9 * var(--u)));
+  margin-bottom: calc(18 * var(--u));
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.24);
+}
+
+:global(html[data-theme='large']) .niveau .progression::-webkit-progress-bar {
+  background: none;
+}
+
+:global(html[data-theme='large']) .niveau .progression::-webkit-progress-value {
+  border-radius: 9px;
+  background: var(--fanal);
+}
+
+:global(html[data-theme='large']) .niveau .progression::-moz-progress-bar {
+  border-radius: 9px;
+  background: var(--fanal);
+}
+
+/* Les rangs de force : quatre mouvements, cinq marches chacun. */
+:global(html[data-theme='large']) .rangs {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: calc(28 * var(--u)) calc(44 * var(--u));
+  padding-bottom: calc(34 * var(--u));
+  border-bottom: 1px solid rgb(246 242 231 / 0.2);
+}
+
+:global(html[data-theme='large']) .rang {
+  gap: calc(8 * var(--u));
+  font-size: var(--t-petit);
+  line-height: 1.35;
+}
+
+:global(html[data-theme='large']) .rarete {
+  color: var(--texte);
+  font-size: var(--t-texte);
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .rang h2 {
+  font: 800 max(25px, calc(42 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  text-wrap: nowrap;
+}
+
+:global(html[data-theme='large']) .marches {
+  align-items: flex-end;
+  gap: 4px;
+  margin: calc(2 * var(--u)) 0 calc(6 * var(--u));
+}
+
+:global(html[data-theme='large']) .marches i {
+  flex: 1;
+  height: calc(var(--m) * max(5px, 7 * var(--u)));
+  max-width: 52px;
+  border: 0;
+  border-radius: 2px;
+  background: rgb(246 242 231 / 0.2);
+}
+:global(html[data-theme='large']) .marches i:nth-child(1) {
+  --m: 1;
+}
+:global(html[data-theme='large']) .marches i:nth-child(2) {
+  --m: 2;
+}
+:global(html[data-theme='large']) .marches i:nth-child(3) {
+  --m: 3;
+}
+:global(html[data-theme='large']) .marches i:nth-child(4) {
+  --m: 4;
+}
+:global(html[data-theme='large']) .marches i:nth-child(5) {
+  --m: 5;
+}
+:global(html[data-theme='large']) .marches i[data-gravie='true'] {
+  background: var(--fanal);
+}
+
+/* Les médailles. Obtenues, elles pendent à la drisse ; les autres attendent en dessous, dans leur moule. */
+:global(html[data-theme='large']) .grille {
+  --medaille: max(104px, calc(146 * var(--u)));
+  grid-template-columns: repeat(auto-fill, minmax(max(164px, calc(206 * var(--u))), 1fr));
+  gap: calc(44 * var(--u)) 0;
+}
+
+:global(html[data-theme='large']) .carte {
+  flex-direction: column;
+  gap: 0;
+  font-size: var(--t-petit);
+  line-height: 1.35;
+}
+
+:global(html[data-theme='large']) .carte[data-obtenu='true'] + .carte[data-obtenu='false'] {
+  grid-column-start: 1;
+}
+
+:global(html[data-theme='large']) .carte[data-obtenu='true'] > svg:first-child {
+  /* La boucle de la médaille est juste sur la corde, au plus bas du creux. */
+  margin-bottom: calc((var(--bas) - 48) / 200 * 100% - 0.105 * var(--medaille));
+}
+
+:global(html[data-theme='large']) .carte .texte {
+  display: flex;
+  flex-flow: row wrap;
+  flex: none;
+  justify-content: center;
+  gap: 4px 0.5em;
+  width: 100%;
+  padding: calc(8 * var(--u)) 12px 0;
+  text-align: center;
+}
+
+:global(html[data-theme='large']) .carte :is(h2, .texte > p.doux) {
+  flex: 0 0 100%;
+}
+
+:global(html[data-theme='large']) .carte h2 {
+  font: 800 max(19px, calc(25 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.005em;
+}
+
+:global(html[data-theme='large']) .carte .rarete {
+  order: 1;
+  font-size: inherit;
+}
+
+:global(html[data-theme='large']) .carte .date {
+  flex: 0 0 100%;
+  order: 2;
+  color: var(--texte-doux);
+}
+
+:global(html[data-theme='large']) .carte .date::first-letter {
+  text-transform: lowercase;
+}
+
+:global(html[data-theme='large']) .carte .avancement {
+  flex: 0 0 100%;
+  order: -1;
+  color: var(--fanal);
+  font: 800 max(20px, calc(28 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+}
+
+/* Le chemin fait se lit sur le bord du moule : la barre reste pour les lecteurs d'écran. */
+:global(html[data-theme='large']) .carte .progression {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+/* Une médaille plus rare pèse plus lourd (themes/large/hors-espace/Medaille.tsx, POIDS). */
+:global(html[data-theme='large']) .carte {
+  --bas: 20;
+}
+:global(html[data-theme='large']) .carte[data-rarete='rare'] {
+  --bas: 27;
+}
+:global(html[data-theme='large']) .carte[data-rarete='epique'] {
+  --bas: 34;
+}
+:global(html[data-theme='large']) .carte[data-rarete='mythique'] {
+  --bas: 41;
+}
+
+/* Hissées en arrivant, puis immobiles. Elles se balancent quand on les touche. */
+:global(html[data-theme='large']) .carte > svg:nth-last-child(2) {
+  animation: hisser 0.7s var(--hisse) backwards;
+}
+:global(html[data-theme='large']) .carte:nth-child(3n + 2) > svg:nth-last-child(2) {
+  animation-delay: 70ms;
+}
+:global(html[data-theme='large']) .carte:nth-child(3n) > svg:nth-last-child(2) {
+  animation-delay: 140ms;
+}
+
+:global(html[data-theme='large']) .carte[data-obtenu='true']:hover > svg:nth-last-child(2) {
+  animation: balancer 1.5s ease-in-out;
+}
+
+@keyframes hisser {
+  from {
+    transform: translateY(46%);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes balancer {
+  0%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: rotate(9deg);
+  }
+  42% {
+    transform: rotate(-6deg);
+  }
+  64% {
+    transform: rotate(3.4deg);
+  }
+  84% {
+    transform: rotate(-1.4deg);
+  }
+}
+
+:global(html[data-animations='sobre']) .carte > svg:nth-last-child(2) {
+  animation: none !important;
+}
+:global(html[data-animations='immobile']) .carte > svg:nth-last-child(2) {
+  animation: none !important;
+}
+
+/* ---------- l'annonce : la médaille est hissée depuis l'eau, au bout de son cordage ---------- */
+:global(html[data-theme='large']) .annonce {
+  --medaille: calc(310 * var(--u));
+  left: auto;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  align-content: start;
+  justify-items: center;
+  gap: 0;
+  width: calc(840 * var(--u));
+  padding: 0 calc(60 * var(--u)) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--blanc-voile);
+  font: 450 var(--t-texte) / 1.4 var(--police-texte);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* La nuit tombe un instant de ce côté : la page reste là, et répond toujours. */
+:global(html[data-theme='large']) .annonce::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 68vw;
+  background: linear-gradient(90deg, transparent, rgb(3 13 22 / 0.92) 40%, rgb(3 13 22 / 0.96));
+  animation: tomber 0.45s ease backwards;
+}
+
+:global(html[data-theme='large']) .annonce ul {
+  display: flex;
+  justify-content: center;
+  order: -1;
+  gap: calc(36 * var(--u));
+}
+
+:global(html[data-theme='large']) .annonce li {
+  position: relative;
+  flex-direction: column;
+  gap: calc(26 * var(--u));
+  padding-top: var(--chute, calc(150 * var(--u)));
+  animation: monter 1.05s var(--hisse) backwards;
+}
+
+/* Le cordage continue bien au-dessus de l'écran : il a encore de quoi monter. */
+:global(html[data-theme='large']) .annonce li::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% - var(--chute, 150 * var(--u)) - 0.12 * var(--medaille));
+  left: 50%;
+  width: 12px;
+  height: 130vh;
+  margin-left: -6px;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, rgb(45 26 6 / 0.6), transparent 35%, transparent 62%, rgb(45 26 6 / 0.65)),
+    repeating-linear-gradient(-32deg, #fbe6bd 0 1.5px, #d8ac69 1.5px 5px, #5d3d18 5px 7px);
+}
+
+:global(html[data-theme='large']) .annonce li > svg {
+  transform-origin: 50% 9%;
+  animation: balancer 1.9s 0.75s ease-in-out;
+}
+
+:global(html[data-theme='large']) .annonce li > span {
+  font: 800 max(40px, calc(84 * var(--u))) / 0.92 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+:global(html[data-theme='large']) .annonce:not([data-nombre='1']) {
+  --medaille: calc(180 * var(--u));
+}
+
+:global(html[data-theme='large']) .annonce:not([data-nombre='1']) li {
+  width: calc(214 * var(--u));
+}
+
+:global(html[data-theme='large']) .annonce:not([data-nombre='1']) li > span {
+  font-size: max(22px, calc(36 * var(--u)));
+  line-height: 1;
+}
+
+:global(html[data-theme='large']) .annonce:not([data-nombre='1']) li:nth-child(2) {
+  --chute: calc(230 * var(--u));
+  animation-delay: 0.1s;
+}
+
+:global(html[data-theme='large']) .annonce li:nth-child(3) {
+  --chute: calc(120 * var(--u));
+  animation-delay: 0.2s;
+}
+
+:global(html[data-theme='large']) .annonce > strong {
+  margin-top: calc(24 * var(--u));
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+}
+
+:global(html[data-theme='large']) .annonce:not([data-nombre='1']) > strong {
+  margin-top: calc(44 * var(--u));
+  font: 800 max(34px, calc(62 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+}
+
+:global(html[data-theme='large']) .annonce > :is(strong, p, .actions) {
+  animation: tomber 0.4s 0.55s ease backwards;
+}
+
+:global(html[data-theme='large']) .annonce .actions {
+  gap: 10px;
+  margin-top: calc(34 * var(--u));
+}
+
+:global(html[data-theme='large']) .annonce .bouton {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 calc(38 * var(--u));
+  border: 0;
+  border-radius: 10px;
+  background: rgb(246 242 231 / 0.16);
+  font-size: var(--t-texte);
+  font-weight: 600;
+  pointer-events: auto;
+  transition: scale 0.25s var(--glisse);
+}
+
+:global(html[data-theme='large']) .annonce .bouton:active {
+  scale: 0.97;
+}
+
+:global(html[data-theme='large']) .annonce a.bouton {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+@keyframes monter {
+  from {
+    transform: translateY(105vh);
+  }
+}
+
+@keyframes tomber {
+  from {
+    opacity: 0;
+  }
+}
+
+:global(html[data-theme='large'][data-animations='sobre']) .annonce li {
+  animation: tomber 0.3s ease backwards;
+}
+
+:global(html[data-theme='large'][data-animations='sobre']) .annonce li > svg,
+:global(html[data-theme='large'][data-animations='immobile']) .annonce :is(li, li > svg, strong, p, .actions),
+:global(html[data-theme='large'][data-animations='immobile']) .annonce::before {
+  animation: none;
+}

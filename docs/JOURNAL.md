@@ -1113,3 +1113,27 @@ Migration `a7d3e9c5b814`, qui ajoute seulement deux tables. Essayée dans les de
 | Base de données | rien ne change |
 
 Ces pages restent faites pour un écran d'ordinateur : sous 1100 px de large, elles défilent.
+
+---
+
+## 24/12/2026 au 27/12/2026 — « Le large », nouveau style par défaut
+
+**Branche :** `feat/nouveau-style`
+
+### Ce qui a été fait
+- Un cinquième thème, par défaut : un seul monde peint derrière toute l'appli (côte, mer, ciel, coque du navire), à l'heure et à la météo réelles. Changer d'espace, c'est déplacer la caméra, sans coupure.
+- Accueil : la séance en titre, les trois autres espaces en repères, et la molette qui fait défiler la journée.
+- Séance du jour : on tire la corde (ou Espace) et chaque série se hisse. Analyse, Objectifs, Marine et Vie courante ont leur propre dessin ; les autres pages communes sont accordées au thème.
+- Le rappel est un pavillon ambre, qui se range dans la marge une fois lu.
+- Les quatre autres thèmes restent là. Celui qui était choisi passe dans les favoris.
+
+### Choix techniques
+- **Un seul canvas WebGL2**, hors de React : il survit aux changements de page, et ne se redessine que si quelque chose bouge. Sans WebGL2, un dégradé calculé avec la même lumière prend sa place.
+- **L'encre suit la lumière** : le contraste de chaque texte posé sur le paysage est mesuré sur l'image peinte, et l'appli choisit entre encre claire et encre sombre. Les pages denses passent sous un voile de nuit, dont la luminosité est plafonnée.
+- **Nouvelle clé de préférences `oh-hisse.themes.v3`** : l'ancienne (`v2`) n'est pas modifiée, revenir en arrière ne perd rien. Aucune donnée d'entraînement n'est touchée, aucune migration.
+- **Poids tenu** : le départ reste sous 150 ko, le monde fait 23 ko, chargé à la demande.
+
+### Ce qui a bloqué / Solutions trouvées
+- Une page de jour était illisible devant le soleil : le voile multipliait la lumière sans la borner. Il a maintenant un plafond.
+- La bouée était dimensionnée sur la hauteur de l'écran et recouvrait des chiffres sous 16:9 : elle suit aussi la largeur.
+- Classique : le nom de la plage choisie était illisible (défaut ancien), corrigé au passage.

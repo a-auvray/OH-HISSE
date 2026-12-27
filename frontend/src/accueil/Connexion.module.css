@@ -168,3 +168,14 @@ button:disabled {
   font-size: 0.82rem;
   color: var(--texte-doux);
 }
+
+/* Le thème arrive : sa façade remplacera celle-ci. On ne la montre que s'il tarde. */
+.attente {
+  animation: tarder 0.4s 1.8s both;
+}
+
+@keyframes tarder {
+  from {
+    opacity: 0;
+  }
+}

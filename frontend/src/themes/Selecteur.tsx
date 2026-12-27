@@ -54,9 +54,9 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
   const ordre = [...themes].sort((a, b) => Number(favoris.includes(b.id)) - Number(favoris.includes(a.id)))
 
   return (
-    <div className={styles.racine} ref={racine}>
+    <div className={styles.racine} data-reglages ref={racine}>
       {ouvert && (
-        <section className={styles.panneau} aria-labelledby={titre}>
+        <section className={styles.panneau} data-panneau aria-labelledby={titre}>
           <h2 id={titre} className={styles.titre}>
             Thèmes
           </h2>
@@ -74,7 +74,7 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
                     onPointerEnter={() => prechauffer(t.id)}
                     onFocus={() => prechauffer(t.id)}
                   >
-                    <span className={styles.apercu} aria-hidden="true">
+                    <span className={styles.apercu} data-scene={t.id} aria-hidden="true">
                       {t.apercu.map((couleur, i) => (
                         <i key={i} style={{ background: couleur }} />
                       ))}
@@ -100,27 +100,36 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
               {erreur}
             </p>
           )}
-          <SelecteurVariantes />
-          <div className={styles.animations} role="radiogroup" aria-label="Niveau d’animation">
-            {NIVEAUX.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                role="radio"
-                aria-checked={animation === n.id}
-                title={n.aide}
-                onClick={() => reglerAnimation(n.id)}
-              >
-                {n.libelle}
-              </button>
-            ))}
-          </div>
-          {compte && (
-            <div className={styles.liens}>
-              <Link to="/rappels">Rappels</Link>
-              <Link to="/compte">Mon compte</Link>
+          {/* Le large range cette suite dans une colonne ; ailleurs, la boîte et ses titres sont invisibles. */}
+          <div className={styles.suite} data-suite>
+            <SelecteurVariantes />
+            <h2 className={styles.enLarge} aria-hidden="true">
+              Animations
+            </h2>
+            <div className={styles.animations} role="radiogroup" aria-label="Niveau d’animation">
+              {NIVEAUX.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={animation === n.id}
+                  title={n.aide}
+                  onClick={() => reglerAnimation(n.id)}
+                >
+                  {n.libelle}
+                </button>
+              ))}
             </div>
-          )}
+            <p className={styles.enLarge} aria-hidden="true">
+              {NIVEAUX.find((n) => n.id === animation)?.aide}.
+            </p>
+            {compte && (
+              <div className={styles.liens}>
+                <Link to="/rappels">Rappels</Link>
+                <Link to="/compte">Mon compte</Link>
+              </div>
+            )}
+          </div>
         </section>
       )}
       <button

@@ -55,7 +55,14 @@ function PlusLourd({ reel: m, affiche }: { reel: Reel; affiche: (v: number) => s
  * Comment le max estimé est calculé, série par série : commun à tous les thèmes.
  * Au lest, le poids du corps fait partie de la charge soulevée ; à la barre, il ne compte pas.
  */
-export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
+export function ExplicationMax({
+  exerciceId,
+  deplie,
+}: {
+  exerciceId: number | null
+  /** Le calcul est déjà ouvert quand on vient de le demander. */
+  deplie?: boolean
+}) {
   const [etat] = useDonnees(
     async () =>
       exerciceId === null
@@ -130,7 +137,7 @@ export function ExplicationMax({ exerciceId }: { exerciceId: number | null }) {
           <dd>{m.single_kg == null ? 'jamais essayé' : affiche(m.single_kg)}</dd>
         </div>
       </dl>
-      <details>
+      <details open={deplie}>
         <summary>Comment ce chiffre est calculé</summary>
         <p>
           Séance du {dateCourte(m.date)} :{' '}

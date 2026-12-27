@@ -469,3 +469,1295 @@
 .ecrite {
   color: var(--texte-doux);
 }
+
+/* Des repères pour les thèmes qui placent chaque morceau eux-mêmes ; partout ailleurs, ils ne se voient pas. */
+.avis,
+.pied,
+.chiffres {
+  display: contents;
+}
+
+.bilan {
+  display: none;
+}
+
+.point {
+  font-style: normal;
+}
+
+/*
+ * Le large : le mois est peint sur la coque du trois-mâts. Le nom du mois et les jours en grandes lettres,
+ * les séances en pavillons qu'on hisse, les périodes en rubans de peinture, aujourd'hui en fanal. La ligne
+ * blanche et le rouge du bas sont ceux du navire (monde.ts) : le pied de page est écrit dessus, à l'aplomb
+ * de `coque` dans cadrages.ts.
+ */
+:global(html[data-theme='large']) .calendrier {
+  --rouge: 12.6vh;
+  --ruban: max(19px, calc(22 * var(--u)));
+  --numero: max(30px, calc(51 * var(--u)));
+  --colonne: calc(var(--numero) * 1.24);
+  --ecart: max(10px, calc(20 * var(--u)));
+  /* La peinture d'une période commence un peu avant le chiffre, qui reste aligné sur sa colonne. */
+  --retrait: calc(12 * var(--u));
+  --trait-semaine: rgb(246 242 231 / 0.2);
+
+  position: absolute;
+  inset: 0 var(--marge) 0;
+  display: grid;
+  grid-template:
+    'mois commandes' auto
+    'mois aide' auto
+    'avis avis' auto
+    'grille grille' minmax(calc(230 * var(--u)), 1fr)
+    'pied pied' var(--rouge)
+    / auto minmax(0, 1fr);
+  gap: 0;
+}
+
+:global(html[data-theme='large']) .entete {
+  display: contents;
+}
+
+:global(html[data-theme='large']) .mois {
+  grid-area: mois;
+  align-self: end;
+  margin: 0 0 0 -0.02em;
+  padding: 0.03em 0.06em 0.02em 0;
+  overflow: clip;
+  overflow-clip-margin: 0.09em;
+  color: var(--blanc-voile);
+  font: 800 max(60px, calc(120 * var(--u))) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.018em;
+  word-spacing: 0.04em;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+:global(html[data-theme='large']) .mois > span {
+  display: inline-block;
+}
+
+:global(html[data-theme='large']) .mois > span::first-letter {
+  text-transform: uppercase;
+}
+
+/* ---------- les commandes ---------- */
+:global(html[data-theme='large']) .commandes {
+  grid-area: commandes;
+  align-self: end;
+  gap: max(6px, calc(8 * var(--u)));
+}
+
+:global(html[data-theme='large']) .bouton,
+:global(html[data-theme='large']) .filtre {
+  height: max(38px, calc(46 * var(--u)));
+  padding: 0 1.05em;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.13);
+  color: var(--blanc-voile);
+  font: 600 var(--t-petit) / 1 var(--police-texte);
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    transform 0.35s var(--glisse);
+}
+
+:global(html[data-theme='large']) .bouton:hover:not(:disabled),
+:global(html[data-theme='large']) .filtre:hover {
+  background: rgb(246 242 231 / 0.24);
+}
+
+:global(html[data-theme='large']) .bouton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:global(html[data-theme='large']) .bouton[aria-pressed='true'],
+:global(html[data-theme='large']) .filtre[data-actif] {
+  background-color: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+:global(html[data-theme='large']) .filtre {
+  max-width: calc(290 * var(--u) + 30px);
+  padding-right: 2.3em;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%23f6f2e7' stroke-width='2'/%3E%3C/svg%3E");
+  background-position: right 0.9em center;
+  background-repeat: no-repeat;
+  background-size: 0.75em;
+  text-overflow: ellipsis;
+}
+
+:global(html[data-theme='large']) .filtre[data-actif] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%2304131f' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+:global(html[data-theme='large']) .filtre option {
+  background: #0d2c3b;
+  color: var(--blanc-voile);
+}
+
+:global(html[data-theme='large']) .calendrier :is(button, select, a, input):focus-visible {
+  outline: 3px solid var(--fanal);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* La consigne prend la place de l'aide : rien ne bouge quand on commence à colorier. */
+:global(html[data-theme='large']) .aide,
+:global(html[data-theme='large']) .consigne {
+  grid-area: aide;
+  justify-self: end;
+  margin: calc(12 * var(--u)) 0 0;
+  color: var(--brume);
+  font-size: var(--t-petit);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: right;
+}
+
+:global(html[data-theme='large']) .consigne {
+  color: var(--fanal);
+  font-weight: 650;
+}
+
+:global(html[data-theme='large']) .calendrier[data-coloriage] .aide {
+  display: none;
+}
+
+:global(html[data-theme='large']) .avis {
+  grid-area: avis;
+  display: grid;
+  gap: 8px;
+  margin-top: calc(14 * var(--u));
+}
+
+:global(html[data-theme='large']) .avis:empty {
+  display: none;
+}
+
+:global(html[data-theme='large']) .avis > * {
+  margin: 0;
+}
+
+/* Les séances à rattraper, sur une seule ligne sous le nom du mois ; ce qu'on décide s'ouvre par-dessus. */
+:global(html[data-theme='large']) .calendrier .avis.avis > section {
+  position: relative;
+  z-index: 5;
+  inset: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px calc(20 * var(--u));
+  width: auto;
+}
+
+:global(html[data-theme='large'])
+  .calendrier
+  .avis.avis
+  > section
+  > ul
+  > li
+  > div:last-child:not(:first-child) {
+  right: auto;
+  left: 0;
+}
+
+/* ---------- le mois ---------- */
+:global(html[data-theme='large']) .grille {
+  grid-area: grille;
+  position: relative;
+  /* Les cases se superposent entre elles, jamais aux fenêtres. */
+  isolation: isolate;
+  min-height: 0;
+  /* La peinture d'une période court jusqu'au bord de l'écran quand elle continue. */
+  margin: calc(10 * var(--u)) calc(-1 * var(--marge)) 0;
+  padding: 0 var(--marge);
+  gap: 0;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto;
+  grid-auto-rows: minmax(min-content, 1fr);
+  overflow: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+
+:global(html[data-theme='large']) .grille[data-defile] {
+  overflow-y: auto;
+}
+
+:global(html[data-theme='large']) .jourSemaine {
+  padding: 0 0 calc(7 * var(--u));
+  color: var(--brume);
+  font: 560 var(--t-petit) / 1.2 var(--police-texte);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .jourSemaine::after {
+  content: attr(data-fin);
+}
+
+/* Une case n'a pas de bord : un trait fin par semaine, et la place du chiffre à gauche des pavillons. */
+:global(html[data-theme='large']) .case,
+:global(html[data-theme='large']) .case[data-periode] {
+  z-index: calc(60 - var(--rang));
+  display: block;
+  min-height: calc(var(--numero) * 0.86 + 15 * var(--u) + var(--pistes) * var(--ruban));
+  padding: calc(9 * var(--u)) var(--ecart) calc(var(--pistes) * var(--ruban) + 5 * var(--u)) var(--colonne);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  opacity: 1;
+  overflow: visible;
+}
+
+:global(html[data-theme='large']) .case[data-aujourdhui] {
+  /* Le fanal passe devant la peinture de la semaine d'au-dessus. */
+  z-index: 70;
+  box-shadow: none;
+}
+
+:global(html[data-theme='large']) .case::before,
+:global(html[data-theme='large']) .case::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+:global(html[data-theme='large']) .case::after {
+  bottom: auto;
+  height: 1.5px;
+  background: var(--trait-semaine);
+}
+
+:global(html[data-theme='large']) .case::before {
+  left: calc(-1 * var(--retrait));
+  right: var(--retrait);
+}
+
+:global(html[data-theme='large']) .case:nth-child(7n)::before {
+  right: 0;
+}
+
+:global(html[data-theme='large']) .case[data-periode]::before {
+  /* Une couche de peinture foncée, dans la teinte du ruban : l'acier se devine dessous. */
+  background: color-mix(in oklab, var(--periode) 62%, #0a1218);
+  opacity: 0.74;
+}
+
+/* Le premier et le dernier jour de la semaine : la peinture vient du bord, ou y va. */
+:global(html[data-theme='large']) .case[data-vient]:nth-child(7n + 1)::before {
+  left: calc(-1 * var(--marge));
+}
+
+:global(html[data-theme='large']) .case[data-continue]:nth-child(7n)::before {
+  right: calc(-1 * var(--marge));
+}
+
+:global(html[data-theme='large']) .numero {
+  position: absolute;
+  left: 0;
+  top: calc(9 * var(--u));
+  color: rgb(223 232 230 / 0.66);
+  font: 800 var(--numero) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.35s var(--glisse);
+}
+
+:global(html[data-theme='large']) .case:has(.seance) .numero,
+:global(html[data-theme='large']) .case[data-periode] .numero {
+  color: var(--blanc-voile);
+}
+
+:global(html[data-theme='large']) .case[data-hors-mois] .numero {
+  opacity: 0.6;
+}
+
+:global(html[data-theme='large']) .case[data-hors-mois] .seance {
+  opacity: 0.78;
+}
+
+/* Aujourd'hui : le fanal est allumé. */
+:global(html[data-theme='large']) .case[data-aujourdhui] .numero {
+  color: var(--encre-nuit);
+  opacity: 1;
+}
+
+:global(html[data-theme='large']) .case[data-aujourdhui] .numero::before,
+:global(html[data-theme='large']) .case[data-aujourdhui] .numero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--numero) * 1.46);
+  height: calc(var(--numero) * 1.46);
+  margin: calc(var(--numero) * -0.73) 0 0 calc(var(--numero) * -0.73);
+  border-radius: 50%;
+}
+
+:global(html[data-theme='large']) .case[data-aujourdhui] .numero::before {
+  background: radial-gradient(circle at 42% 38%, #fff3d2, #ffd083 55%, #e89b3c);
+  box-shadow:
+    0 0 0 calc(5 * var(--u)) #0a2431,
+    0 0 0 calc(7 * var(--u)) #87a0a4;
+  animation: allumer 0.7s var(--glisse) 0.25s backwards;
+}
+
+:global(html[data-theme='large']) .case[data-aujourdhui] .numero::after {
+  z-index: -2;
+  box-shadow: 0 0 calc(64 * var(--u)) calc(6 * var(--u)) rgb(255 184 92 / 0.5);
+  animation: respirer 5.5s ease-in-out 1s infinite alternate;
+}
+
+@keyframes allumer {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+
+@keyframes respirer {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* ---------- les pavillons ---------- */
+:global(html[data-theme='large']) .seance,
+:global(html[data-theme='large']) .case[data-periode] .seance {
+  --p: var(--couleur-type);
+  min-height: max(26px, calc(34 * var(--u)));
+  padding: 0.3em 1.15em 0.3em 0.7em;
+  border: 0;
+  border-radius: 0;
+  background: var(--p);
+  color: var(--encre-nuit);
+  font-size: max(13px, calc(15.5 * var(--u)));
+  font-weight: 630;
+  line-height: 1.17;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
+  transform-origin: 0 50%;
+  transition:
+    transform 0.45s var(--glisse),
+    opacity 0.25s;
+  animation: hisser-pavillon 0.62s var(--hisse) calc(var(--rang) * 7ms + 90ms) backwards;
+}
+
+:global(html[data-theme='large']) .seance + .seance {
+  margin-top: max(3px, calc(4 * var(--u)));
+}
+
+:global(html[data-theme='large']) .seance[data-type='force'] {
+  --couleur-type: var(--pavillon-force);
+}
+:global(html[data-theme='large']) .seance[data-type='volume'] {
+  --couleur-type: var(--pavillon-volume);
+}
+:global(html[data-theme='large']) .seance[data-type='poids_de_corps'] {
+  --couleur-type: var(--pavillon-poids-de-corps);
+}
+:global(html[data-theme='large']) .seance[data-type='test'] {
+  --couleur-type: var(--pavillon-test);
+}
+
+:global(html[data-theme='large']) .seance:hover {
+  transform: scale(1.045);
+  filter: none;
+}
+
+:global(html[data-theme='large']) .seance:active {
+  transform: scale(0.98);
+}
+
+/* Pas encore faite : la toile est sombre, seul le guindant porte la couleur. */
+:global(html[data-theme='large']) .seance[data-etat='prevue'],
+:global(html[data-theme='large']) .seance[data-etat='a_rattraper'],
+:global(html[data-theme='large']) .seance[data-etat='abandonnee'],
+:global(html[data-theme='large'])
+  .case[data-periode]
+  .seance:is([data-etat='prevue'], [data-etat='a_rattraper'], [data-etat='abandonnee']) {
+  padding-left: calc(0.6em + 6px);
+  background: linear-gradient(90deg, var(--p) 6px, color-mix(in srgb, var(--p) 36%, #06212e) 6px);
+  color: var(--blanc-voile);
+}
+
+:global(html[data-theme='large']) .case .seance[data-etat='a_rattraper'],
+:global(html[data-theme='large']) .case[data-periode] .seance[data-etat='a_rattraper'] {
+  background: linear-gradient(90deg, var(--pavillon-retard) 6px, #72490f 6px);
+}
+
+:global(html[data-theme='large']) .seance[data-etat='abandonnee'] {
+  --couleur-type: #7f949b;
+}
+
+/* Seul ce jour-là, un titre long a la place de trois lignes. */
+:global(html[data-theme='large']) .case:not(:has(.seance ~ .seance)) .nomSeance {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+:global(html[data-theme='large']) .case:has(.seance ~ .seance ~ .seance) .nomSeance {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Un mois chargé (posé par le calendrier quand il déborde de son cadre) : tout se rapproche. */
+:global(html[data-theme='large']) .grille[data-serre] {
+  --ruban: max(18px, calc(20 * var(--u)));
+  --numero: max(28px, calc(46 * var(--u)));
+}
+
+:global(html[data-theme='large']) .grille[data-serre] .case {
+  padding-top: calc(7 * var(--u));
+  padding-bottom: calc(var(--pistes) * var(--ruban) + 4 * var(--u));
+}
+
+:global(html[data-theme='large']) .grille[data-serre] .numero {
+  top: calc(7 * var(--u));
+}
+
+:global(html[data-theme='large']) .grille[data-serre] .seance {
+  min-height: max(23px, calc(27 * var(--u)));
+  padding-block: 0.16em;
+}
+
+:global(html[data-theme='large']) .grille[data-serre] .seance + .seance {
+  margin-top: 2px;
+}
+
+:global(html[data-theme='large']) .grille[data-serre] .case:not(:has(.seance ~ .seance)) .nomSeance {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+@keyframes hisser-pavillon {
+  from {
+    opacity: 0;
+    transform: translateY(calc(74 * var(--u))) scaleX(0.35);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+/* ---------- les périodes : un ruban de peinture par semaine ---------- */
+:global(html[data-theme='large']) .nomPeriode {
+  position: absolute;
+  left: calc(-1 * var(--retrait));
+  bottom: calc(var(--piste) * var(--ruban));
+  width: calc(var(--jours) * 100%);
+  height: var(--ruban);
+  padding: 0 var(--retrait);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--encre-nuit);
+  font: 680 max(13px, calc(15.5 * var(--u))) / var(--ruban) var(--police-texte);
+  overflow: visible;
+}
+
+:global(html[data-theme='large']) .nomPeriode::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--periode);
+  transform-origin: 0 50%;
+  animation: peindre 0.6s var(--glisse) calc(var(--semaine) * 50ms + 60ms) backwards;
+  transition: opacity 0.2s;
+}
+
+:global(html[data-theme='large']) .nomPeriode:not([data-commence])::before {
+  left: calc(-1 * var(--marge));
+}
+
+/* Il va jusqu'au bord de l'écran : le décalage de la peinture ne se voit pas à droite. */
+:global(html[data-theme='large']) .nomPeriode:not([data-finit])::before {
+  right: calc(-1 * var(--marge) - var(--retrait));
+}
+
+:global(html[data-theme='large']) .nomPeriode[data-dimanche][data-finit]::before {
+  right: calc(-1 * var(--retrait));
+}
+
+:global(html[data-theme='large']) .nomPeriode:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+@keyframes peindre {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- choisir des jours ---------- */
+:global(html[data-theme='large']) .calendrier:is([data-coloriage], [data-deplace]) .nomPeriode {
+  pointer-events: none;
+}
+
+:global(html[data-theme='large']) .calendrier[data-coloriage] .seance {
+  opacity: 0.62;
+}
+
+:global(html[data-theme='large']) .choix {
+  z-index: 3;
+  inset: 0 var(--retrait) 0 calc(-1 * var(--retrait));
+  border-radius: 0;
+}
+
+:global(html[data-theme='large']) .choix:hover {
+  background: rgb(246 242 231 / 0.2);
+}
+
+:global(html[data-theme='large']) .choix:focus-visible {
+  outline-offset: -4px;
+}
+
+:global(html[data-theme='large']) .case[data-choisi]::before {
+  top: 1.5px;
+  background: var(--blanc-voile);
+  opacity: 0.94;
+}
+
+:global(html[data-theme='large']) .case[data-choisi] .numero {
+  color: var(--encre-nuit);
+  opacity: 1;
+}
+
+/* ---------- déplacer une séance ---------- */
+:global(html[data-theme='large']) .calendrier[data-deplace] .case:not([data-accueille]) > * {
+  opacity: 0.4;
+}
+
+:global(html[data-theme='large']) .case[data-survol]::before {
+  top: 1.5px;
+  background: var(--blanc-voile);
+  opacity: 0.24;
+}
+
+:global(html[data-theme='large']) .case[data-survol] .numero {
+  color: var(--blanc-voile);
+  transform: scale(1.16);
+}
+
+:global(html[data-theme='large']) .case[data-aujourdhui][data-survol] .numero {
+  color: var(--encre-nuit);
+}
+
+:global(html[data-theme='large']) .seance[data-glissee] {
+  opacity: 0.22;
+}
+
+:global(html[data-theme='large']) .seance.enMain {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  top: 0;
+  margin: 0;
+  opacity: 1;
+  pointer-events: none;
+  animation: none;
+  transition: none;
+  will-change: transform;
+}
+
+/* ---------- le mois change ---------- */
+:global(html[data-theme='large']) .calendrier[data-sens='suivant'] {
+  --venir: 1;
+}
+
+:global(html[data-theme='large']) .calendrier[data-sens='precedent'] {
+  --venir: -1;
+}
+
+/* Deux noms pour le même mouvement : passer de l'un à l'autre le fait recommencer, même en plein trajet. */
+:global(html[data-theme='large']) .calendrier[data-sens][data-tour='pair'] .case {
+  animation: mois-pair 0.42s var(--glisse) calc(var(--semaine) * 24ms) backwards;
+}
+
+:global(html[data-theme='large']) .calendrier[data-sens][data-tour='impair'] .case {
+  animation: mois-impair 0.42s var(--glisse) calc(var(--semaine) * 24ms) backwards;
+}
+
+:global(html[data-theme='large']) .calendrier[data-sens][data-tour='pair'] .mois > span {
+  animation: nom-pair 0.55s var(--hisse) backwards;
+}
+
+:global(html[data-theme='large']) .calendrier[data-sens][data-tour='impair'] .mois > span {
+  animation: nom-impair 0.55s var(--hisse) backwards;
+}
+
+@keyframes mois-pair {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--venir) * 90 * var(--u)));
+  }
+}
+
+@keyframes mois-impair {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--venir) * 90 * var(--u)));
+  }
+}
+
+@keyframes nom-pair {
+  from {
+    transform: translateY(calc(var(--venir) * 105%));
+  }
+}
+
+@keyframes nom-impair {
+  from {
+    transform: translateY(calc(var(--venir) * 105%));
+  }
+}
+
+/* ---------- le pied, dans le rouge de la carène ---------- */
+:global(html[data-theme='large']) .pied {
+  grid-area: pied;
+  display: grid;
+  grid-template: 'bilan legende' auto 'bilan liste' auto / auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: max(3px, calc(7 * var(--u))) calc(56 * var(--u));
+  /* La ligne blanche du navire est en haut de cette bande ; les réglages et les succès, dans le coin à droite. */
+  padding: 3.2vh max(0px, 98px - var(--marge)) 0 0;
+}
+
+:global(html[data-theme='large']) .bilan {
+  grid-area: bilan;
+  display: flex;
+  align-items: baseline;
+  gap: calc(34 * var(--u));
+  font-size: var(--t-texte);
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+:global(html[data-theme='large']) .bilan:not(:has(b)) {
+  font-size: var(--t-sous-titre);
+}
+
+:global(html[data-theme='large']) .bilan b {
+  margin-right: 0.06em;
+  font: 800 max(38px, calc(66 * var(--u))) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+}
+
+:global(html[data-theme='large']) .legende {
+  grid-area: legende;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 4px calc(24 * var(--u));
+  margin: 0;
+  white-space: nowrap;
+  color: var(--blanc-voile);
+  font-size: var(--t-petit);
+  font-weight: 560;
+  line-height: 1.2;
+}
+
+:global(html[data-theme='large']) .dessin {
+  display: none;
+}
+
+:global(html[data-theme='large']) .legende li::before {
+  --p: var(--couleur-type, var(--blanc-voile));
+  width: 1.5em;
+  height: 0.95em;
+  border: 0;
+  border-radius: 0;
+  background: var(--p);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.4em) 50%, 100% 100%, 0 100%);
+}
+
+:global(html[data-theme='large']) .legende li[data-type='force'] {
+  --couleur-type: var(--pavillon-force);
+}
+:global(html[data-theme='large']) .legende li[data-type='volume'] {
+  --couleur-type: var(--pavillon-volume);
+}
+:global(html[data-theme='large']) .legende li[data-type='poids_de_corps'] {
+  --couleur-type: var(--pavillon-poids-de-corps);
+}
+:global(html[data-theme='large']) .legende li[data-type='test'] {
+  --couleur-type: var(--pavillon-test);
+}
+
+:global(html[data-theme='large'])
+  .legende
+  li:is([data-etat='prevue'], [data-etat='a_rattraper'], [data-etat='abandonnee'])::before {
+  height: 0.95em;
+  border: 0;
+  background: linear-gradient(90deg, var(--p) 4px, #06212e 4px);
+}
+
+:global(html[data-theme='large']) .legende li[data-etat='a_rattraper']::before {
+  --p: var(--pavillon-retard);
+}
+
+:global(html[data-theme='large']) .legende li[data-etat='abandonnee']::before {
+  --p: #7f949b;
+}
+
+/* ---------- ce qui vient d'être fait ---------- */
+:global(html[data-theme='large']) .annonce {
+  bottom: calc(var(--rouge) + 14 * var(--u));
+  padding: 0.6em 0.7em 0.6em 1.2em;
+  border: 0;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-weight: 600;
+  animation: annoncer 0.6s var(--hisse) backwards;
+}
+
+:global(html[data-theme='large']) .annonce button {
+  background: rgb(4 19 31 / 0.1);
+  color: var(--encre-nuit);
+}
+
+:global(html[data-theme='large']) .annonce button:hover {
+  background: rgb(4 19 31 / 0.2);
+}
+
+@keyframes annoncer {
+  from {
+    opacity: 0;
+    transform: translateY(calc(90 * var(--u)));
+  }
+}
+
+/*
+ * ---------- la fiche d'une séance ----------
+ * Une tôle de la même coque : la ligne blanche et le rouge du navire la traversent, à la même hauteur que
+ * sur la page, et portent les actions.
+ */
+:global(html[data-theme='large']) .voile {
+  background: rgb(2 11 18 / 0.62);
+  backdrop-filter: none;
+}
+
+:global(html[data-theme='large']) .detail {
+  --bord: calc(68 * var(--u));
+
+  inset: 0 0 0 auto;
+  width: max(590px, calc(860 * var(--u)));
+  padding: calc(60 * var(--u)) var(--bord) 0;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: #0a2532;
+  box-shadow: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+
+:global(html[data-theme='large']) .detail > * {
+  flex: none;
+  animation: poser 0.5s var(--glisse) 0.36s backwards;
+}
+:global(html[data-theme='large']) .detail > :nth-child(1) {
+  animation-delay: 0.1s;
+}
+:global(html[data-theme='large']) .detail > :nth-child(2) {
+  animation-delay: 0.14s;
+}
+:global(html[data-theme='large']) .detail > :nth-child(3) {
+  animation-delay: 0.19s;
+}
+:global(html[data-theme='large']) .detail > :nth-child(4) {
+  animation-delay: 0.24s;
+}
+:global(html[data-theme='large']) .detail > :nth-child(5) {
+  animation-delay: 0.29s;
+}
+
+@keyframes poser {
+  from {
+    opacity: 0;
+    transform: translateX(calc(70 * var(--u)));
+  }
+}
+
+:global(html[data-theme='large']) .quand {
+  color: var(--brume);
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .quand::first-letter {
+  text-transform: uppercase;
+}
+
+:global(html[data-theme='large']) .quand > span {
+  margin-right: 0.35em;
+  color: var(--blanc-voile);
+}
+
+:global(html[data-theme='large']) .quand > span[data-etat='a_rattraper'] {
+  color: var(--fanal);
+}
+
+:global(html[data-theme='large']) .point {
+  display: none;
+}
+
+:global(html[data-theme='large']) .detail h2 {
+  margin: calc(18 * var(--u)) 0 calc(22 * var(--u)) -0.03em;
+  color: var(--blanc-voile);
+  font: 800 max(58px, calc(104 * var(--u))) / 0.88 var(--police-grande);
+  font-stretch: 80%;
+  /* « fi » se colle au point des i voisins dans une lettre aussi serrée. */
+  font-variant-ligatures: no-common-ligatures;
+  letter-spacing: -0.012em;
+  text-transform: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-theme='large']) .detail h2[data-long] {
+  font-size: max(44px, calc(74 * var(--u)));
+}
+
+:global(html[data-theme='large']) .type {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 1em;
+  color: var(--brume);
+  font-weight: 560;
+}
+
+:global(html[data-theme='large']) .type > span:first-child {
+  padding: 0.3em 1.35em 0.3em 0.8em;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-weight: 650;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.62em) 50%, 100% 100%, 0 100%);
+}
+
+:global(html[data-theme='large']) .type[data-type='force'] > span:first-child {
+  background: var(--pavillon-force);
+}
+:global(html[data-theme='large']) .type[data-type='volume'] > span:first-child {
+  background: var(--pavillon-volume);
+}
+:global(html[data-theme='large']) .type[data-type='poids_de_corps'] > span:first-child {
+  background: var(--pavillon-poids-de-corps);
+}
+:global(html[data-theme='large']) .type[data-type='test'] > span:first-child {
+  background: var(--pavillon-test);
+}
+
+/* Les chiffres qui comptent : le libellé au-dessus, la valeur en grand. */
+:global(html[data-theme='large']) .meta,
+:global(html[data-theme='large']) .records {
+  gap: calc(20 * var(--u)) calc(46 * var(--u));
+  margin-top: calc(30 * var(--u));
+  color: var(--brume);
+  font-size: var(--t-petit);
+  font-weight: 560;
+}
+
+:global(html[data-theme='large']) .meta:empty {
+  display: none;
+}
+
+:global(html[data-theme='large']) .chiffres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 calc(46 * var(--u));
+}
+
+:global(html[data-theme='large']) .chiffres > p:not(.meta) {
+  order: 3;
+  flex-basis: 100%;
+  margin-top: calc(24 * var(--u));
+  color: var(--brume);
+}
+
+:global(html[data-theme='large']) .records {
+  flex-wrap: wrap;
+}
+
+:global(html[data-theme='large']) .meta > span,
+:global(html[data-theme='large']) .records li {
+  display: grid;
+  justify-items: start;
+  gap: calc(7 * var(--u));
+}
+
+:global(html[data-theme='large']) .ressenti::before {
+  display: none;
+}
+
+:global(html[data-theme='large']) .valeur,
+:global(html[data-theme='large']) .records li > span:last-child {
+  color: var(--blanc-voile);
+  font: 800 max(38px, calc(64 * var(--u))) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+:global(html[data-theme='large']) .ressenti[data-couleur='vert'] .valeur {
+  color: #6fe3b0;
+}
+:global(html[data-theme='large']) .ressenti[data-couleur='orange'] .valeur {
+  color: var(--fanal);
+}
+:global(html[data-theme='large']) .ressenti[data-couleur='rouge'] .valeur {
+  color: #ff9282;
+}
+
+:global(html[data-theme='large']) .records li > span:first-child,
+:global(html[data-theme='large']) .programme li > span:first-child {
+  color: var(--brume);
+  font-size: var(--t-petit);
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .records li > span:last-child::after {
+  content: '\202Fkg';
+}
+
+/* Les séries, en chiffres alignés. */
+:global(html[data-theme='large']) .groupe {
+  margin-top: calc(38 * var(--u));
+}
+
+:global(html[data-theme='large']) .groupe h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin: 0 0 calc(12 * var(--u));
+  color: var(--blanc-voile);
+  font: 650 var(--t-sous-titre) / 1.2 var(--police-texte);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .nature {
+  color: var(--brume);
+  font-size: var(--t-petit);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+:global(html[data-theme='large']) .groupe ol {
+  gap: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: serie;
+  font: inherit;
+}
+
+:global(html[data-theme='large']) .groupe ol > li {
+  display: grid;
+  grid-template-columns: calc(22 * var(--u) + 6px) auto 1fr auto;
+  align-items: baseline;
+  gap: 0 calc(18 * var(--u));
+  padding: calc(10 * var(--u)) 0 calc(9 * var(--u));
+  border-top: 1px solid rgb(246 242 231 / 0.18);
+  counter-increment: serie;
+}
+
+:global(html[data-theme='large']) .groupe ol > li::before {
+  content: counter(serie);
+  color: var(--brume);
+  font-size: var(--t-petit);
+  font-weight: 560;
+}
+
+:global(html[data-theme='large']) .fois {
+  display: flex;
+  align-items: baseline;
+  gap: 0.32em;
+  color: var(--brume);
+}
+
+:global(html[data-theme='large']) .fois > span {
+  color: var(--blanc-voile);
+  font: 800 max(27px, calc(42 * var(--u))) / 0.9 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+:global(html[data-theme='large']) .fois > span:first-child {
+  min-width: 1.15em;
+  text-align: right;
+}
+
+:global(html[data-theme='large']) .rpe {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[data-theme='large']) .groupe .rpe {
+  grid-column: 4;
+  text-align: right;
+}
+
+:global(html[data-theme='large']) .rpe[data-vide] {
+  opacity: 0.45;
+}
+
+:global(html[data-theme='large']) .echec {
+  grid-area: 1 / 3;
+  justify-self: start;
+  padding: 0.22em 1.2em 0.22em 0.7em;
+  background: var(--pavillon-force);
+  color: var(--encre-nuit);
+  font-size: var(--t-petit);
+  font-weight: 650;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.55em) 50%, 100% 100%, 0 100%);
+}
+
+:global(html[data-theme='large']) .prises,
+:global(html[data-theme='large']) .prevu {
+  grid-column: 2 / -1;
+  margin: 0.15em 0 0;
+  color: var(--brume);
+  font-size: var(--t-petit);
+}
+
+:global(html[data-theme='large']) .muscles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 calc(40 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:global(html[data-theme='large']) .muscles li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  padding: calc(9 * var(--u)) 0 calc(11 * var(--u));
+  border-top: 1px solid rgb(246 242 231 / 0.18);
+  color: var(--brume);
+}
+
+:global(html[data-theme='large']) .muscles li::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 3px;
+  background: var(--fanal);
+  transform: scaleX(var(--part, 0));
+  transform-origin: 0 50%;
+  animation: peindre 0.8s var(--glisse) 0.4s backwards;
+}
+
+:global(html[data-theme='large']) .muscles b {
+  color: var(--blanc-voile);
+  font: 800 max(20px, calc(29 * var(--u))) / 0.9 var(--police-grande);
+  font-stretch: 80%;
+  white-space: nowrap;
+}
+
+:global(html[data-theme='large']) .note {
+  max-width: 34em;
+  margin-top: calc(32 * var(--u));
+  color: var(--blanc-voile);
+  font-size: max(16px, calc(21 * var(--u)));
+  font-style: normal;
+  line-height: 1.42;
+  white-space: pre-line;
+}
+
+:global(html[data-theme='large']) .adaptation {
+  margin-top: calc(14 * var(--u));
+  padding: 0;
+  border: 0;
+  color: #ffdba0;
+  font-weight: 560;
+}
+
+:global(html[data-theme='large']) .detail :global(.montee-prevue) {
+  margin: calc(20 * var(--u)) 0 0;
+  color: var(--brume);
+}
+
+/* Ce qu'il y a à faire. */
+:global(html[data-theme='large']) .programme {
+  gap: 0;
+  margin: calc(30 * var(--u)) 0 calc(28 * var(--u));
+}
+
+:global(html[data-theme='large']) .programme li {
+  gap: calc(8 * var(--u));
+  padding: calc(16 * var(--u)) 0 calc(18 * var(--u));
+  border-top: 1px solid rgb(246 242 231 / 0.2);
+}
+
+:global(html[data-theme='large']) .programme li > span:first-child {
+  color: var(--blanc-voile);
+  font-size: var(--t-texte);
+  font-weight: 620;
+}
+
+:global(html[data-theme='large']) .aFaire {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px calc(36 * var(--u));
+}
+
+:global(html[data-theme='large']) .aFaire .valeur {
+  font-size: max(48px, calc(84 * var(--u)));
+}
+
+:global(html[data-theme='large']) .ecrite {
+  font-size: var(--t-petit);
+}
+
+/* Le bas de la tôle : la ligne blanche, puis le rouge, exactement où ils passent sur la coque. */
+:global(html[data-theme='large']) .actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: none;
+  align-items: center;
+  height: var(--rouge);
+  margin: auto calc(-1 * var(--bord)) 0;
+  padding: 3.2vh var(--bord) 0;
+  background: linear-gradient(#e6e2da 2.4vh, #0b2a3a 2.4vh 3.1vh, #a5301d 3.1vh);
+  animation: none;
+}
+
+:global(html[data-theme='large']) .actions::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: calc(34 * var(--u));
+  background: linear-gradient(transparent, #0a2532);
+  pointer-events: none;
+}
+
+/* Le dernier paragraphe ne colle jamais à la ligne blanche. */
+:global(html[data-theme='large']) .detail > :nth-last-child(2) {
+  padding-bottom: calc(40 * var(--u));
+}
+
+:global(html[data-theme='large']) .principal {
+  display: inline-flex;
+  align-items: center;
+  height: max(42px, calc(52 * var(--u)));
+  padding: 0 1.3em;
+  border: 0;
+  border-radius: 9px;
+  background: var(--blanc-voile);
+  box-shadow: none;
+  color: var(--encre-nuit);
+  font: 660 var(--t-texte) / 1 var(--police-texte);
+  letter-spacing: 0;
+  text-decoration: none;
+  text-transform: none;
+  transition: transform 0.35s var(--glisse);
+}
+
+:global(html[data-theme='large']) .principal:hover:not(:disabled) {
+  transform: translateY(-3px);
+  background: #fff;
+}
+
+:global(html[data-theme='large']) .principal:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:global(html[data-theme='large']) .principal:disabled {
+  opacity: 0.55;
+}
+
+/* Sur le rouge, un bouton secondaire a besoin d'un fond un peu plus sombre. */
+:global(html[data-theme='large']) .actions .bouton {
+  height: max(42px, calc(52 * var(--u)));
+  background: rgb(2 12 20 / 0.34);
+  font-size: var(--t-texte);
+}
+
+:global(html[data-theme='large']) .actions .bouton:hover {
+  background: rgb(2 12 20 / 0.5);
+}
+
+/* ---------- petit écran : le mois tient quand même ---------- */
+@media (max-height: 780px) {
+  :global(html[data-theme='large']) .mois {
+    font-size: max(58px, calc(98 * var(--u)));
+  }
+
+  :global(html[data-theme='large']) .avis {
+    margin-top: 6px;
+  }
+
+  :global(html[data-theme='large']) .grille {
+    margin-top: 5px;
+  }
+}
+
+/* ---------- animations réduites ---------- */
+:global(html[data-theme='large'][data-animations='sobre'])
+  :is(
+    .case,
+    .seance,
+    .mois > span,
+    .numero::before,
+    .numero::after,
+    .nomPeriode::before,
+    .annonce,
+    .detail > *,
+    .muscles li::before
+  ),
+:global(html[data-theme='large'][data-animations='immobile'])
+  :is(
+    .case,
+    .seance,
+    .mois > span,
+    .numero::before,
+    .numero::after,
+    .nomPeriode::before,
+    .annonce,
+    .detail > *,
+    .muscles li::before
+  ) {
+  animation: none !important;
+}
+
+:global(html[data-theme='large'][data-animations='sobre']) .seance {
+  animation: paraitre 0.25s ease backwards !important;
+}
+
+:global(html[data-theme='large'][data-animations='immobile'])
+  :is(.seance, .numero, .bouton, .principal, .filtre, .nomPeriode::before) {
+  transition: none;
+}
+
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}

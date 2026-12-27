@@ -353,3 +353,283 @@
   background: #000000;
   box-shadow: 0 0 0 2px #ffffff;
 }
+
+/*
+ * ---------- Le Large ----------
+ * Le journal de bord : une sortie par ligne, son temps en grand, les conditions relevées dessous.
+ * Des filets entre les sorties, aucune carte. Le formulaire s'écrit sur la même eau.
+ */
+:global(html[data-theme='large']) .carnet {
+  gap: calc(34 * var(--u));
+  max-width: none;
+}
+:global(html[data-theme='large']) .intro {
+  max-width: 62ch;
+  color: var(--texte);
+  font-size: max(15px, calc(21 * var(--u)));
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+:global(html[data-theme='large']) :is(.principal, .discret, .danger) {
+  min-height: max(38px, calc(48 * var(--u)));
+  padding: 0 1.2em;
+  border: 0;
+  border-radius: 9px;
+  font-size: max(14.5px, calc(19 * var(--u)));
+  font-weight: 650;
+  transition:
+    background 0.25s,
+    scale 0.2s var(--glisse);
+}
+:global(html[data-theme='large']) .principal {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  box-shadow: none;
+}
+:global(html[data-theme='large']) .principal:hover:not(:disabled) {
+  background: #fff;
+  transform: none;
+}
+:global(html[data-theme='large']) .discret {
+  background: rgb(246 242 231 / 0.13);
+  color: var(--texte);
+}
+:global(html[data-theme='large']) .discret:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+:global(html[data-theme='large']) .danger {
+  background: var(--feu-rouge);
+  color: var(--encre-nuit);
+}
+:global(html[data-theme='large']) :is(.principal, .discret, .danger):active {
+  scale: 0.97;
+}
+
+/* Le journal */
+:global(html[data-theme='large']) .frise {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1.5px solid rgb(246 242 231 / 0.3);
+}
+:global(html[data-theme='large']) .sortie {
+  grid-template-columns: calc(120 * var(--u)) 1fr auto;
+  gap: calc(28 * var(--u));
+  align-items: center;
+  padding: calc(28 * var(--u)) 0;
+  border: 0;
+  border-bottom: 1px solid rgb(246 242 231 / 0.2);
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+}
+:global(html[data-theme='large']) .sortie::before {
+  content: none;
+}
+:global(html[data-theme='large']) .sortie .icone {
+  justify-self: start;
+  width: calc(108 * var(--u));
+  height: calc(108 * var(--u));
+  border-radius: 0;
+  background: none;
+  color: var(--texte);
+}
+:global(html[data-theme='large']) .icone > svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.5;
+}
+:global(html[data-theme='large']) .corps {
+  gap: calc(10 * var(--u));
+}
+:global(html[data-theme='large']) .quand {
+  color: var(--texte);
+  font-size: max(15px, calc(21 * var(--u)));
+  font-weight: 560;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:global(html[data-theme='large']) .quand::first-letter {
+  text-transform: uppercase;
+}
+:global(html[data-theme='large']) .corps h3 {
+  color: var(--texte);
+  font: 800 max(34px, calc(72 * var(--u))) / 0.92 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  word-spacing: 0.05em;
+}
+:global(html[data-theme='large']) .corps h3 span {
+  color: inherit;
+  font: inherit;
+  font-size: 0.5em;
+}
+:global(html[data-theme='large']) .mesures {
+  gap: calc(6 * var(--u)) calc(34 * var(--u));
+  margin-top: calc(4 * var(--u));
+}
+:global(html[data-theme='large']) .mesures li {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--texte);
+  font-size: max(16px, calc(23 * var(--u)));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+:global(html[data-theme='large']) .releve {
+  color: var(--brume);
+  font-size: max(13px, calc(16 * var(--u)));
+}
+:global(html[data-theme='large']) .note {
+  color: var(--texte);
+  font-size: max(15px, calc(20 * var(--u)));
+  font-style: normal;
+}
+:global(html[data-theme='large']) .cote {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: calc(24 * var(--u));
+}
+:global(html[data-theme='large']) .cote > [role='img'] {
+  scale: 1.8;
+}
+:global(html[data-theme='large']) .ressenti {
+  padding: 0.3em 1.3em 0.3em 0.6em;
+  border-radius: 0;
+  color: var(--encre-nuit);
+  font: 800 max(20px, calc(32 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.55em) 50%, 100% 100%, 0 100%);
+}
+
+/* Noter une sortie */
+:global(html[data-theme='large']) .formulaire {
+  gap: calc(24 * var(--u));
+  padding: calc(26 * var(--u)) 0 calc(30 * var(--u));
+  border: 0;
+  border-top: 1.5px solid rgb(246 242 231 / 0.3);
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+}
+:global(html[data-theme='large']) .formulaire .modes {
+  display: flex;
+  gap: calc(10 * var(--u));
+}
+:global(html[data-theme='large']) .formulaire .modes button {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: calc(8 * var(--u)) 0.75em calc(8 * var(--u)) 0.5em;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(246 242 231 / 0.13);
+  color: var(--texte);
+  font: 800 max(26px, calc(46 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  transition:
+    background 0.25s,
+    color 0.25s,
+    scale 0.2s var(--glisse);
+}
+:global(html[data-theme='large']) .formulaire .modes button:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+:global(html[data-theme='large']) .formulaire .modes button:active {
+  scale: 0.97;
+}
+:global(html[data-theme='large']) .formulaire .modes button[aria-checked='true'] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+:global(html[data-theme='large']) .formulaire .modes svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+:global(html[data-theme='large']) .formulaire .grille {
+  grid-template-columns: repeat(auto-fit, minmax(calc(300 * var(--u)), 1fr));
+  gap: calc(20 * var(--u)) calc(24 * var(--u));
+}
+:global(html[data-theme='large']) .formulaire label,
+:global(html[data-theme='large']) .ressentis legend {
+  gap: 6px;
+  color: var(--texte);
+  font-size: max(14px, calc(18 * var(--u)));
+  font-weight: 560;
+}
+:global(html[data-theme='large']) .formulaire .grille > label {
+  min-width: 0;
+}
+:global(html[data-theme='large']) .formulaire :is(input, select, textarea) {
+  width: 100%;
+  min-height: max(42px, calc(54 * var(--u)));
+  padding: 0.4em 0.7em;
+  border: 0;
+  border-bottom: 2px solid rgb(246 242 231 / 0.5);
+  border-radius: 8px 8px 0 0;
+  background: rgb(246 242 231 / 0.11);
+  font-size: max(16px, calc(23 * var(--u)));
+  font-weight: 560;
+}
+:global(html[data-theme='large']) .formulaire select option {
+  background: var(--petrole);
+}
+:global(html[data-theme='large']) .formulaire :is(input, select, textarea):focus {
+  border-color: var(--blanc-voile);
+  background: rgb(246 242 231 / 0.18);
+  box-shadow: none;
+}
+:global(html[data-theme='large']) .formulaire :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--blanc-voile);
+  outline-offset: 2px;
+}
+:global(html[data-theme='large']) .ressentis {
+  gap: calc(6 * var(--u));
+}
+:global(html[data-theme='large']) .ressentis button {
+  min-height: max(40px, calc(54 * var(--u)));
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--teinte) 26%, rgb(2 16 25 / 0.5));
+  color: var(--texte);
+  font: 800 max(19px, calc(28 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  transition:
+    background 0.2s,
+    scale 0.2s var(--glisse);
+}
+:global(html[data-theme='large']) .ressentis button[data-couleur='orange'] {
+  --teinte: var(--alerte);
+}
+:global(html[data-theme='large']) .ressentis button[data-couleur='rouge'] {
+  --teinte: var(--danger);
+}
+:global(html[data-theme='large']) .conditions:not([open]) summary {
+  margin: 0;
+}
+:global(html[data-theme='large']) .ressentis button:active {
+  scale: 0.94;
+}
+:global(html[data-theme='large']) .ressentis button[aria-pressed='true'] {
+  background: var(--teinte);
+  color: var(--encre-nuit);
+  font-weight: 800;
+}
+:global(html[data-theme='large']) .conditions summary {
+  min-height: 36px;
+  color: var(--texte);
+  font-size: max(14.5px, calc(19 * var(--u)));
+  font-weight: 600;
+}
+:global(html[data-theme='large']) .erreur {
+  color: var(--danger-texte);
+  font-size: max(15px, calc(20 * var(--u)));
+  font-weight: 600;
+}
+:global(html[data-theme='large']) .vide {
+  color: var(--texte);
+  font: 800 max(30px, calc(64 * var(--u))) / 0.95 var(--police-grande);
+  font-stretch: 80%;
+}

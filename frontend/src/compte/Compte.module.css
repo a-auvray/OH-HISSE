@@ -125,3 +125,221 @@
   justify-items: center;
   gap: var(--espace-6);
 }
+
+/* ================= Le large ================= */
+
+/* ---------- un lien reçu : le formulaire à même le ciel, à côté du titre ---------- */
+:global(html[data-theme='large']) .carte[data-lien] {
+  width: 100%;
+  gap: max(14px, calc(20 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--t-texte);
+}
+
+:global(html[data-theme='large']) .carte[data-lien] .champ {
+  gap: 7px;
+  font-weight: 560;
+}
+
+/* ---------- mon compte : le nom en grand, puis un registre en deux colonnes ---------- */
+:global(html[data-theme='large']) :is(.registre, .colonne) {
+  display: grid;
+  grid-template-columns: max(260px, calc(430 * var(--u))) minmax(0, 1fr);
+  gap: calc(72 * var(--u));
+}
+
+.qui {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
+/* Un nom long rapetisse : il tient toujours sur sa ligne. */
+.nom {
+  margin: calc(6 * var(--u)) 0 calc(48 * var(--u));
+  font: 800 calc(min(190 * var(--u), max(260px, 430 * var(--u)) / var(--lettres) / 0.43)) / 0.86
+    var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.pages {
+  columns: 3;
+  column-gap: calc(64 * var(--u));
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .carte {
+  width: auto;
+  gap: max(12px, calc(17 * var(--u)));
+  margin-bottom: calc(38 * var(--u));
+  padding: calc(20 * var(--u)) 0 0;
+  border: 0;
+  border-top: 1px solid rgb(246 242 231 / 0.22);
+  border-radius: 0;
+  background: none;
+  break-inside: avoid;
+}
+
+:global(html[data-theme='large']) .registre .qui .carte {
+  border: 0;
+  padding: 0;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) h2 {
+  font: 800 max(26px, calc(38 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+}
+
+:global(html[data-theme='large']) .registre .qui h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .aide {
+  font-size: var(--t-petit);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .champ {
+  gap: 7px;
+  font-weight: 560;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .champ input {
+  height: max(46px, calc(56 * var(--u)));
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(1 12 20 / 0.55);
+  box-shadow: inset 0 0 0 1.5px rgb(246 242 231 / 0.32);
+  font: 500 max(16px, calc(20 * var(--u))) / 1 var(--police-texte);
+  transition: box-shadow 0.2s;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .champ input:hover {
+  box-shadow: inset 0 0 0 1.5px rgb(246 242 231 / 0.6);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .champ input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2.5px var(--fanal);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) label:has([type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) [type='checkbox'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--fanal);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) :is(.bouton, .discret),
+:global(html[data-theme='large']) :is(.registre, .colonne) ::file-selector-button {
+  display: inline-grid;
+  place-items: center;
+  min-height: max(44px, calc(52 * var(--u)));
+  padding: 0 calc(30 * var(--u));
+  border: 0;
+  border-radius: 10px;
+  font: 620 max(15px, calc(18.5 * var(--u))) / 1 var(--police-texte);
+  transition:
+    background 0.2s,
+    scale 0.25s var(--glisse);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .discret,
+:global(html[data-theme='large']) :is(.registre, .colonne) ::file-selector-button {
+  background: rgb(246 242 231 / 0.13);
+  color: var(--texte);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .discret:hover:not(:disabled),
+:global(html[data-theme='large']) :is(.registre, .colonne) ::file-selector-button:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .bouton {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .bouton:hover:not(:disabled) {
+  background: #fff;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) :is(.bouton, .discret):active:not(:disabled) {
+  scale: 0.97;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) label:has([type='file']) {
+  display: grid;
+  gap: 8px;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) [type='file'] {
+  color: var(--texte-doux);
+  font: inherit;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) ::file-selector-button {
+  margin-right: 14px;
+  cursor: pointer;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) form .discret:not(:disabled) {
+  background: #d8432a;
+  color: #fff;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .lien {
+  padding: 16px;
+  border: 0;
+  background: rgb(1 12 20 / 0.55);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .lien code {
+  font: 500 16px/1.4 var(--police-texte);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .comptes li {
+  gap: 10px 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(246 242 231 / 0.14);
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .comptes li > span {
+  font-weight: 600;
+}
+
+:global(html[data-theme='large']) :is(.registre, .colonne) .comptes .aide {
+  display: block;
+  font-weight: 450;
+}
+
+@media (max-width: 1599px) {
+  .pages {
+    columns: 2;
+  }
+}
+
+/* Une page du compte plus courte (les rappels) : ses parties côte à côte, sur toute la largeur. */
+:global(html[data-theme='large']) .colonne {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  justify-items: stretch;
+  gap: calc(110 * var(--u));
+}

@@ -1,0 +1,530 @@
+/*
+ * Sous l'eau : à gauche, le temps qui reste et ce qui manque ; au milieu, d'où
+ * viennent les chiffres ; à droite, la corde et sa lampe (Sonde) ; en bas, les
+ * séances qui y mènent (Drisse). Rien n'est posé sur une carte : tout est dans l'eau.
+ */
+.page {
+  /* À gauche de la corde : la lampe est à la moitié de l'écran plus 0,36 de sa hauteur. */
+  --gauche: calc(50vw + 36vh - 44 * var(--u) - var(--marge));
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- les objectifs, et en créer un ---------- */
+.barre {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(24 * var(--u));
+  min-height: max(36px, calc(46 * var(--u)));
+}
+
+.barre > .bouton {
+  margin-left: auto;
+}
+
+/* Un seul objectif : la rangée du haut est libre, le grand chiffre y monte. */
+.barre:not(:has(.caps)) + .objectif {
+  margin-top: calc(-44 * var(--u));
+}
+
+/* Plusieurs : le grand chiffre leur cède la place, et tout tient encore au-dessus des séances. */
+.barre:has(.caps) + .objectif {
+  --t-geant: calc(292 * var(--u));
+  gap: calc(20 * var(--u)) calc(56 * var(--u));
+  padding-top: calc(12 * var(--u));
+}
+
+.barre:has(.caps[data-nombreux]) + .objectif {
+  --t-geant: calc(226 * var(--u));
+  padding-top: 0;
+}
+
+.caps[data-nombreux] {
+  flex-wrap: wrap;
+}
+
+.caps[data-nombreux] button {
+  max-width: 19em;
+}
+
+.caps {
+  display: flex;
+  gap: 4px calc(34 * var(--u));
+  max-width: var(--gauche);
+  max-height: 84px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.caps button {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  min-width: 0;
+  min-height: 38px;
+  max-width: 26em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texte);
+  font: 560 var(--t-texte) / 1.2 var(--police-texte);
+  opacity: 0.82;
+  transition: opacity 0.25s;
+}
+
+.caps button:hover,
+.caps button[aria-pressed='true'] {
+  opacity: 1;
+}
+
+.caps span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caps button[aria-pressed='true'] span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+}
+
+/* Une petite lampe : pleine tant qu'on y va, un anneau quand c'est fini. */
+.caps i {
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  border: 2px solid var(--fanal);
+  border-radius: 50%;
+}
+
+.caps [data-statut='en_cours'] i {
+  background: var(--fanal);
+}
+
+.caps [data-statut='abandonne'] i {
+  border-color: var(--texte-faible);
+}
+
+.caps small {
+  flex: none;
+  color: var(--brume);
+  font-size: var(--t-petit);
+}
+
+/* ---------- boutons ---------- */
+.principal,
+.bouton,
+.discret {
+  min-height: max(38px, calc(48 * var(--u)));
+  padding: 0 calc(16px + 8 * var(--u));
+  border: 0;
+  border-radius: 9px;
+  font: 620 var(--t-texte) / 1 var(--police-texte);
+  color: var(--texte);
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    scale 0.2s var(--glisse);
+}
+
+.principal {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+.principal:hover {
+  background: #fff;
+}
+
+.bouton {
+  background: rgb(246 242 231 / 0.13);
+}
+
+.bouton:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+
+.discret {
+  padding-inline: 0.6em;
+  background: none;
+  color: var(--brume);
+}
+
+.discret:hover {
+  color: var(--danger-texte);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.principal:active,
+.bouton:active,
+.discret:active {
+  scale: 0.97;
+}
+
+.erreur {
+  color: var(--danger-texte);
+}
+
+/* ---------- un objectif ---------- */
+.objectif {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: auto auto / minmax(0, 1fr) calc(430 * var(--u));
+  align-content: start;
+  gap: calc(26 * var(--u)) calc(56 * var(--u));
+  width: var(--gauche);
+  padding-top: calc(16 * var(--u));
+}
+
+.recit {
+  position: relative;
+  z-index: 1;
+}
+
+.recit > *,
+.actions {
+  animation: monter 0.7s var(--glisse) backwards;
+}
+
+.recit > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.recit > :nth-child(3) {
+  animation-delay: 130ms;
+}
+.recit > :nth-child(4) {
+  animation-delay: 170ms;
+}
+.actions {
+  animation-delay: 210ms;
+}
+
+.recit p {
+  margin: 0;
+}
+
+.recit .geant {
+  /* L'encre du J commence pile sur la marge. */
+  margin-left: calc(-4 * var(--u));
+  font: 800 var(--t-geant) / 0.8 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.recit .geant[data-longueur='moyen'] {
+  font-size: calc(250 * var(--u));
+}
+
+.recit .geant[data-longueur='long'] {
+  font-size: calc(170 * var(--u));
+}
+
+.recit .geant[data-statut='abandonne'] {
+  color: var(--texte-faible);
+}
+
+.recit .manque {
+  margin-top: calc(26 * var(--u));
+  font: 800 max(40px, calc(92 * var(--u))) / 0.92 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  color: var(--fanal);
+}
+
+.titre {
+  margin: calc(26 * var(--u)) 0 0.25em;
+  font: 620 max(19px, calc(30 * var(--u))) / 1.2 var(--police-texte);
+  letter-spacing: -0.015em;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.quand {
+  color: var(--brume);
+  font-size: var(--t-texte);
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+  grid-area: 2 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ---------- d'où viennent les chiffres ---------- */
+.faits {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: start;
+  display: grid;
+  gap: calc(24 * var(--u));
+  max-height: calc(84.5vh - 250 * var(--u));
+  margin: 0;
+  padding: calc(22 * var(--u)) 8px 8px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+  animation: monter 0.7s 0.2s var(--glisse) backwards;
+}
+
+.faits dt {
+  color: var(--brume);
+  font-size: var(--t-texte);
+  font-weight: 520;
+}
+
+.faits dd {
+  margin: 0.1em 0 0;
+  font: 640 max(17px, calc(25 * var(--u))) / 1.3 var(--police-texte);
+  letter-spacing: -0.012em;
+}
+
+.faits :global(.raison-cible),
+.faits :global(.calcul-max) {
+  max-width: none;
+  margin-top: 0.55em;
+  color: var(--brume);
+  font-size: var(--t-petit);
+  font-stretch: 100%;
+}
+
+.faits :global(.lien-depart) {
+  margin-left: 0.4em;
+  padding: 0.35em 0;
+  border: 0;
+  color: var(--brume);
+  font: 560 var(--t-petit) / 1 var(--police-texte);
+  font-stretch: 100%;
+  letter-spacing: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.faits :global(.lien-depart):hover,
+.faits summary:hover {
+  color: var(--texte);
+}
+
+.faits summary {
+  padding: 0.35em 0;
+}
+
+.faits :global(.depart-objectif) {
+  align-items: center;
+}
+
+.faits :global(.depart-objectif) input {
+  width: 4.4em;
+  height: max(38px, calc(48 * var(--u)));
+  padding: 0 0.4em;
+  border: 0;
+  border-radius: 8px;
+  background: var(--creux);
+  font: inherit;
+  letter-spacing: 0;
+}
+
+.faits :global(.depart-objectif) button {
+  height: max(38px, calc(48 * var(--u)));
+  padding: 0 1em;
+  border: 0;
+  border-radius: 8px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font: 620 var(--t-texte) / 1 var(--police-texte);
+}
+
+/* ---------- atteint : la lumière déborde ---------- */
+.eclat {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(
+    120vw 120vh at calc(50vw + 36vh) 14vh,
+    #fff6dc,
+    rgb(255 214 140 / 0.75) 42%,
+    rgb(255 190 110 / 0.12)
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: deborder 1.9s 0.75s ease-out;
+}
+
+/* ---------- pas encore de cap ---------- */
+.vide {
+  display: grid;
+  justify-items: start;
+  gap: calc(34 * var(--u));
+  width: var(--gauche);
+  padding-top: calc(96 * var(--u));
+}
+
+.vide > :not(:first-child) {
+  position: relative;
+  z-index: 1;
+  animation: monter 0.7s var(--glisse) backwards;
+}
+
+.vide h2,
+.nouveau h2 {
+  margin: 0;
+  font: 800 calc(288 * var(--u)) / 0.82 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.015em;
+  word-spacing: 0.07em;
+  white-space: nowrap;
+}
+
+.vide p {
+  max-width: 34em;
+  margin: 0;
+  font-size: var(--t-sous-titre);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* ---------- écrire un objectif : la corde le montre au fur et à mesure ---------- */
+.nouveau {
+  position: relative;
+  width: var(--gauche);
+  padding-top: calc(34 * var(--u));
+  animation: monter 0.6s var(--glisse) backwards;
+}
+
+.nouveau h2 {
+  font-size: calc(120 * var(--u));
+}
+
+.nouveau form {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: calc(26 * var(--u)) calc(28 * var(--u));
+  margin: calc(40 * var(--u)) 0 0 -4px;
+  padding: 4px calc(70 * var(--u)) 4px 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.nouveau form label {
+  grid-column: span 3;
+  gap: 0.4em;
+  color: var(--brume);
+  font-size: var(--t-texte);
+  font-weight: 520;
+}
+
+.nouveau form label:nth-of-type(n + 4) {
+  grid-column: span 2;
+}
+
+.nouveau form label:nth-of-type(1),
+.nouveau form label:nth-of-type(7) {
+  grid-column: 1 / -1;
+}
+
+.nouveau form input:not([type='checkbox']),
+.nouveau form select {
+  width: 100%;
+  height: max(42px, calc(60 * var(--u)));
+  padding: 0 0.6em;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(2 14 22 / 0.62);
+  font: 560 max(17px, calc(25 * var(--u))) / 1 var(--police-texte);
+}
+
+.nouveau form select {
+  border-right: 0.6em solid transparent;
+}
+
+.nouveau form label:nth-of-type(4) input,
+.nouveau form label:nth-of-type(5) input {
+  font: 800 max(24px, calc(38 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+}
+
+.nouveau form input::placeholder {
+  color: rgb(207 220 223 / 0.62);
+}
+
+.nouveau form input:focus,
+.nouveau form select:focus {
+  box-shadow: 0 0 0 2px var(--fanal);
+}
+
+.nouveau form button {
+  grid-column: 1 / span 3;
+  justify-self: start;
+  min-height: max(42px, calc(56 * var(--u)));
+  padding: 0 calc(18px + 12 * var(--u));
+  border-radius: 9px;
+  background: var(--blanc-voile);
+  box-shadow: none;
+  color: var(--encre-nuit);
+  font: 640 max(16px, calc(21 * var(--u))) / 1 var(--police-texte);
+}
+
+.nouveau form button:hover {
+  background: #fff;
+  transform: none;
+}
+
+.nouveau form button:active {
+  scale: 0.97;
+}
+
+/* ---------- mouvement ---------- */
+@keyframes monter {
+  from {
+    opacity: 0;
+    transform: translateY(calc(38 * var(--u)));
+  }
+}
+
+@keyframes deborder {
+  0% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+:global(html[data-animations='immobile']) .page * {
+  animation: none;
+  transition: none;
+}
+
+:global(html[data-animations='sobre']) .page :is(.recit > *, .actions, .faits, .vide > *, .nouveau) {
+  animation: fondre 0.3s backwards;
+}
+
+:global(html[data-animations='sobre']) .eclat {
+  animation: none;
+}
+
+@keyframes fondre {
+  from {
+    opacity: 0;
+  }
+}

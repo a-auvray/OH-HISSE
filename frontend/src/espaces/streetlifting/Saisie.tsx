@@ -169,7 +169,12 @@ export function Saisie() {
   }
 
   return (
-    <form className={styles.saisie} onSubmit={enregistrer} noValidate>
+    <form
+      className={styles.saisie}
+      data-vide={presents.length === 0 || undefined}
+      onSubmit={enregistrer}
+      noValidate
+    >
       <div className={styles.groupes}>
         <h1 className={`${ui.titre} ${styles.titre}`}>
           {id ? 'Modifier la séance' : formulaire.nom || 'Nouvelle séance'}

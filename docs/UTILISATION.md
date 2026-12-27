@@ -111,7 +111,12 @@ Si le service ne répond pas, les dernières données en cache sont affichées e
 
 ## Choisir son thème
 
-Papier est le thème par défaut. Le point discret en bas à droite de l'écran ouvre le choix du thème (Papier, Classique) et le niveau d'animation ; ton choix est mémorisé.
+« Le large » est le thème par défaut : ta côte, à l'heure et à la météo du moment. Sur l'accueil, la molette fait défiler
+la journée (le ciel, la marée et le danger suivent), et on voyage d'un espace à l'autre en tirant le paysage, avec les
+flèches du clavier ou d'un clic. Échap ramène à l'accueil.
+
+Le bouton en bas à droite de l'écran ouvre les réglages : le thème (Papier, Estampe, Matière et Classique sont toujours
+là) et le niveau d'animation. Ton choix est mémorisé.
 
 ## Mon compte
 

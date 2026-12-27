@@ -201,3 +201,183 @@
   color: var(--sur-accent);
   background: var(--marine-clair);
 }
+
+/*
+ * ---------- Le Large ----------
+ * Une carte marine posée sur l'eau : son cadre est gradué de clair et de sombre, comme les bords d'une
+ * vraie carte. Les outils sont des plaques unies, sans flou.
+ */
+:global(html[data-theme='large']) .cadre {
+  height: calc(100vh - 140 * var(--u) - 64px);
+  min-height: 420px;
+  padding: calc(10 * var(--u));
+  border: 1.5px solid var(--blanc-voile);
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(
+        90deg,
+        var(--blanc-voile) 0 calc(48 * var(--u)),
+        var(--encre-nuit) 0 calc(96 * var(--u))
+      )
+      top / 100% calc(10 * var(--u)) no-repeat,
+    repeating-linear-gradient(
+        90deg,
+        var(--blanc-voile) 0 calc(48 * var(--u)),
+        var(--encre-nuit) 0 calc(96 * var(--u))
+      )
+      bottom / 100% calc(10 * var(--u)) no-repeat,
+    repeating-linear-gradient(
+        var(--blanc-voile) 0 calc(48 * var(--u)),
+        var(--encre-nuit) 0 calc(96 * var(--u))
+      )
+      left / calc(10 * var(--u)) 100% no-repeat,
+    repeating-linear-gradient(
+        var(--blanc-voile) 0 calc(48 * var(--u)),
+        var(--encre-nuit) 0 calc(96 * var(--u))
+      )
+      right / calc(10 * var(--u)) 100% no-repeat,
+    var(--petrole);
+  box-shadow: none;
+}
+:global(html[data-theme='large']) :is(.carte, .vent) {
+  inset: calc(10 * var(--u));
+}
+:global(html[data-theme='large']) .carte {
+  position: absolute;
+  outline: 1.5px solid var(--blanc-voile);
+}
+:global(html[data-theme='large']) .vent {
+  width: calc(100% - 20 * var(--u));
+  height: calc(100% - 20 * var(--u));
+}
+
+:global(html[data-theme='large']) :is(.legende, .outils) {
+  border: 0;
+  border-radius: 9px;
+  background: rgb(4 19 31 / 0.9);
+  color: var(--texte);
+  font-size: var(--t-texte);
+  backdrop-filter: none;
+}
+:global(html[data-theme='large']) .legende {
+  top: calc(34 * var(--u));
+  left: calc(34 * var(--u));
+  max-width: calc(380 * var(--u) + 40px);
+  padding: calc(18 * var(--u)) calc(22 * var(--u));
+}
+:global(html[data-theme='large']) .legende p:not(.note) {
+  font: 800 max(21px, calc(34 * var(--u))) / 1.05 var(--police-grande);
+  font-stretch: 80%;
+}
+:global(html[data-theme='large']) .legende strong {
+  color: inherit;
+}
+:global(html[data-theme='large']) .note {
+  margin-top: 6px;
+  color: var(--brume);
+  font-size: max(13px, calc(16 * var(--u)));
+}
+:global(html[data-theme='large']) .outils {
+  top: calc(34 * var(--u));
+  right: calc(34 * var(--u));
+  padding: calc(10 * var(--u));
+}
+:global(html[data-theme='large']) .mesure {
+  margin: 0 0.5em;
+  font: 800 max(20px, calc(32 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+}
+:global(html[data-theme='large']) :is(.bouton, .principal) {
+  min-height: max(38px, calc(46 * var(--u)));
+  padding: 0 1.1em;
+  border: 0;
+  border-radius: 8px;
+  font-size: max(14.5px, calc(19 * var(--u)));
+  font-weight: 650;
+  transition:
+    background 0.25s,
+    scale 0.2s var(--glisse);
+}
+:global(html[data-theme='large']) .bouton {
+  background: rgb(246 242 231 / 0.13);
+}
+:global(html[data-theme='large']) .bouton:hover:not(:disabled) {
+  background: rgb(246 242 231 / 0.24);
+}
+:global(html[data-theme='large']) :is(.principal, .bouton:only-child) {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+:global(html[data-theme='large']) .bouton:only-child:hover:not(:disabled) {
+  background: #fff;
+}
+:global(html[data-theme='large']) .bouton:disabled {
+  opacity: 0.45;
+}
+:global(html[data-theme='large']) :is(.bouton, .principal):active:not(:disabled) {
+  scale: 0.97;
+}
+
+/* Sur la carte : les plages sont des feux, l'eau donne sa température en grand. */
+:global(html[data-theme='large']) [data-niveau='vert'] {
+  --niveau: var(--feu-vert);
+}
+:global(html[data-theme='large']) [data-niveau='rouge'] {
+  --niveau: var(--feu-rouge);
+}
+:global(html[data-theme='large']) .spot {
+  width: 24px;
+  height: 24px;
+  border-color: var(--blanc-voile);
+}
+:global(html[data-theme='large']) .temperature {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--blanc-voile);
+  font: 800 max(28px, calc(54 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+}
+:global(html[data-theme='large']) .courant {
+  background: linear-gradient(90deg, transparent, var(--blanc-voile));
+}
+:global(html[data-theme='large']) .courant::after {
+  border-left-color: var(--blanc-voile);
+}
+:global(html[data-theme='large']) .popup :global(.maplibregl-popup-content) {
+  gap: 4px;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--encre-nuit);
+  color: var(--blanc-voile);
+  font-size: 15px;
+  box-shadow: none;
+}
+:global(html[data-theme='large']) .popup :global(.maplibregl-popup-content strong) {
+  color: inherit;
+  font: 800 26px/1 var(--police-grande);
+  font-stretch: 80%;
+}
+:global(html[data-theme='large']) .popup :global(.maplibregl-popup-tip) {
+  border-top-color: var(--encre-nuit);
+  border-bottom-color: var(--encre-nuit);
+}
+:global(html[data-theme='large']) .cadre :global(.maplibregl-ctrl-group) {
+  border-radius: 8px;
+  background: var(--blanc-voile);
+  box-shadow: none;
+}
+:global(html[data-theme='large']) .cadre :global(.maplibregl-ctrl-group button) {
+  width: 38px;
+  height: 38px;
+}
+:global(html[data-theme='large']:not([data-animations='cinema'])) :is(.spot, .courant) {
+  animation: none;
+}
+
+/* Un seul outil : le bouton suffit, sans plaque dessous. */
+:global(html[data-theme='large']) .outils:has(.bouton:only-child) {
+  padding: 0;
+  background: none;
+}

@@ -195,3 +195,130 @@
 :root[data-animations='immobile'] .nuit:active .barre {
   transform: none;
 }
+
+/* ================= Le large ================= */
+/*
+ * Des rais de lune posés sur l'eau : pleins en haut, dissous en bas. La durée se hisse dans la barre comme
+ * un pavillon, en deux élans ; sur une nuit trop courte, elle flotte au-dessus.
+ */
+:global(html[data-theme='large']) .graphique {
+  --rai: var(--barre, var(--blanc-voile));
+  --gouttiere: max(34px, calc(44 * var(--u)));
+  --pied: max(38px, calc(46 * var(--u)));
+}
+
+:global(html[data-theme='large']) .colonnes {
+  gap: clamp(3px, calc(9 * var(--u)), 14px);
+}
+
+:global(html[data-theme='large']) .nuit {
+  border-radius: 9px 9px 0 0;
+}
+
+:global(html[data-theme='large']) .nuit:hover {
+  background: color-mix(in srgb, var(--rai) 12%, transparent);
+}
+
+:global(html[data-theme='large']) .pousse {
+  max-width: none;
+  animation: pousser 0.85s calc(0.15s + var(--rang) * 18ms) var(--hisse) backwards;
+}
+
+:global(html[data-theme='large']) .barre {
+  border-radius: 9px 9px 0 0;
+  background: linear-gradient(0deg, color-mix(in srgb, var(--rai) 30%, transparent), var(--rai) 72%);
+  transition: opacity 0.2s;
+}
+
+:global(html[data-theme='large']) .nuit[data-courte] .barre {
+  background: linear-gradient(0deg, color-mix(in srgb, #ffc46b 34%, transparent), #ffc46b 72%);
+}
+
+:global(html[data-theme='large']) .nuit[aria-pressed='true'] .barre {
+  animation: rebondir 0.7s var(--glisse);
+}
+
+:global(html[data-theme='large']) .duree {
+  top: calc((1 - var(--h)) * 100% + 0.45em);
+  padding: 0;
+  background: none;
+  color: var(--encre-nuit);
+  font: 800 max(20px, calc(30 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.015em;
+  text-shadow: none;
+  animation: hisser-duree 0.8s var(--hisse);
+}
+
+:global(html[data-theme='large']) .duree[data-au-dessus] {
+  top: auto;
+  bottom: calc(var(--h) * 100% + 0.3em);
+  color: inherit;
+}
+
+@keyframes hisser-duree {
+  from {
+    opacity: 0;
+    transform: translateY(2.6em);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@container (max-width: 74px) {
+  :global(html[data-theme='large']) .duree {
+    font-size: 18px;
+  }
+}
+
+@container (max-width: 46px) {
+  :global(html[data-theme='large']) .duree {
+    font-size: 16px;
+  }
+}
+
+@container (min-width: 37px) {
+  :global(html[data-theme='large']) .duree {
+    writing-mode: horizontal-tb;
+  }
+}
+
+:global(html[data-theme='large']) .vide {
+  inset: auto 0 var(--pied);
+  height: 0;
+  max-width: none;
+  border: 0;
+  border-top: 2px solid color-mix(in srgb, var(--rai) 34%, transparent);
+}
+
+/* Le jour sur deux lignes : « ven. » puis « 18 », lisible même sous une barre étroite. */
+:global(html[data-theme='large']) .jour {
+  width: min-content;
+  color: inherit;
+  line-height: 1.16;
+  text-align: center;
+  white-space: normal;
+  font-size: max(13px, calc(16 * var(--u)));
+  font-weight: 500;
+}
+
+:global(html[data-theme='large']) .repere,
+:global(html[data-theme='large']) .repere[data-alerte] {
+  border-top: 1px solid color-mix(in srgb, var(--rai) 32%, transparent);
+}
+
+:global(html[data-theme='large']) .repere span {
+  color: inherit;
+  font-size: max(13px, calc(15 * var(--u)));
+  font-weight: 500;
+}
+
+:global(html[data-theme='large'][data-animations='sobre']) :is(.pousse, .barre, .nuit .barre),
+:global(html[data-theme='large'][data-animations='immobile']) :is(.pousse, .nuit .barre, .duree) {
+  animation: none;
+}
+
+:global(html[data-theme='large'][data-animations='sobre']) .duree {
+  animation: poser-sobre 160ms ease-out;
+}

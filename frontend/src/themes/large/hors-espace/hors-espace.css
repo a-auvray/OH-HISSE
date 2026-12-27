@@ -1,0 +1,522 @@
+/*
+ * Le large hors de ses espaces : ce que l'appli montre partout (réglages, bandeau de démo, succès au coin de
+ * l'écran) et la connexion. Ces composants sont communs et leurs styles sont dans le paquet de départ ; leurs
+ * habits du large sont ici, livrés avec le thème, et s'accrochent à leurs attributs data-.
+ */
+
+/* ---------- connexion : le formulaire est posé dans l'eau ---------- */
+html[data-theme='large'] [data-connexion] form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 12px calc(18 * var(--u));
+}
+
+html[data-theme='large'] [data-connexion] label {
+  gap: 7px;
+  font-size: var(--t-texte);
+  font-weight: 560;
+}
+
+html[data-theme='large'] :is([data-connexion], [data-lien]) input:not([type='checkbox']) {
+  width: 100%;
+  height: max(48px, calc(64 * var(--u)));
+  padding: 0 calc(20 * var(--u));
+  border: 0;
+  border-radius: 10px;
+  background: rgb(3 16 26 / 0.72);
+  box-shadow: inset 0 0 0 1.5px rgb(246 242 231 / 0.38);
+  color: var(--blanc-voile);
+  font: 500 max(16px, calc(21 * var(--u))) / 1 var(--police-texte);
+  transition:
+    box-shadow 0.2s,
+    background 0.2s;
+}
+
+html[data-theme='large'] :is([data-connexion], [data-lien]) input:hover {
+  box-shadow: inset 0 0 0 1.5px rgb(246 242 231 / 0.65);
+}
+
+html[data-theme='large'] :is([data-connexion], [data-lien]) input:not([type='checkbox']):focus {
+  outline: none;
+  background: rgb(3 16 26 / 0.88);
+  box-shadow: inset 0 0 0 2.5px var(--fanal);
+}
+
+/* Le remplissage automatique du navigateur garde l'eau sombre au lieu de son jaune. */
+html[data-theme='large'] input:-webkit-autofill {
+  -webkit-text-fill-color: var(--blanc-voile);
+  caret-color: var(--blanc-voile);
+  transition: background-color 1e6s;
+}
+
+html[data-theme='large'] [data-connexion] [type='submit'] {
+  height: max(48px, calc(64 * var(--u)));
+  margin: 0;
+  padding: 0 calc(38 * var(--u));
+  border-radius: 10px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font: 650 max(16px, calc(21 * var(--u))) / 1 var(--police-texte);
+  transition: scale 0.25s var(--glisse);
+}
+
+html[data-theme='large'] [data-connexion] [type='submit']:hover:not(:disabled) {
+  background: #fff;
+  transform: none;
+}
+
+html[data-theme='large'] [data-connexion] button:active:not(:disabled) {
+  scale: 0.97;
+}
+
+html[data-theme='large'] [data-connexion] form {
+  position: relative;
+}
+
+/* Un refus se lit sur la ligne d'en dessous, à droite de la démo : rien ne bouge quand il arrive. */
+html[data-theme='large'] :is([data-connexion], [data-lien]) [role='alert'] {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #ffc3b8;
+  color: #3a0d05;
+  font-size: var(--t-texte);
+  font-weight: 560;
+}
+
+html[data-theme='large'] [data-connexion] [role='alert'] {
+  position: absolute;
+  top: calc(100% + 18 * var(--u));
+  right: 0;
+}
+
+html[data-theme='large'] [data-connexion] > [data-ou] {
+  display: none;
+}
+
+html[data-theme='large'] [data-connexion] > button {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  width: auto;
+  min-height: 44px;
+  margin-top: calc(18 * var(--u));
+  padding: 0 1.1em;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(3 16 26 / 0.6);
+  color: var(--blanc-voile);
+  font-size: var(--t-texte);
+  text-align: left;
+  transition:
+    background 0.25s,
+    scale 0.25s var(--glisse);
+}
+
+html[data-theme='large'] [data-connexion] > button:hover:not(:disabled) {
+  background: rgb(3 16 26 / 0.85);
+  transform: none;
+}
+
+html[data-theme='large'] [data-connexion] > button span:last-child {
+  color: var(--brume);
+  font-size: var(--t-petit);
+}
+
+@media (max-width: 899px) {
+  html[data-theme='large'] [data-connexion] form {
+    grid-template-columns: 1fr;
+  }
+  html[data-theme='large'] [data-connexion] [role='alert'] {
+    position: static;
+  }
+  html[data-theme='large'] [data-connexion] > button {
+    flex-wrap: wrap;
+    gap: 0 0.9em;
+    width: 100%;
+    padding: 8px 1.1em;
+  }
+}
+
+/* ---------- boutons des pages posées sur la mer ou sur l'eau de nuit ---------- */
+html[data-theme='large'] [data-lien] :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(48px, calc(60 * var(--u)));
+  padding: 0 calc(36 * var(--u));
+  border: 0;
+  border-radius: 10px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font: 650 max(16px, calc(20 * var(--u))) / 1 var(--police-texte);
+  transition: scale 0.25s var(--glisse);
+}
+
+html[data-theme='large'] [data-lien] :is(button, a):active {
+  scale: 0.97;
+}
+
+/* ---------- au coin de l'écran : les réglages et les succès ---------- */
+html[data-theme='large'] [data-reglages] {
+  right: 12px;
+  bottom: 10px;
+  gap: 12px;
+  color: var(--blanc-voile);
+  font-family: var(--police-texte);
+}
+
+html[data-theme='large'] [data-reglages] > button,
+html[data-theme='large'] [data-trophee] {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(3 16 26 / 0.5);
+  color: var(--blanc-voile);
+  opacity: 0.85;
+  transition:
+    opacity 0.2s,
+    background 0.2s,
+    scale 0.25s var(--glisse);
+}
+
+html[data-theme='large'] [data-trophee] {
+  right: 54px;
+  bottom: 10px;
+}
+
+html[data-theme='large'] [data-reglages] > button:is(:hover, :focus-visible, [aria-expanded='true']),
+html[data-theme='large'] [data-trophee]:is(:hover, :focus-visible) {
+  background: rgb(3 16 26 / 0.9);
+  opacity: 1;
+}
+
+html[data-theme='large'] :is([data-reglages] > button, [data-trophee]):active {
+  scale: 0.94;
+}
+
+/* Deux curseurs, l'un poussé, l'autre tiré. */
+html[data-theme='large'] [data-reglages] > button > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: currentcolor;
+  box-shadow: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 6h8M15.5 6H18M2 14h2.500M10 14h8'/%3E%3Ccircle cx='12.700' cy='6' r='2.600'/%3E%3Ccircle cx='7.200' cy='14' r='2.600'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+/* ---------- le panneau des réglages ---------- */
+html[data-theme='large'] [data-panneau] {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+  gap: 0 calc(40 * var(--u));
+  width: min(max(860px, calc(1040 * var(--u))), 100vw - 24px);
+  max-height: calc(100vh - 70px);
+  overflow: hidden auto;
+  padding: max(20px, calc(30 * var(--u)));
+  border: 0;
+  border-radius: 12px;
+  background: #06202e;
+  box-shadow: 0 24px 60px rgb(1 8 14 / 0.55);
+  backdrop-filter: none;
+  color: var(--blanc-voile);
+  font: 450 var(--t-texte) / 1.4 var(--police-texte);
+  scrollbar-width: thin;
+  animation: hisser-panneau 0.75s var(--hisse) both;
+}
+
+@keyframes hisser-panneau {
+  from {
+    transform: translateY(46%);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+html[data-theme='large'][data-animations='sobre'] [data-panneau] {
+  animation: paraitre 0.2s ease both;
+}
+
+html[data-theme='large'][data-animations='immobile'] [data-panneau] {
+  animation: none;
+}
+
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}
+
+html[data-theme='large'] [data-panneau] h2 {
+  display: block;
+  margin: 0 0 calc(16 * var(--u));
+  color: inherit;
+  font: 800 max(26px, calc(36 * var(--u))) / 0.9 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  text-transform: none;
+}
+
+html[data-theme='large'] [data-panneau] > ul {
+  gap: 4px;
+  margin: 0 -10px;
+}
+
+html[data-theme='large'] [data-panneau] > ul > li {
+  position: relative;
+  display: block;
+}
+
+html[data-theme='large'] [data-panneau] > ul > li > button:first-child {
+  display: grid;
+  grid-template-columns: max(148px, calc(196 * var(--u))) 1fr;
+  grid-template-areas:
+    'apercu nom'
+    'apercu description';
+  align-content: center;
+  gap: 4px calc(22 * var(--u));
+  width: 100%;
+  padding: 9px 62px 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  transition:
+    background 0.2s,
+    scale 0.25s var(--glisse);
+}
+
+html[data-theme='large'] [data-panneau] > ul > li > button:first-child:hover {
+  background: rgb(246 242 231 / 0.09);
+}
+
+html[data-theme='large'] [data-panneau] > ul > li > button:first-child:active {
+  scale: 0.985;
+}
+
+/* Le thème en place : la ligne claire. */
+html[data-theme='large'] [data-panneau] > ul > li > button:first-child[aria-pressed='true'] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+html[data-theme='large'] [data-panneau] [data-scene] {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #123 center / cover no-repeat;
+}
+
+html[data-theme='large'] [data-panneau] [data-scene] i {
+  display: none;
+}
+
+html[data-theme='large'] [data-scene='large'] {
+  background-image: url('./scenes/large.svg') !important;
+}
+html[data-theme='large'] [data-scene='classique'] {
+  background-image: url('./scenes/classique.svg') !important;
+}
+html[data-theme='large'] [data-scene='papier'] {
+  background-image: url('./scenes/papier.svg') !important;
+}
+html[data-theme='large'] [data-scene='estampe'] {
+  background-image: url('./scenes/estampe.svg') !important;
+}
+html[data-theme='large'] [data-scene='matiere'] {
+  background-image: url('./scenes/matiere.svg') !important;
+}
+
+html[data-theme='large'] [data-panneau] [data-scene] + span {
+  align-self: end;
+  font: 800 max(21px, calc(29 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.01em;
+}
+
+html[data-theme='large'] [data-panneau] [data-scene] + span + span {
+  align-self: start;
+  color: var(--brume);
+  font-size: max(13.5px, calc(15.5 * var(--u)));
+  line-height: 1.3;
+}
+
+html[data-theme='large'] [data-panneau] [aria-pressed='true'] [data-scene] + span + span {
+  color: #2c4551;
+}
+
+/* L'étoile du favori, sur la ligne : une vraie cible, à part du choix. */
+html[data-theme='large'] [data-panneau] > ul > li > button:last-child {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  translate: 0 -50%;
+  border: 0;
+  border-radius: 9px;
+  color: var(--brume);
+  font-size: 23px;
+  line-height: 1;
+}
+
+html[data-theme='large'] [data-panneau] > ul > li > button:last-child:hover {
+  background: rgb(120 160 176 / 0.28);
+}
+
+html[data-theme='large'] [data-panneau] > ul > li > button:last-child[aria-pressed='true'] {
+  color: var(--fanal);
+}
+
+html[data-theme='large'] [data-panneau] > ul > li > [aria-pressed='true']:first-child + button {
+  color: #45606c;
+}
+
+html[data-theme='large']
+  [data-panneau]
+  > ul
+  > li
+  > [aria-pressed='true']:first-child
+  + button[aria-pressed='true'] {
+  color: #a35a00;
+}
+
+html[data-theme='large'] [data-panneau] > h2,
+html[data-theme='large'] [data-panneau] > ul,
+html[data-theme='large'] [data-panneau] > [role='alert'] {
+  grid-column: 1;
+}
+
+html[data-theme='large'] [data-suite] {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+html[data-theme='large'] [data-suite] > p {
+  display: block;
+  margin: 10px 0 0;
+  color: var(--brume);
+  font-size: max(13.5px, calc(15.5 * var(--u)));
+}
+
+html[data-theme='large'] [data-suite] > section {
+  order: 1;
+  margin-top: calc(34 * var(--u));
+}
+
+html[data-theme='large'] [data-suite] [role='radiogroup'] {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.13);
+}
+
+html[data-theme='large'] [data-suite] [role='radio'] {
+  min-height: 44px;
+  border-radius: 9px;
+  color: inherit;
+  font-size: max(14px, calc(17 * var(--u)));
+  font-weight: 560;
+}
+
+html[data-theme='large'] [data-suite] [role='radio'][aria-checked='true'] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-weight: 650;
+}
+
+/* Les chemins vers les autres pages, en bas de la colonne : il y a la place d'en ajouter. */
+html[data-theme='large'] [data-suite] > div:last-child {
+  display: block;
+  order: 2;
+  margin: auto 0 0;
+}
+
+html[data-theme='large'] [data-suite] > div:last-child > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  margin: 0;
+  border-top: 1px solid rgb(246 242 231 / 0.2);
+  font-size: max(16px, calc(20 * var(--u)));
+  font-weight: 560;
+  text-decoration: none;
+}
+
+html[data-theme='large'] [data-suite] > div:last-child > a::after {
+  content: '→' / '';
+  transition: translate 0.45s var(--glisse);
+}
+
+html[data-theme='large'] [data-suite] > div:last-child > a:hover::after {
+  translate: 5px 0;
+}
+
+/* ---------- le bandeau de démo : une ligne au ras de l'eau, sous les quatre caps ---------- */
+html[data-theme='large'] [data-demo] {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  justify-content: center;
+  gap: 0 1.1em;
+  width: 100%;
+  max-width: none;
+  height: 36px;
+  padding: 0 110px;
+  border: 0;
+  border-radius: 0;
+  background: rgb(3 14 23 / 0.82);
+  box-shadow: none;
+  color: var(--brume);
+  font: 450 14px/1 var(--police-texte);
+  translate: 0 0;
+}
+
+html[data-theme='large'] [data-demo] > :first-child {
+  padding: 5px 17px 5px 10px;
+  border-radius: 0;
+  background: var(--fanal);
+  color: var(--encre-nuit);
+  font-weight: 650;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%);
+}
+
+html[data-theme='large'] [data-demo] i {
+  font-size: 0;
+}
+
+html[data-theme='large'] [data-demo] i::after {
+  content: ', ';
+  font-size: 14px;
+  font-style: normal;
+}
+
+html[data-theme='large'] [data-demo] button {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 0;
+  color: var(--blanc-voile);
+  font: 600 14px/1 var(--police-texte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+html[data-theme='large'] [data-demo] button:hover {
+  background: rgb(246 242 231 / 0.13);
+}
+
+/* ---------- le voile d'un changement de thème : le ciel et la mer, le temps de changer de monde ---------- */
+html[data-theme='large'] [data-voile-theme] {
+  background: linear-gradient(#0b2146, #2a5677 62%, #0a2a3b 62.2%, #04131d);
+}

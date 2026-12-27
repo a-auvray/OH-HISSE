@@ -1,11 +1,13 @@
-import { type FormEvent, type ReactNode, useState } from 'react'
+import { type FormEvent, type ReactNode, useContext, useState } from 'react'
 import { Link } from 'react-router'
 
 import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { messageErreur } from '../api/types'
 import { exiger, useDonnees } from '../commun/useDonnees'
+import { ContexteTheme } from '../themes/contexte'
 import type { CoqueTheme } from '../themes/espacesCommuns'
+import { useEscale } from '../themes/large/hors-espace/useEscale'
 import { Calcul } from './Calcul'
 import styles from './Classements.module.css'
 
@@ -24,6 +26,7 @@ export function PageClassements({ Coque }: { Coque?: CoqueTheme }) {
     async () => exiger(await api.GET('/api/cercles'), (e) => messageErreur(e)),
     [],
   )
+  useEscale(useContext(ContexteTheme)?.id === 'large', 'objectifs', 0.86)
   const [choix, setChoix] = useState<number | null>(null)
 
   let contenu: ReactNode
@@ -34,7 +37,7 @@ export function PageClassements({ Coque }: { Coque?: CoqueTheme }) {
     contenu = (
       <>
         {cercles.valeur.length > 1 && (
-          <nav className={styles.barre} aria-label="Cercle">
+          <nav className={`${styles.barre} ${styles.cercles}`} aria-label="Cercle">
             {cercles.valeur.map((c) => (
               <button
                 key={c.id}
@@ -51,7 +54,9 @@ export function PageClassements({ Coque }: { Coque?: CoqueTheme }) {
         {cercle ? (
           <UnCercle key={cercle.id} cercle={cercle} recharger={recharger} />
         ) : (
-          <p>Un cercle réunit quelques amis. Crée le tien, ou entre le code qu’on t’a donné.</p>
+          <p className={styles.seul}>
+            Un cercle réunit quelques amis. Crée le tien, ou entre le code qu’on t’a donné.
+          </p>
         )}
         <Rejoindre
           entrer={(id) => {
@@ -123,10 +128,12 @@ function UnCercle({ cercle, recharger }: { cercle: Cercle; recharger: () => void
     }
   }
 
+  const large = useContext(ContexteTheme)?.id === 'large'
   const lus = tableaux.etat === 'pret' ? tableaux.valeur : null
+  const maForce = lus?.force.find((l) => l.moi)
   return (
     <>
-      <div className={styles.barre}>
+      <div className={`${styles.barre} ${styles.saisons}`}>
         <button
           type="button"
           className={styles.bouton}
@@ -149,13 +156,18 @@ function UnCercle({ cercle, recharger }: { cercle: Cercle; recharger: () => void
       {tableaux.etat === 'erreur' && <p role="alert">{tableaux.message}</p>}
       {lus && (
         <>
-          <div className={styles.tableaux}>
+          <div className={styles.tableaux} data-tableaux>
+            {large && maForce && (
+              <p className={styles.place}>
+                <b>{maForce.rang}</b> ta place en force, sur {lus.force.length}
+              </p>
+            )}
             <Tableau titre="Force" unite=" pts" lignes={lus.force} />
             <Tableau titre="Progression" unite=" %" signe="+" lignes={lus.progression} />
             <Tableau titre="Semaines en mer" unite=" sem." lignes={lus.semaines_en_mer} />
             <Tableau titre="Kilomètres nagés" unite=" km" lignes={lus.km} />
           </div>
-          <p className={styles.doux}>
+          <p className={`${styles.doux} ${styles.note}`}>
             En mer, seules les sorties au niveau vert comptent, et la distance seulement sans dépasser le
             temps conseillé : aucun classement ne récompense le froid, la durée ou le mauvais temps.
           </p>
@@ -165,9 +177,13 @@ function UnCercle({ cercle, recharger }: { cercle: Cercle; recharger: () => void
         </>
       )}
 
-      <section className={styles.carte}>
+      <section className={styles.carte} data-cercle>
         <h2>
-          {cercle.nom} · {cercle.membres} {cercle.membres > 1 ? 'membres' : 'membre'}
+          {cercle.nom}
+          <span className={styles.puce}> · </span>
+          <span className={styles.membres}>
+            {cercle.membres} {cercle.membres > 1 ? 'membres' : 'membre'}
+          </span>
         </h2>
         <p>
           Code à donner à un ami déjà inscrit : <span className={styles.code}>{cercle.code}</span>
@@ -226,6 +242,7 @@ function Tableau({
   signe?: string
   lignes: Ligne[]
 }) {
+  const premier = Math.max(...lignes.map((l) => l.valeur), 0)
   return (
     <section className={styles.carte} aria-label={titre}>
       <h2>{titre}</h2>
@@ -234,7 +251,12 @@ function Tableau({
       ) : (
         <ol className={styles.lignes}>
           {lignes.map((l, i) => (
-            <li key={`${l.nom}-${i}`} data-moi={l.moi}>
+            <li
+              key={`${l.nom}-${i}`}
+              data-moi={l.moi}
+              // Sa part du premier : Le large en fait un trait sous la ligne.
+              style={{ ['--part' as string]: premier > 0 ? Math.max(0, l.valeur / premier) : 0 }}
+            >
               <span>{l.rang}</span>
               <span>
                 {l.nom}
@@ -279,7 +301,7 @@ function Rejoindre({ entrer }: { entrer: (cercle: number) => void }) {
   }
 
   return (
-    <div className={styles.tableaux}>
+    <div className={styles.tableaux} data-rejoindre>
       <form className={styles.carte} onSubmit={(e) => void envoyer(e, 'rejoindre')}>
         <h2>Rejoindre un cercle</h2>
         <label className={styles.champ}>

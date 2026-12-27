@@ -104,3 +104,54 @@
   background: var(--niveau);
   outline: 1px solid color-mix(in srgb, var(--texte) 50%, transparent);
 }
+
+/* ---------- Le Large : le niveau est un pavillon hissé, couleur pleine et encre sombre ---------- */
+:global(html[data-theme='large']) [data-niveau='vert'] {
+  --niveau: var(--feu-vert);
+}
+:global(html[data-theme='large']) [data-niveau='rouge'] {
+  --niveau: var(--feu-rouge);
+}
+:global(html[data-theme='large']) .pastille {
+  box-shadow: none;
+}
+:global(html[data-theme='large']) .pastille[data-niveau='noir'] {
+  box-shadow: 0 0 0 2px var(--blanc-voile);
+}
+
+:global(html[data-theme='large']) .badge {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+}
+:global(html[data-theme='large']) .disque {
+  display: none;
+}
+:global(html[data-theme='large']) .badge .texte {
+  gap: 0.4em;
+}
+:global(html[data-theme='large']) .badge .texte strong {
+  justify-self: start;
+  padding: 0.34em 1.4em 0.36em 0.7em;
+  background: var(--niveau);
+  color: var(--encre-nuit);
+  font: 680 max(15px, calc(22 * var(--u))) / 1.1 var(--police-texte);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
+}
+:global(html[data-theme='large']) .badge[data-niveau='noir'] .texte strong {
+  background: var(--blanc-voile);
+}
+:global(html[data-theme='large']) .badge .texte > span {
+  color: var(--texte);
+  font-size: var(--t-texte);
+  font-weight: 560;
+}
+:global(html[data-theme='large']) .badge .texte ul {
+  margin: 0;
+  font-size: var(--t-texte);
+}
+:global(html[data-theme='large']) .badge .texte li::before {
+  outline: 0;
+}

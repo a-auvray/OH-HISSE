@@ -374,3 +374,610 @@
   font-size: 0.85rem;
   color: var(--texte-doux);
 }
+
+/* ==========================================================================
+ * Le large : les programmes sous l'eau. L'import en haut, d'un seul tenant ;
+ * puis un programme par rangée, son nom en grand à gauche, sa ligne de temps à
+ * droite : un filin, un pavillon par séance, à sa date. Aucune carte.
+ * ======================================================================== */
+:global(html[data-theme='large']) .page {
+  gap: calc(52 * var(--u));
+}
+
+/* La même virgule que dans une phrase. */
+:global(html[data-theme='large']) .page .point.point.point {
+  font-size: 0;
+}
+:global(html[data-theme='large']) .page .point::after {
+  content: ', ';
+  font-size: var(--t-petit);
+  white-space: pre;
+}
+
+/* Sous un pavillon, chaque information a sa ligne. */
+:global(html[data-theme='large']) .page .modeles .point::after {
+  content: '\a';
+}
+/* Faite, son vrai jour suffit. */
+:global(html[data-theme='large']) .page .modeles li[data-etat='faite'] .prevu {
+  display: none;
+}
+
+/* La lampe de l'objectif reste derrière, éteinte : ici on lit. */
+:global(html[data-theme='large']) .page::before {
+  content: '';
+  position: fixed;
+  left: calc(50vw + 36vh);
+  top: 73vh;
+  z-index: -1;
+  width: 150vh;
+  height: 150vh;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, #0a202b 0 12%, rgb(10 32 43 / 0.86) 36%, rgb(10 32 43 / 0));
+  opacity: 0.92;
+  pointer-events: none;
+}
+
+:global(html[data-theme='large']) .page :is(button, select, summary) {
+  font-family: var(--police-texte);
+}
+
+:global(html[data-theme='large']) .page button {
+  min-height: max(36px, calc(44 * var(--u)));
+  padding: 0 calc(14px + 7 * var(--u));
+  border: 0;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.13);
+  color: var(--texte);
+  font: 600 max(14px, calc(17 * var(--u))) / 1 var(--police-texte);
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+  transform: none;
+  transition:
+    background 0.2s,
+    scale 0.2s var(--glisse);
+}
+:global(html[data-theme='large']) .page button:hover:not(:disabled) {
+  background: rgb(246 242 231 / 0.22);
+}
+:global(html[data-theme='large']) .page button:active:not(:disabled) {
+  scale: 0.97;
+}
+
+/* ---------- importer ---------- */
+:global(html[data-theme='large']) .page .import {
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1.2fr) minmax(0, 0.95fr);
+  gap: calc(14 * var(--u)) calc(70 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:global(html[data-theme='large']) .page .import > * {
+  grid-column: 2;
+}
+:global(html[data-theme='large']) .page .import > div:first-child {
+  grid-area: 2 / 1 / span 2 / 2;
+}
+:global(html[data-theme='large']) .page .titre {
+  margin: 0;
+  color: var(--texte);
+  font: 800 var(--t-titre) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  text-transform: none;
+}
+:global(html[data-theme='large']) .page .explication {
+  max-width: 58ch;
+  margin-top: calc(18 * var(--u));
+  color: var(--brume);
+  font-size: var(--t-petit);
+  line-height: 1.45;
+}
+:global(html[data-theme='large']) .page .vise {
+  grid-area: 1 / 1 / 2 / -1;
+  margin: 0 0 calc(12 * var(--u));
+  color: var(--fanal);
+  font-size: var(--t-sous-titre);
+}
+:global(html[data-theme='large']) .page .actionsImport {
+  grid-row: 2;
+  justify-content: flex-start;
+}
+:global(html[data-theme='large']) .page :is(.actionsImport, .apercu .actionsTexte) button:first-of-type {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+:global(html[data-theme='large']) .page .zone {
+  grid-row: 3;
+  gap: 6px;
+}
+:global(html[data-theme='large']) .page .zone > span,
+:global(html[data-theme='large']) .page .enteteLu label > span,
+:global(html[data-theme='large']) .page .objectifs > span {
+  color: var(--brume);
+  font-size: var(--t-petit);
+  font-weight: 520;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Une ligne tant qu'elle est vide ; elle grandit avec ce qu'on y colle. */
+:global(html[data-theme='large']) .page .texte {
+  field-sizing: content;
+  box-sizing: border-box;
+  min-height: max(42px, calc(56 * var(--u)));
+  max-height: calc(320 * var(--u));
+  padding: calc(15 * var(--u)) 14px;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(2 14 22 / 0.62);
+  color: var(--texte);
+  font: 450 max(14px, calc(16 * var(--u))) / 1.45 var(--police-texte);
+}
+:global(html[data-theme='large']) .page .texte::placeholder {
+  color: var(--texte-faible);
+}
+:global(html[data-theme='large']) .page :is(.texte, select):focus-visible {
+  box-shadow: 0 0 0 2px var(--fanal);
+}
+/* « Vérifier » attend au bout de la rangée, à droite de « Coller ». */
+:global(html[data-theme='large']) .page .import > .actionsTexte {
+  grid-row: 2;
+  justify-self: end;
+}
+:global(html[data-theme='large']) .page .reponse {
+  grid-area: 5 / 1 / 6 / -1;
+  margin-top: calc(20 * var(--u));
+}
+:global(html[data-theme='large']) .page .pourIA {
+  grid-area: 2 / 3 / span 2 / 4;
+  align-content: start;
+  align-self: start;
+  gap: calc(16 * var(--u));
+  padding: 0;
+  border: 0;
+}
+:global(html[data-theme='large']) .page .pourIA p {
+  margin: 0;
+  color: var(--brume);
+  font-size: var(--t-petit);
+  line-height: 1.45;
+}
+:global(html[data-theme='large']) .page .pourIA p[role='status'] {
+  max-width: 34ch;
+  color: var(--texte);
+}
+:global(html[data-theme='large']) .page .pourIA strong {
+  display: block;
+  margin-bottom: 0.3em;
+  color: var(--texte);
+  font: 700 var(--t-sous-titre) / 1.15 var(--police-grande);
+  font-stretch: 84%;
+}
+:global(html[data-theme='large']) .page .format {
+  grid-area: 3 / 3;
+  align-self: end;
+  justify-self: end;
+  max-width: none;
+  color: var(--brume);
+  font-size: var(--t-petit);
+  line-height: 1.5;
+}
+:global(html[data-theme='large']) .page summary {
+  width: fit-content;
+  padding: 0.5em 0;
+  font-weight: 560;
+}
+:global(html[data-theme='large']) .page summary:hover {
+  color: var(--texte);
+}
+/* Déplié, le mode d'emploi prend toute la largeur : l'exemple à gauche, les règles à droite. */
+:global(html[data-theme='large']) .page .format[open] {
+  grid-area: 6 / 1 / 7 / -1;
+  justify-self: stretch;
+}
+:global(html[data-theme='large']) .page .format[open]::details-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  gap: calc(16 * var(--u)) calc(60 * var(--u));
+}
+:global(html[data-theme='large']) .page .format p {
+  grid-column: 2;
+  max-width: 68ch;
+  margin: 0;
+}
+:global(html[data-theme='large']) .page .format pre {
+  grid-area: 1 / 1 / span 6 / 2;
+  max-height: calc(520 * var(--u));
+  margin: 0;
+  overflow: auto;
+  border: 0;
+  background: rgb(2 14 22 / 0.62);
+  font: 450 max(13px, calc(15 * var(--u))) / 1.5 var(--police-texte);
+}
+:global(html[data-theme='large']) .page .format code {
+  color: var(--texte);
+  font-family: inherit;
+  font-weight: 600;
+}
+:global(html[data-theme='large']) .page .succes {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--succes-texte);
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+}
+
+/* ---------- l'aperçu d'un import : une seule surface, une rangée par bloc ---------- */
+:global(html[data-theme='large']) .page .apercu {
+  gap: calc(22 * var(--u));
+  padding: calc(30 * var(--u)) calc(34 * var(--u));
+  border: 0;
+  border-radius: 10px;
+  background: rgb(2 14 22 / 0.6);
+  animation: arriver 0.6s var(--glisse) backwards;
+}
+:global(html[data-theme='large']) .page .blocLu {
+  gap: calc(12 * var(--u));
+  padding: 0 0 calc(24 * var(--u));
+  border: 0;
+  border-bottom: 1px solid rgb(246 242 231 / 0.2);
+}
+:global(html[data-theme='large']) .page .blocLu[data-action='remplacer'] {
+  --action: var(--pavillon-retard);
+}
+:global(html[data-theme='large']) .page .blocLu[data-action='ignorer'] {
+  --action: var(--texte-faible);
+}
+:global(html[data-theme='large']) .page .blocLu[data-action='ignorer'] > :not(.enteteLu) {
+  opacity: 0.72;
+}
+:global(html[data-theme='large']) .page .enteteLu h2 {
+  font: 800 max(28px, calc(48 * var(--u))) / 0.95 var(--police-grande);
+  font-stretch: 80%;
+  text-transform: none;
+}
+:global(html[data-theme='large']) .page .enteteLu label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+:global(html[data-theme='large']) .page select {
+  height: max(38px, calc(46 * var(--u)));
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background-color: rgb(246 242 231 / 0.13);
+  color: var(--texte);
+  font-size: max(14px, calc(17 * var(--u)));
+}
+:global(html[data-theme='large']) .page option {
+  background: #0d2c3b;
+}
+:global(html[data-theme='large']) .page .action {
+  display: inline-block;
+  margin-right: 0.8em;
+  padding: 0.3em 1.3em 0.3em 0.75em;
+  background: var(--action);
+  color: var(--encre-nuit);
+  font-weight: 650;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
+}
+:global(html[data-theme='large']) .page .action + .point {
+  display: none;
+}
+:global(html[data-theme='large']) .page :is(.resume, .bilan, .objectifsLus) {
+  margin: 0;
+  color: var(--brume);
+  font-size: var(--t-texte);
+}
+:global(html[data-theme='large']) .page .avertissements {
+  padding: 0;
+  border: 0;
+  color: var(--alerte-texte);
+  font-size: var(--t-petit);
+}
+:global(html[data-theme='large']) .page .avertissements ul {
+  margin: 0;
+  padding-left: 1.2em;
+  columns: 2 40ch;
+  column-gap: calc(60 * var(--u));
+}
+
+/* ---------- un programme ---------- */
+:global(html[data-theme='large']) .page .liste {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+:global(html[data-theme='large']) .page .bloc {
+  --bloc: var(--pavillon-force);
+  grid-template: auto auto auto auto 1fr auto / calc(470 * var(--u)) minmax(0, 1fr);
+  align-items: start;
+  gap: calc(18 * var(--u)) calc(76 * var(--u));
+  padding: calc(38 * var(--u)) 0 calc(48 * var(--u));
+  border: 0;
+  border-top: 1px solid rgb(246 242 231 / 0.2);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:global(html[data-theme='large']) .page .bloc[data-bloc='volume'] {
+  --bloc: var(--pavillon-volume);
+}
+:global(html[data-theme='large']) .page .bloc[data-bloc='deload'] {
+  --bloc: var(--pavillon-poids-de-corps);
+}
+:global(html[data-theme='large']) .page .bloc[data-bloc='specifique'] {
+  --bloc: var(--pavillon-test);
+}
+:global(html[data-theme='large']) .page .bloc > * {
+  grid-column: 1;
+}
+:global(html[data-theme='large']) .page .enteteBloc {
+  gap: 1em;
+  font-size: var(--t-texte);
+}
+:global(html[data-theme='large']) .page .type {
+  padding: 0.32em 1.3em 0.32em 0.75em;
+  border-radius: 0;
+  background: var(--bloc);
+  color: var(--encre-nuit);
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.62em) 50%, 100% 100%, 0 100%);
+}
+:global(html[data-theme='large']) .page .enCours {
+  color: var(--texte);
+  font-weight: 600;
+}
+:global(html[data-theme='large']) .page .periode {
+  margin: 0;
+  color: var(--brume);
+}
+:global(html[data-theme='large']) .page .bloc h2 {
+  margin: 0;
+  font: 800 max(34px, calc(64 * var(--u))) / 0.92 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  text-transform: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+:global(html[data-theme='large']) .page .progression {
+  color: var(--brume);
+  font-size: var(--t-texte);
+}
+:global(html[data-theme='large']) .page .barre {
+  height: calc(8 * var(--u));
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.2);
+}
+:global(html[data-theme='large']) .page .barre span {
+  border-radius: 9px;
+  background: var(--bloc);
+}
+:global(html[data-theme='large']) .page .adaptations {
+  padding: 0;
+  border: 0;
+  color: var(--alerte-texte);
+  font-size: var(--t-petit);
+}
+
+/* La ligne de temps : un filin, et chaque séance à sa place entre la première et la dernière. */
+:global(html[data-theme='large']) .page .frise {
+  --pavillon: max(14px, min(calc(30 * var(--u)), calc(900 * var(--u) / var(--n))));
+  position: relative;
+  grid-area: 1 / 2 / span 5 / 3;
+  padding-top: calc(112 * var(--u));
+}
+:global(html[data-theme='large']) .page .frise::before {
+  content: '';
+  position: absolute;
+  inset: calc(12 * var(--u)) 0 auto;
+  height: max(4px, calc(6 * var(--u)));
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    115deg,
+    #f0d29a 0 5px,
+    #b98a4a 5px 7px,
+    #dcb573 7px 11px,
+    #8c622f 11px 12px
+  );
+  transform-origin: 0 50%;
+  animation: tendre 0.9s var(--hisse) backwards;
+}
+:global(html[data-theme='large']) .page .modeles {
+  --colonnes: 4;
+  grid-template-columns: repeat(var(--colonnes), minmax(0, 1fr));
+  gap: calc(24 * var(--u)) calc(30 * var(--u));
+  margin: 0;
+  font-size: var(--t-petit);
+}
+:global(html[data-theme='large']) .page .modeles[data-long] {
+  max-height: calc(430 * var(--u));
+  padding-right: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+:global(html[data-theme='large']) .page .modeles li {
+  --couleur-type: var(--pavillon-force);
+  align-content: start;
+  gap: calc(9 * var(--u));
+  padding: 0;
+  border: 0;
+}
+:global(html[data-theme='large']) .page .modeles li[data-type='volume'] {
+  --couleur-type: var(--pavillon-volume);
+}
+:global(html[data-theme='large']) .page .modeles li[data-type='poids_de_corps'] {
+  --couleur-type: var(--pavillon-poids-de-corps);
+}
+:global(html[data-theme='large']) .page .modeles li[data-type='test'] {
+  --couleur-type: var(--pavillon-test);
+}
+:global(html[data-theme='large']) .page .modeles li[data-etat='retard'] {
+  --couleur-type: var(--pavillon-retard);
+}
+:global(html[data-theme='large']) .page .modeles li[data-etat='abandonnee'] {
+  opacity: 0.55;
+}
+
+/* Le titre de la séance est son pavillon : plein quand elle est faite, sombre à bord de couleur sinon. */
+:global(html[data-theme='large']) .page .modeles li[data-etat] > strong {
+  padding: 0.5em 1.5em 0.5em 0.8em;
+  background:
+    linear-gradient(90deg, var(--couleur-type) 5px, transparent 5px),
+    color-mix(in oklab, var(--couleur-type) 27%, #0a2230);
+  color: var(--texte);
+  font-size: var(--t-texte);
+  font-weight: 620;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.65em) 50%, 100% 100%, 0 100%);
+}
+:global(html[data-theme='large']) .page .modeles li[data-etat='faite'] > strong {
+  background: var(--couleur-type);
+  color: var(--encre-nuit);
+}
+:global(html[data-theme='large']) .page .modeles span {
+  color: var(--brume);
+  font-family: var(--police-texte);
+  font-size: var(--t-petit);
+  line-height: 1.4;
+}
+:global(html[data-theme='large']) .page .modeles b {
+  color: var(--texte);
+  font-weight: 600;
+}
+
+:global(html[data-theme='large']) .page .frise li::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--x) * (100% - var(--pavillon)) - var(--pile) * (var(--pavillon) + 4px));
+  top: calc(15 * var(--u));
+  width: var(--pavillon);
+  height: max(24px, calc(43 * var(--u)));
+  background: var(--couleur-type);
+  /* Prévue : une toile presque vide, au bord de couleur. */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 43' preserveAspectRatio='none'%3E%3Cpath d='M1.75 0V39.5L15 30.5 28.25 39.5V0' fill='%23000' fill-opacity='.26' stroke='%23000' stroke-width='3.5'/%3E%3C/svg%3E")
+    0 0 / 100% 100%;
+  transform-origin: 50% 0;
+  transition: transform 0.35s var(--glisse);
+  animation: pendre 0.75s 0.15s var(--hisse) backwards;
+}
+:global(html[data-theme='large']) .page .frise li[data-etat='faite']::before {
+  mask: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+}
+:global(html[data-theme='large']) .page .frise li:hover::before {
+  transform: scale(1.3);
+}
+/* Aujourd'hui : une bille de voile sur le filin. */
+:global(html[data-theme='large']) .page .frise[data-en-route]::after {
+  content: '';
+  position: absolute;
+  top: calc(15 * var(--u));
+  left: calc(var(--jour) * (100% - var(--pavillon)) + var(--pavillon) / 2);
+  width: max(11px, calc(15 * var(--u)));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--blanc-voile);
+  box-shadow: 0 0 0 max(3px, calc(4 * var(--u))) rgb(4 19 31 / 0.8);
+}
+/* La date, sous le premier, le dernier et celui qu'on regarde. */
+:global(html[data-theme='large']) .page .frise li[data-jour]::after {
+  content: attr(data-jour);
+  position: absolute;
+  left: calc(var(--x) * (100% - var(--pavillon)));
+  top: calc(66 * var(--u));
+  color: var(--texte);
+  font-size: max(13px, calc(16 * var(--u)));
+  font-weight: 560;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+:global(html[data-theme='large']) .page .frise li:is(:first-child, :last-child, :hover)::after {
+  opacity: 1;
+}
+:global(html[data-theme='large']) .page .frise li:last-child:not(:first-child)::after {
+  left: auto;
+  right: 0;
+}
+
+/* ---------- ce qu'on en fait ---------- */
+:global(html[data-theme='large']) .page .piedBloc {
+  grid-area: 6 / 2;
+  align-items: center;
+  gap: 10px;
+  margin-top: calc(10 * var(--u));
+  padding: 0;
+  border: 0;
+}
+:global(html[data-theme='large']) .page .objectifs {
+  flex: 1 1 60%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px calc(22 * var(--u));
+}
+:global(html[data-theme='large']) .page .objectifs ul {
+  gap: 4px;
+}
+:global(html[data-theme='large']) .page .objectifs li {
+  font-weight: 560;
+}
+:global(html[data-theme='large']) .page .objectifs select {
+  width: calc(330 * var(--u));
+  min-width: 15em;
+}
+:global(html[data-theme='large']) .page .piedBloc > button:last-child {
+  background: none;
+  color: var(--brume);
+}
+:global(html[data-theme='large']) .page .piedBloc > button:last-child:hover {
+  color: var(--danger-texte);
+}
+:global(html[data-theme='large']) .page .retour {
+  color: var(--brume);
+  font-size: var(--t-petit);
+}
+:global(html[data-theme='large']) .page .aucun {
+  margin: 0;
+  color: var(--texte);
+  font: 800 var(--t-titre) / 0.95 var(--police-grande);
+  font-stretch: 80%;
+}
+
+@keyframes arriver {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes tendre {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pendre {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+:global(html[data-theme='large']:is([data-animations='immobile'], [data-animations='sobre']))
+  .page
+  :is(.apercu, .frise, .frise li, .barre span)::before,
+:global(html[data-theme='large']:is([data-animations='immobile'], [data-animations='sobre'])) .page .apercu {
+  animation: none;
+  transition: none;
+}

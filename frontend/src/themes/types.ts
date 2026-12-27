@@ -45,4 +45,6 @@ export interface MetaTheme {
   /** Quelques couleurs pour l'aperçu : fond d'abord, puis les teintes marquantes. */
   apercu: readonly string[]
   charger: () => Promise<{ default: Theme }>
+  /** Le thème a dessiné ses vues pour son monde : les variantes choisies ailleurs ne le recouvrent pas. */
+  vuesPropres?: boolean
 }

@@ -159,7 +159,10 @@ function Resultat({ donnees }: { donnees: DonneesAssistant }) {
                 <p className={styles.grand}>
                   {r.durees.conseille_min}
                   <span> min</span>
-                  <small> · {r.durees.maximum_min} au plus</small>
+                  <small>
+                    <i className={styles.point}> · </i>
+                    {r.durees.maximum_min} au plus
+                  </small>
                 </p>
               )}
               <p className={styles.detail}>{r.durees.texte}</p>

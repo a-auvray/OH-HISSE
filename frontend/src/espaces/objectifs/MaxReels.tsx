@@ -57,7 +57,11 @@ export function MaxReels() {
 
 function Mouvement({ mouvement: m }: { mouvement: MaxReel }) {
   return (
-    <article className={ui.carte} aria-label={m.exercice}>
+    <article
+      className={`${ui.carte} ${styles.plaque}`}
+      data-grave={m.actuel ? 'oui' : 'non'}
+      aria-label={m.exercice}
+    >
       <h2 className={ui.etiquette}>{m.exercice}</h2>
       {m.actuel ? (
         <>

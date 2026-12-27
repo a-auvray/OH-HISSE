@@ -79,3 +79,115 @@
   line-height: 1.45;
   color: var(--texte-doux);
 }
+
+/* ================= Le large ================= */
+/* Une ligne par muscle, tendue comme un fil : sa longueur dit le temps qu'il reste. */
+:global(html[data-theme='large']) .muscles {
+  gap: calc(12 * var(--u));
+  font-size: var(--t-texte);
+}
+
+:global(html[data-theme='large']) .muscles ul {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(9 * var(--u));
+}
+
+:global(html[data-theme='large']) .muscles li {
+  --teinte: var(--encre-ici, var(--texte));
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 12px;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+:global(html[data-theme='large']) .muscles li[data-niveau='alleger'] {
+  --teinte: var(--fatigue, #ffc46b);
+}
+
+:global(html[data-theme='large']) .muscles li[data-niveau='repos'] {
+  --teinte: var(--repos, #ff9c88);
+}
+
+:global(html[data-theme='large']) .muscles li[data-decisif] {
+  font-size: 1.12em;
+  font-weight: 700;
+}
+
+/* Tout déplié : les lignes se resserrent, la page garde sa place dessous. */
+:global(html[data-theme='large']) .muscles ul:has(li:nth-child(7)) {
+  gap: calc(4 * var(--u));
+  font-size: var(--t-petit);
+}
+
+:global(html[data-theme='large']) .muscles ul:has(li:nth-child(7)) li {
+  row-gap: 2px;
+  line-height: 1.16;
+}
+
+:global(html[data-theme='large']) .muscles ul:has(li:nth-child(7)) .jauge {
+  height: 2px;
+}
+
+:global(html[data-theme='large']) .jauge {
+  grid-area: 2 / 1 / 3 / 3;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, currentcolor 22%, transparent);
+}
+
+:global(html[data-theme='large']) .muscles li[data-decisif] .jauge {
+  height: 6px;
+  border-radius: 3px;
+}
+
+/* Le fil se tend une fois, de la gauche vers sa longueur. */
+:global(html[data-theme='large']) .jauge span {
+  border-radius: inherit;
+  animation: tendre 0.8s var(--glisse) backwards;
+}
+
+@keyframes tendre {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+:global(html[data-theme='large']) .heures {
+  font-weight: 700;
+}
+
+:global(html[data-theme='large']) .suite {
+  min-height: 36px;
+  padding: 0 0.9em;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--encre-ici, var(--texte)) 15%, transparent);
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    scale 0.25s var(--glisse);
+}
+
+:global(html[data-theme='large']) .suite:hover {
+  background: color-mix(in srgb, var(--encre-ici, var(--texte)) 28%, transparent);
+}
+
+:global(html[data-theme='large']) .suite:active {
+  scale: 0.97;
+}
+
+:global(html[data-theme='large']) .note {
+  color: inherit;
+  font-size: var(--t-petit);
+  font-weight: 500;
+}
+
+:global(html[data-theme='large'][data-animations='sobre']) .jauge span,
+:global(html[data-theme='large'][data-animations='immobile']) .jauge span {
+  animation: none;
+}

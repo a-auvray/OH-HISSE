@@ -1,0 +1,29 @@
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  transform-origin: 50% 62%;
+}
+
+.scene[data-lieu='accueil'] {
+  z-index: 1;
+}
+
+.scene [data-k] {
+  transform-origin: 50% 62%;
+}
+
+.scene[data-sort] {
+  pointer-events: none;
+}
+
+:global(html[data-animations='sobre']) .scene {
+  animation: fondu 0.3s ease both;
+}
+
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+}

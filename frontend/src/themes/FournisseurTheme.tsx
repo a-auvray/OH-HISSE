@@ -161,7 +161,12 @@ export function FournisseurTheme({ children, themes = THEMES, dureeVoile = 280 }
   return (
     <ContexteTheme value={valeur}>
       {children}
-      <div className={styles.voile} data-actif={enChangement || undefined} aria-hidden="true" />
+      <div
+        className={styles.voile}
+        data-voile-theme
+        data-actif={enChangement || undefined}
+        aria-hidden="true"
+      />
       {enChangement && (
         <p className="sr-only" role="status">
           Changement de thème…

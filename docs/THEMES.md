@@ -37,6 +37,7 @@ themes/
   registre.ts         la liste des thèmes ; chacun se charge par import()
   FournisseurTheme    charge le thème choisi, le remplace, mémorise les réglages
   Selecteur           le panneau discret
+  large/              une côte vivante derrière toute l'appli : le thème par défaut
   classique/          le design d'origine, devenu un thème
   papier/             feuille crème aux bords repliés, ton jour et ton soir (accueil et coque des espaces ; les vues sont refaites une à une)
 ```
@@ -46,7 +47,7 @@ themes/
   200 ms couvre l'écran le temps du changement.
 - Si un thème ne se charge pas, celui qui marche reste en place et un message
   s'affiche. Au démarrage, un thème mémorisé introuvable retombe sur « Classique ».
-- Les réglages sont dans le `localStorage` du navigateur (`oh-hisse.themes`).
+- Les réglages sont dans le `localStorage` du navigateur (`oh-hisse.themes.v3`).
   Les mémoriser dans le profil, pour les retrouver d'un appareil à l'autre, est
   une évolution possible.
 - Les feuilles de style d'un thème se rattachent à `[data-theme='<id>']` sur
@@ -83,6 +84,7 @@ polices des espaces ne se chargent plus qu'avec leur thème).
 
 | Thème | Accueil | Espaces | Transition |
 |---|---|---|---|
+| Le large | fait | toutes les pages, à lui ou accordées | fait : la caméra voyage, sans coupure |
 | Classique | fait | fait | fait |
 | Papier | fait (jour et soir) | coque et vues principales faites pour les quatre ; pages intérieures accordées par les jetons de surface | faite : un rabat qui se déplie |
 | Estampe | fait (jour et sombre) : quatre faisceaux de fils d'encre | pages de l'espace dans une coque d'imprimeur (en-tête de relevé, faisceau sur le bord d'entrée) | faite : une passe d'encre qui révèle la page depuis son bord |
@@ -163,6 +165,31 @@ Créer une variante : un dossier `variantes/<espace>/<id>/` avec son `meta.ts` ;
 modifier. `registre.test.ts` vérifie qu'elle est rangée dans le bon espace et se charge ; `npm run budget`
 tient son poids (≤ 80 ko JS).
 
+**Le large.** Un seul canvas WebGL2, derrière toute l'appli, peint la côte d'Ouistreham à l'heure et à la
+météo réelles : le soleil et la lune à leur place (avec sa phase), la houle selon les vagues, la marée, le
+feu de la bouée à la couleur du danger. La croix de navigation est une caméra : en haut les nuages (Vie
+courante), à droite la bouée en pleine mer (Marine), en bas la plongée vers la lampe (Objectifs), à gauche
+la coque du trois-mâts (Streetlifting). Les pages sont peintes sur ce monde.
+
+```
+themes/large/
+  monde/monde.frag     le dessin, en un seul shader
+  monde/lumiere.ts     l'heure, le soleil, la phase de la lune, les ressorts (pur, testé)
+  monde/peintre.ts     le contexte WebGL : ouvrir, peindre, mesurer, rendre
+  monde/monde.ts       l'objet unique : où est la caméra, quelle heure on regarde, quel temps il fait
+  cadrages.ts          pour chaque route : la place de la coque et l'épaisseur du voile de nuit
+  pieces/              le cordage, les nombres qui défilent
+  <espace>/            les vues du thème
+```
+
+- **L'encre suit la lumière :** un texte posé sur le paysage porte `data-encre` ; `monde.ts` lit les pixels
+  peints dessous et le passe en clair ou en sombre. Sur la coque, sous l'eau et sous le voile, il est clair.
+- **`vuesPropres` :** ce thème a dessiné ses pages, les variantes d'espace ne s'y appliquent pas. Les choix de
+  variantes restent mémorisés pour les autres thèmes.
+- **Sans WebGL**, un ciel et une mer en dégradé CSS remplacent le canvas ; tout le reste marche.
+- **Animations :** seul le réglage de l'appli compte (Cinéma, Sobre, Immobile), jamais celui de Windows.
+- Une page commune se retouche pour ce thème sous `:global(html[data-theme='large'])`, à la fin de sa feuille.
+
 **La carte de Marine** suit le ton : fond clair (style positron) dans un thème de jour, sombre
 la nuit et dans Classique ; ses surcouches (vent, bord de l'eau, tracé) changent de couleur avec.
 
@@ -170,6 +197,6 @@ Le lookbook et ses prototypes sont dans `design-lookbook/` (hors dépôt).
 
 ## Thème par défaut
 
-Papier est le thème par défaut ; Classique est le thème de secours, si celui qui est choisi ne se charge pas.
-Les réglages ne sont mémorisés qu'après un vrai choix (clé `oh-hisse.themes.v2`) : un simple passage ne fige pas
-le thème par défaut.
+Le large est le thème par défaut depuis le 24/12/2026 ; Classique est le thème de secours, si celui qui est choisi ne
+se charge pas. La clé `oh-hisse.themes.v3` n'est écrite qu'après un vrai choix. Tant qu'elle n'existe pas, le thème de
+l'ancienne clé `v2` est gardé dans les favoris (il se retrouve en tête de liste) et l'ancienne clé n'est pas touchée.

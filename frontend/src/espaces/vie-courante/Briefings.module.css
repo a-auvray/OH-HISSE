@@ -104,3 +104,131 @@
 .erreur {
   color: var(--danger-texte);
 }
+
+/* ================= Le large ================= */
+/* Une lettre de la côte : un grand titre, puis une ligne par sujet, la réponse d'abord. */
+:global(html[data-theme='large']) .briefings {
+  gap: calc(26 * var(--u));
+}
+
+:global(html[data-theme='large']) .choix {
+  gap: calc(12 * var(--u));
+}
+
+:global(html[data-theme='large']) :is(.choix button, .choix select) {
+  min-height: 44px;
+  padding: 0 calc(22 * var(--u));
+  border: 0;
+  border-radius: 9px;
+  background: rgb(246 242 231 / 0.13);
+  color: inherit;
+  font: 560 var(--t-texte) / 1 var(--police-texte);
+  transition:
+    background 0.2s,
+    scale 0.25s var(--glisse);
+}
+
+:global(html[data-theme='large']) .choix option,
+:global(html[data-theme='large']) .choix optgroup {
+  background: var(--surface-haute);
+}
+
+:global(html[data-theme='large']) .choix button:hover:not(:disabled) {
+  background: rgb(246 242 231 / 0.24);
+}
+
+:global(html[data-theme='large']) .choix button:active:not(:disabled) {
+  scale: 0.97;
+}
+
+:global(html[data-theme='large']) .choix button:disabled {
+  opacity: 0.45;
+}
+
+:global(html[data-theme='large']) .choix button[aria-pressed='true'] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+:global(html[data-theme='large']) .vue {
+  gap: calc(28 * var(--u));
+}
+
+:global(html[data-theme='large']) .vue header {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(16 * var(--u)) calc(48 * var(--u));
+}
+
+:global(html[data-theme='large']) .sousTitre {
+  margin: 0;
+  color: inherit;
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .sousTitre::first-letter {
+  text-transform: uppercase;
+}
+
+:global(html[data-theme='large']) .titre {
+  margin: 0;
+  color: inherit;
+  font: 800 calc(168 * var(--u)) / 0.84 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+
+:global(html[data-theme='large']) .sections {
+  display: block;
+}
+
+:global(html[data-theme='large']) .section {
+  grid-template-columns: calc(300 * var(--u)) minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 4px calc(44 * var(--u));
+  padding: calc(16 * var(--u)) 0;
+  border: 0;
+  border-top: 1px solid rgb(246 242 231 / 0.2);
+  border-radius: 0;
+  background: none;
+}
+
+:global(html[data-theme='large']) .nomSection {
+  margin: 0;
+  padding-top: 0.35em;
+  color: inherit;
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+:global(html[data-theme='large']) .valeur {
+  grid-column: 2;
+  margin: 0;
+  color: inherit;
+  font: 800 calc(78 * var(--u)) / 0.94 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+
+:global(html[data-theme='large']) .section ul {
+  grid-column: 3;
+  align-content: center;
+  margin: 0;
+  color: inherit;
+  font-size: var(--t-texte);
+  line-height: 1.38;
+}
+
+/* Un sujet sans réponse courte : ses lignes prennent la place. */
+:global(html[data-theme='large']) .nomSection + ul {
+  grid-column: 2 / 4;
+}

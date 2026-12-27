@@ -1,0 +1,589 @@
+/*
+ * La séance du jour, peinte sur la coque. La page remplit l'écran : la tête en haut, la carène en bas avec
+ * le bilan, et entre les deux la liste des exercices, qui défile seule si elle est longue.
+ */
+.page {
+  --bord: calc(1176 * var(--u));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* La ligne blanche de la coque passe à 80 % de l'écran : rien d'autre que le bilan ne descend dessous. */
+  padding: var(--haut-rattrapage, 0px) var(--marge) 20.4vh;
+}
+
+.attente {
+  padding-top: calc(20 * var(--u));
+  font-size: var(--t-sous-titre);
+  color: var(--brume);
+}
+
+.erreur {
+  width: fit-content;
+}
+
+/* ---------- la tête ---------- */
+.tete {
+  width: calc(1300 * var(--u));
+}
+
+.quand {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 0;
+  min-height: calc(62 * var(--u));
+  font: 560 var(--t-sous-titre) / 1.2 var(--police-texte);
+  letter-spacing: -0.01em;
+  animation: entrer 0.6s var(--glisse) backwards;
+}
+
+.pavillon {
+  --p: var(--pavillon-volume);
+  display: inline-flex;
+  padding: 0.4em 1.35em 0.4em 0.8em;
+  background: var(--p);
+  color: var(--encre-nuit);
+  font-weight: 650;
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.62em) 50%, 100% 100%, 0 100%);
+  transform-origin: 0 50%;
+  animation: deployer 0.9s var(--hisse) backwards;
+}
+
+.pavillon[data-type='force'],
+.case[data-type='force'] {
+  --p: var(--pavillon-force);
+}
+.pavillon[data-type='poids_de_corps'],
+.case[data-type='poids_de_corps'] {
+  --p: var(--pavillon-poids-de-corps);
+}
+.pavillon[data-type='test'],
+.case[data-type='test'] {
+  --p: var(--pavillon-test);
+}
+
+/* Le nom prend toute la largeur de la coque : un nom court est géant, un nom long passe à la ligne. */
+.nom {
+  --corps: clamp(max(34px, 62 * var(--u)), calc(1290 * var(--u) / (var(--n) * 0.37)), calc(120 * var(--u)));
+  margin: calc(2 * var(--u)) 0 calc(8 * var(--u));
+  overflow: hidden;
+  padding-block: 0.04em 0.1em;
+  font: 800 var(--corps) / 0.88 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.014em;
+  word-spacing: 0.06em;
+}
+
+.page[data-exercices='3'] .nom,
+.page[data-exercices='4'] .nom {
+  --corps: clamp(max(32px, 52 * var(--u)), calc(1290 * var(--u) / (var(--n) * 0.37)), calc(94 * var(--u)));
+}
+
+.nom span {
+  display: inline-block;
+  animation: sortir 1s var(--hisse) 0.05s backwards;
+}
+
+.infos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px calc(36 * var(--u));
+  min-height: max(28px, calc(32 * var(--u)));
+  margin-bottom: calc(10 * var(--u));
+  color: var(--brume);
+  font-size: var(--t-petit);
+  animation: entrer 0.6s var(--glisse) 0.2s backwards;
+}
+
+.avancement {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  min-width: 0;
+}
+
+.avancement b {
+  color: var(--blanc-voile);
+  font-weight: 600;
+}
+
+.avancement ol {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Une flamme par séance du bloc. */
+.avancement li {
+  width: max(9px, calc(13 * var(--u)));
+  height: max(12px, calc(17 * var(--u)));
+  background: rgb(246 242 231 / 0.26);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.avancement li[data-etat='fait'] {
+  background: rgb(246 242 231 / 0.78);
+}
+
+.avancement li[data-etat='courant'] {
+  background: var(--fanal);
+  scale: 1.25;
+}
+
+.lien {
+  min-height: 0;
+  padding: 0.3em 0;
+  border: 0;
+  background: none;
+  color: var(--blanc-voile);
+  font: 600 var(--t-petit) / 1.2 var(--police-texte);
+  text-decoration: underline;
+  text-decoration-color: rgb(246 242 231 / 0.45);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.3em;
+}
+
+.lien:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* ---------- la liste ---------- */
+.suite {
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--bord) + 24px);
+  margin-left: -12px;
+  padding: 0 12px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+
+.suite[data-encore='true'] {
+  mask-image: linear-gradient(#000 calc(100% - 64 * var(--u)), transparent);
+}
+
+.avant {
+  display: grid;
+  gap: calc(10 * var(--u));
+}
+
+.avant:not(:empty) {
+  padding-bottom: calc(14 * var(--u));
+}
+
+.avant p,
+.suite :global(.renfo-prevu),
+.suite :global(.montee-prevue) {
+  max-width: none;
+  margin: 0;
+  font-size: var(--t-texte);
+}
+
+.suite :global(.renfo-prevu) {
+  padding: calc(18 * var(--u)) 0;
+  border-top: 1px solid rgb(246 242 231 / 0.24);
+}
+
+.suite form {
+  padding: calc(10 * var(--u)) calc(18 * var(--u));
+  border: 0;
+  border-radius: 10px;
+  background: rgb(2 14 22 / 0.34);
+}
+
+.consigne {
+  color: var(--brume);
+  white-space: pre-line;
+  animation: entrer 0.5s var(--glisse) backwards;
+}
+
+.forme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0.9em;
+  font-size: var(--t-texte);
+}
+
+.forme b {
+  color: var(--fanal);
+  font-weight: 650;
+}
+
+.forme ul {
+  display: contents;
+  list-style: none;
+}
+
+.exercices {
+  flex: 1 0 auto;
+  display: grid;
+  grid-auto-rows: minmax(min-content, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exercice {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(430 * var(--u)) minmax(0, 1fr);
+  align-items: center;
+  padding: calc(8 * var(--u)) 0;
+  animation: entrer 0.7s var(--glisse) calc(0.18s + var(--i) * 0.07s) backwards;
+}
+
+/* Le filet se tire de gauche à droite. */
+.exercice::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, rgb(246 242 231 / 0.42), rgb(246 242 231 / 0.14));
+  transform-origin: 0 50%;
+  animation: tendre 0.8s var(--glisse) calc(0.15s + var(--i) * 0.07s) backwards;
+}
+
+.programme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(16 * var(--u));
+  padding-right: calc(16 * var(--u));
+}
+
+.exercice h3 {
+  font: 600 var(--t-sous-titre) / 1.15 var(--police-texte);
+  letter-spacing: -0.01em;
+}
+
+.exercice h3 :global(.etiquette-methode) {
+  padding: 0.16em 0.6em;
+  border: 0;
+  border-radius: 5px;
+  background: rgb(246 242 231 / 0.16);
+  font-size: 0.68em;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: 0.14em;
+}
+
+.effort {
+  margin: 0;
+  color: var(--brume);
+  font-size: var(--t-petit);
+}
+
+.charge {
+  flex-basis: 100%;
+  margin: calc(11 * var(--u)) 0 0 -0.03em;
+  font: 800 calc(116 * var(--u)) / 0.8 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transition: opacity 0.4s;
+}
+
+.charge small {
+  font-size: 0.48em;
+  letter-spacing: -0.01em;
+}
+
+/* « À choisir », « Poids du corps » : des mots, plus petits que les chiffres. */
+.charge:has(.enMots) {
+  margin-left: 0;
+  font-size: calc(66 * var(--u));
+  line-height: 1.05;
+}
+
+.cases {
+  display: grid;
+  grid-template-columns: repeat(max(5, var(--cases)), minmax(0, 1fr));
+  gap: calc(14 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cases[data-serrees] {
+  gap: calc(7 * var(--u));
+}
+
+.case {
+  --p: var(--pavillon-volume);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  height: calc(106 * var(--u));
+  padding: calc(12 * var(--u)) calc(14 * var(--u));
+  overflow: hidden;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(2 14 22 / 0.24);
+  box-shadow: inset 0 0 0 2px rgb(246 242 231 / 0.36);
+  color: var(--blanc-voile);
+  text-align: left;
+  transition:
+    transform 0.5s var(--glisse),
+    background 0.25s,
+    color 0.2s;
+}
+
+.case::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--p);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.3s var(--glisse);
+}
+
+.case span {
+  font: 560 max(13px, calc(16 * var(--u))) / 1 var(--police-texte);
+  white-space: nowrap;
+}
+
+.case b {
+  font: 800 calc(74 * var(--u)) / 0.76 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.02em;
+}
+
+.cases[data-serrees] .case {
+  padding-inline: calc(9 * var(--u));
+}
+
+.cases[data-serrees] .case b {
+  font-size: calc(52 * var(--u));
+}
+
+.case:hover {
+  transform: translateY(-4px);
+}
+
+/* La série à faire : la seule case claire de la page. */
+.case[data-ici] {
+  background: var(--blanc-voile);
+  box-shadow: 0 calc(16 * var(--u)) calc(30 * var(--u)) rgb(0 8 14 / 0.42);
+  color: var(--encre-nuit);
+  transform: scale(1.05);
+}
+
+.case[data-ici]:hover {
+  transform: scale(1.05) translateY(-4px);
+}
+
+.case[aria-pressed='true'] {
+  color: var(--encre-nuit);
+  /* L’encre attend que la toile soit derrière elle. */
+  transition-delay: 0s, 0s, 0.2s;
+}
+
+.case[aria-pressed='true']::after {
+  transform: none;
+  transition: transform 0.62s var(--hisse);
+}
+
+.case:active,
+.case[data-ici]:active {
+  transform: scale(0.97);
+  transition-duration: 0.1s;
+}
+
+.case:focus-visible {
+  outline: 3px solid var(--blanc-voile);
+  outline-offset: 3px;
+}
+
+.raisons {
+  margin: calc(8 * var(--u)) 0 0;
+  padding: 0;
+  color: var(--brume);
+  font-size: var(--t-petit);
+  line-height: 1.28;
+  list-style: none;
+}
+
+/* Une seule ligne au programme : elle prend toute la place. */
+.page[data-exercices='1'] .nom {
+  --corps: clamp(max(34px, 62 * var(--u)), calc(1290 * var(--u) / (var(--n) * 0.37)), calc(158 * var(--u)));
+}
+.page[data-exercices='1'] .exercice {
+  grid-template-columns: calc(560 * var(--u)) minmax(0, 1fr);
+}
+.page[data-exercices='1'] .charge {
+  font-size: calc(188 * var(--u));
+}
+.page[data-exercices='1'] .case {
+  height: calc(150 * var(--u));
+}
+
+/* Trois exercices et plus : les rangs se serrent, les chiffres restent grands. */
+.page:is([data-exercices='3'], [data-exercices='4']) .exercice {
+  padding: calc(7 * var(--u)) 0;
+}
+
+.page:is([data-exercices='3'], [data-exercices='4']) .charge {
+  margin-top: calc(7 * var(--u));
+  font-size: calc(74 * var(--u));
+}
+.page:is([data-exercices='3'], [data-exercices='4']) .charge:has(.enMots) {
+  margin-top: calc(3 * var(--u));
+  font-size: calc(54 * var(--u));
+}
+
+.page:is([data-exercices='3'], [data-exercices='4']) .case {
+  height: calc(78 * var(--u));
+  padding-block: calc(9 * var(--u));
+}
+
+.page:is([data-exercices='3'], [data-exercices='4']) .case b {
+  font-size: calc(50 * var(--u));
+}
+
+.page:is([data-exercices='3'], [data-exercices='4']) .raisons {
+  margin-top: calc(5 * var(--u));
+  line-height: 1.2;
+}
+
+/* ---------- la carène ---------- */
+.carene {
+  position: absolute;
+  left: var(--marge);
+  bottom: 6.6vh;
+  width: calc(1120 * var(--u));
+  height: 9vh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(30 * var(--u));
+  animation: entrer 0.6s var(--glisse) 0.35s backwards;
+}
+
+.bilan {
+  display: flex;
+  align-items: baseline;
+  gap: calc(48 * var(--u));
+  white-space: nowrap;
+}
+
+.bilan p {
+  margin: 0;
+  font-weight: 560;
+}
+
+.nombre {
+  margin-right: 0.1em;
+  font: 800 calc(74 * var(--u)) / 0.8 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.saisir {
+  flex: none;
+}
+
+/* Tout est hissé : il ne reste que ce geste, il se fait remarquer une fois. */
+.saisir[data-finie] {
+  animation: appeler 1.3s var(--hisse) 1.2s backwards;
+}
+
+/* ---------- pas de bloc ---------- */
+.sansBloc {
+  display: grid;
+  justify-items: start;
+  gap: calc(26 * var(--u));
+  width: calc(1100 * var(--u));
+  padding-top: calc(80 * var(--u));
+}
+
+.sansBloc h2 {
+  font: 800 calc(168 * var(--u)) / 0.86 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.014em;
+  animation: entrer 0.8s var(--glisse) backwards;
+}
+
+.sansBloc p {
+  max-width: 46ch;
+  font-size: var(--t-sous-titre);
+}
+
+.sansBloc div {
+  display: flex;
+  gap: calc(14 * var(--u));
+}
+
+/* ---------- mouvements ---------- */
+@keyframes entrer {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes sortir {
+  from {
+    transform: translateY(112%);
+  }
+}
+@keyframes deployer {
+  from {
+    transform: scaleX(0.2);
+    opacity: 0;
+  }
+}
+@keyframes tendre {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes appeler {
+  40% {
+    transform: scale(1.09);
+  }
+}
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Sobre : de simples fondus. */
+:global(html[data-animations='sobre'])
+  .page
+  :is(.quand, .infos, .consigne, .exercice, .carene, .nom span, .pavillon) {
+  animation: paraitre 0.4s backwards;
+}
+:global(html[data-animations='sobre']) .page .saisir,
+:global(html[data-animations='sobre']) .page .exercice::before {
+  animation: none;
+}
+:global(html[data-animations='sobre']) .page .case[type='button']::after {
+  transition: none;
+}
+
+/* Immobile : tout est déjà à sa place. */
+:global(html[data-animations='immobile']) .page *,
+:global(html[data-animations='immobile']) .sansBloc *,
+:global(html[data-animations='immobile']) .page .exercice::before {
+  animation: none;
+  transition: none;
+}
+:global(html[data-animations='immobile']) .page .case[type='button']::after {
+  transition: none;
+}

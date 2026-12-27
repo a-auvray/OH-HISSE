@@ -135,3 +135,281 @@
   display: grid;
   gap: var(--espace-2);
 }
+
+/* ================= Le large : quatre tableaux de bord, et ta place en très grand ================= */
+:global(html[data-theme='large']) .page {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(34 * var(--u)) calc(80 * var(--u));
+  justify-self: stretch;
+  width: auto;
+}
+
+:global(html[data-theme='large']) .page > * {
+  grid-column: 1 / -1;
+}
+
+:global(html[data-theme='large']) .barre {
+  gap: 10px;
+}
+
+:global(html[data-theme='large']) .page > .cercles {
+  grid-column: 1;
+}
+
+:global(html[data-theme='large']) .page > .cercles + .saisons {
+  grid-column: 2 / -1;
+  justify-self: end;
+}
+
+:global(html[data-theme='large']) .bouton {
+  min-height: max(42px, calc(48 * var(--u)));
+  padding: 0 calc(26 * var(--u));
+  border: 0;
+  border-radius: 10px;
+  background: rgb(246 242 231 / 0.13);
+  font-size: var(--t-texte);
+  font-weight: 600;
+  transition:
+    background 0.2s,
+    scale 0.25s var(--glisse);
+}
+
+:global(html[data-theme='large']) .bouton:hover {
+  background: rgb(246 242 231 / 0.22);
+}
+
+:global(html[data-theme='large']) .bouton:active {
+  scale: 0.97;
+}
+
+:global(html[data-theme='large']) :is(.bouton[aria-pressed='true'], .bouton[type='submit']) {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+:global(html[data-theme='large']) .carte {
+  gap: max(12px, calc(16 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--t-texte);
+}
+
+:global(html[data-theme='large']) .carte h2 {
+  font: 800 max(26px, calc(38 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+}
+
+/* ---------- les tableaux ---------- */
+:global(html[data-theme='large']) .tableaux[data-tableaux] {
+  grid-template-columns: 1.25fr repeat(3, 1fr);
+  gap: calc(40 * var(--u)) calc(60 * var(--u));
+}
+
+:global(html[data-theme='large']) .tableaux[data-tableaux]:has(> .place) {
+  grid-template-columns: max(150px, calc(270 * var(--u))) 1.3fr repeat(3, 1fr);
+}
+
+:global(html[data-theme='large']) .place {
+  max-width: 11ch;
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+  line-height: 1.2;
+}
+
+:global(html[data-theme='large']) .place b {
+  display: block;
+  margin: calc(-6 * var(--u)) 0 calc(26 * var(--u)) calc(-4 * var(--u));
+  font: 800 var(--t-geant) / 0.8 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.03em;
+}
+
+:global(html[data-theme='large']) .lignes {
+  gap: 4px;
+  margin: 0 calc(-14 * var(--u));
+}
+
+:global(html[data-theme='large']) .lignes li {
+  position: relative;
+  grid-template-columns: 1.1em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  min-height: max(58px, calc(76 * var(--u)));
+  padding: 6px calc(14 * var(--u));
+  border: 0;
+  border-radius: 9px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+:global(html[data-theme='large']) .lignes li > span:first-child,
+:global(html[data-theme='large']) .valeur {
+  font: 800 max(24px, calc(34 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+}
+
+:global(html[data-theme='large']) .lignes li > span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+:global(html[data-theme='large']) .valeur {
+  font-size: max(20px, calc(28 * var(--u)));
+  white-space: nowrap;
+}
+
+:global(html[data-theme='large']) .lignes small {
+  font-size: max(13px, calc(15 * var(--u)));
+  font-weight: 450;
+}
+
+/* Le trait sous chaque nom : sa part du premier. */
+:global(html[data-theme='large']) .lignes li::after {
+  content: '';
+  position: absolute;
+  right: calc(14 * var(--u));
+  bottom: 0;
+  left: calc(14 * var(--u));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fanal);
+  transform: scaleX(var(--part));
+  transform-origin: 0 50%;
+  animation: tirer 0.8s var(--glisse) backwards;
+}
+
+@keyframes tirer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+:global(html[data-theme='large']) .lignes li[data-moi='true'] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+:global(html[data-theme='large']) .lignes li[data-moi='true'] .doux {
+  color: #2c4551;
+}
+
+:global(html[data-theme='large']) .lignes li[data-moi='true']::after {
+  background: var(--minium);
+}
+
+:global(html[data-theme='large']) .note {
+  max-width: 100ch;
+  font-size: var(--t-petit);
+}
+
+/* ---------- sous les tableaux : mon calcul, le cercle, les portes d'entrée ---------- */
+:global(html[data-theme='large']) .page > .carte {
+  align-content: start;
+  padding-top: calc(26 * var(--u));
+  border-top: 1px solid rgb(246 242 231 / 0.22);
+}
+
+:global(html[data-theme='large']) .page > .carte:not([data-cercle]) {
+  grid-column: 1 / 3;
+  font-size: var(--t-petit);
+}
+
+:global(html[data-theme='large']) .page > .carte[data-cercle] {
+  grid-column: 3;
+}
+
+:global(html[data-theme='large']) .page > .carte[data-cercle]:not(.carte + *) {
+  grid-column: 1 / -1;
+}
+
+:global(html[data-theme='large']) .carte label:has([type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+:global(html[data-theme='large']) .carte [type='checkbox'] {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--fanal);
+}
+
+:global(html[data-theme='large']) .puce {
+  display: none;
+}
+
+:global(html[data-theme='large']) .membres {
+  display: block;
+  margin-top: 6px;
+  color: var(--texte-doux);
+  font: 560 var(--t-texte) / 1.3 var(--police-texte);
+  letter-spacing: 0;
+}
+
+:global(html[data-theme='large']) .code {
+  display: block;
+  margin-top: 6px;
+  font: 800 max(30px, calc(48 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: 0.03em;
+}
+
+:global(html[data-theme='large']) .tableaux[data-rejoindre] {
+  grid-template-columns: 1fr 1fr;
+  gap: calc(34 * var(--u)) calc(80 * var(--u));
+}
+
+:global(html[data-theme='large']) .tableaux[data-rejoindre] .carte {
+  padding-top: calc(26 * var(--u));
+  border-top: 1px solid rgb(246 242 231 / 0.22);
+}
+
+:global(html[data-theme='large']) .champ {
+  gap: 7px;
+  font-weight: 560;
+}
+
+:global(html[data-theme='large']) .champ input {
+  height: max(46px, calc(56 * var(--u)));
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: rgb(1 12 20 / 0.55);
+  box-shadow: inset 0 0 0 1.5px rgb(246 242 231 / 0.32);
+  font: 500 max(16px, calc(20 * var(--u))) / 1 var(--police-texte);
+}
+
+:global(html[data-theme='large']) .champ input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2.5px var(--fanal);
+}
+
+:global(html[data-theme='large']) .champ + .doux {
+  font-size: var(--t-petit);
+}
+
+:global(html[data-theme='large']) form .bouton {
+  justify-self: start;
+}
+
+/* Pas encore de cercle : la phrase qui explique prend la place des tableaux. */
+:global(html[data-theme='large']) .page > .seul {
+  max-width: 17em;
+  margin: calc(40 * var(--u)) 0 calc(50 * var(--u));
+  font: 800 max(38px, calc(84 * var(--u))) / 0.95 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+:global(html[data-theme='large'][data-animations='immobile']) .lignes li::after,
+:global(html[data-theme='large'][data-animations='sobre']) .lignes li::after {
+  animation: none;
+}

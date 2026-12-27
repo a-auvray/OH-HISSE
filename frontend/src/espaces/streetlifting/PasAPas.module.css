@@ -1,0 +1,79 @@
+/* Le large seulement : un grand chiffre entre un moins et un plus. */
+.pasAPas {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+}
+
+.pas {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: max(36px, calc(42 * var(--u)));
+  height: max(36px, calc(42 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(246 242 231 / 0.13);
+  color: var(--blanc-voile);
+  touch-action: manipulation;
+  transition:
+    background 0.2s,
+    transform 0.35s var(--glisse);
+}
+
+.pas:hover:not(:disabled) {
+  background: rgb(246 242 231 / 0.26);
+}
+
+.pas:active:not(:disabled) {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  transform: scale(0.93);
+  transition-duration: 0.05s;
+}
+
+.pas:disabled {
+  opacity: 0.35;
+}
+
+.pas svg {
+  width: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.pasAPas.pasAPas.pasAPas > :is(input, select) {
+  width: 2.7em;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  font: 800 max(26px, calc(38 * var(--u))) / 1.1 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-align-last: center;
+}
+
+.pasAPas.pasAPas.pasAPas > :is(input, select):hover {
+  background-color: rgb(1 12 20 / 0.3);
+}
+
+.pasAPas.pasAPas.pasAPas > :is(input, select):focus {
+  background-color: rgb(1 12 20 / 0.6);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.pasAPas option {
+  font: 500 16px var(--police-texte);
+  text-align: left;
+}
+
+:global(html[data-animations='immobile']) .pas {
+  transition: none;
+}

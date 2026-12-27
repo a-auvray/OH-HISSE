@@ -1,13 +1,43 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import {
+  type ComponentType,
+  type FormEvent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 
 import { api } from '../api/client'
 import { messageErreur } from '../api/types'
+import { ContexteTheme } from '../themes/contexte'
 import styles from './Compte.module.css'
 
 export type UsageLien = 'invitation' | 'reinitialisation'
 
 const LIEN_INCOMPLET = 'Ce lien est incomplet : recopie-le en entier.'
 const INJOIGNABLE = 'Le serveur ne répond pas. Réessaie dans un instant.'
+
+interface PropsFacade {
+  lignes: readonly string[]
+  place?: 'sous' | 'cote'
+  children: ReactNode
+}
+
+const Facade: ComponentType<PropsFacade> = ({ lignes, children }) => (
+  <main className={styles.ecran}>
+    <header className={styles.entete}>
+      <h1>{lignes.join(' ')}</h1>
+    </header>
+    {children}
+  </main>
+)
+
+// Dans Le large, on arrive déjà sur la côte (comme à la connexion) ; si le morceau manque, la page simple suffit.
+const SurLaMer = lazy((): Promise<{ default: ComponentType<PropsFacade> }> =>
+  import('../themes/large/hors-espace/SurLaMer').catch(() => ({ default: Facade })),
+)
 
 /**
  * Page ouverte par un lien à usage unique : créer son compte (invitation), ou choisir un nouveau mot de passe.
@@ -33,6 +63,8 @@ export function LienAcces({
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   const invitation = usage === 'invitation'
+  const themes = useContext(ContexteTheme)
+  const Page = themes?.id === 'large' && themes.theme ? SurLaMer : Facade
 
   useEffect(() => {
     if (jeton.length < 20) return
@@ -73,78 +105,80 @@ export function LienAcces({
   }
 
   return (
-    <main className={styles.ecran}>
-      <header className={styles.entete}>
-        <h1>{invitation ? 'Bienvenue à bord' : 'Nouveau mot de passe'}</h1>
-      </header>
-
-      {controle === 'en-cours' && <p className={styles.aide}>Vérification du lien…</p>}
-
-      {typeof controle === 'object' && (
-        <div className={styles.carte}>
-          <p className={styles.erreur} role="alert">
-            {controle.refus}
+    <Suspense fallback={null}>
+      <Page lignes={invitation ? ['Bienvenue', 'à bord'] : ['Nouveau', 'mot de passe']} place="cote">
+        {controle === 'en-cours' && (
+          <p className={styles.aide} data-encre="clair">
+            Vérification du lien…
           </p>
-          <a className={styles.discret} href="/">
-            Aller à la connexion
-          </a>
-        </div>
-      )}
+        )}
 
-      {controle === 'valide' && (
-        <form className={styles.carte} onSubmit={envoyer}>
-          {invitation && (
-            <>
-              <p className={styles.aide}>
-                Tes séances, tes sorties et ton poids restent privés : personne d’autre ne les voit.
-              </p>
-              <label className={styles.champ}>
-                <span>Nom affiché</span>
-                <input required maxLength={40} value={nom} onChange={(e) => setNom(e.target.value)} />
-              </label>
-              <label className={styles.champ}>
-                <span>Email</span>
-                <input
-                  type="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-            </>
-          )}
-          <label className={styles.champ}>
-            <span>Mot de passe (12 caractères au moins)</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={12}
-              value={motDePasse}
-              onChange={(e) => setMotDePasse(e.target.value)}
-            />
-          </label>
-          <label className={styles.champ}>
-            <span>Confirmation</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              required
-              value={confirmation}
-              onChange={(e) => setConfirmation(e.target.value)}
-            />
-          </label>
-          {erreur && (
+        {typeof controle === 'object' && (
+          <div className={styles.carte} data-lien>
             <p className={styles.erreur} role="alert">
-              {erreur}
+              {controle.refus}
             </p>
-          )}
-          <button className={styles.bouton} type="submit" disabled={envoi}>
-            {invitation ? 'Créer mon compte' : 'Changer le mot de passe'}
-          </button>
-        </form>
-      )}
-    </main>
+            <a className={styles.discret} href="/">
+              Aller à la connexion
+            </a>
+          </div>
+        )}
+
+        {controle === 'valide' && (
+          <form className={styles.carte} data-lien onSubmit={envoyer}>
+            {invitation && (
+              <>
+                <p className={styles.aide}>
+                  Tes séances, tes sorties et ton poids restent privés : personne d’autre ne les voit.
+                </p>
+                <label className={styles.champ}>
+                  <span data-encre="clair">Nom affiché</span>
+                  <input required maxLength={40} value={nom} onChange={(e) => setNom(e.target.value)} />
+                </label>
+                <label className={styles.champ}>
+                  <span data-encre="clair">Email</span>
+                  <input
+                    type="email"
+                    autoComplete="username"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+              </>
+            )}
+            <label className={styles.champ}>
+              <span data-encre="clair">Mot de passe (12 caractères au moins)</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={12}
+                value={motDePasse}
+                onChange={(e) => setMotDePasse(e.target.value)}
+              />
+            </label>
+            <label className={styles.champ}>
+              <span data-encre="clair">Confirmation</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+              />
+            </label>
+            {erreur && (
+              <p className={styles.erreur} role="alert">
+                {erreur}
+              </p>
+            )}
+            <button className={styles.bouton} type="submit" disabled={envoi}>
+              {invitation ? 'Créer mon compte' : 'Changer le mot de passe'}
+            </button>
+          </form>
+        )}
+      </Page>
+    </Suspense>
   )
 }
