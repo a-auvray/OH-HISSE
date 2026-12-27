@@ -250,7 +250,9 @@ export function Greement({
           <Fonte className={styles.fonte} chiffre={chiffre} unite={unite} grosseur={grosseur} />
           <div
             aria-hidden="true"
-            style={{ '--haut': `calc(${Math.min(92, 440 / Math.max(1, total))} * var(--u))` } as CSSProperties}
+            style={
+              { '--haut': `calc(${Math.min(92, 440 / Math.max(1, total))} * var(--u))` } as CSSProperties
+            }
           >
             {plaques.map((s) => (
               <div
@@ -298,12 +300,12 @@ export function Greement({
       </div>
 
       {finie && (
-          <p className={styles.hissee} data-encre="clair" role="status">
-            <b>
-              <span>Séance</span> <span>hissée</span>
-            </b>
-            <i>Il te reste à la saisir.</i>
-          </p>
+        <p className={styles.hissee} data-encre="clair" role="status">
+          <b>
+            <span>Séance</span> <span>hissée</span>
+          </b>
+          <i>Il te reste à la saisir.</i>
+        </p>
       )}
     </div>
   )

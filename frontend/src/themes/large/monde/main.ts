@@ -220,8 +220,13 @@ export class Main {
 
     if (!la && this.presence < 0.004) this.presence = 0
     if (!la && this.elan < 0.004) this.elan = 0
-    for (const r of [this.bouee, this.navire, this.lampe])
-      if (Math.abs(r.x) + Math.abs(r.v) < 0.0006) Object.assign(r, { x: 0, v: 0 })
+    // L'eau est calme autour : la fin du balancement ne se voit plus, on l'arrête. (Sinon, un élan qui naît se perdrait.)
+    for (const [r, pousse] of [
+      [this.bouee, Math.abs(pb) > 0.02],
+      [this.navire, Math.abs(pn) > 0.02],
+      [this.lampe, la],
+    ] as const)
+      if (!pousse && Math.abs(r.x) + Math.abs(r.v) < 0.0015) Object.assign(r, { x: 0, v: 0 })
     this.ecrire()
     return this.vivant
   }
@@ -268,7 +273,12 @@ export class Main {
       const e = r.d * VAGUE * 1.6
       const u = (Math.hypot(x - r.x, z - r.z) - rayonDuRond(r.d, r.age)) / e
       pente +=
-        Math.sign(x - r.x || 1) * Math.cos(u * 1.6) * Math.exp(-u * u * 0.4) * resteDuRond(r.age) * r.force * 3
+        Math.sign(x - r.x || 1) *
+        Math.cos(u * 1.6) *
+        Math.exp(-u * u * 0.4) *
+        resteDuRond(r.age) *
+        r.force *
+        3
     }
     for (const s of this.sillage) {
       const u = (Math.hypot(x - s.x, z - s.z) - largeurDuSillage(s.d, s.age)) / (s.d * 0.05)

@@ -102,6 +102,37 @@ describe('ce que la main laisse', () => {
 })
 
 describe('la main', () => {
+  it('fait sentir la vague au navire, bien moins qu’à la bouée', () => {
+    const main = new Main()
+    const x = PIEDS.navire[0]
+    let pire = 0
+    glisser(main, [x + 0.2, -0.15], [x - 0.1, -0.15], 0.5)
+    for (let i = 0; i < 200; i++) {
+      main.avancer(IMAGE, 'eau', DEVANT, PIEDS)
+      pire = Math.max(pire, Math.abs(main.reponse.balance[1]))
+    }
+    expect(pire).toBeGreaterThan(0.002)
+    expect(pire).toBeLessThan(0.05)
+  })
+
+  it('fait pencher la bouée, jamais plus de quelques degrés, puis la laisse se redresser', () => {
+    const main = new Main()
+    const x = PIEDS.bouee[0]
+    let pire = 0
+    for (let i = 0; i < 6; i++) {
+      glisser(main, [x - 0.2, -0.19], [x + 0.1, -0.17], 0.3)
+      pire = Math.max(pire, Math.abs(main.reponse.balance[0]))
+    }
+    for (let i = 0; i < 1200; i++) {
+      main.avancer(IMAGE, 'eau', DEVANT, PIEDS)
+      pire = Math.max(pire, Math.abs(main.reponse.balance[0]))
+    }
+    expect(pire).toBeGreaterThan(0.002)
+    expect(pire).toBeLessThan(0.14)
+    expect(main.reponse.balance[0]).toBe(0)
+    expect(main.vivant).toBe(false)
+  })
+
   it('ne coûte rien tant qu’elle n’a pas bougé', () => {
     const main = new Main()
     expect(main.avancer(IMAGE, 'eau', DEVANT, PIEDS)).toBe(false)

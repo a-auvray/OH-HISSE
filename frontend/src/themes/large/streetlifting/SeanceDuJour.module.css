@@ -381,7 +381,8 @@
 
 /* La série à faire : le fanal est accroché là, et nulle part ailleurs sur la page. */
 .case[data-ici] {
-  background: radial-gradient(120% 130% at 50% 100%, rgb(255 196 107 / 0.3), rgb(255 196 107 / 0.06) 75%), #0a2b3b;
+  background:
+    radial-gradient(120% 130% at 50% 100%, rgb(255 196 107 / 0.3), rgb(255 196 107 / 0.06) 75%), #0a2b3b;
 }
 
 .case[data-ici]::before {
@@ -431,7 +432,11 @@
 
 /* Une seule ligne au programme : elle prend toute la place. */
 .page[data-exercices='1'] .nom {
-  --corps: clamp(max(34px, 62 * var(--u)), calc(1290 * var(--u) / (var(--n) * 0.37)), calc(150 * var(--u) - 0.4 * var(--pris)));
+  --corps: clamp(
+    max(34px, 62 * var(--u)),
+    calc(1290 * var(--u) / (var(--n) * 0.37)),
+    calc(150 * var(--u) - 0.4 * var(--pris))
+  );
 }
 .page[data-exercices='1'] .exercice {
   grid-template-columns: calc(560 * var(--u)) minmax(0, 1fr);
@@ -598,9 +603,7 @@
 }
 
 /* Sobre : de simples fondus. */
-:global(html[data-animations='sobre'])
-  .page
-  :is(.quand, .infos, .consigne, .exercice, .carene, .nom > span) {
+:global(html[data-animations='sobre']) .page :is(.quand, .infos, .consigne, .exercice, .carene, .nom > span) {
   animation: paraitre 0.4s backwards;
 }
 :global(html[data-animations='sobre']) .page .saisir,

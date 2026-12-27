@@ -393,25 +393,27 @@ vec3 phare(vec2 q,vec3 c){ // le phare d'Ouistreham, loin derrière
 }
 // Le sillage de la main et les ronds qu'elle fait : la pente qu'ils donnent à l'eau ; rend le flanc
 // éclairé des vagues (-1 à 1) et l'eau remuée (0 à 1).
-vec2 remous(vec2 w,inout vec2 n){
+// de : le regard vers l'eau ; rasant, une vague s'y écraserait en un trait : on lui rend de la profondeur
+vec2 remous(vec2 w,float de,inout vec2 n){
+  vec2 ra=vec2(1.,clamp(de*5.,.17,1.));float lo=1.+max(0.,-log2(de*8.));
   float mg=0.,mi=0.,pr=1e8,l=0.,f=0.;vec2 pe=vec2(0),v0=vec2(1,0);
-  for(int i=1;i<uNb.x;i++){ // le tronçon le plus proche fait foi
+  for(int i=1;i<uNb.x;i++){ // le tronçon le plus proche, compté en largeurs, fait foi
     vec4 a=uSi[i-1],b=uSi[i];
-    vec2 u=b.xy-a.xy,v=w-a.xy;
+    vec2 u=(b.xy-a.xy)*ra,v=(w-a.xy)*ra;
     float k=clamp(dot(v,u)/max(dot(u,u),1e-5),0.,1.);
-    v-=u*k;float d=dot(v,v)+(min(a.w,b.w)<=0.?1e9:0.);
-    vec3 m=vec3(v,mix(a.z,b.z,k));
+    v-=u*k;vec3 m=vec3(v,mix(a.z,b.z,k));
+    float d=dot(v,v)/(m.z*m.z+1e-6)+(min(a.w,b.w)<=0.?1e9:0.);
     if(d<pr){pr=d;v0=m.xy;l=m.z;f=mix(a.w,b.w,k);}
   }
-  pr=sqrt(pr);
-  float g0=textureLod(uN,w*.33,1.).a,x=(pr-l*(.86+.28*g0))/(l*.22+.012);
+  pr=length(v0)+(pr>1e8?1e4:0.);
+  float g0=textureLod(uN,w*.33,lo).a,x=(pr-l*(.86+.28*g0))/(l*.22+.012);
   mg=f*exp(-x*x)*(.35+1.1*g0);pe=v0/max(pr,1e-4)*(-x*1.7+.35)*mg;
-  mi=f*smoothstep(l,l*.2,pr)*smoothstep(.42,.80,textureLod(uN,w*.21+uT*.02,1.).a);
+  mi=f*smoothstep(l,l*.2,pr)*smoothstep(.42,.80,textureLod(uN,w*.21+uT*.02,lo).a);
   for(int i=0;i<uNb.y;i++){
-    vec4 a=uRo[i];vec2 v=w-a.xy;float d=length(v),e=uVa[i],x=(d-a.z)/e,g=a.w*exp(-x*x*.16)*min(1.,d/e),h=cos(x*2.1);
+    vec4 a=uRo[i];vec2 v=(w-a.xy)*ra;float d=length(v),e=uVa[i],x=(d-a.z)/e,g=a.w*exp(-x*x*.16)*min(1.,d/e),h=cos(x*2.1);
     pe+=v/max(d,1e-4)*h*g;mg=max(mg,g*(.5+.5*h));
   }
-  n+=pe*.34+(textureLod(uN,w*.9+uT*.05,1.).gb-.5)*mi*.55;
+  n+=pe*mix(.75,.34,ra.y)+(textureLod(uN,w*.9+uT*.05,lo).gb-.5)*mi*.55;
   return vec2(clamp(-pe.y*1.2+pe.x*.5*sign(uS.x),-1.,1.),min(1.,mg*.7+mi*.45));
 }
 vec3 mer(vec3 d,vec2 p,float yh,out vec2 n,out float su){
@@ -426,7 +428,7 @@ vec3 mer(vec3 d,vec2 p,float yh,out vec2 n,out float su){
   n*=mix(.62,.42,loin);
   if(uMt.x>.01)n+=(texture(uN,w*1.7+vec2(uT*.9,-uT*.7)).gb-.5)*uMt.x*.9*(1.-loin*.7); // la pluie pique l'eau
   vec2 rem=vec2(0);
-  if(uNb.x+uNb.y>0)rem=remous(w,n)*smoothstep(.010,.030,-d.y);
+  if(uNb.x+uNb.y>0)rem=remous(w,-d.y,n)*smoothstep(.010,.030,-d.y);
   vec3 N=normalize(vec3(n.x,1.,n.y));
   vec3 R=reflect(d,N);R.y=abs(R.y)+.045*loin+.012;R=normalize(R);
   float fr=.03+.97*pow(1.-clamp(dot(-d,N),0.,1.),4.2);

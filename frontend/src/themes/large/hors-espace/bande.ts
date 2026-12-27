@@ -37,7 +37,7 @@ export function mats(r: ReglagesRappels): Mat[] {
     while (poses.some((p) => p.etage === etage && Math.abs(p.de - de) < LARGE)) etage++
     poses.push({ cle: t.cle, nom: t.nom, x, etage, gauche, de })
   }
-  return poses.map(({ de: _, ...m }) => m)
+  return poses.map(({ cle, nom, x, etage, gauche }) => ({ cle, nom, x, etage, gauche }))
 }
 
 /** La plage où l'appli peut parler ; si elle passe minuit, en deux morceaux. */
