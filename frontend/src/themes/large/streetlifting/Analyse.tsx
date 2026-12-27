@@ -7,8 +7,8 @@ import type { Point } from '../../../espaces/streetlifting/chronologie'
 import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
 import { LectureGraphique } from '../../../espaces/streetlifting/LectureGraphique'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
-import { Compteur } from '../pieces/Compteur'
 import { Corde } from '../pieces/Corde'
+import { Pochoir } from '../pieces/Pochoir'
 import { adoucir } from '../pieces/torons'
 import styles from './Analyse.module.css'
 import { lireRepere } from './lireRepere'
@@ -53,7 +53,7 @@ export function AnalyseLarge() {
   const repos: Repere | undefined =
     (estimation && dernier && mesures.findLast((r) => r.date <= dernier.date)) || mesures.at(-1)
   const lu = trouver(survol) ?? trouver(epingle) ?? repos
-  const lecture = lu ? lireRepere(lu, { definition, externe, objectif }) : null
+  const lecture = lu ? lireRepere(lu, { definition, externe, objectif, seances: brut ?? [] }) : null
   const texteLu = lecture
     ? [
         lecture.quand,
@@ -74,7 +74,7 @@ export function AnalyseLarge() {
     <section className={styles.page} data-explique={ouvert || undefined}>
       <header className={styles.tete}>
         <h2 className={styles.exercice} key={nom ?? ''}>
-          <span>{nom ?? ' '}</span>
+          <Pochoir texte={nom ?? ' '} approche={0.008} />
         </h2>
         <div className={styles.choix} role="radiogroup" aria-label="Exercice">
           {a.exercices.etat === 'pret' &&
@@ -111,7 +111,7 @@ export function AnalyseLarge() {
               <span>{vide ? (estimation ? 'Pas encore de max' : 'Aucune séance') : '—'}</span>
             ) : (
               <span>
-                <Compteur valeur={lecture.valeur} ecrire={lecture.ecrire} duree={520} />
+                <Pochoir texte={lecture.ecrire(lecture.valeur)} approche={0.022} />
                 {lecture.unite && <small> {lecture.unite}</small>}
               </span>
             )}
@@ -129,7 +129,11 @@ export function AnalyseLarge() {
             <dt>Max estimé</dt>
             <dd>{dernier ? `${chargeSansUnite(dernier.valeur, externe)} kg` : '—'}</dd>
             <dd className={styles.date}>
-              {dernier ? `le ${dateCourte(dernier.date)}` : 'pas encore estimé'}
+              {dernier
+                ? `le ${dateCourte(dernier.date)}`
+                : evolution.etat === 'erreur'
+                  ? ''
+                  : 'pas encore estimé'}
             </dd>
           </div>
           <div>

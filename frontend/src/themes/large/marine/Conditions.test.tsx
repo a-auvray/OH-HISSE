@@ -169,6 +169,18 @@ describe('Conditions de la mer, thème Le large', () => {
     expect(screen.queryByRole('button', { name: 'Maintenant' })).not.toBeInTheDocument()
   })
 
+  it('ne fait pas défiler l’heure avec une flèche tenue depuis l’accueil', () => {
+    afficher()
+    const tenir = () => fireEvent.keyDown(document.body, { key: 'ArrowRight', repeat: true })
+    tenir()
+    tenir()
+    expect(monde.decalageChoisi).toBe(0)
+
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    tenir()
+    expect(monde.decalageChoisi).toBeCloseTo(1.92, 1)
+  })
+
   it('laisse la flèche gauche ramener à l’accueil quand on est au présent', () => {
     afficher()
     const coque = vi.fn((e: KeyboardEvent) => e.defaultPrevented)

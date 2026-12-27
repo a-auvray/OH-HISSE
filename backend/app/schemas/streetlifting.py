@@ -25,11 +25,14 @@ Module = Literal["test", "force", "volume", "poids_de_corps"]
 
 
 class ExerciceLu(BaseModel):
+    model_config = champs_facultatifs("part_poids_du_corps")
+
     id: int
     slug: str
     nom: str
     categorie: Categorie = "principal"
     charge_externe: bool = False
+    part_poids_du_corps: float = 1.0  # les pompes n'en soulèvent qu'une partie : pour compter les kilos
 
 
 class SerieEcrite(BaseModel):

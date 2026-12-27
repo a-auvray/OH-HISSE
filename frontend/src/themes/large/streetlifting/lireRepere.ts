@@ -1,5 +1,6 @@
 import type { ObjectifLu, PointEvolution } from '../../../api/types'
 import { charge, chargeSansUnite, dateLongue, depuisIso, nombre } from '../../../commun/format'
+import { suivante } from '../../../espaces/streetlifting/chronologie'
 import type { DefinitionMetrique } from '../../../espaces/streetlifting/metriques'
 import type { Repere } from './reperes'
 
@@ -18,6 +19,8 @@ export interface Contexte {
   definition: DefinitionMetrique
   externe: boolean
   objectif: ObjectifLu | null
+  /** Toutes les séances de l'exercice : de quoi savoir ce que compte un total de la semaine ou du mois. */
+  seances: readonly PointEvolution[]
 }
 
 const majuscule = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -36,13 +39,22 @@ function faites(s: PointEvolution): string[] {
   })
 }
 
+/** Sans pesée, le serveur ne compte que le lest : on ne dit « compris » que si ça l'est. */
+function poidsCompris(seances: readonly PointEvolution[]): string {
+  const sans = seances.filter((s) => s.poids_du_corps_kg == null).length
+  if (sans === 0) return 'poids du corps compris'
+  return sans === seances.length
+    ? 'lest seul, poids du corps inconnu'
+    : `poids du corps compris, sauf ${pluriel(sans, 'séance')} sans pesée`
+}
+
 /** Le détail d'une séance : ce qui a été fait, le travail total, et d'où sort le max. */
 function detailSeance(s: PointEvolution): string[] {
   const poids = s.poids_du_corps_kg
   return [
     ...faites(s),
     `${pluriel(s.series, 'série')}, ${pluriel(s.reps, 'répétition')}`,
-    `${nombre(s.tonnage_kg)} kg hissés${s.charge_externe ? '' : ', poids du corps compris'}`,
+    `${nombre(s.tonnage_kg)} kg hissés${s.charge_externe ? '' : `, ${poidsCompris([s])}`}`,
     ...(s.e1rm_total_kg != null && !s.charge_externe && poids != null
       ? [`Max : ${nombre(s.e1rm_total_kg)} kg en tout, moins tes ${nombre(poids)} kg`]
       : []),
@@ -59,7 +71,7 @@ function echeance(jours: number): string {
 const decimales = (cible: number) => (v: number) =>
   Number.isInteger(cible) ? Math.round(v) : Math.round(v * 10) / 10
 
-export function lireRepere(r: Repere, { definition, externe, objectif }: Contexte): Lecture {
+export function lireRepere(r: Repere, { definition, externe, objectif, seances: toutes }: Contexte): Lecture {
   const enCharge = (cible: number) => {
     const arrondir = decimales(cible)
     return (v: number) => chargeSansUnite(arrondir(v), externe)
@@ -139,12 +151,15 @@ export function lireRepere(r: Repere, { definition, externe, objectif }: Context
       }
     case 'charge_max_kg':
       return { ...commun, ecrire: enCharge(valeur), unite: 'kg', quoi: `Charge la plus lourde${de}` }
-    case 'tonnage_kg':
+    case 'tonnage_kg': {
+      const fin = suivante(r.date, mois ? 'mois' : 'semaine')
+      const comptees = toutes.filter((s) => s.date >= r.date && s.date < fin)
       return {
         ...commun,
         unite: 'kg',
-        quoi: externe ? 'Hissés en tout' : 'Hissés en tout, poids du corps compris',
+        quoi: externe ? 'Hissés en tout' : `Hissés en tout, ${poidsCompris(comptees)}`,
       }
+    }
     case 'series':
       return { ...commun, quoi: valeur > 1 ? 'Séries de travail' : 'Série de travail' }
     case 'reps':

@@ -161,21 +161,33 @@ export function objectifEnCours(objectifs: readonly ObjectifLu[] | undefined): O
   )
 }
 
+/**
+ * Où l'on en est de la cible : les kilos qui manquent, ou ce qu'il faut en dire ; null si rien ne l'estime.
+ * « Atteinte » vient du serveur, jamais du seul niveau : il la garde quand le niveau redescend, et il la
+ * refuse quand la première estimation dépassait déjà la cible (il demande alors le max de départ).
+ */
+export function resteAFaire(o: ObjectifLu): number | string | null {
+  if (o.progression?.cible_atteinte) return 'Cible atteinte'
+  if (o.progression?.depart_a_preciser) return 'Départ à préciser'
+  const niveau = o.calcul?.niveau_kg ?? o.progression?.e1rm_lest_kg ?? null
+  if (niveau === null) return null
+  const manque = Math.round((o.valeur_cible_kg - niveau) * 10) / 10
+  return manque > 0 ? manque : 'Ton niveau y est'
+}
+
 /** Où en est l'objectif : le niveau d'aujourd'hui (celui qui sert à revoir la cible, sinon la mesure). */
 export function lireObjectif(o: ObjectifLu): Cap {
   const niveau = o.calcul?.niveau_kg ?? o.progression?.e1rm_lest_kg ?? null
-  const manque = niveau === null ? null : Math.round((o.valeur_cible_kg - niveau) * 10) / 10
+  const reste = resteAFaire(o)
   const j = o.jours_restants
   const date = premier(dateLongue(o.date_cible))
   const jour = j < 0 ? 'Échéance passée' : `${date.charAt(0).toUpperCase()}${date.slice(1)}`
   const suite =
-    manque === null
+    reste === null
       ? ''
-      : manque > 0
-        ? `. Il te manque ${nombre(manque)}\u00a0kg.`
-        : o.progression?.cible_atteinte
-          ? '. Cible atteinte.'
-          : '. Ton niveau estimé y est.'
+      : typeof reste === 'number'
+        ? `. Il te manque ${nombre(reste)}\u00a0kg.`
+        : `. ${reste}.`
   return {
     jours: j === 0 ? 'Jour J' : j > 0 ? `J−${j}` : `J+${-j}`,
     titre: o.titre,

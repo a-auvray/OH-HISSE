@@ -855,7 +855,10 @@ export interface paths {
       path?: never
       cookie?: never
     }
-    /** Poids Actuel */
+    /**
+     * Poids Actuel
+     * @description Le poids retenu aujourd'hui, ou à la date d'une séance : celui avec lequel ses kilos sont comptés.
+     */
     get: operations['poids_actuel_api_vie_courante_poids_get']
     put?: never
     post?: never
@@ -1855,6 +1858,8 @@ export interface components {
        * @default false
        */
       charge_externe: boolean
+      /** Part Poids Du Corps */
+      part_poids_du_corps?: number
     }
     /** ExercicePrevuLu */
     ExercicePrevuLu: {
@@ -2648,6 +2653,8 @@ export interface components {
       lest_kg: number | null
       /** Charge Externe */
       charge_externe?: boolean
+      /** Part Poids Du Corps */
+      part_poids_du_corps?: number
       /** Methode */
       methode?:
         | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
@@ -5788,7 +5795,9 @@ export interface operations {
   }
   poids_actuel_api_vie_courante_poids_get: {
     parameters: {
-      query?: never
+      query?: {
+        jour?: string | null
+      }
       header?: never
       path?: never
       cookie?: {

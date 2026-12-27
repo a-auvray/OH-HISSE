@@ -8,11 +8,18 @@ import { Coque } from './Coque'
 import { ConditionsLarge } from './marine/Conditions'
 import { ObjectifsLarge } from './objectifs/Objectifs'
 import { AnalyseLarge } from './streetlifting/Analyse'
+import { CalendrierLarge } from './streetlifting/Calendrier'
+import { SaisieLarge } from './streetlifting/saisie/Saisie'
 import { SeanceDuJourLarge } from './streetlifting/SeanceDuJour'
 import { AujourdhuiLarge } from './vie-courante/Aujourdhui'
 
 /** Les quatre espaces du Large : les pages communes et les siennes, dans sa coque. */
-const vuesStreetlifting = { SeanceDuJour: SeanceDuJourLarge, Analyse: AnalyseLarge }
+const vuesStreetlifting = {
+  Calendrier: CalendrierLarge,
+  SeanceDuJour: SeanceDuJourLarge,
+  Analyse: AnalyseLarge,
+  Saisie: SaisieLarge,
+}
 export const EspaceStreetliftingLarge = () => (
   <EspaceStreetliftingCommun Coque={Coque} vues={vuesStreetlifting} />
 )

@@ -1,11 +1,13 @@
 import { motion } from 'motion/react'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { api } from '../../api/client'
 import { type BlocLu, messageErreur, type ObjectifLu } from '../../api/types'
 import { aujourdhui, dateCourte } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
+import { ContexteTheme } from '../../themes/contexte'
+import { Filin } from '../../themes/large/pieces/Filin'
 import styles from './Blocs.module.css'
 import { SEANCES_VISIBLES, TYPES_BLOC } from './chronologie'
 import { placeDuJour, seancesDuModele } from './etatDesSeances'
@@ -81,6 +83,7 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
   const [retour, setRetour] = useState<'demande' | { erreur: string } | null>(null)
   const chemin = { params: { path: { bloc_id: bloc.id } } }
   const avancement = bloc.seances_total ? bloc.seances_realisees / bloc.seances_total : 0
+  const large = use(ContexteTheme)?.id === 'large'
   // De quoi placer chaque séance sur une ligne de temps : un thème la dessine, les autres gardent la liste.
   const placees = seancesDuModele(bloc, aujourdhui())
   const jour = placeDuJour(placees, aujourdhui())
@@ -151,13 +154,17 @@ function CarteBloc({ bloc, objectifs, rang, apresModification }: PropsCarte) {
       <h2 className={ui.titre}>{bloc.nom}</h2>
 
       <div className={styles.progression}>
-        <div className={styles.barre}>
-          <motion.span
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: avancement }}
-            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-          />
-        </div>
+        {large ? (
+          <Filin part={avancement} />
+        ) : (
+          <div className={styles.barre}>
+            <motion.span
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: avancement }}
+              transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            />
+          </div>
+        )}
         <span>
           {bloc.seances_realisees} / {bloc.seances_total} séances
           <Point />

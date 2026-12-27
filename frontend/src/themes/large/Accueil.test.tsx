@@ -1,11 +1,14 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { AnimatePresence, usePresence } from 'motion/react'
+import { type ReactNode, useState } from 'react'
 import { useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MOI, rendre } from '../../test/rendu'
 import { ContexteTheme, type ContexteThemeValeur } from '../contexte'
 import { AccueilLarge } from './Accueil'
+import { heureLongue } from './lecture'
 import { monde } from './monde/monde'
 
 const prop = (exercice: string, plus = {}) => ({
@@ -63,13 +66,42 @@ const MER = () => ({
   soleil: [],
 })
 const VIE = {
-  recuperation: { recupere: false, restant_h: 6, total_h: 24, progression: 0.75 },
+  recuperation: {
+    recupere: false,
+    restant_h: 6,
+    total_h: 24,
+    progression: 0.75,
+    fin: new Date(Date.now() + 6 * 36e5).toISOString(),
+  },
   cheat_meal: { verdict: 'non' },
 }
 
 let numero = 100
 function Ou() {
   return <p data-testid="ou">{useLocation().pathname}</p>
+}
+
+/** Une page qui s'en va reste montée tant que son voyage n'est pas fini : ici, il ne finit pas. */
+function EnVoyage({ children }: { children: ReactNode }) {
+  usePresence()
+  return children
+}
+function Page() {
+  const [la, setLa] = useState(true)
+  return (
+    <>
+      <button type="button" onClick={() => setLa(false)}>
+        partir
+      </button>
+      <AnimatePresence>
+        {la && (
+          <EnVoyage key="accueil">
+            <AccueilLarge />
+          </EnVoyage>
+        )}
+      </AnimatePresence>
+    </>
+  )
 }
 
 /** Chaque test a son utilisateur : l'accueil se souvient du dernier briefing lu par le sien. */
@@ -89,7 +121,7 @@ function afficher(reponses: { seance?: unknown; objectifs?: unknown; mer?: unkno
   })
   return rendre(
     <ContexteTheme value={{ animation: 'immobile' } as ContexteThemeValeur}>
-      <AccueilLarge />
+      <Page />
       <Ou />
     </ContexteTheme>,
     { etat: { statut: 'connecte', utilisateur: { ...MOI, id: ++numero } } },
@@ -101,6 +133,7 @@ describe('Accueil du Large', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => {
     act(() => monde.regarderHeure(0))
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -231,6 +264,64 @@ describe('Accueil du Large', () => {
     await screen.findByRole('heading', { level: 1 })
     fireEvent.keyDown(document.body, { key })
     expect(screen.getByText(chemin)).toBeInTheDocument()
+  })
+
+  it('ignore une flèche tenue, une touche déjà prise et, en partant, tout le clavier', async () => {
+    afficher()
+    await screen.findByRole('heading', { level: 1 })
+    fireEvent.keyDown(document.body, { key: 'ArrowRight', repeat: true })
+    const prise = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+    prise.preventDefault()
+    fireEvent(document.body, prise)
+    fireEvent.click(screen.getByRole('button', { name: 'partir' }))
+    expect(screen.getByRole('main')).toBeInTheDocument()
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(screen.getByTestId('ou')).toHaveTextContent(/^\/$/)
+  })
+
+  it('dit le jour de la pleine forme, et garde son heure quand la page reste ouverte', async () => {
+    // Un dimanche à 15 h 23 ; la récupération finit le mardi à 7 h 23.
+    const dimanche = Date.parse('2026-12-27T15:23:00+01:00')
+    vi.useFakeTimers({ now: dimanche, toFake: ['Date', 'setInterval', 'clearInterval'] })
+    const fin = '2026-12-29T07:23:00+01:00'
+    // L'accueil écrit l'heure de l'appareil : la même qu'ici, quel que soit le fuseau de la machine de test.
+    const heure = heureLongue(new Date(fin)).replace(/\s/g, ' ')
+    afficher({ vie: { ...VIE, recuperation: { ...VIE.recuperation, restant_h: 40, total_h: 60, fin } } })
+    await screen.findByRole('heading', { level: 1 })
+    const vie = () => lien(/Vie courante/).textContent?.replace(/\s/g, ' ')
+    expect(vie()).toContain(`Pleine forme mardi à ${heure}`)
+    expect(vie()).toContain('33 %')
+
+    act(() => void vi.advanceTimersByTime(10 * 36e5))
+    expect(vie()).toContain(`Pleine forme demain à ${heure}`)
+    await waitFor(() => expect(vie()).toContain('50 %'))
+  })
+
+  it('à une heure à venir, donne le danger de l’heure commencée, comme Marine', async () => {
+    const pile = Date.parse('2026-12-27T17:00:00+01:00')
+    vi.useFakeTimers({ now: pile, toFake: ['Date', 'setInterval', 'clearInterval'] })
+    const mer = MER()
+    mer.heures.forEach((h, i) => (h.danger = i % 2 ? 'rouge' : 'vert'))
+    afficher({ mer })
+    await screen.findByRole('heading', { level: 1 })
+    // 19 h 45 : 19 h est verte, 20 h est rouge.
+    act(() => monde.regarderHeure(2.75))
+    expect(lien(/Marine/)).toHaveTextContent('Vert')
+    expect(monde.prevision(monde.instant)?.danger).toBe('vert')
+    // La météo que le monde relit de lui-même ne remplace pas celle de la page.
+    act(() => monde.donnerMeteo({ ...mer } as unknown as Parameters<typeof monde.donnerMeteo>[0]))
+    expect(monde.prevision(monde.instant)?.danger).toBe('vert')
+    act(() => monde.regarderHeure(3))
+    expect(lien(/Marine/)).toHaveTextContent('Rouge')
+  })
+
+  it('dit la panne au lieu de « Rien de prévu », et garde le reste', async () => {
+    afficher({ seance: undefined, objectifs: undefined, mer: MER() })
+    expect(await screen.findByText('Tes séances ne répondent pas')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Recharger' })).toBeInTheDocument()
+    expect(screen.queryByText(/Rien de prévu|Fixe un cap/)).not.toBeInTheDocument()
+    expect(lien(/^Objectifs/)).toHaveTextContent('Tes objectifs ne répondent pas.')
+    expect(lien(/Marine/)).toHaveTextContent('Rouge')
   })
 
   it('part quand on tire assez, revient sinon', async () => {

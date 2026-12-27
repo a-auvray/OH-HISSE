@@ -1,18 +1,73 @@
+import { use, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
+import { ContexteTheme } from '../themes/contexte'
+import { Filin } from '../themes/large/pieces/Filin'
+import { Pochoir } from '../themes/large/pieces/Pochoir'
 import styles from './Succes.module.css'
 
 type Vitrine = components['schemas']['Vitrine']
 
 const nombre = (valeur: number) => valeur.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
 
+const MEMOIRE = 'oh-hisse.niveau-vu.v1'
+
+/**
+ * Le niveau à montrer : celui de ta dernière visite d'abord, puis le nouveau s'il a monté. Le chiffre se repeint
+ * alors sous tes yeux.
+ */
+function useNiveauVu(niveau: number): number {
+  const [montre, setMontre] = useState(() => {
+    try {
+      const vu = Number(localStorage.getItem(MEMOIRE))
+      return vu > 0 && vu < niveau ? vu : niveau
+    } catch {
+      return niveau
+    }
+  })
+  useEffect(() => {
+    const attente = setTimeout(() => {
+      setMontre(niveau)
+      try {
+        localStorage.setItem(MEMOIRE, String(niveau))
+      } catch {
+        // Stockage fermé : le niveau s'affiche, sans mémoire.
+      }
+    }, 900)
+    return () => clearTimeout(attente)
+  }, [niveau])
+  return montre
+}
+
+/** Le chiffre et le chemin du niveau au large : le pochoir sur la coque, et une corde qui se hisse. */
+function NiveauAuPochoir({ niveau, part }: { niveau: number; part: number }) {
+  const montre = useNiveauVu(niveau)
+  return (
+    <>
+      <span className={styles.numero}>
+        <span className="sr-only">{niveau}</span>
+        <Pochoir texte={String(montre)} muet />
+      </span>
+      <Filin className={styles.corde} part={montre < niveau ? 0 : part} />
+    </>
+  )
+}
+
 /** Le niveau d'assiduité : il monte avec la régularité, pas avec la force. */
 export function Niveau({ niveau }: { niveau: Vitrine['niveau'] }) {
   const reste = niveau.suivant - niveau.experience
+  const large = use(ContexteTheme)?.id === 'large'
   return (
     <section className={styles.niveau} aria-label="Niveau">
-      <span className={styles.numero}>{niveau.niveau}</span>
+      {large ? (
+        <NiveauAuPochoir
+          niveau={niveau.niveau}
+          part={(niveau.experience - niveau.debut) / (niveau.suivant - niveau.debut)}
+        />
+      ) : (
+        <span className={styles.numero}>{niveau.niveau}</span>
+      )}
       <div className={styles.texte}>
         <h2>{niveau.titre}</h2>
         <progress

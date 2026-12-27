@@ -2,6 +2,9 @@ import { useEffect } from 'react'
 
 import type { Lieu } from '../monde/monde'
 
+/** Haut sur la coque : de l'acier partout, sans la ligne de flottaison. */
+export const FLANC = [2.6, -0.68] as const
+
 /**
  * Le compte, les succès et les classements ne sont dans aucun espace, mais au large on est toujours
  * quelque part : ils ont leur mouillage. La coque de la page a déjà mis le cap sur l'accueil, on le corrige

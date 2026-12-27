@@ -586,6 +586,8 @@ def _propositions(
                 justifications=list(resultat.justifications),
             )
         )
+    for p in propositions:
+        p.part_poids_du_corps = service.part_du_poids_du_corps(jour_j.catalogue[p.exercice_id].slug)
     return propositions
 
 

@@ -113,12 +113,13 @@
 }
 
 .jour em {
-  padding: 0.12em 1.05em 0.16em 0.6em;
-  background: var(--pavillon-retard);
-  color: var(--encre-nuit);
+  /* Une autre heure que maintenant : de l'acier, pas la lumière du fanal. */
+  padding: 0.12em 0.6em 0.16em;
+  background: #0a2b3b;
+  color: var(--blanc-voile);
   font-style: normal;
   font-weight: 650;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.5em) 50%, 100% 100%, 0 100%);
+  text-shadow: none;
   animation: hisser 0.6s var(--hisse) backwards;
 }
 
@@ -126,7 +127,7 @@
 .partir {
   margin-top: calc(4 * var(--u));
   min-height: 24px;
-  font-size: max(13px, calc(16 * var(--u)));
+  font-size: max(15px, calc(16 * var(--u)));
 }
 
 .revenir {
@@ -138,7 +139,7 @@
 }
 
 .revenir kbd {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .revenir:hover,
@@ -251,30 +252,9 @@
   letter-spacing: -0.01em;
 }
 
-.pavillon,
 .retard,
-.jour em,
 .lache {
   text-shadow: none;
-}
-
-.pavillon {
-  --p: var(--pavillon-volume);
-  display: inline-flex;
-  padding: 0.32em 1.35em 0.32em 0.8em;
-  background: var(--p);
-  color: var(--encre-nuit);
-  font-weight: 650;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.62em) 50%, 100% 100%, 0 100%);
-}
-.pavillon[data-type='force'] {
-  --p: var(--pavillon-force);
-}
-.pavillon[data-type='poids_de_corps'] {
-  --p: var(--pavillon-poids-de-corps);
-}
-.pavillon[data-type='test'] {
-  --p: var(--pavillon-test);
 }
 
 .titre {
@@ -450,7 +430,7 @@
   width: calc(430 * var(--u));
 }
 
-/* Ce qui est en retard est ambre, en pavillon, comme dans le calendrier. */
+/* Ce qui t'attend est un pavillon ambre, comme dans le calendrier : c'est le seul de la page. */
 .retard {
   display: inline-block;
   margin-right: 0.02em;

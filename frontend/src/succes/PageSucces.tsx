@@ -7,7 +7,7 @@ import { exiger, useDonnees } from '../commun/useDonnees'
 import type { CoqueTheme } from '../themes/espacesCommuns'
 import { ContexteTheme } from '../themes/contexte'
 import { Drisse, Metaux } from '../themes/large/hors-espace/Medaille'
-import { useEscale } from '../themes/large/hors-espace/useEscale'
+import { FLANC, useEscale } from '../themes/large/hors-espace/useEscale'
 import { Insigne } from './Insigne'
 import { RARETES, trier } from './outils'
 import { Gabarit, Niveau, Rangs } from './Progression'
@@ -20,9 +20,6 @@ const ONGLETS = [
   { id: 'vie_courante', libelle: 'Vie courante' },
   { id: 'objectifs', libelle: 'Objectifs' },
 ] as const
-
-/** Haut sur la coque : de l'acier partout, sans la ligne de flottaison. */
-const FLANC = [2.6, -0.68] as const
 
 type Onglet = (typeof ONGLETS)[number]['id']
 

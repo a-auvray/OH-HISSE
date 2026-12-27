@@ -8,6 +8,7 @@ import { CibleRevueCourte } from '../../../espaces/objectifs/CibleRevue'
 import { DepartObjectif } from '../../../espaces/objectifs/DepartObjectif'
 import { FormulaireObjectif, type ObjectifEnCours } from '../../../espaces/objectifs/EspaceObjectifs'
 import { STATUTS, useObjectifs } from '../../../espaces/objectifs/useObjectifs'
+import { resteAFaire } from '../lecture'
 import { Compteur } from '../pieces/Compteur'
 import { Drisse } from './Drisse'
 import { niveauActuel, reperes } from './geometrie'
@@ -257,7 +258,7 @@ function UnObjectif({
   const enCours = o.statut === 'en_cours'
   const geant = enCours ? compteARebours(o.jours_restants) : STATUTS[o.statut]
   const niveau = niveauActuel(o)
-  const manque = niveau === null ? null : o.valeur_cible_kg - niveau
+  const reste = resteAFaire(o)
 
   return (
     <section className={styles.objectif} aria-label={principal ? 'Objectif principal' : 'Autre objectif'}>
@@ -267,14 +268,12 @@ function UnObjectif({
         </p>
         {enCours && (
           <p className={styles.manque}>
-            {manque === null ? (
-              'Pas encore estimé'
-            ) : manque <= 0 || o.progression?.cible_atteinte ? (
-              'Cible atteinte'
+            {typeof reste !== 'number' ? (
+              (reste ?? 'Pas encore estimé')
             ) : (
               <>
                 Il te manque{' '}
-                <Compteur valeur={manque} ecrire={(v) => `${nombre(Math.round(v * 10) / 10)} kg`} />
+                <Compteur valeur={reste} ecrire={(v) => `${nombre(Math.round(v * 10) / 10)} kg`} />
               </>
             )}
           </p>

@@ -1,6 +1,7 @@
 import type { Conditions } from '../../../api/types'
 import type { IdEspace } from '../../../espaces/espaces'
 import type { NiveauAnimation } from '../../types'
+import { attendrePlanche, passage } from './coque'
 import {
   borne,
   cielSimple,
@@ -23,6 +24,7 @@ import {
   tempsQuIlFait,
   ternir,
 } from './lumiere'
+import { AU_REPOS, Main, type Milieu } from './main'
 import { type Carte, type Etat, Peintre, type Quatre } from './peintre'
 
 /*
@@ -48,6 +50,8 @@ export interface Cadrage {
   coque?: readonly [number, number]
   /** 0 : le monde à nu ; 1 : presque effacé, pour une page dense. */
   voile?: number
+  /** Une page du soir : la lune sous le voile (place en fractions de la fenêtre, rayon en hauteurs, éclat). */
+  lune?: readonly [number, number, number, number]
 }
 const COQUE_PLEINE = [1.75, -0.6] as const
 
@@ -130,7 +134,11 @@ class Monde {
   private kx: Ressort = { x: COQUE_PLEINE[0], v: 0 }
   private ky: Ressort = { x: COQUE_PLEINE[1], v: 0 }
   private v: Ressort = { x: 0, v: 0 }
-  private cadrage: Required<Cadrage> = { coque: COQUE_PLEINE, voile: 0 }
+  private cadrage: Required<Omit<Cadrage, 'lune'>> = { coque: COQUE_PLEINE, voile: 0 }
+  /** La lune des pages du soir, et combien leur nuit est tombée. */
+  private lune: NonNullable<Cadrage['lune']> | null = null
+  private luneVue: NonNullable<Cadrage['lune']> = [0.7, 0.35, 0.07, 0]
+  private soir = 0
   /** La caméra penche déjà vers le cap survolé, ou suit la main qui tire. */
   private penche: [number, number] = [0, 0]
   private scenes = new Set<SceneMontee>()
@@ -176,6 +184,12 @@ class Monde {
   private lignes: HTMLElement[] = []
   private encreHeros: Couleur = [0.93, 0.9, 0.82]
   private encreVoulue: Couleur = [0.93, 0.9, 0.82]
+  /** Ce que la main fait au monde, et la dernière vue peinte : c'est elle que la main touche. */
+  private doigts = new Main()
+  private peinte: Etat | null = null
+  private appui: [number, number] | null = null
+  /** Ce qui pend dans la page, là où est la lampe du monde : il se balance avec elle. */
+  private balanciers: HTMLElement[] = []
 
   // ---------- vie ----------
 
@@ -195,15 +209,27 @@ class Monde {
     }
     window.addEventListener('resize', this.redimensionner)
     window.addEventListener('pointermove', this.toucher, { passive: true })
+    window.addEventListener('pointerdown', this.appuyer, { passive: true })
+    window.addEventListener('pointerup', this.relever, { passive: true })
+    window.addEventListener('pointercancel', this.annuler, { passive: true })
     document.addEventListener('visibilitychange', this.changerVisibilite)
     void document.fonts?.ready.then(() => this.redimensionner())
     this.poserCiel()
     this.reveiller()
   }
 
+  /** Le nom et les tirants d'eau, dès que la police est là. */
+  private pochoirs(): void {
+    void attendrePlanche().then((toile) => {
+      if (toile) this.peintre?.peindreCoque(toile)
+      this.reveiller()
+    })
+  }
+
   /** La carte graphique est prête : le monde prend la place du ciel en dégradé, en fondu. */
   private quandPret = () => {
     this.refleter()
+    this.pochoirs()
     this.peindre()
     document.documentElement.dataset.mondePeint = ''
     this.aEncrer = true
@@ -215,6 +241,12 @@ class Monde {
     this.image = 0
     window.removeEventListener('resize', this.redimensionner)
     window.removeEventListener('pointermove', this.toucher)
+    window.removeEventListener('pointerdown', this.appuyer)
+    window.removeEventListener('pointerup', this.relever)
+    window.removeEventListener('pointercancel', this.annuler)
+    this.doigts.oublier()
+    this.balancer()
+    this.peinte = null
     document.removeEventListener('visibilitychange', this.changerVisibilite)
     this.peintre?.fermer()
     this.peintre = null
@@ -235,6 +267,10 @@ class Monde {
   regler(animation: NiveauAnimation): void {
     if (animation === this.animation) return
     this.animation = animation
+    if (this.fige) {
+      this.doigts.oublier()
+      this.balancer()
+    }
     this.reveiller()
   }
 
@@ -256,6 +292,7 @@ class Monde {
     this.main = null
     this.rebond = false
     this.cadrage = { coque: cadrage.coque ?? this.cadrage.coque, voile: cadrage.voile ?? 0 }
+    this.lune = cadrage.lune ?? null
     // Premier affichage, ou animations coupées : on y est déjà.
     if (!this.arrive || this.animation !== 'cinema') this.yEtre()
     this.arrive = true
@@ -271,6 +308,8 @@ class Monde {
     Object.assign(this.kx, { x: this.cadrage.coque[0], v: 0 })
     Object.assign(this.ky, { x: this.cadrage.coque[1], v: 0 })
     Object.assign(this.v, { x: this.cadrage.voile, v: 0 })
+    this.soir = this.lune ? 1 : 0
+    this.luneVue = this.lune ?? this.luneVue
   }
 
   /** La caméra se penche vers un cap survolé : fraction du trajet, de -1 à 1. */
@@ -725,8 +764,85 @@ class Monde {
 
   // ---------- boucle ----------
 
-  private toucher = () => {
+  /** La main passe : seulement une souris ou un stylet. Le doigt, lui, fait défiler la page. */
+  private toucher = (e: PointerEvent) => {
     this.dernierGeste = performance.now()
+    if (this.fige || e.pointerType === 'touch') return
+    this.doigts.passer(...surEcran(e))
+    this.reveiller(false)
+  }
+
+  private appuyer = (e: PointerEvent) => {
+    if (this.fige || !dansLeMonde(e.target)) return
+    if (e.pointerType === 'touch') this.appui = [e.clientX, e.clientY]
+    else this.presser(e)
+  }
+
+  /** Un doigt qui se relève sans avoir glissé a appuyé ; sinon il faisait défiler. */
+  private relever = (e: PointerEvent) => {
+    const debut = this.appui
+    this.appui = null
+    if (debut && !this.fige && Math.hypot(e.clientX - debut[0], e.clientY - debut[1]) < 10) this.presser(e)
+  }
+
+  private annuler = () => {
+    this.appui = null
+  }
+
+  private presser(e: PointerEvent): void {
+    const [x, y] = surEcran(e)
+    const vue = this.peinte
+    if (vue) this.doigts.appuyer(x, y, this.milieu(x, y, vue), { camera: vue.camera, x: vue.position[0] })
+    this.reveiller(false)
+  }
+
+  /** Ce qu'il y a sous la main, dans la dernière image peinte. */
+  private milieu(x: number, y: number, vue: Etat): Milieu {
+    if (y < vue.surface) return 'fond'
+    const [nx, ny, taille, net] = vue.navire
+    const h = (y - ny) / taille
+    if (net > 0.5 && h > 0 && (x - nx) / taille < 0.34 * h ** 1.55) return 'coque'
+    return vue.position[1] < 0.5 && y < -Math.tan(vue.camera[1]) / 0.83 ? 'eau' : 'ciel'
+  }
+
+  /** La main agit sur le monde, puis tout s'amortit. Vrai tant que ça bouge. */
+  private repondre(dt: number): boolean {
+    const vue = this.peinte
+    if (!vue || !this.doigts.vivant) return false
+    const [x, y] = this.doigts.reponse.main
+    const encore = this.doigts.avancer(
+      dt,
+      this.milieu(x, y, vue),
+      { camera: vue.camera, x: vue.position[0] },
+      {
+        bouee: [vue.bouee[0], vue.bouee[1] - 0.01, vue.bouee[1] + vue.bouee[2] * 0.26],
+        navire: [vue.navire[0] - vue.navire[2] * 2.5, vue.navire[1] - 0.012, vue.navire[1]],
+        lampe: vue.position[1] < -0.5 ? [vue.but[0], vue.but[1]] : null,
+      },
+    )
+    this.balancer()
+    return encore
+  }
+
+  /** La corde et la lampe dessinées dans la page suivent la lumière peinte dessous (`data-balancier` : leur profondeur). */
+  private balancer(): void {
+    const ecart = this.doigts.reponse.lampe * window.innerHeight
+    if (!ecart) {
+      for (const el of this.balanciers) el.style.transform = el.style.willChange = ''
+      this.balanciers = []
+      return
+    }
+    if (!this.balanciers[0]?.isConnected)
+      this.balanciers = [...document.querySelectorAll<HTMLElement>('[data-balancier]')]
+    const lampe = window.innerHeight * (0.5 - LAMPE.y)
+    for (const el of this.balanciers) {
+      const profondeur = Number(el.dataset.balancier)
+      el.style.willChange = 'transform'
+      el.style.transformOrigin = '0 0'
+      el.style.transform = profondeur
+        ? `translateX(${((ecart * profondeur) / lampe).toFixed(2)}px)`
+        : `skewX(${((Math.atan(ecart / lampe) * 180) / Math.PI).toFixed(4)}deg)`
+    }
   }
 
   private changerVisibilite = () => {
@@ -771,8 +887,10 @@ class Monde {
       const h = dt / pas
       const vif = this.main ? 17 : 0
       const amorti = this.rebond ? 0.42 : 1
+      // Le long de la coque, un peu plus lentement : le temps de lire son nom.
+      const allure = this.x.x < -0.02 || cx < -0.02 ? 4.8 : 5.4
       for (let i = 0; i < pas; i++) {
-        pasDeRessort(this.x, cx, vif || (this.rebond ? 7.5 : 5.4), h, amorti)
+        pasDeRessort(this.x, cx, vif || (this.rebond ? 7.5 : allure), h, amorti)
         pasDeRessort(this.y, cy, vif || (this.rebond ? 7.5 : 4.9), h, amorti)
         pasDeRessort(this.kx, kx, 5, h)
         pasDeRessort(this.ky, ky, 5, h)
@@ -800,6 +918,21 @@ class Monde {
     this.foudroyer(n, dt)
     this.lampeVue += (this.lampe - this.lampeVue) * (fige ? 1 : 1 - Math.exp(-dt * 2.4))
     const doux = fige ? 1 : 1 - Math.exp(-dt * 8)
+    // La nuit des pages du soir tombe et se lève avec le voile ; d'une page à l'autre, la lune glisse.
+    const soir = this.lune ? 1 : 0
+    this.soir +=
+      Math.abs(soir - this.soir) < 0.004 || this.animation !== 'cinema'
+        ? soir - this.soir
+        : (soir - this.soir) * (1 - Math.exp(-dt * 4))
+    if (this.lune) {
+      const glisse = this.soir < 0.05 || this.animation !== 'cinema' ? 1 : 1 - Math.exp(-dt * 5)
+      this.luneVue = this.luneVue.map((v, i) => mix(v, this.lune![i]!, glisse)) as [
+        number,
+        number,
+        number,
+        number,
+      ]
+    }
     this.filtre = this.filtre.map((f, i) => mix(f, this.filtreVoulu[i]!, doux)) as Filtre
     this.encreHeros = this.encreHeros.map((c, i) => mix(c, this.encreVoulue[i]!, doux)) as Couleur
 
@@ -814,7 +947,8 @@ class Monde {
       Math.abs(this.kx.v) + Math.abs(this.ky.v) > 0.003
     if (!trajet && this.rebond) this.rebond = false
     const defile = Math.abs(ecartHeure) > 0.004
-    if (trajet || defile || this.naissance > 0) this.actifJusqua = n + 120
+    const repond = !fige && this.repondre(dt)
+    if (trajet || defile || repond || this.soir !== soir || this.naissance > 0) this.actifJusqua = n + 120
     const rapide = n < this.actifJusqua
 
     // Plein régime pendant un mouvement ; 30 images par seconde au repos (60 sous la pluie) ; 12 après deux minutes sans personne.
@@ -831,7 +965,8 @@ class Monde {
       if (!this.peintre?.pret && defile) this.poserCiel()
     }
     if (trajet) this.aEncrer = true
-    if (!fige || rapide || this.aEncrer) this.image = requestAnimationFrame(this.boucle)
+    // Choisir l'encre a pu déjà demander l'image suivante, ou une page fermer le monde : jamais deux boucles.
+    if (!fige || rapide || this.aEncrer) this.reveiller(false)
   }
 
   /** L'orage : un éclair de temps en temps, qui se rallume une fois avant de s'éteindre. Seulement en cinéma. */
@@ -892,7 +1027,8 @@ class Monde {
       s.net = false
       bouge = true
       const interieur = s.lieu !== 'accueil'
-      const opacite = borne(1.1 - d * 2.2).toFixed(3)
+      // Devant la coque, la page attend que le nom du navire soit passé.
+      const opacite = borne(s.lieu === 'streetlifting' ? 1.25 - d * 6 : 1.1 - d * 2.2).toFixed(3)
       for (const p of s.plans) {
         const k = Number(p.dataset.k) || 1.2
         const zoom = interieur ? 1 - d * 0.1 * k : 1 + d * 0.16 * k
@@ -952,8 +1088,8 @@ class Monde {
   private peindre(): void {
     if (!this.peintre?.pret) return
     const t = this.naissance ? performance.now() - this.naissance : Infinity
-    this.peintre.peindre(
-      this.etat({
+    this.peinte = this.etat(
+      {
         x: this.x.x,
         y: this.y.x,
         kx: this.kx.x,
@@ -966,12 +1102,16 @@ class Monde {
         filtre: this.filtre,
         temps: this.tempsVu,
         eclair: this.eclair,
-      }),
+      },
+      true,
     )
+    this.peintre.peindre(this.peinte)
   }
 
-  /** Tout ce que le peintre doit savoir pour peindre une vue. */
-  private etat(vue: Vue): Etat {
+  /** Tout ce que le peintre doit savoir pour peindre une vue. `touche` : avec ce que la main y fait. */
+  private etat(vue: Vue, touche = false): Etat {
+    const reponse = touche ? this.doigts.reponse : AU_REPOS
+    const [lx, ly, lr, le] = touche ? this.luneVue : (this.lune ?? this.luneVue)
     const W = window.innerWidth
     const H = window.innerHeight
     const { x, y } = vue
@@ -1051,7 +1191,8 @@ class Monde {
       navire: [
         mix(-A / 2 + 0.302 * k - largue * 0.3, vue.kx, pres) -
           Math.max(0, x) * A * 1.05 -
-          navireEntre * 0.42 * (1 - e),
+          navireEntre * 0.42 * (1 - e) +
+          passage(-x),
         mix(-0.137 + flot, vue.ky, pres) + descente * (1 - pres) + plonge,
         taille,
         lisse(0.06, 0.34, -x),
@@ -1075,7 +1216,7 @@ class Monde {
       encre: this.encreHeros,
       // La lampe est à l'aplomb de sa place dans Objectifs : on plonge, elle monte droit vers nous.
       but: [
-        mix(Math.min(LAMPE.x, (PLOMB.x * u) / H), LAMPE.x, borne(-y)),
+        mix(Math.min(LAMPE.x, (PLOMB.x * u) / H), LAMPE.x, borne(-y)) + reponse.lampe,
         mix(-0.5 + (PLOMB.y * u) / H, LAMPE.y, lisse(0, 1, -y)),
         0.34 * borne(1 - Math.max(Math.abs(x), Math.max(y, 0) * 2)),
         borne(-y * 1.6),
@@ -1083,6 +1224,8 @@ class Monde {
       meteo: [pluie * dehors, neige * dehors, brume, vue.eclair],
       ambiance: [maree, borne(this.mesure('vent_kmh', instant, 15) / 60), vue.lampe ?? this.lampeVue],
       pavillon: this.pavillon,
+      reponse,
+      soir: [(lx - 0.5) * A, 0.5 - ly, lr, touche ? this.soir : this.lune ? 1 : 0, le],
     }
   }
 
@@ -1102,6 +1245,19 @@ class Monde {
     return [x / z / 0.83, y / z / 0.83 - entre * 0.16, rayon / 0.83]
   }
 }
+
+/** Un point de la fenêtre, en hauteurs d'écran depuis le milieu, vers le haut : les unités du shader. */
+const surEcran = (e: PointerEvent): [number, number] => [
+  (e.clientX - window.innerWidth / 2) / window.innerHeight,
+  0.5 - e.clientY / window.innerHeight,
+]
+
+/** Un appui sur un bouton ou un champ est pour lui ; le monde n'entend que ce qui tombe à côté. */
+const dansLeMonde = (cible: EventTarget | null): boolean =>
+  !(cible instanceof Element) ||
+  !cible.closest(
+    'a, button, input, select, textarea, label, summary, [role="button"], [role="dialog"], [data-panneau]',
+  )
 
 /** Le monde, unique : le contexte de dessin survit aux changements de page. */
 export const monde = new Monde()

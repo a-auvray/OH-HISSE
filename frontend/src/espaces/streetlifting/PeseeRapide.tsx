@@ -1,10 +1,6 @@
-import { type FormEvent, useState } from 'react'
-
-import { api } from '../../api/client'
-import { messageErreur } from '../../api/types'
-import { aujourdhui } from '../../commun/format'
 import styles from './PeseeRapide.module.css'
 import ui from './ui.module.css'
+import { usePesee } from './usePesee'
 
 interface Props {
   /** Appelé après l'enregistrement, pour recalculer les charges. */
@@ -14,23 +10,7 @@ interface Props {
 
 /** Saisie express du poids du jour : le 1RM et les charges en dépendent. */
 export function PeseeRapide({ apresPesee, raison }: Props) {
-  const [poids, setPoids] = useState('')
-  const [erreur, setErreur] = useState<string | null>(null)
-  const [enCours, setEnCours] = useState(false)
-
-  async function enregistrer(evenement: FormEvent) {
-    evenement.preventDefault()
-    setEnCours(true)
-    const { error } = await api.POST('/api/vie-courante/pesees', {
-      body: { date: aujourdhui(), poids_kg: Number(poids.replace(',', '.')) },
-    })
-    setEnCours(false)
-    if (error) {
-      setErreur(messageErreur(error, 'Pesée impossible.'))
-      return
-    }
-    apresPesee()
-  }
+  const { poids, setPoids, erreur, enCours, enregistrer } = usePesee(apresPesee)
 
   return (
     <form className={styles.pesee} onSubmit={enregistrer}>

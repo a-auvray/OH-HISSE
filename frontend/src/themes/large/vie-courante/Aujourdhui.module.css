@@ -9,6 +9,8 @@
   --fatigue: #ffc46b;
   --repos: #ff9c88;
 
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: calc(588 * var(--u)) minmax(0, 1fr) calc(286 * var(--u)) calc(486 * var(--u));
   grid-template-rows: 1fr auto;
@@ -19,6 +21,23 @@
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+
+/* À l'aube, l'eau mêle le mauve et l'or : une brume se lève sous ce qui est écrit en sombre. */
+.page::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 37vh;
+  background: linear-gradient(to top, rgb(255 236 218 / 0.5) 72%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+.page:has(> [data-encre='sombre'][data-juste='true'])::before {
+  opacity: 1;
 }
 
 .page[data-encre='sombre'] {
@@ -344,26 +363,9 @@
   font-size: 1.35em;
 }
 
-.fanions {
-  display: flex;
-  gap: calc(7 * var(--u));
-}
-
-/* Quatre petits pavillons : ceux que tu as gagnés sont hissés. */
-.fanions i {
-  position: relative;
-  width: calc(46 * var(--u));
-  height: calc(26 * var(--u));
-  background: color-mix(in srgb, var(--encre-ici) 26%, transparent);
-  clip-path: polygon(0 0, 100% 0, 80% 50%, 100% 100%, 0 100%);
-}
-
-.fanions i[data-gagne]::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--encre-ici);
-  animation: hisser 0.8s calc(0.5s + var(--rang) * 0.09s) var(--hisse) backwards;
+/* Quatre nœuds sur une corde : ceux que tu as gagnés sont serrés. */
+.noeuds {
+  width: calc(210 * var(--u));
 }
 
 .ecart .bouton {
@@ -375,9 +377,7 @@
   animation: fondre 0.25s ease backwards;
 }
 
-:global(html[data-animations='sobre']) .page .fanions i::before,
-:global(html[data-animations='immobile']) .page :is(.geant b, .dit, .muscles, .anneau, section),
-:global(html[data-animations='immobile']) .page .fanions i::before {
+:global(html[data-animations='immobile']) .page :is(.geant b, .dit, .muscles, .anneau, section) {
   animation: none;
 }
 

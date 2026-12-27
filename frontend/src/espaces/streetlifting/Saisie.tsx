@@ -1,178 +1,46 @@
 import { motion } from 'motion/react'
-import { type FormEvent, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useState } from 'react'
+import { Link } from 'react-router'
 
-import { api } from '../../api/client'
-import {
-  type Exercice,
-  messageErreur,
-  type SeanceDuJour,
-  type SeanceLue,
-  type SeancePrevue,
-} from '../../api/types'
+import type { Exercice, SeanceLue } from '../../api/types'
 import { chargeSansUnite, couleurRessenti, dateLongue, kg, nombre } from '../../commun/format'
-import { exiger, useDonnees } from '../../commun/useDonnees'
-import {
-  depuisPrevue,
-  depuisSeance,
-  depuisSeanceDuJour,
-  type Formulaire,
-  formulaireVierge,
-  type Groupe,
-  groupeNeuf,
-  type LigneRenfo,
-  MODELES,
-  type Module,
-  moduleDe,
-  MODULES,
-  nouvelleCle,
-  versEcriture,
-} from './formulaire'
 import { ChoixProgramme, SeanceReconnue } from './ChoixProgramme'
+import { estCommencee } from './formulaire'
 import { LIBELLES_MODULES } from './modules'
 import { SEANCE_DU_JOUR } from './onglets'
 import { SectionModule } from './SectionModule'
 import styles from './Saisie.module.css'
 import ui from './ui.module.css'
-
-async function chargerExercices(): Promise<Exercice[]> {
-  return exiger(await api.GET('/api/streetlifting/exercices'), (e) => messageErreur(e))
-}
+import { ligneRenfo, useSaisie } from './useSaisie'
 
 /** Saisie (ou modification) d'une séance en trois modules facultatifs : Force, Volume, Poids de corps. */
 export function Saisie() {
-  const { id } = useParams()
-  const etatNavigation = useLocation().state as {
-    seanceDuJour?: SeanceDuJour
-    prevue?: SeancePrevue
-  } | null
-  const naviguer = useNavigate()
-  const [exercices] = useDonnees(chargerExercices, [])
-  // Sans pesée, le serveur répond 404 : la saisie marche quand même, sans calcul des back-off au lest.
-  const [pesee] = useDonnees(async () => (await api.GET('/api/vie-courante/poids')).data ?? null, [])
-  const [formulaire, setFormulaire] = useState<Formulaire | null>(() => {
-    if (id) return null
-    if (etatNavigation?.prevue) return depuisPrevue(etatNavigation.prevue)
-    return etatNavigation?.seanceDuJour ? depuisSeanceDuJour(etatNavigation.seanceDuJour) : formulaireVierge()
-  })
-  // La séance du programme que l'appli a reconnue dans celle qu'on modifie.
-  const [reconnue, setReconnue] = useState<SeanceLue['programme']>(null)
-  const [problemes, setProblemes] = useState<string[]>([])
-  const [enCours, setEnCours] = useState(false)
-  const [bilan, setBilan] = useState<SeanceLue | null>(null)
+  const saisie = useSaisie()
+  const { id, exercices, catalogue, formulaire, problemes, enCours, bilan, presents, groupesDe, changer } =
+    saisie
   const [confirmerSuppression, setConfirmerSuppression] = useState(false)
-
-  // Modification : on charge la séance enregistrée.
-  useEffect(() => {
-    if (!id) return
-    let actif = true
-    api
-      .GET('/api/streetlifting/seances/{seance_id}', { params: { path: { seance_id: Number(id) } } })
-      .then(({ data, error }) => {
-        if (!actif) return
-        if (data) {
-          setFormulaire(depuisSeance(data))
-          setReconnue(data.programme ?? null)
-        } else setProblemes([messageErreur(error, 'Séance introuvable.')])
-      })
-    return () => {
-      actif = false
-    }
-  }, [id])
 
   if (bilan) return <Bilan seance={bilan} exercices={exercices.etat === 'pret' ? exercices.valeur : []} />
   if (exercices.etat === 'erreur') return <p className={ui.erreur}>{exercices.message}</p>
-  if (!formulaire || exercices.etat !== 'pret') {
+  if (!formulaire || !catalogue) {
     return problemes.length ? (
       <p className={ui.erreur}>{problemes[0]}</p>
     ) : (
       <p className={ui.etiquette}>Chargement…</p>
     )
   }
-
-  const liste = exercices.valeur
-  const parId = new Map(liste.map((e) => [e.id, e]))
-  const categorie = (exerciceId: number): string | undefined => parId.get(exerciceId)?.categorie
-  const deCategorie = (...voulues: string[]) => liste.filter((e) => voulues.includes(e.categorie))
-  // Ce que chaque module propose. Le renfo (isolation) se compte en séries seulement : il vit dans Volume.
-  const choix: Record<Module, Exercice[]> = {
-    force: deCategorie('principal'),
-    volume: deCategorie('principal'),
-    poids_de_corps: deCategorie('poids_de_corps'),
-    test: deCategorie('principal'),
-  }
-  const renfo = deCategorie('renfo')
-  const disponibles = MODULES.filter((m) => choix[m].length > 0)
-  const groupesDe = (module: Module) =>
-    formulaire.groupes.filter((g) => moduleDe(g, categorie(g.exercice_id)) === module)
-  const presents = disponibles.filter(
-    (m) => groupesDe(m).length > 0 || (m === 'volume' && formulaire.renfo.length > 0),
-  )
-  const modeles = MODELES.filter((m) => m.lignes.every((l) => liste.some((e) => e.slug === l.slug)))
-
-  // --- Mises à jour immuables du formulaire ---
-  const changer = (modif: Partial<Formulaire>) => setFormulaire({ ...formulaire, ...modif })
-  const changerGroupe = (cle: string, modif: (g: Groupe) => Groupe) =>
-    changer({ groupes: formulaire.groupes.map((g) => (g.cle === cle ? modif(g) : g)) })
-  const retirerGroupe = (cle: string) => changer({ groupes: formulaire.groupes.filter((g) => g.cle !== cle) })
-  const retirerModule = (module: Module) => {
-    const partants = new Set(groupesDe(module).map((g) => g.cle))
-    changer({
-      groupes: formulaire.groupes.filter((g) => !partants.has(g.cle)),
-      renfo: module === 'volume' ? [] : formulaire.renfo,
-    })
-  }
-  const ajouter = (module: Module) => {
-    const premier = choix[module][0]
-    if (premier) changer({ groupes: [...formulaire.groupes, groupeNeuf(module, premier.id)] })
-  }
-  const ligneRenfo = (exerciceId: number): LigneRenfo => ({
-    cle: nouvelleCle(),
-    exercice_id: exerciceId,
-    series: 3,
-  })
-  const poserModele = (modele: (typeof MODELES)[number]) =>
-    changer({
-      nom: formulaire.nom || modele.nom,
-      groupes: modele.lignes.flatMap((l) => {
-        const exercice = liste.find((e) => e.slug === l.slug)
-        return exercice ? [groupeNeuf(l.module, exercice.id, l.series, String(l.reps))] : []
-      }),
-    })
-
-  async function enregistrer(evenement: FormEvent) {
-    evenement.preventDefault()
-    if (!formulaire) return
-    const corps = versEcriture(formulaire)
-    if (Array.isArray(corps)) {
-      setProblemes(corps)
-      return
-    }
-    setEnCours(true)
-    const reponse = id
-      ? await api.PUT('/api/streetlifting/seances/{seance_id}', {
-          params: { path: { seance_id: Number(id) } },
-          body: corps,
-        })
-      : await api.POST('/api/streetlifting/seances', { body: corps })
-    setEnCours(false)
-    if (reponse.data) setBilan(reponse.data)
-    else setProblemes([messageErreur(reponse.error, 'Enregistrement impossible.')])
-  }
-
-  async function supprimer() {
-    if (!id) return
-    await api.DELETE('/api/streetlifting/seances/{seance_id}', {
-      params: { path: { seance_id: Number(id) } },
-    })
-    naviguer('/streetlifting')
-  }
+  const { choix, renfo, disponibles, modeles } = catalogue
 
   return (
     <form
       className={styles.saisie}
       data-vide={presents.length === 0 || undefined}
-      onSubmit={enregistrer}
+      // Rien n'est gardé si l'on part : Le large ne quitte pas au clavier une séance commencée.
+      data-saisie={estCommencee(formulaire) || undefined}
+      onSubmit={(e) => {
+        e.preventDefault()
+        void saisie.enregistrer()
+      }}
       noValidate
     >
       <div className={styles.groupes}>
@@ -189,27 +57,22 @@ export function Saisie() {
           presents.includes(module) ? (
             <SectionModule
               key={module}
-              retirer={() => retirerModule(module)}
+              retirer={() => saisie.retirerModule(module)}
               module={module}
               groupes={groupesDe(module)}
               renfo={module === 'volume' ? formulaire.renfo : []}
               exercices={choix[module]}
               exercicesRenfo={module === 'volume' ? renfo : []}
-              poidsKg={pesee.etat === 'pret' ? (pesee.valeur?.kg ?? null) : null}
+              poidsKg={saisie.poidsKg}
               rang={(cle) => formulaire.groupes.findIndex((g) => g.cle === cle) + 1}
-              changerGroupe={changerGroupe}
-              retirerGroupe={retirerGroupe}
-              ajouterExercice={() => ajouter(module)}
-              enRenfo={(cle, exerciceId) =>
-                changer({
-                  groupes: formulaire.groupes.filter((g) => g.cle !== cle),
-                  renfo: [...formulaire.renfo, ligneRenfo(exerciceId)],
-                })
-              }
-              changerRenfo={(renfoModifie) => changer({ renfo: renfoModifie(formulaire.renfo) })}
+              changerGroupe={saisie.changerGroupe}
+              retirerGroupe={saisie.retirerGroupe}
+              ajouterExercice={() => saisie.ajouter(module)}
+              enRenfo={saisie.enRenfo}
+              changerRenfo={saisie.changerRenfo}
               ajouterRenfo={() => {
                 const premier = renfo[0]
-                if (premier) changer({ renfo: [...formulaire.renfo, ligneRenfo(premier.id)] })
+                if (premier) saisie.changerRenfo((r) => [...r, ligneRenfo(premier.id)])
               }}
             />
           ) : (
@@ -218,7 +81,7 @@ export function Saisie() {
               type="button"
               className={styles.ajout}
               data-module={module}
-              onClick={() => ajouter(module)}
+              onClick={() => saisie.ajouter(module)}
             >
               <strong>+ {LIBELLES_MODULES[module].nom}</strong>
               <span>{LIBELLES_MODULES[module].aide}</span>
@@ -230,7 +93,7 @@ export function Saisie() {
           <div className={styles.modeles} role="group" aria-label="Modèles de séance">
             <span className={ui.etiquette}>Ou partir d’un modèle</span>
             {modeles.map((m) => (
-              <button key={m.nom} type="button" className={ui.bouton} onClick={() => poserModele(m)}>
+              <button key={m.nom} type="button" className={ui.bouton} onClick={() => saisie.poserModele(m)}>
                 {m.nom}
               </button>
             ))}
@@ -264,7 +127,7 @@ export function Saisie() {
           className={styles.champRecap}
           lien={formulaire}
           date={formulaire.date}
-          reconnue={reconnue}
+          reconnue={saisie.reconnue}
           changer={changer}
         />
 
@@ -331,7 +194,11 @@ export function Saisie() {
 
         {id &&
           (confirmerSuppression ? (
-            <button type="button" className={`${ui.bouton} ${ui.danger}`} onClick={() => void supprimer()}>
+            <button
+              type="button"
+              className={`${ui.bouton} ${ui.danger}`}
+              onClick={() => void saisie.supprimer()}
+            >
               Confirmer la suppression
             </button>
           ) : (

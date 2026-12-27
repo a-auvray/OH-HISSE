@@ -130,6 +130,14 @@ describe('Séance du jour, thème Le large', () => {
     expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
   })
 
+  it('après un clic sur une case, Espace hisse la série suivante sans défaire celle-ci', async () => {
+    await ouvrir()
+    const dips = cases(/^Dips lestés, série/)
+    await userEvent.click(dips[0]!)
+    await userEvent.keyboard(' ')
+    expect(dips.map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'true'])
+  })
+
   it('garde les séries cochées après un rechargement, mais pas pour une autre séance', async () => {
     localStorage.setItem(
       'oh-hisse.seance-hissee.v1',
@@ -227,6 +235,9 @@ describe('Ce qu’une séance fait hisser', () => {
     )
     expect(series.map((s) => s.kg)).toEqual([425, 500, null])
     expect(hisses(series)).toBe(925)
+    // Les pompes ne soulèvent qu'une part du poids du corps, comme dans l'analyse et le briefing.
+    const pompes = { ...proposition(4, 'Pompes', 4, 20, 0), part_poids_du_corps: 0.69 }
+    expect(hisses(de([pompes], { kg: 75, a_jour: true }))).toBeCloseTo(4140)
     expect(de([proposition(1, 'Traction', 1, 5, 10)], null)[0]?.kg).toBeNull()
   })
 })

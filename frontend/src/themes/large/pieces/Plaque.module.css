@@ -1,0 +1,82 @@
+/* La taille suit le texte voisin : tout est compté en em. */
+.plaque {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.36em 0.78em 0.38em 0.66em;
+  color: var(--blanc-voile);
+  font-weight: 650;
+  line-height: 1.15;
+  text-shadow: none;
+  white-space: nowrap;
+  transition: color 0.2s 0.12s;
+}
+
+.plaque[data-nue] {
+  width: 1.5em;
+  height: 1.5em;
+  padding: 0;
+}
+
+/* L'acier, et des lignes de traçage qui se croisent aux coins, comme à la règle avant la peinture. */
+.plaque::before {
+  --d: max(3px, 0.16em);
+  --t: max(1.5px, 0.085em);
+  --l: linear-gradient(var(--type), var(--type));
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--d));
+  z-index: -2;
+  background:
+    var(--l) 0 var(--d) / 100% var(--t),
+    var(--l) 0 calc(100% - var(--d)) / 100% var(--t),
+    var(--l) var(--d) 0 / var(--t) 100%,
+    var(--l) calc(100% - var(--d)) 0 / var(--t) 100%,
+    linear-gradient(#0a2b3b, #0a2b3b) 50% / calc(100% - 2 * var(--d)) calc(100% - 2 * var(--d));
+  background-repeat: no-repeat;
+}
+
+/* La peinture, passée de gauche à droite. */
+.plaque::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--type);
+  mask: var(--rouleau);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.5s var(--glisse);
+}
+
+.plaque svg {
+  color: var(--type);
+  transition: color 0.2s 0.12s;
+}
+
+.plaque[data-nue] svg {
+  width: 0.8em;
+  height: 0.8em;
+}
+
+.plaque[data-faite],
+.plaque[data-faite] svg {
+  color: var(--encre-nuit);
+}
+
+.plaque[data-faite]::before {
+  inset: 0;
+  background: linear-gradient(#0a2b3b, #0a2b3b);
+}
+
+.plaque[data-faite]::after {
+  clip-path: inset(0);
+}
+
+:global(html:not([data-animations='cinema'])) .plaque,
+:global(html:not([data-animations='cinema'])) .plaque :is(svg, *),
+:global(html:not([data-animations='cinema'])) .plaque::after {
+  transition: none;
+}

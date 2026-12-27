@@ -7,6 +7,7 @@ import { exiger, useDonnees } from '../commun/useDonnees'
 import compte from '../compte/Compte.module.css'
 import { ContexteTheme } from '../themes/contexte'
 import type { CoqueTheme } from '../themes/espacesCommuns'
+import { BandeDuJour } from '../themes/large/hors-espace/BandeDuJour'
 import { useEscale } from '../themes/large/hors-espace/useEscale'
 import styles from './Rappels.module.css'
 import { JOURS } from './textes'
@@ -98,6 +99,7 @@ function Reglages({ depart, fenetrePossible, enregistre }: PropsReglages) {
   const [r, setR] = useState(() => pourLesChamps(depart))
   const [message, setMessage] = useState<Message | null>(null)
   const [version, setVersion] = useState(0)
+  const large = useContext(ContexteTheme)?.id === 'large'
 
   function changer(morceau: Partial<ReglagesRappels>) {
     setMessage(null)
@@ -138,6 +140,8 @@ function Reglages({ depart, fenetrePossible, enregistre }: PropsReglages) {
   return (
     <form className={compte.carte} onSubmit={enregistrer}>
       <h2>Quand te rappeler</h2>
+      {/* Enregistré : les pavillons se hissent à nouveau. */}
+      {large && <BandeDuJour key={version} reglages={r} />}
 
       <div className={styles.ligne}>
         <span>Jamais en dehors de</span>

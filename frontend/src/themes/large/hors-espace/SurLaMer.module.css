@@ -41,6 +41,21 @@
   white-space: nowrap;
 }
 
+/* On tire dessus le temps que le serveur réponde ; s'il refuse, le nom retombe dans l'eau. */
+.ligne > b {
+  transition: transform 0.7s var(--pose);
+}
+
+.page:has([data-tire]) .ligne > b {
+  transform: translateY(-5%);
+  transition: transform 0.9s var(--hisse);
+}
+
+:global(html:not([data-animations='cinema'])) .ligne > b {
+  transform: none !important;
+  transition: none;
+}
+
 .ligne:last-child {
   height: calc(var(--corps) * 0.722);
 }

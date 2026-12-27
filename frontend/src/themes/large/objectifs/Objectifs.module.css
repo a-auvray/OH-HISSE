@@ -303,6 +303,11 @@
   font-stretch: 100%;
 }
 
+/* Ouvert, le calcul descend jusque dans le halo de la lampe : il lui faut la pleine clarté de l'encre. */
+.faits :global(.calcul-max) {
+  color: var(--texte);
+}
+
 .faits :global(.lien-depart) {
   margin-left: 0.4em;
   padding: 0.35em 0;
@@ -321,6 +326,7 @@
 }
 
 .faits summary {
+  color: var(--brume);
   padding: 0.35em 0;
 }
 

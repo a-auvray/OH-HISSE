@@ -1,0 +1,417 @@
+/*
+ * Le calendrier : la barre du mois, le registre peint, et le pied écrit sur le rouge de la coque.
+ * Tout tient dans la hauteur de la fenêtre ; seul le registre peut défiler, quand elle est trop basse.
+ */
+.calendrier {
+  --petit: max(15px, calc(17 * var(--u)));
+  --courant: max(15px, calc(19 * var(--u)));
+  --corde: repeating-linear-gradient(
+    115deg,
+    #f0d29a 0 5px,
+    #b98a4a 5px 7px,
+    #dcb573 7px 11px,
+    #8c622f 11px 12px
+  );
+  /* Une chose posée tasse un peu, puis se tait. */
+  --pose: linear(0, 0.35 12%, 0.78 24%, 1.04 36%, 1.07 43%, 1.015 58%, 0.992 70%, 1);
+  --rouleau: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='260'%3E%3Cfilter id='a' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .3' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0 0 0 .71'/%3E%3C/filter%3E%3Crect width='520' height='260' filter='url(%23a)'/%3E%3C/svg%3E");
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--courant);
+  line-height: 1.4;
+}
+
+.calendrier button,
+.calendrier select,
+.calendrier input {
+  font: inherit;
+  color: inherit;
+}
+
+.calendrier button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+}
+
+.calendrier :focus-visible {
+  outline: 3px solid var(--blanc-voile);
+  outline-offset: 3px;
+}
+
+/* ---- La barre ---- */
+.barre {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(36 * var(--u));
+  height: calc(94 * var(--u));
+  margin: 0 var(--marge);
+}
+
+.mois {
+  margin: 0;
+  font: 800 calc(86 * var(--u)) / 0.9 var(--police-grande);
+  font-stretch: 78%;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.mois span {
+  display: inline-block;
+}
+
+.mois span::first-letter {
+  text-transform: uppercase;
+}
+
+.mois span[data-sens='1'] {
+  animation: de-droite 0.42s var(--glisse);
+}
+
+.mois span[data-sens='-1'] {
+  animation: de-gauche 0.42s var(--glisse);
+}
+
+@keyframes de-droite {
+  from {
+    opacity: 0;
+    transform: translateX(0.5em);
+  }
+}
+
+@keyframes de-gauche {
+  from {
+    opacity: 0;
+    transform: translateX(-0.5em);
+  }
+}
+
+.comptes {
+  display: flex;
+  gap: calc(24 * var(--u));
+}
+
+.comptes button {
+  display: flex;
+  align-items: center;
+  gap: calc(11 * var(--u));
+  min-height: max(36px, calc(48 * var(--u)));
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+/* Peint, tracé, ou en pavillon : chaque nombre porte la marque de ce qu'il compte. */
+.comptes b {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  height: max(33px, calc(46 * var(--u)));
+  min-width: max(33px, calc(46 * var(--u)));
+  padding: 0 0.32em;
+  font: 800 max(22px, calc(32 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.35s var(--pose);
+}
+
+.comptes button:hover b {
+  transform: translateY(-3px);
+}
+
+.comptes [data-etat='faite'] b {
+  color: var(--encre-nuit);
+}
+
+.comptes [data-etat='faite'] b::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--blanc-voile);
+  mask: var(--rouleau);
+}
+
+.comptes [data-etat='prevue'] b {
+  box-shadow: inset 0 0 0 2px var(--blanc-voile);
+}
+
+.comptes [data-etat='a_rattraper'] {
+  color: var(--fanal);
+}
+
+.comptes [data-etat='a_rattraper'] b {
+  padding-right: 0.6em;
+  background: var(--fanal);
+  color: var(--encre-nuit);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.3em) 50%, 100% 100%, 0 100%);
+}
+
+.comptes button[aria-pressed='true'],
+.types button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.35em;
+}
+
+.comptes b {
+  text-decoration: none;
+}
+
+.question {
+  margin: 0;
+  font: 700 max(20px, calc(32 * var(--u))) / 1.1 var(--police-grande);
+  font-stretch: 85%;
+  white-space: nowrap;
+}
+
+.question:empty {
+  display: none;
+}
+
+.commandes {
+  display: flex;
+  gap: calc(8 * var(--u));
+  min-width: 0;
+  margin-left: auto;
+}
+
+.calendrier .bouton {
+  flex: none;
+  height: max(36px, calc(48 * var(--u)));
+  padding: 0 calc(13 * var(--u));
+  border: 0;
+  border-radius: 6px;
+  background: rgb(246 242 231 / 0.13);
+  font-size: max(15px, calc(17.5 * var(--u)));
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+
+.calendrier .bouton:hover {
+  background: rgb(246 242 231 / 0.24);
+}
+
+.calendrier .bouton:active {
+  transform: translateY(2px);
+}
+
+.calendrier .bouton[aria-pressed='true'],
+.calendrier .bouton[data-appel],
+.filtre[data-actif] .bouton {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+.barre svg,
+.pied .annonce svg {
+  display: block;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+}
+
+.calendrier .bouton[data-tourne] {
+  display: grid;
+  place-items: center;
+  width: max(36px, calc(48 * var(--u)));
+  padding: 0;
+}
+
+.filtre {
+  position: relative;
+  flex: 0 1 max(calc(232 * var(--u)), 184px);
+  min-width: 118px;
+}
+
+.calendrier .filtre select {
+  appearance: none;
+  width: 100%;
+  padding-right: 2em;
+  text-overflow: ellipsis;
+}
+
+.filtre option {
+  background: var(--petrole);
+  color: var(--blanc-voile);
+}
+
+.filtre svg {
+  position: absolute;
+  top: 50%;
+  right: 0.6em;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.filtre[data-actif] svg {
+  color: var(--encre-nuit);
+}
+
+/* Sur un petit écran, le filtre garde la place d'écrire ce qu'il montre. */
+@media (max-width: 1400px) {
+  .long {
+    display: none;
+  }
+}
+
+.erreurs {
+  flex: none;
+  margin: 0 var(--marge) 6px;
+  padding-left: 0.8em;
+  border-left: 4px solid var(--pavillon-force);
+  font-weight: 600;
+}
+
+.erreurs p {
+  margin: 0;
+}
+
+/* ---- Le registre ---- */
+.table {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tetes {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: calc(4 * var(--u)) var(--marge) 0;
+  color: var(--brume);
+  font-size: var(--petit);
+  font-weight: 560;
+  line-height: max(21px, calc(30 * var(--u)));
+}
+
+.tetes span::first-letter {
+  text-transform: uppercase;
+}
+
+.tetes [data-ici] {
+  color: var(--fanal);
+  font-weight: 680;
+}
+
+/* ---- Le pied, écrit sur le rouge ---- */
+.pied {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(40 * var(--u));
+  height: 9.2vh;
+  /* La ligne blanche du navire passe juste au-dessus ; en bas à droite, deux boutons de l'appli. */
+  margin: 3.7vh max(calc(122 * var(--u)), 104px) 0 var(--marge);
+}
+
+.annonce {
+  flex: 0 0 auto;
+  max-width: 70%;
+  font-size: max(15px, calc(21 * var(--u)));
+  font-weight: 600;
+}
+
+.annonce p {
+  margin: 0;
+}
+
+.annonce > div {
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  animation: monter 0.4s var(--glisse);
+}
+
+@keyframes monter {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.annonce button {
+  flex: none;
+  min-width: 32px;
+  min-height: 36px;
+  font-weight: 700;
+}
+
+.annonce button svg {
+  margin: auto;
+}
+
+.annonce [data-annuler] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 calc(30 * var(--u));
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.types button {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 32px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.types [data-barree] {
+  color: var(--brume);
+  text-decoration: line-through;
+}
+
+.types [data-barree][aria-pressed='true'] {
+  text-decoration: line-through underline;
+}
+
+/* Le rappel se déplie quelques secondes en bas à gauche : ce qui s'écrit au pied se range à côté. */
+:global(html):has(aside[data-deplie]:not([data-replie])) .pied {
+  margin-left: 690px;
+}
+
+:global(html):has(aside[data-deplie]:not([data-replie])) [data-annonce] .types {
+  display: none;
+}
+
+:global(html[data-animations='immobile']) .calendrier *,
+:global(html[data-animations='immobile']) .calendrier *::before,
+:global(html[data-animations='immobile']) .calendrier *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+:global(html[data-animations='sobre']) .calendrier .mois span,
+:global(html[data-animations='sobre']) .calendrier .annonce > div {
+  animation: paraitre 0.2s;
+}
+
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}

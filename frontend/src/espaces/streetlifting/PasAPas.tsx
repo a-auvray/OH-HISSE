@@ -6,6 +6,9 @@ import styles from './PasAPas.module.css'
 /**
  * Le large : un grand chiffre entre un moins et un plus. Garder le bouton enfoncé fait défiler. Au clavier,
  * le champ suffit : les deux boutons ne prennent pas le focus. Les autres thèmes gardent le champ seul.
+ *
+ * La souris agit dès l'appui. Au doigt, on ne sait pas encore si le geste touche ou fait défiler la page : le
+ * cran attend le clic, que le navigateur n'envoie pas après un défilement.
  */
 export function PasAPas({
   nom,
@@ -21,6 +24,8 @@ export function PasAPas({
 }) {
   const large = useContext(ContexteTheme)?.id === 'large'
   const minuterie = useRef(0)
+  /** Vrai si l'appui en cours a déjà changé la valeur : le clic qui suit n'a plus rien à faire. */
+  const aAgi = useRef(true)
   const appliquer = useRef<(sens: 1 | -1) => void>(() => undefined)
   useEffect(() => {
     appliquer.current = (sens) => {
@@ -34,9 +39,11 @@ export function PasAPas({
   const lacher = () => clearTimeout(minuterie.current)
   const appuyer = (sens: 1 | -1) => (e: PointerEvent) => {
     if (e.button !== 0) return
-    appliquer.current(sens)
+    aAgi.current = e.pointerType === 'mouse'
+    if (aAgi.current) appliquer.current(sens)
     const repeter = (delai: number) => {
       minuterie.current = window.setTimeout(() => {
+        aAgi.current = true
         appliquer.current(sens)
         repeter(85)
       }, delai)
@@ -56,8 +63,8 @@ export function PasAPas({
       onPointerLeave={lacher}
       onPointerCancel={lacher}
       onClick={(e) => {
-        // La souris a déjà agi à l'appui ; un lecteur d'écran n'envoie que le clic.
-        if (e.detail === 0) appliquer.current(sens)
+        // Un lecteur d'écran n'envoie que le clic, sans appui avant.
+        if (e.detail === 0 || !aAgi.current) appliquer.current(sens)
       }}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true">

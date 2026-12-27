@@ -1,5 +1,5 @@
-import { AnimatePresence } from 'motion/react'
-import { type ReactNode, useEffect, useMemo, useState, type WheelEvent } from 'react'
+import { AnimatePresence, useIsPresent } from 'motion/react'
+import { type ReactNode, useEffect, useMemo, useRef, useState, type WheelEvent } from 'react'
 import { Link } from 'react-router'
 
 import type { Conditions, Niveau } from '../../../api/types'
@@ -50,7 +50,7 @@ function useMaintenant(): number {
   return maintenant
 }
 
-/** Vrai si la touche sert déjà ailleurs : un choix de plage, un champ, le curseur lui-même. */
+/** Vrai si la touche sert déjà ailleurs : un choix de plage, un champ, le curseur, les réglages ouverts. */
 const occupe = (e: KeyboardEvent) =>
   e.defaultPrevented ||
   e.altKey ||
@@ -58,7 +58,8 @@ const occupe = (e: KeyboardEvent) =>
   e.metaKey ||
   !!(e.target as HTMLElement | null)?.closest?.(
     'input, textarea, select, [role="radiogroup"], [role="slider"]',
-  )
+  ) ||
+  !!document.querySelector('[data-panneau]')
 
 /**
  * Les conditions de la mer au Large : la grande bouée porte la couleur du danger, la réponse est écrite en
@@ -70,14 +71,19 @@ export function ConditionsLarge({ conditions, spotId }: { conditions: Conditions
   const maintenant = useMaintenant()
   const decalage = useDecalage()
   const [detail, setDetail] = useState(false)
+  /** Faux pendant le voyage de départ : encore à l'écran, la page ne répond plus au clavier ni ne règle la mer. */
+  const presente = useIsPresent()
+  /** Vrai dès que → a été enfoncée ici : tenue depuis l'accueil, elle ne fait pas défiler l'heure. */
+  const avance = useRef(false)
 
   const courbe = useMemo(() => courbeDeMaree(conditions), [conditions])
   const meteo = useMemo(() => pourLeMonde(conditions), [conditions])
   useEffect(() => {
+    if (!presente) return
     monde.donnerMeteo(meteo)
     // Le monde lit aussi la météo de lui-même, pour la plage par défaut : ici, c'est la plage choisie qui compte.
     return monde.abonner(() => monde.donnerMeteo(meteo))
-  }, [meteo])
+  }, [meteo, presente])
   useEffect(
     () => () => {
       // Un autre onglet de Marine montre le présent. Vers un autre lieu, le voyage s'en charge déjà.
@@ -103,10 +109,12 @@ export function ConditionsLarge({ conditions, spotId }: { conditions: Conditions
   }
 
   useEffect(() => {
+    if (!presente) return
     const auClavier = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight' && !e.repeat) avance.current = true
       if (e.key === 'Escape' && detail) setDetail(false)
       else if (detail || occupe(e)) return
-      else if (e.key === 'ArrowRight') choisir(instant + HEURE)
+      else if (e.key === 'ArrowRight' && avance.current) choisir(instant + HEURE)
       else if (choisi !== null && e.key === 'ArrowLeft') choisir(instant - HEURE)
       else if (choisi !== null && e.key === 'Escape') monde.regarderHeure(0)
       // Flèche gauche maintenue : on s'arrête à maintenant, sans repartir à l'accueil dans l'élan.

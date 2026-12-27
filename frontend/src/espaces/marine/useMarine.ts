@@ -10,7 +10,7 @@ import { exiger, useDonnees } from '../../commun/useDonnees'
  * choisie (la première par défaut) et ses conditions. Commun à tous les thèmes.
  */
 export function useMarine() {
-  const [spots] = useDonnees(
+  const [spots, relirePlages] = useDonnees(
     async () => exiger(await api.GET('/api/marine/spots'), (e) => messageErreur(e)),
     [],
   )
@@ -31,5 +31,13 @@ export function useMarine() {
     [spotId],
   )
 
-  return { spots, spotId, choisirSpot, conditions, recharger }
+  // Sans les plages, on ne demande rien à la mer : leur panne est celle de la page, « Réessayer » les relit.
+  const panne = spots.etat === 'erreur'
+  return {
+    spots,
+    spotId,
+    choisirSpot,
+    conditions: panne ? spots : conditions,
+    recharger: panne ? relirePlages : recharger,
+  }
 }

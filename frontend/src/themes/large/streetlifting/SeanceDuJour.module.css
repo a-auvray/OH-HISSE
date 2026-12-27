@@ -38,28 +38,12 @@
   animation: entrer 0.6s var(--glisse) backwards;
 }
 
-.pavillon {
-  --p: var(--pavillon-volume);
-  display: inline-flex;
-  padding: 0.4em 1.35em 0.4em 0.8em;
-  background: var(--p);
-  color: var(--encre-nuit);
-  font-weight: 650;
-  white-space: nowrap;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.62em) 50%, 100% 100%, 0 100%);
-  transform-origin: 0 50%;
-  animation: deployer 0.9s var(--hisse) backwards;
-}
-
-.pavillon[data-type='force'],
 .case[data-type='force'] {
   --p: var(--pavillon-force);
 }
-.pavillon[data-type='poids_de_corps'],
 .case[data-type='poids_de_corps'] {
   --p: var(--pavillon-poids-de-corps);
 }
-.pavillon[data-type='test'],
 .case[data-type='test'] {
   --p: var(--pavillon-test);
 }
@@ -68,7 +52,6 @@
 .nom {
   --corps: clamp(max(34px, 62 * var(--u)), calc(1290 * var(--u) / (var(--n) * 0.37)), calc(120 * var(--u)));
   margin: calc(2 * var(--u)) 0 calc(8 * var(--u));
-  overflow: hidden;
   padding-block: 0.04em 0.1em;
   font: 800 var(--corps) / 0.88 var(--police-grande);
   font-stretch: 80%;
@@ -81,9 +64,12 @@
   --corps: clamp(max(32px, 52 * var(--u)), calc(1290 * var(--u) / (var(--n) * 0.37)), calc(94 * var(--u)));
 }
 
-.nom span {
-  display: inline-block;
-  animation: sortir 1s var(--hisse) 0.05s backwards;
+/* Un mot par pochoir : le nom passe à la ligne entre deux mots. Le rouleau le découvre d'un trait. */
+.nom > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.22em;
+  animation: rouler 0.75s cubic-bezier(0.5, 0, 0.15, 1) 0.05s backwards;
 }
 
 .infos {
@@ -118,21 +104,21 @@
   list-style: none;
 }
 
-/* Une flamme par séance du bloc. */
+/* Une case par séance du bloc : peinte, tracée, ou sous le fanal. */
 .avancement li {
   width: max(9px, calc(13 * var(--u)));
   height: max(12px, calc(17 * var(--u)));
-  background: rgb(246 242 231 / 0.26);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  box-shadow: inset 0 0 0 1.5px rgb(246 242 231 / 0.55);
 }
 
 .avancement li[data-etat='fait'] {
-  background: rgb(246 242 231 / 0.78);
+  background: var(--blanc-voile);
 }
 
 .avancement li[data-etat='courant'] {
   background: var(--fanal);
-  scale: 1.25;
+  box-shadow: 0 0 calc(14 * var(--u)) 1px rgb(255 196 107 / 0.55);
+  scale: 1.2;
 }
 
 .lien {
@@ -293,6 +279,7 @@
 }
 
 .charge small {
+  margin-left: 0.16em;
   font-size: 0.48em;
   letter-spacing: -0.01em;
 }
@@ -327,12 +314,10 @@
   align-items: flex-start;
   width: 100%;
   height: calc(106 * var(--u));
-  padding: calc(12 * var(--u)) calc(14 * var(--u));
-  overflow: hidden;
+  padding: calc(12 * var(--u)) calc(11 * var(--u)) calc(12 * var(--u)) calc(13 * var(--u));
   border: 0;
-  border-radius: 9px;
+  border-radius: 0;
   background: rgb(2 14 22 / 0.24);
-  box-shadow: inset 0 0 0 2px rgb(246 242 231 / 0.36);
   color: var(--blanc-voile);
   text-align: left;
   transition:
@@ -341,19 +326,38 @@
     color 0.2s;
 }
 
+/* Tracée : des lignes qui se croisent aux coins, comme à la règle avant la peinture. */
+.case::before {
+  --l: linear-gradient(var(--trait), var(--trait));
+  --trait: rgb(246 242 231 / 0.5);
+  --t: 2px;
+  --d: min(5px, calc(4.6 * var(--u)));
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--d));
+  z-index: -2;
+  background:
+    var(--l) 0 var(--d) / 100% var(--t),
+    var(--l) 0 calc(100% - var(--d)) / 100% var(--t),
+    var(--l) var(--d) 0 / var(--t) 100%,
+    var(--l) calc(100% - var(--d)) 0 / var(--t) 100%;
+  background-repeat: no-repeat;
+}
+
+/* Peinte : le rouleau passe de gauche à droite. */
 .case::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--p);
-  transform: scaleY(0);
-  transform-origin: 50% 100%;
-  transition: transform 0.3s var(--glisse);
+  mask: var(--rouleau);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.25s var(--glisse);
 }
 
 .case span {
-  font: 560 max(13px, calc(16 * var(--u))) / 1 var(--police-texte);
+  font: 560 max(15px, calc(17 * var(--u))) / 1 var(--police-texte);
   white-space: nowrap;
 }
 
@@ -375,31 +379,38 @@
   transform: translateY(-4px);
 }
 
-/* La série à faire : la seule case claire de la page. */
+/* La série à faire : le fanal est accroché là, et nulle part ailleurs sur la page. */
 .case[data-ici] {
-  background: var(--blanc-voile);
-  box-shadow: 0 calc(16 * var(--u)) calc(30 * var(--u)) rgb(0 8 14 / 0.42);
-  color: var(--encre-nuit);
-  transform: scale(1.05);
+  background: radial-gradient(120% 130% at 50% 100%, rgb(255 196 107 / 0.3), rgb(255 196 107 / 0.06) 75%), #0a2b3b;
 }
 
-.case[data-ici]:hover {
-  transform: scale(1.05) translateY(-4px);
+.case[data-ici]::before {
+  --trait: var(--fanal);
+  --t: 3px;
+}
+
+.case[data-ici] span {
+  color: var(--fanal);
+  font-weight: 650;
 }
 
 .case[aria-pressed='true'] {
+  background: #0a2b3b;
   color: var(--encre-nuit);
-  /* L’encre attend que la toile soit derrière elle. */
-  transition-delay: 0s, 0s, 0.2s;
+  /* L’encre attend que la peinture soit derrière elle. */
+  transition-delay: 0s, 0s, 0.12s;
+}
+
+.case[aria-pressed='true']::before {
+  opacity: 0;
 }
 
 .case[aria-pressed='true']::after {
-  transform: none;
-  transition: transform 0.62s var(--hisse);
+  clip-path: inset(0);
+  transition: clip-path 0.45s cubic-bezier(0.5, 0, 0.15, 1);
 }
 
-.case:active,
-.case[data-ici]:active {
+.case:active {
   transform: scale(0.97);
   transition-duration: 0.1s;
 }
@@ -420,16 +431,42 @@
 
 /* Une seule ligne au programme : elle prend toute la place. */
 .page[data-exercices='1'] .nom {
-  --corps: clamp(max(34px, 62 * var(--u)), calc(1290 * var(--u) / (var(--n) * 0.37)), calc(158 * var(--u)));
+  --corps: clamp(max(34px, 62 * var(--u)), calc(1290 * var(--u) / (var(--n) * 0.37)), calc(150 * var(--u) - 0.4 * var(--pris)));
 }
 .page[data-exercices='1'] .exercice {
   grid-template-columns: calc(560 * var(--u)) minmax(0, 1fr);
 }
 .page[data-exercices='1'] .charge {
-  font-size: calc(188 * var(--u));
+  font-size: calc(188 * var(--u) - 0.5 * var(--pris));
 }
 .page[data-exercices='1'] .case {
-  height: calc(150 * var(--u));
+  height: calc(150 * var(--u) - 0.24 * var(--pris));
+}
+
+/*
+ * Un ou deux exercices sous les pavillons à rattraper : le nom et les rangs rendent la hauteur que cette rangée prend,
+ * pour que la dernière charge se lise sans défiler. Sans pavillons, rien ne change.
+ */
+.page:is([data-exercices='1'], [data-exercices='2']) {
+  --pris: var(--haut-rattrapage, 0px);
+}
+.page[data-exercices='2'] .nom {
+  --corps: clamp(
+    max(34px, 62 * var(--u)),
+    calc(1290 * var(--u) / (var(--n) * 0.37)),
+    calc(120 * var(--u) - 0.33 * var(--pris))
+  );
+}
+.page[data-exercices='2'] .charge:not(:has(.enMots)) {
+  font-size: calc(116 * var(--u) - 0.2 * var(--pris));
+  /* Le vide sous les chiffres ne compte pas : il ferait paraître une barre de défilement pour un pixel. */
+  contain: layout;
+}
+.page[data-exercices='2'] .case {
+  height: calc(106 * var(--u) - 0.18 * var(--pris));
+}
+.page[data-exercices='2'] .cases:not([data-serrees]) .case b {
+  font-size: calc(74 * var(--u) - 0.17 * var(--pris));
 }
 
 /* Trois exercices et plus : les rangs se serrent, les chiffres restent grands. */
@@ -536,15 +573,12 @@
     transform: translateY(16px);
   }
 }
-@keyframes sortir {
+@keyframes rouler {
   from {
-    transform: translateY(112%);
+    clip-path: inset(-10% 100% -10% 0);
   }
-}
-@keyframes deployer {
-  from {
-    transform: scaleX(0.2);
-    opacity: 0;
+  to {
+    clip-path: inset(-10% 0 -10% 0);
   }
 }
 @keyframes tendre {
@@ -566,7 +600,7 @@
 /* Sobre : de simples fondus. */
 :global(html[data-animations='sobre'])
   .page
-  :is(.quand, .infos, .consigne, .exercice, .carene, .nom span, .pavillon) {
+  :is(.quand, .infos, .consigne, .exercice, .carene, .nom > span) {
   animation: paraitre 0.4s backwards;
 }
 :global(html[data-animations='sobre']) .page .saisir,

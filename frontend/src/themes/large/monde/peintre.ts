@@ -1,5 +1,6 @@
 import { bruit } from './bruit'
 import { borne, type Couleur, lineaire, type Lumiere } from './lumiere'
+import { type Reponse } from './main'
 import FRAGMENT from './monde.frag?raw'
 
 const SOMMET =
@@ -38,6 +39,10 @@ export interface Etat {
   ambiance: [number, number, number]
   /** Le pavillon hissé au grand mât, à la couleur de la séance ; 0 en dernier : pas de pavillon. */
   pavillon: Quatre
+  /** Ce que la main fait au monde (main.ts). */
+  reponse: Reponse
+  /** La lune des pages du soir : place à l'écran, rayon, force ; et son éclat. */
+  soir: [...Quatre, number]
 }
 
 /** Les luminances peintes à l'écran, en petit : de quoi choisir l'encre d'un texte. */
@@ -65,10 +70,13 @@ export class Peintre {
   private gl: WebGL2RenderingContext | null = null
   private u: Record<string, WebGLUniformLocation | null> = {}
   private lettres: WebGLTexture | null = null
+  private pochoirs: WebGLTexture | null = null
   private sonde: { image: WebGLFramebuffer; tampon: WebGLBuffer; largeur: number; hauteur: number } | null =
     null
   private sondage = false
+  /** Ce que la machine sait peindre, et la largeur de la fenêtre où on l'a appris. */
   private largeur = DEPART
+  private apprise = 0
   private ferme = false
   private chrono: ChronoGL | null = null
   private question: WebGLQuery | null = null
@@ -170,6 +178,14 @@ export class Peintre {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    this.pochoirs = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D, this.pochoirs)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.uniform1i(this.u.uPe ?? null, 3)
     gl.uniform1i(this.u.uN ?? null, 0)
     gl.uniform1i(this.u.uX ?? null, 1)
     this.chrono = gl.getExtension('EXT_disjoint_timer_query_webgl2') as ChronoGL | null
@@ -182,6 +198,11 @@ export class Peintre {
   taille(): void {
     const gl = this.gl
     if (!gl) return
+    // Une petite fenêtre n'apprend rien d'une grande : agrandie, elle repart au moins du départ.
+    if (this.apprise && window.innerWidth > this.apprise) {
+      this.largeur = Math.max(this.largeur, DEPART)
+      this.apprise = 0
+    }
     const ecran = window.innerWidth * (window.devicePixelRatio || 1)
     const k = Math.min(ecran, this.largeur, LARGEUR_MAX) / window.innerWidth
     const l = Math.max(1, Math.round(window.innerWidth * k))
@@ -194,8 +215,11 @@ export class Peintre {
   /** Une machine qui peine reçoit moins de pixels, jamais moins d'images ; une bonne carte en reçoit plus. */
   qualite(facteur: number): void {
     const ecran = Math.min(window.innerWidth * (window.devicePixelRatio || 1), LARGEUR_MAX)
+    // Déjà à la définition de l'écran : la fenêtre ne doit pas rogner ce que la machine sait faire.
+    if (facteur >= 1 && this.largeur >= ecran) return
     const avant = Math.min(this.largeur, ecran)
-    this.largeur = borne(avant * facteur, Math.min(ecran, 620), ecran)
+    this.largeur = borne(avant * facteur, Math.min(ecran, 620), LARGEUR_MAX)
+    this.apprise = window.innerWidth
   }
 
   /** Vrai si la carte dit elle-même le temps qu'elle passe : inutile alors de le deviner aux images perdues. */
@@ -210,6 +234,17 @@ export class Peintre {
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D, this.lettres)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+  }
+
+  /** Ce qui est peint au pochoir sur la coque (coque.ts). */
+  peindreCoque(source: HTMLCanvasElement): void {
+    const gl = this.gl
+    if (!gl) return
+    gl.activeTexture(gl.TEXTURE3)
+    gl.bindTexture(gl.TEXTURE_2D, this.pochoirs)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.generateMipmap(gl.TEXTURE_2D)
   }
 
   peindre(e: Etat): void {
@@ -250,6 +285,20 @@ export class Peintre {
     gl.uniform4fv(u('uMt'), e.meteo)
     gl.uniform3f(u('uMa'), ...e.ambiance)
     gl.uniform4fv(u('uPav'), e.pavillon)
+    const r = e.reponse
+    gl.uniform4fv(u('uMain'), r.main)
+    gl.uniform3i(u('uNb'), ...r.nombres)
+    gl.uniform3fv(u('uBal'), r.balance)
+    // Au repos il n'y a rien à dire : ni sillage, ni ronds, ni bulles.
+    if (r.nombres[0]) gl.uniform4fv(u('uSi'), r.sillage)
+    if (r.nombres[1]) {
+      gl.uniform4fv(u('uRo'), r.ronds)
+      gl.uniform1fv(u('uVa'), r.vagues)
+    }
+    if (r.nombres[2]) gl.uniform4fv(u('uBu'), r.bulles)
+    const [sx, sy, sr, sf, se] = e.soir
+    gl.uniform4f(u('uNu'), sx, sy, sr, sf)
+    gl.uniform1f(u('uNe'), se)
   }
 
   /** Une image sur vingt est chronométrée par la carte ; la définition suit, jamais à chaque image. */

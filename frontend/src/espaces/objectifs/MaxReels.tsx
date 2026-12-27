@@ -1,10 +1,15 @@
+import { use, useEffect, useState } from 'react'
+
 import { api } from '../../api/client'
 import type { components } from '../../api/schema'
 import { messageErreur } from '../../api/types'
-import { charge, dateLongue, nombre } from '../../commun/format'
+import { charge, chargeSansUnite, dateLongue, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
+import { ContexteTheme } from '../../themes/contexte'
+import { Fonte, FonteTracee } from '../../themes/large/pieces/Fonte'
 import { EtiquetteMethode } from '../streetlifting/EtiquetteMethode'
 import ui from '../streetlifting/ui.module.css'
+import { jamaisVu, maxBattu, retenir } from './maxBattu'
 import styles from './MaxReels.module.css'
 
 type MaxReel = components['schemas']['MaxReel']
@@ -55,14 +60,40 @@ export function MaxReels() {
   )
 }
 
+/**
+ * Le large : le max, coulé dans son poids de fonte, au bout de la corde. Battu depuis ta dernière visite, il tombe
+ * de tout son poids. Sans max, le poids est seulement tracé.
+ */
+function Poids({ mouvement: m }: { mouvement: MaxReel }) {
+  const [neuf] = useState(() => maxBattu(m) !== undefined && jamaisVu(m))
+  useEffect(() => retenir(m), [m])
+  return (
+    <div className={styles.poids} data-neuf={neuf || undefined} aria-hidden="true">
+      {m.actuel ? (
+        <Fonte chiffre={chargeSansUnite(m.actuel.charge_kg, true)} unite="kg" />
+      ) : (
+        <FonteTracee />
+      )}
+    </div>
+  )
+}
+
 function Mouvement({ mouvement: m }: { mouvement: MaxReel }) {
+  const large = use(ContexteTheme)?.id === 'large'
+  const gain = large ? maxBattu(m) : undefined
   return (
     <article
       className={`${ui.carte} ${styles.plaque}`}
       data-grave={m.actuel ? 'oui' : 'non'}
       aria-label={m.exercice}
     >
+      {large && <Poids mouvement={m} />}
       <h2 className={ui.etiquette}>{m.exercice}</h2>
+      {gain !== undefined && (
+        <p className={styles.battu}>
+          {gain === null ? 'Ton premier max' : `Battu de ${nombre(gain)} kg`}
+        </p>
+      )}
       {m.actuel ? (
         <>
           <p className={`${ui.chiffre} ${styles.valeur}`}>{charge(m.actuel.charge_kg, m.charge_externe)}</p>

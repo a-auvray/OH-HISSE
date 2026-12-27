@@ -178,12 +178,16 @@ themes/large/
   monde/peintre.ts     le contexte WebGL : ouvrir, peindre, mesurer, rendre
   monde/monde.ts       l'objet unique : où est la caméra, quelle heure on regarde, quel temps il fait
   cadrages.ts          pour chaque route : la place de la coque et l'épaisseur du voile de nuit
-  pieces/              le cordage, les nombres qui défilent
+  pieces/              le cordage, les nombres qui défilent, le pochoir (`Pochoir.tsx`, dessin dans `rouleau.ts`)
   <espace>/            les vues du thème
 ```
 
 - **L'encre suit la lumière :** un texte posé sur le paysage porte `data-encre` ; `monde.ts` lit les pixels
   peints dessous et le passe en clair ou en sombre. Sur la coque, sous l'eau et sous le voile, il est clair.
+- **Tracé ou peint :** au pochoir, un contour est à faire ou proposé, un plein est fait. `<Pochoir texte peint />`
+  garde un vrai texte dessous, pour les lecteurs d'écran et la copie.
+- **La saisie** (`streetlifting/saisie/`) écrit la séance en phrases. `ecriture.ts` dit ce qui est tracé ou peint
+  (pur, testé) ; les règles et les appels sont ceux de la page commune (`useSaisie.ts`, `gestes.ts`, `kilos.ts`).
 - **`vuesPropres` :** ce thème a dessiné ses pages, les variantes d'espace ne s'y appliquent pas. Les choix de
   variantes restent mémorisés pour les autres thèmes.
 - **Sans WebGL**, un ciel et une mer en dégradé CSS remplacent le canvas ; tout le reste marche.

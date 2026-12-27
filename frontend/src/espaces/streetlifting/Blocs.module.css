@@ -662,11 +662,10 @@
 :global(html[data-theme='large']) .page .action {
   display: inline-block;
   margin-right: 0.8em;
-  padding: 0.3em 1.3em 0.3em 0.75em;
+  padding: 0.3em 0.75em;
   background: var(--action);
   color: var(--encre-nuit);
   font-weight: 650;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
 }
 :global(html[data-theme='large']) .page .action + .point {
   display: none;
@@ -723,14 +722,14 @@
   font-size: var(--t-texte);
 }
 :global(html[data-theme='large']) .page .type {
-  padding: 0.32em 1.3em 0.32em 0.75em;
+  padding: 0.32em 0.75em;
   border-radius: 0;
-  background: var(--bloc);
-  color: var(--encre-nuit);
+  background: #0a2b3b;
+  box-shadow: inset 0 0 0 2px var(--bloc);
+  color: var(--texte);
   font-weight: 650;
   letter-spacing: 0;
   text-transform: none;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.62em) 50%, 100% 100%, 0 100%);
 }
 :global(html[data-theme='large']) .page .enCours {
   color: var(--texte);
@@ -753,15 +752,6 @@
   color: var(--brume);
   font-size: var(--t-texte);
 }
-:global(html[data-theme='large']) .page .barre {
-  height: calc(8 * var(--u));
-  border-radius: 9px;
-  background: rgb(246 242 231 / 0.2);
-}
-:global(html[data-theme='large']) .page .barre span {
-  border-radius: 9px;
-  background: var(--bloc);
-}
 :global(html[data-theme='large']) .page .adaptations {
   padding: 0;
   border: 0;
@@ -771,10 +761,10 @@
 
 /* La ligne de temps : un filin, et chaque séance à sa place entre la première et la dernière. */
 :global(html[data-theme='large']) .page .frise {
-  --pavillon: max(14px, min(calc(30 * var(--u)), calc(900 * var(--u) / var(--n))));
+  --pavillon: max(16px, min(calc(34 * var(--u)), calc(900 * var(--u) / var(--n))));
   position: relative;
   grid-area: 1 / 2 / span 5 / 3;
-  padding-top: calc(112 * var(--u));
+  padding-top: calc(120 * var(--u));
 }
 :global(html[data-theme='large']) .page .frise::before {
   content: '';
@@ -807,6 +797,7 @@
 }
 :global(html[data-theme='large']) .page .modeles li {
   --couleur-type: var(--pavillon-force);
+  --signe: var(--signe-force);
   align-content: start;
   gap: calc(9 * var(--u));
   padding: 0;
@@ -814,12 +805,15 @@
 }
 :global(html[data-theme='large']) .page .modeles li[data-type='volume'] {
   --couleur-type: var(--pavillon-volume);
+  --signe: var(--signe-volume);
 }
 :global(html[data-theme='large']) .page .modeles li[data-type='poids_de_corps'] {
   --couleur-type: var(--pavillon-poids-de-corps);
+  --signe: var(--signe-poids-de-corps);
 }
 :global(html[data-theme='large']) .page .modeles li[data-type='test'] {
   --couleur-type: var(--pavillon-test);
+  --signe: var(--signe-test);
 }
 :global(html[data-theme='large']) .page .modeles li[data-etat='retard'] {
   --couleur-type: var(--pavillon-retard);
@@ -828,22 +822,55 @@
   opacity: 0.55;
 }
 
-/* Le titre de la séance est son pavillon : plein quand elle est faite, sombre à bord de couleur sinon. */
+/* Le titre de la séance est sa plaque : peinte quand elle est faite, tracée sinon, avec le signe de son type. */
 :global(html[data-theme='large']) .page .modeles li[data-etat] > strong {
-  padding: 0.5em 1.5em 0.5em 0.8em;
-  background:
-    linear-gradient(90deg, var(--couleur-type) 5px, transparent 5px),
-    color-mix(in oklab, var(--couleur-type) 27%, #0a2230);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  padding: 0.5em 0.8em;
+  background: #0a2b3b;
+  box-shadow: inset 0 0 0 2px var(--couleur-type);
   color: var(--texte);
   font-size: var(--t-texte);
   font-weight: 620;
   line-height: 1.2;
   overflow-wrap: anywhere;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.65em) 50%, 100% 100%, 0 100%);
+}
+:global(html[data-theme='large']) .page .modeles li[data-etat] > strong::before {
+  content: '';
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  background: var(--couleur-type);
+  mask: var(--signe) center / contain no-repeat;
 }
 :global(html[data-theme='large']) .page .modeles li[data-etat='faite'] > strong {
-  background: var(--couleur-type);
+  box-shadow: none;
   color: var(--encre-nuit);
+}
+:global(html[data-theme='large']) .page .modeles li[data-etat='faite'] > strong::before {
+  background: var(--encre-nuit);
+}
+:global(html[data-theme='large']) .page .modeles li[data-etat='faite'] > strong::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--couleur-type);
+  mask: var(--rouleau);
+}
+/* À rattraper : le pavillon ambre, il t'attend. */
+:global(html[data-theme='large']) .page .modeles li[data-etat='retard'] > strong {
+  padding-right: 1.5em;
+  background: var(--pavillon-retard);
+  box-shadow: none;
+  color: var(--encre-nuit);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.65em) 50%, 100% 100%, 0 100%);
+}
+:global(html[data-theme='large']) .page .modeles li[data-etat='retard'] > strong::before {
+  background: var(--encre-nuit);
 }
 :global(html[data-theme='large']) .page .modeles span {
   color: var(--brume);
@@ -860,25 +887,35 @@
   content: '';
   position: absolute;
   left: calc(var(--x) * (100% - var(--pavillon)) - var(--pile) * (var(--pavillon) + 4px));
-  top: calc(15 * var(--u));
+  top: calc(26 * var(--u));
   width: var(--pavillon);
-  height: max(24px, calc(43 * var(--u)));
+  height: var(--pavillon);
   background: var(--couleur-type);
-  /* Prévue : une toile presque vide, au bord de couleur. */
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 43' preserveAspectRatio='none'%3E%3Cpath d='M1.75 0V39.5L15 30.5 28.25 39.5V0' fill='%23000' fill-opacity='.26' stroke='%23000' stroke-width='3.5'/%3E%3C/svg%3E")
-    0 0 / 100% 100%;
-  transform-origin: 50% 0;
-  transition: transform 0.35s var(--glisse);
-  animation: pendre 0.75s 0.15s var(--hisse) backwards;
+  /* À venir : le signe et le tracé de la plaque. */
+  mask:
+    var(--signe) center / 48% no-repeat,
+    linear-gradient(#000 0 0) 0 0 / 100% 2px no-repeat,
+    linear-gradient(#000 0 0) 0 100% / 100% 2px no-repeat,
+    linear-gradient(#000 0 0) 0 0 / 2px 100% no-repeat,
+    linear-gradient(#000 0 0) 100% 0 / 2px 100% no-repeat;
+  transform-origin: 50% calc(-10 * var(--u));
+  transition: scale 0.35s var(--glisse);
+  animation: pendre 0.9s calc(0.25s + var(--x) * 0.7s) ease-out backwards;
 }
 :global(html[data-theme='large']) .page .frise li[data-etat='faite']::before {
+  background: var(--signe) center / 52% no-repeat, var(--couleur-type);
+  mask: none;
+}
+:global(html[data-theme='large']) .page .frise li[data-etat='retard']::before {
+  top: calc(15 * var(--u));
+  height: calc(var(--pavillon) * 1.45);
   mask: none;
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
 }
 :global(html[data-theme='large']) .page .frise li:hover::before {
-  transform: scale(1.3);
+  scale: 1.3;
 }
-/* Aujourd'hui : une bille de voile sur le filin. */
+/* Aujourd'hui : le fanal, accroché au filin. */
 :global(html[data-theme='large']) .page .frise[data-en-route]::after {
   content: '';
   position: absolute;
@@ -888,17 +925,19 @@
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  background: var(--blanc-voile);
-  box-shadow: 0 0 0 max(3px, calc(4 * var(--u))) rgb(4 19 31 / 0.8);
+  background: #fff0c4;
+  box-shadow:
+    0 0 0 max(3px, calc(4 * var(--u))) var(--fanal),
+    0 0 calc(26 * var(--u)) calc(8 * var(--u)) rgb(255 196 107 / 0.5);
 }
 /* La date, sous le premier, le dernier et celui qu'on regarde. */
 :global(html[data-theme='large']) .page .frise li[data-jour]::after {
   content: attr(data-jour);
   position: absolute;
   left: calc(var(--x) * (100% - var(--pavillon)));
-  top: calc(66 * var(--u));
+  top: calc(74 * var(--u));
   color: var(--texte);
-  font-size: max(13px, calc(16 * var(--u)));
+  font-size: max(15px, calc(16 * var(--u)));
   font-weight: 560;
   line-height: 1.3;
   white-space: nowrap;
@@ -968,15 +1007,26 @@
     transform: scaleX(0);
   }
 }
+/* Elle se décroche, se balance deux fois, et se tait. */
 @keyframes pendre {
-  from {
+  0% {
     opacity: 0;
-    transform: scaleY(0.2);
+    transform: translateY(-70%) rotate(24deg);
+  }
+  35% {
+    opacity: 1;
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(7deg);
+  }
+  82% {
+    transform: rotate(-3deg);
   }
 }
 :global(html[data-theme='large']:is([data-animations='immobile'], [data-animations='sobre']))
   .page
-  :is(.apercu, .frise, .frise li, .barre span)::before,
+  :is(.apercu, .frise, .frise li)::before,
 :global(html[data-theme='large']:is([data-animations='immobile'], [data-animations='sobre'])) .page .apercu {
   animation: none;
   transition: none;

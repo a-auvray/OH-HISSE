@@ -123,6 +123,20 @@ describe('Objectifs, thème Le large', () => {
     )
   })
 
+  it('n’annonce la cible atteinte que si le serveur le dit', async () => {
+    const progression = { ...PRINCIPAL.progression, e1rm_lest_kg: 46, depart_a_preciser: true }
+    liste = [
+      { ...PRINCIPAL, calcul: null, depart_kg: null, progression } as unknown as typeof PRINCIPAL,
+      objectif(2, 'Déjà fait', { progression: { ...PRINCIPAL.progression, cible_atteinte: true } }),
+    ]
+    ouvrir()
+
+    expect(await screen.findByText('Départ à préciser')).toBeInTheDocument()
+    expect(screen.queryByText('Cible atteinte')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Déjà fait/ }))
+    expect(screen.getByText('Cible atteinte')).toBeInTheDocument()
+  })
+
   it('garde l’explication de la cible revue, le départ à modifier et l’origine des chiffres', async () => {
     ouvrir()
 
@@ -145,6 +159,10 @@ describe('Objectifs, thème Le large', () => {
     expect(await drisse.findByText(/Traction 4×3, faite/)).toBeInTheDocument()
     expect(drisse.getByText(/Test 1RM Traction, prévue/)).toBeInTheDocument()
     expect(drisse.getByText(/1 séance faite sur 2/)).toBeInTheDocument()
+    // Peinte si elle est faite, tracée si elle est à venir.
+    const plaque = (nom: RegExp) => drisse.getByText(nom).closest('li')!.querySelector('[data-nue]')
+    expect(plaque(/Traction 4×3, faite/)).toHaveAttribute('data-faite')
+    expect(plaque(/Test 1RM Traction, prévue/)).not.toHaveAttribute('data-faite')
   })
 
   it('garde à l’écran l’objectif qu’on vient d’atteindre, puis permet de le reprendre', async () => {

@@ -7,7 +7,8 @@ import { exiger, useDonnees } from '../commun/useDonnees'
 import { useSession, type Utilisateur } from '../session/contexte'
 import { ContexteTheme } from '../themes/contexte'
 import type { CoqueTheme } from '../themes/espacesCommuns'
-import { useEscale } from '../themes/large/hors-espace/useEscale'
+import { FLANC, useEscale } from '../themes/large/hors-espace/useEscale'
+import { Pochoir } from '../themes/large/pieces/Pochoir'
 import styles from './Compte.module.css'
 
 const INJOIGNABLE = 'Le serveur ne répond pas. Réessaie dans un instant.'
@@ -16,9 +17,9 @@ const quitter = () => window.location.assign('/')
 /** « Mon compte » : mot de passe, données, invitations (administrateur), suppression. Commun à tous les thèmes. */
 export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; Coque?: CoqueTheme }) {
   const { seDeconnecter } = useSession()
-  // Au large, on règle son compte au calme : sous la surface.
+  // Au large, ton nom est peint au flanc du navire, comme le sien.
   const large = useContext(ContexteTheme)?.id === 'large'
-  useEscale(large, 'objectifs', 0.86)
+  useEscale(large, 'streetlifting', 0.3, FLANC)
 
   const session = (
     <section className={styles.carte}>
@@ -61,7 +62,7 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
 
   if (Coque) {
     return (
-      <Coque espace="objectifs" titre="Mon compte" onglets={[]}>
+      <Coque espace={large ? 'streetlifting' : 'objectifs'} titre="Mon compte" onglets={[]}>
         {large ? (
           <div className={styles.registre}>
             <div className={styles.qui}>
@@ -69,7 +70,7 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
                 className={styles.nom}
                 style={{ ['--lettres' as string]: Math.max(6, utilisateur.nom_affiche.length) }}
               >
-                {utilisateur.nom_affiche}
+                <Pochoir texte={utilisateur.nom_affiche} />
               </p>
               {session}
             </div>

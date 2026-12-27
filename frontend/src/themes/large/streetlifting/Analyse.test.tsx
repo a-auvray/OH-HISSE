@@ -53,6 +53,7 @@ function serveur({
   objectifs = [OBJECTIF] as unknown[],
   max = null as unknown,
   statut = 200,
+  exercices = 200,
 } = {}) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
     const url = requete instanceof Request ? requete.url : String(requete)
@@ -64,6 +65,7 @@ function serveur({
     if (url.includes('/max/')) return Response.json(max)
     if (url.includes('/periodes')) return Response.json([])
     if (url.includes('/objectifs')) return Response.json(objectifs)
+    if (exercices !== 200) return Response.json({ detail: 'Exercices illisibles' }, { status: exercices })
     return Response.json(EXERCICES)
   })
 }
@@ -193,6 +195,13 @@ describe('Analyse, thème Le large', () => {
     serveur({ statut: 500 })
     afficher()
     expect(await screen.findByText('Serveur en panne')).toBeInTheDocument()
+  })
+
+  it('sans la liste des exercices, dit la panne et non « pas de données »', async () => {
+    serveur({ exercices: 500 })
+    afficher()
+    expect(await screen.findByText('Exercices illisibles')).toBeInTheDocument()
+    expect(screen.queryByText(/Pas encore/i)).not.toBeInTheDocument()
   })
 
   it('ouvre le calcul du max à côté de la courbe, déjà déplié', async () => {

@@ -64,40 +64,50 @@ export function EspaceMarine() {
       </header>
 
       <div className={styles.contenu}>
-        <Routes>
-          <Route
-            index
-            element={
-              conditions.etat === 'chargement' ? (
-                <p className={styles.attente}>Lecture de la mer…</p>
-              ) : conditions.etat === 'erreur' ? (
-                <div className={styles.erreur} role="alert">
-                  <p>{conditions.message}</p>
-                  <button type="button" onClick={recharger}>
-                    Réessayer
-                  </button>
-                </div>
-              ) : conditions.valeur ? (
-                <Vue
-                  espace="marine"
-                  nom="Conditions"
-                  parDefaut={ConditionsClassique}
-                  props={{ conditions: conditions.valeur, spotId }}
-                />
-              ) : null
-            }
-          />
-          <Route path="assistant" element={<Assistant spotId={spotId} />} />
-          <Route
-            path="carte"
-            element={
-              <Suspense fallback={<p className={styles.attente}>Chargement de la carte…</p>}>
-                {spots.etat === 'pret' && <Carte spots={spots.valeur} />}
-              </Suspense>
-            }
-          />
-          <Route path="carnet" element={<Carnet spots={spots.etat === 'pret' ? spots.valeur : []} />} />
-        </Routes>
+        {spots.etat === 'erreur' ? (
+          // Sans les plages, aucune page de Marine ne peut rien dire : la panne prend leur place, sur chacune.
+          <div className={styles.erreur} role="alert">
+            <p>{spots.message}</p>
+            <button type="button" onClick={recharger}>
+              Réessayer
+            </button>
+          </div>
+        ) : (
+          <Routes>
+            <Route
+              index
+              element={
+                conditions.etat === 'chargement' ? (
+                  <p className={styles.attente}>Lecture de la mer…</p>
+                ) : conditions.etat === 'erreur' ? (
+                  <div className={styles.erreur} role="alert">
+                    <p>{conditions.message}</p>
+                    <button type="button" onClick={recharger}>
+                      Réessayer
+                    </button>
+                  </div>
+                ) : conditions.valeur ? (
+                  <Vue
+                    espace="marine"
+                    nom="Conditions"
+                    parDefaut={ConditionsClassique}
+                    props={{ conditions: conditions.valeur, spotId }}
+                  />
+                ) : null
+              }
+            />
+            <Route path="assistant" element={<Assistant spotId={spotId} />} />
+            <Route
+              path="carte"
+              element={
+                <Suspense fallback={<p className={styles.attente}>Chargement de la carte…</p>}>
+                  {spots.etat === 'pret' && <Carte spots={spots.valeur} />}
+                </Suspense>
+              }
+            />
+            <Route path="carnet" element={<Carnet spots={spots.etat === 'pret' ? spots.valeur : []} />} />
+          </Routes>
+        )}
       </div>
     </main>
   )

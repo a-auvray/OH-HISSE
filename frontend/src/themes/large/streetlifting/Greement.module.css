@@ -49,35 +49,6 @@
   bottom: -8px;
 }
 
-.fonte {
-  position: absolute;
-  left: calc(-104 * var(--u));
-  top: -4px;
-  width: calc(208 * var(--u));
-  overflow: visible;
-  transform: scale(var(--grosseur));
-  transform-origin: 50% 0;
-  transition: transform 0.7s var(--hisse);
-}
-
-.gravure {
-  fill: var(--blanc-voile);
-  font-family: var(--police-grande);
-  font-weight: 800;
-  font-stretch: 78%;
-  letter-spacing: -0.03em;
-}
-
-.creux {
-  fill: rgb(6 14 20 / 0.75);
-}
-
-.unite {
-  fill: #e4ebe8;
-  font: 650 19px var(--police-texte);
-  letter-spacing: 0;
-}
-
 /* ---------- la poignée ---------- */
 .tire {
   position: absolute;
@@ -149,70 +120,58 @@
   font-weight: 540;
 }
 
-/* ---------- la dernière série : le grand pavois ---------- */
-.pavois {
+/* ---------- une série hissée : une plaque de fonte peinte, amarrée sous les autres ---------- */
+.fonte {
   position: absolute;
-  left: calc(100% - 212 * var(--u));
-  top: calc(118 * var(--u));
-  width: 0;
-  height: calc(480 * var(--u));
-  animation: hisser-pavois 1.5s var(--hisse) 0.25s backwards;
+  left: calc(-104 * var(--u));
+  top: -4px;
 }
 
-.pavois > .brin {
-  left: -5px;
-  bottom: 0;
-  width: 10px;
-  height: 100vh;
-  background-size: 10px 14px;
+.plaque {
+  --l: calc(158 * var(--u));
+  position: absolute;
+  left: calc(var(--l) / -2);
+  top: 0;
+  width: var(--l);
+  height: var(--haut);
+  transform-origin: 50% 0;
+  will-change: transform;
 }
 
-.pavois > span {
-  --h: calc(480 * var(--u) / var(--total));
-  --p: var(--pavillon-volume);
+/* L'anneau qui la tient à celle d'avant. */
+.maillon {
   position: absolute;
-  left: 4px;
-  top: calc(var(--h) * var(--i));
+  left: 50%;
+  top: calc(var(--haut) * -0.1);
+  z-index: 1;
+  width: calc(var(--haut) * 0.17);
+  height: calc(var(--haut) * 0.42);
+  translate: -50% 0;
+  border: max(3px, calc(5 * var(--u))) solid #a9b9bf;
+  border-color: #dbe4e4 #8b9ba2 #51626b #b9c7ca;
+  border-radius: 99px;
+}
+
+/* Le chant de la fonte, puis la face peinte au rouleau. */
+.plaque > span {
+  position: absolute;
+  inset: calc(var(--haut) * 0.16) 0 0;
+  isolation: isolate;
   display: grid;
-  place-items: center start;
-  width: calc(var(--h) * 2.1);
-  height: calc(var(--h) * 0.86);
-  padding-left: calc(var(--h) * 0.36);
-  background: var(--p);
-  color: var(--encre-nuit);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.42 * var(--h)) 50%, 100% 100%, 0 100%);
-  transform-origin: 0 50%;
-  animation: flotter 2.6s ease-in-out calc(var(--i) * -0.37s) infinite alternate;
+  place-items: center;
+  background: linear-gradient(#93a6ae, #4b5d67 14%, #2c3b44 80%, #111b22);
+  clip-path: polygon(5% 0, 95% 0, 100% 24%, 97% 100%, 3% 100%, 0 24%);
+  font-size: calc(var(--haut) * 0.62);
 }
 
-.pavois > span[data-type='force'] {
-  --p: var(--pavillon-force);
-}
-.pavois > span[data-type='poids_de_corps'] {
-  --p: var(--pavillon-poids-de-corps);
-}
-.pavois > span[data-type='test'] {
-  --p: var(--pavillon-test);
-}
-
-.pavois b {
-  font: 800 calc(var(--h) * 0.66) / 1 var(--police-grande);
-  font-stretch: 80%;
-}
-
-@keyframes hisser-pavois {
-  from {
-    transform: translateY(110vh);
-  }
-}
-
-@keyframes flotter {
-  from {
-    transform: skewY(-3.4deg) scaleX(0.95);
-  }
-  to {
-    transform: skewY(3.8deg) scaleX(1.02);
-  }
+.plaque > span::before {
+  content: '';
+  position: absolute;
+  inset: 9% 5.5% 15%;
+  z-index: -1;
+  background: linear-gradient(100deg, rgb(255 255 255 / 0.2), transparent 32% 66%, rgb(4 19 31 / 0.24)), var(--type);
+  mask: var(--rouleau);
+  clip-path: polygon(3% 0, 97% 0, 100% 24%, 98% 100%, 2% 100%, 0 24%);
 }
 
 .hissee {
@@ -260,17 +219,15 @@
   }
 }
 
-:global(html[data-animations='sobre']) .greement :is(.brise, .pavois > span) {
+:global(html[data-animations='sobre']) .greement .brise {
   animation: none;
 }
-:global(html[data-animations='sobre']) .greement :is(.pavois, .hissee b span) {
+:global(html[data-animations='sobre']) .greement .hissee b span {
   animation: paraitre 0.5s backwards;
 }
-:global(html[data-animations='immobile']) .greement :is(.brise, .pavois, .pavois > span, .hissee *) {
+:global(html[data-animations='immobile']) .greement :is(.brise, .hissee *) {
   animation: none;
 }
-:global(html[data-animations='immobile']) .fonte,
-:global(html[data-animations='immobile']) .poignee svg,
-:global(html[data-animations='sobre']) .fonte {
+:global(html[data-animations='immobile']) .poignee svg {
   transition: none;
 }

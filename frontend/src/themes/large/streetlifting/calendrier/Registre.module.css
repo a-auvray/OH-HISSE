@@ -1,0 +1,761 @@
+/* Le mois peint : une virure de tôle par semaine, séparée de la suivante par sa soudure. */
+.registre {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+
+.toile {
+  position: relative;
+  overflow: hidden;
+}
+
+.toile [data-type='force'],
+.enMain [data-type='force'] {
+  --c: var(--pavillon-force);
+}
+.toile [data-type='volume'],
+.enMain [data-type='volume'] {
+  --c: var(--pavillon-volume);
+}
+.toile [data-type='poids_de_corps'],
+.enMain [data-type='poids_de_corps'] {
+  --c: var(--pavillon-poids-de-corps);
+}
+.toile [data-type='test'],
+.enMain [data-type='test'] {
+  --c: var(--pavillon-test);
+}
+
+/* ---- La lumière du fanal ---- */
+
+/* Elle réchauffe la tôle sans la recouvrir ; en plein jour, il n'en reste qu'une lueur. */
+.lumiere {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  opacity: var(--eclat);
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition: opacity 0.8s;
+}
+
+.lumiere i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70vw 190% at var(--lx) 34%,
+    rgb(255 158 62 / 0.34),
+    rgb(255 150 58 / 0.2) 38%,
+    rgb(255 148 60 / 0.13) 75%,
+    rgb(255 148 60 / 0.11)
+  );
+  mask: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+}
+
+.lumiere i + i {
+  background: radial-gradient(
+    circle calc(230 * var(--u)) at var(--lx) 34%,
+    rgb(255 196 107 / 0.36),
+    rgb(255 170 80 / 0.1) 40%,
+    transparent
+  );
+  mask: none;
+}
+
+.toile[data-entree] .lumiere i {
+  animation: allumer 0.75s 0.05s both;
+}
+
+@keyframes allumer {
+  0% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.8;
+  }
+  24% {
+    opacity: 0.2;
+  }
+  45% {
+    opacity: 0.95;
+  }
+  58% {
+    opacity: 0.6;
+  }
+}
+
+/* ---- Les semaines ---- */
+.semaine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  isolation: isolate;
+}
+
+.semaine::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: linear-gradient(rgb(0 0 0 / 0.38) 50%, rgb(246 242 231 / 0.17) 50%);
+}
+
+.jours {
+  position: absolute;
+  inset: 0 var(--marge) auto;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.jour {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(41 * var(--u)) minmax(0, 1fr);
+  align-content: start;
+  padding: calc(9 * var(--u)) calc(19 * var(--u)) 0 0;
+  transition: opacity 0.3s;
+}
+
+/* La jointure des tôles dit à quel jour appartient ce qui est peint. */
+.jour + .jour::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  bottom: 0;
+  left: calc(-11 * var(--u));
+  width: 2px;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.34) 50%, rgb(246 242 231 / 0.13) 50%);
+  pointer-events: none;
+}
+
+.numero {
+  display: block;
+  padding-top: calc(2 * var(--u));
+  color: var(--brume);
+  font: 750 max(21px, calc(33 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+
+.jour[data-hors] .numero {
+  color: #c6d6da;
+  font-weight: 480;
+}
+
+.jour[data-ici] {
+  grid-template-columns: calc(60 * var(--u)) minmax(0, 1fr);
+}
+
+.jour[data-ici] .numero {
+  color: #fff6df;
+  font-size: calc(54 * var(--u));
+  font-weight: 800;
+}
+
+.fanal {
+  display: block;
+  width: calc(33 * var(--u));
+  height: calc(61 * var(--u));
+  margin: calc(-13 * var(--u)) 0 calc(2 * var(--u)) calc(9 * var(--u));
+  overflow: visible;
+  transform-origin: 50% 6%;
+}
+
+.toile[data-entree] .fanal {
+  animation: balancer 1.6s both;
+}
+
+@keyframes balancer {
+  0% {
+    transform: rotate(-20deg);
+  }
+  18% {
+    transform: rotate(14deg);
+  }
+  36% {
+    transform: rotate(-8deg);
+  }
+  56% {
+    transform: rotate(5deg);
+  }
+  76% {
+    transform: rotate(-2deg);
+  }
+}
+
+.libre {
+  margin: calc(65 * var(--u)) 0 0;
+  color: #fff0cf;
+  font: 700 max(17px, calc(27 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 85%;
+}
+
+.pile {
+  display: flex;
+  flex-direction: column;
+  gap: max(3px, calc(4 * var(--u)));
+  min-width: 0;
+}
+
+/* ---- Une séance : peinte, tracée, hissée en signal, ou grattée ---- */
+.pile .seance,
+.enMain .seance {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  height: var(--h);
+  padding: 0 calc(9 * var(--u));
+  font: 700 max(15.4px, calc(21 * var(--u))) / 1.08 var(--police-grande);
+  font-stretch: 80%;
+  transition:
+    opacity 0.25s,
+    transform 0.3s var(--pose);
+  user-select: none;
+}
+
+.pile .seance[data-corps='etroit'],
+.enMain .seance[data-corps='etroit'] {
+  padding: 0 0 0 calc(6 * var(--u));
+  font-size: max(15px, calc(20 * var(--u)));
+  font-stretch: 75%;
+  letter-spacing: -0.022em;
+}
+
+.pile .seance[data-corps='petit'],
+.enMain .seance[data-corps='petit'] {
+  padding: 0 0 0 calc(6 * var(--u));
+  font-size: 15px;
+  font-stretch: 75%;
+  letter-spacing: -0.022em;
+}
+
+.ligne {
+  display: block;
+  padding: 0.06em 0;
+  white-space: nowrap;
+}
+
+.seance[data-corps='petit'] .ligne {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ligne .signe {
+  width: 0.68em;
+  height: 0.68em;
+  margin-right: 0.42em;
+}
+
+.quand {
+  color: var(--brume);
+  font: 560 max(15px, calc(16.5 * var(--u))) / 1.1 var(--police-texte);
+  letter-spacing: 0;
+}
+
+.seance::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.seance[data-etat='faite'],
+.seance[data-etat='a_rattraper'] {
+  color: var(--encre-nuit);
+}
+
+/* La peinture passée au rouleau laisse voir un peu de tôle. */
+.seance[data-etat='faite']::before {
+  background: var(--c);
+  mask: var(--rouleau) var(--mx, 0) var(--my, 0);
+}
+
+.seance[data-etat='prevue'],
+.seance[data-etat='a_rattraper'] {
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Des lignes de traçage : elles se croisent aux coins, comme à la règle avant la peinture. */
+.seance[data-etat='prevue']::before,
+.place::before {
+  inset: -5px;
+  background:
+    linear-gradient(var(--c), var(--c)) 0 5px / 100% 2px,
+    linear-gradient(var(--c), var(--c)) 0 calc(100% - 5px) / 100% 2px,
+    linear-gradient(var(--c), var(--c)) 5px 0 / 2px 100%,
+    linear-gradient(var(--c), var(--c)) calc(100% - 5px) 0 / 2px 100%;
+  background-repeat: no-repeat;
+}
+
+.seance[data-etat='a_rattraper'] {
+  transform-origin: 0 50%;
+}
+
+.seance[data-etat='a_rattraper']::before {
+  background: var(--fanal);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11 * var(--u)) 50%, 100% 100%, 0 100%);
+}
+
+.pile .seance[data-etat='abandonnee'] {
+  color: var(--brume);
+  font-weight: 500;
+  text-decoration: line-through;
+}
+
+.pile .seance:hover {
+  transform: translateY(-2px);
+}
+
+.pile .seance[aria-expanded='true'] {
+  z-index: 3;
+  margin-bottom: 9px;
+}
+
+/* Ouverte : le même bout de cordage que sous l'onglet. */
+.pile .seance[aria-expanded='true']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -10px;
+  left: 0;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--corde);
+}
+
+.pile .seance[data-eteinte] {
+  opacity: 0.22;
+}
+
+.pile .seance[data-partie] {
+  opacity: 0.28;
+}
+
+.semaine[data-mode='repliee'] .jour {
+  padding-top: 3px;
+}
+
+.semaine[data-mode='repliee'] .numero {
+  padding-top: 0;
+  font-size: max(19px, calc(24 * var(--u)));
+}
+
+.semaine[data-mode='repliee'] .jour[data-ici] .numero {
+  font-size: max(22px, calc(30 * var(--u)));
+}
+
+.semaine[data-mode='repliee'] .pile {
+  gap: 2px;
+}
+
+.semaine[data-mode='repliee'] .seance[data-etat='prevue']::before {
+  inset: 0;
+  background: none;
+  border: 2px solid var(--c);
+}
+
+.semaine[data-mode='repliee'] .libre,
+.semaine[data-mode='repliee'] .nomPeriode {
+  display: none;
+}
+
+/* ---- L'arrivée : le mois se peint au rouleau, en moins d'une seconde ---- */
+.toile[data-entree] .seance[data-etat='faite']::before,
+.toile[data-entree] .seance[data-etat='prevue']::before,
+.toile[data-entree] .ligne {
+  animation: peindre 0.42s calc(var(--rang) * 16ms + 90ms) var(--glisse) both;
+}
+
+.toile[data-entree] .seance[data-etat='a_rattraper'] {
+  animation: deployer 0.42s calc(var(--rang) * 16ms + 90ms) var(--pose) both;
+}
+
+.toile[data-entree] .seance[data-etat='a_rattraper'] .ligne {
+  animation: none;
+}
+
+@keyframes peindre {
+  from {
+    clip-path: inset(-6px 100% -6px -6px);
+  }
+  to {
+    clip-path: inset(-6px);
+  }
+}
+
+@keyframes deployer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* La séance qu'on vient d'enregistrer : tracée d'abord, puis peinte lentement, sous les yeux. */
+.toile .pile .seance[data-etat='faite'][data-fraiche]::before {
+  animation: peindre 1.1s 0.75s cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+
+.pile .seance[data-fraiche] .ligne {
+  animation: encrer 0.9s 0.85s both;
+}
+
+.pile .seance[data-fraiche] {
+  animation: secher 0.5s 1.75s both;
+}
+
+@keyframes encrer {
+  from {
+    color: var(--blanc-voile);
+  }
+}
+
+@keyframes secher {
+  from {
+    box-shadow: inset 0 0 0 2px var(--c);
+  }
+}
+
+.pile .seance[data-posee] {
+  animation: poser 0.5s var(--pose);
+}
+
+@keyframes poser {
+  from {
+    transform: translateY(calc(-14 * var(--u)));
+  }
+}
+
+/* ---- Une période : une cote au pied de la semaine, son nom une fois ---- */
+.toile [data-couleur='turquoise'] {
+  --p: #2fc0bb;
+}
+.toile [data-couleur='ocre'] {
+  --p: #d9b93c;
+}
+.toile [data-couleur='rose'] {
+  --p: #ec7bae;
+}
+.toile [data-couleur='lavande'] {
+  --p: #a097f2;
+}
+.toile [data-couleur='terre'] {
+  --p: #d08c57;
+}
+.toile [data-couleur='ardoise'] {
+  --p: #a3b3c2;
+}
+
+.jour .periode {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  bottom: calc(5 * var(--u) + var(--piste) * max(20px, 25 * var(--u)));
+  width: calc(100% * var(--jours) - 24 * var(--u));
+  height: max(20px, calc(25 * var(--u)));
+  border-bottom: 3px solid var(--p);
+  color: var(--blanc-voile);
+  font: 520 var(--petit) / 1.05 var(--police-texte);
+  white-space: nowrap;
+}
+
+/* D'une semaine à l'autre, elle va jusqu'au bord de la tôle. */
+.jour .periode[data-suit] {
+  width: calc(100% * var(--jours) + var(--marge));
+}
+
+.jour .periode[data-vient] {
+  left: calc(-1 * var(--marge));
+  width: calc(100% * var(--jours) + var(--marge) - 24 * var(--u));
+}
+
+.jour .periode[data-vient][data-suit] {
+  width: calc(100% * var(--jours) + 2 * var(--marge));
+}
+
+.periode::before,
+.periode::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  width: 3px;
+  height: max(8px, calc(11 * var(--u)));
+  background: var(--p);
+}
+
+.periode::before {
+  left: 0;
+}
+
+.periode::after {
+  right: 0;
+}
+
+.periode[data-vient]::before,
+.periode[data-suit]::after {
+  display: none;
+}
+
+.nomPeriode {
+  display: block;
+  overflow: hidden;
+  padding-left: calc(9 * var(--u));
+  text-overflow: ellipsis;
+}
+
+.nomPeriode[data-etroit] {
+  font-family: var(--police-grande);
+  font-stretch: 75%;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.periode[data-vient] .nomPeriode {
+  padding-left: var(--marge);
+}
+
+button.periode:hover,
+button.periode[aria-expanded='true'] {
+  border-bottom-width: 5px;
+}
+
+.toile[data-entree] .periode {
+  animation: peindre 0.45s 0.2s var(--glisse) both;
+}
+
+.semaine[data-mode='repliee'] .periode {
+  bottom: calc(2px + var(--piste) * 5px);
+  height: 3px;
+}
+
+.semaine[data-mode='repliee'] .periode::before,
+.semaine[data-mode='repliee'] .periode::after {
+  height: 6px;
+}
+
+.trappe {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.trappe > div {
+  height: 100%;
+}
+
+/* ---- Colorier : chaque jour se choisit ---- */
+.jour .choix {
+  position: absolute;
+  z-index: 2;
+  inset: 0 calc(10 * var(--u)) 0 calc(-10 * var(--u));
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.jour .choix:focus-visible {
+  outline-offset: -3px;
+}
+
+.jour .choix:hover,
+.jour .choix[aria-pressed='true'] {
+  background: rgb(246 242 231 / 0.12);
+}
+
+.toile[data-coloriage] .seance,
+.toile[data-coloriage] .periode {
+  pointer-events: none;
+}
+
+.toile[data-coloriage] .seance {
+  opacity: 0.45;
+}
+
+/* ---- En main : la séance pend au bout de la corde ---- */
+:global(html[data-en-main]),
+:global(html[data-en-main]) * {
+  cursor: grabbing;
+}
+
+.jour[data-passe] {
+  opacity: 0.33;
+}
+
+.jour[data-vise]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3px calc(11 * var(--u)) 0 calc(-9 * var(--u));
+  background: rgb(246 242 231 / 0.13);
+}
+
+.jour[data-vise] .numero {
+  color: #fff;
+}
+
+.place {
+  --c: var(--blanc-voile);
+
+  position: relative;
+  flex: none;
+  height: max(27px, calc(36 * var(--u)));
+}
+
+.place::before {
+  content: '';
+  position: absolute;
+}
+
+.enMain {
+  --corde: repeating-linear-gradient(
+    115deg,
+    #f0d29a 0 5px,
+    #b98a4a 5px 7px,
+    #dcb573 7px 11px,
+    #8c622f 11px 12px
+  );
+
+  position: fixed;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  filter: drop-shadow(0 calc(16 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / 0.45));
+  pointer-events: none;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+
+.enMain .seance {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--encre-nuit);
+  text-align: left;
+}
+
+.enMain .seance[data-etat='prevue'] {
+  background: rgb(9 42 57 / 0.94);
+  color: var(--blanc-voile);
+}
+
+.filin {
+  position: fixed;
+  z-index: 59;
+  top: 0;
+  left: 0;
+  width: 9px;
+  height: 100vh;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    115deg,
+    #f0d29a 0 5px,
+    #b98a4a 5px 7px,
+    #dcb573 7px 11px,
+    #8c622f 11px 12px
+  );
+  box-shadow: 3px 0 7px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.quel {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: calc(50% + 14px);
+  padding: 0.28em 0.6em;
+  background: rgb(3 17 27 / 0.94);
+  color: #fff;
+  font: 700 max(17px, calc(24 * var(--u))) / 1.1 var(--police-grande);
+  font-stretch: 85%;
+  white-space: nowrap;
+}
+
+.quel:empty {
+  display: none;
+}
+
+.manille {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  border: 4px solid #d9e0de;
+  border-radius: 50%;
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.4);
+  translate: -50% 0;
+}
+
+/* ---- La jauge : les mêmes lettres que les noms, hors de vue, pour savoir ce qui tient ---- */
+.jauge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.jauge[data-corps='large'] {
+  font: 700 max(15.4px, calc(21 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+}
+
+.jauge[data-corps='etroit'] {
+  font: 700 max(15px, calc(20 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 75%;
+  letter-spacing: -0.022em;
+}
+
+.jauge[data-corps='petit'] {
+  font: 700 15px / 1 var(--police-grande);
+  font-stretch: 75%;
+  letter-spacing: -0.022em;
+}
+
+.jauge[data-corps='periode'] {
+  font: 520 max(15px, calc(17 * var(--u))) / 1 var(--police-texte);
+}
+
+.jauge[data-corps='periodeEtroite'] {
+  font: 560 max(15px, calc(17 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 75%;
+  letter-spacing: -0.01em;
+}
+
+/* ---- Sobre : on paraît, sans bouger. Immobile est réglé par la page. ---- */
+:global(html[data-animations='sobre']) .toile .lumiere i,
+:global(html[data-animations='sobre']) .toile .fanal,
+:global(html[data-animations='sobre']) .toile .ligne,
+:global(html[data-animations='sobre']) .toile .periode,
+:global(html[data-animations='sobre']) .toile .seance,
+:global(html[data-animations='sobre']) .toile .seance::before {
+  animation: none !important;
+}
+
+:global(html[data-animations='sobre']) .toile[data-entree] {
+  animation: paraitre 0.25s;
+}
+
+:global(html[data-animations='sobre']) .pile .seance:hover {
+  transform: none;
+}
+
+@keyframes paraitre {
+  from {
+    opacity: 0;
+  }
+}

@@ -133,7 +133,10 @@ export function VueBriefing({ briefing }: { briefing: Briefing }) {
             {s.valeur && <p className={styles.valeur}>{s.valeur}</p>}
             <ul>
               {s.lignes.map((l) => (
-                <li key={l}>{l}</li>
+                // Ce qui t'attend se voit : un thème peut lui donner son pavillon.
+                <li key={l} data-attend={l.startsWith('À rattraper') || undefined}>
+                  {l}
+                </li>
               ))}
             </ul>
           </motion.section>

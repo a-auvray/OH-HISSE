@@ -496,12 +496,11 @@
   scale: 1.8;
 }
 :global(html[data-theme='large']) .ressenti {
-  padding: 0.3em 1.3em 0.3em 0.6em;
+  padding: 0.3em 0.5em;
   border-radius: 0;
   color: var(--encre-nuit);
   font: 800 max(20px, calc(32 * var(--u))) / 1 var(--police-grande);
   font-stretch: 80%;
-  clip-path: polygon(0 0, 100% 0, calc(100% - 0.55em) 50%, 100% 100%, 0 100%);
 }
 
 /* Noter une sortie */

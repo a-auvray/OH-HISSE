@@ -165,6 +165,21 @@
   font-stretch: 80%;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  animation: rouler 0.9s 0.25s cubic-bezier(0.5, 0, 0.15, 1) backwards;
+}
+
+/* Le rouleau passe une fois, à l'arrivée. */
+@keyframes rouler {
+  from {
+    clip-path: inset(-10% 100% -20% 0);
+  }
+  to {
+    clip-path: inset(-10% 0 -20% 0);
+  }
+}
+
+:global(html:not([data-animations='cinema'])) .nom {
+  animation: none;
 }
 
 .pages {
@@ -244,7 +259,7 @@
   flex: none;
   width: 24px;
   height: 24px;
-  accent-color: var(--fanal);
+  accent-color: var(--blanc-voile);
 }
 
 :global(html[data-theme='large']) :is(.registre, .colonne) :is(.bouton, .discret),

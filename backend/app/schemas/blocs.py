@@ -294,7 +294,7 @@ class BlocLu(BaseModel):
 
 class Proposition(BaseModel):
     model_config = champs_facultatifs(
-        "charge_externe", "methode", "charge_ecrite_kg", "type_bloc", "type_seance"
+        "charge_externe", "part_poids_du_corps", "methode", "charge_ecrite_kg", "type_bloc", "type_seance"
     )
 
     exercice_id: int
@@ -304,6 +304,7 @@ class Proposition(BaseModel):
     rpe_cible: float
     lest_kg: float | None  # lest, ou charge à la barre si `charge_externe`
     charge_externe: bool = False
+    part_poids_du_corps: float = 1.0  # les pompes n'en soulèvent qu'une partie : pour compter les kilos
     methode: Methode | None = None
     charge_ecrite_kg: float | None = None  # celle du programme, si l'appli l'a adaptée
     # Seulement pour une ligne venue d'un autre bloc prévu le même jour.

@@ -107,6 +107,12 @@ describe('lecture de l’accueil', () => {
     expect(mesure.part).toBeCloseTo(39 / 45)
     expect(n(mesure.detail)).toContain('Il te manque 6 kg.')
     expect(lireObjectif(o({ calcul: { niveau_kg: 50 } })).part).toBe(1)
+    expect(lireObjectif(o({ calcul: { niveau_kg: 50 } })).detail).toContain('Ton niveau y est.')
+    // « Atteinte » vient du serveur : gardée quand le niveau redescend, refusée sans max de départ.
+    const progression = { e1rm_lest_kg: 39, cible_atteinte: true, depart_a_preciser: false }
+    expect(lireObjectif(o({ progression })).detail).toContain('. Cible atteinte.')
+    const refusee = { e1rm_lest_kg: 50, cible_atteinte: false, depart_a_preciser: true }
+    expect(lireObjectif(o({ progression: refusee })).detail).toContain('. Départ à préciser.')
     const principal = o({ principal: true })
     expect(objectifEnCours([o({}), principal])).toBe(principal)
     expect(objectifEnCours([o({ principal: true, statut: 'atteint' })])).toBeUndefined()

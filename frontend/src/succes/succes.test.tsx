@@ -1,9 +1,10 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { api, ECRITURE } from '../api/client'
 import { rendre } from '../test/rendu'
+import { ContexteTheme, type ContexteThemeValeur } from '../themes/contexte'
 import { Annonce } from './Annonce'
 import { type Succes, trier } from './outils'
 import { PageSucces } from './PageSucces'
@@ -136,6 +137,33 @@ describe('niveau et rangs', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Marine' }))
     expect(screen.queryByText(/pour le niveau/)).not.toBeInTheDocument()
     expect(screen.queryByText('Encore 20 kg pour Avancé.')).not.toBeInTheDocument()
+  })
+})
+
+describe('le niveau, au large', () => {
+  const auLarge = () => {
+    simuler([GAGNE])
+    rendre(
+      <ContexteTheme value={{ id: 'large', animation: 'immobile' } as ContexteThemeValeur}>
+        <PageSucces />
+      </ContexteTheme>,
+    )
+    return screen.findByRole('region', { name: 'Niveau' })
+  }
+
+  it('monté depuis la dernière visite, se repeint sous les yeux, une seule fois', async () => {
+    localStorage.setItem('oh-hisse.niveau-vu.v1', '3')
+    const niveau = await auLarge()
+    // Aux lecteurs d’écran, le vrai niveau tout de suite ; à l’œil, l’ancien puis le nouveau.
+    expect(within(niveau).getByText('4')).toBeInTheDocument()
+    expect(within(niveau).getByText('3')).toBeInTheDocument()
+    await waitFor(() => expect(within(niveau).queryByText('3')).not.toBeInTheDocument(), { timeout: 2000 })
+    expect(localStorage.getItem('oh-hisse.niveau-vu.v1')).toBe('4')
+  })
+
+  it('à la première visite, est peint d’emblée', async () => {
+    localStorage.clear()
+    expect(within(await auLarge()).getAllByText('4')).toHaveLength(2)
   })
 })
 

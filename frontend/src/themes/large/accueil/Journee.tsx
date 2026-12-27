@@ -83,7 +83,7 @@ export function Reglette({
   const dedans = (t: number) => t > debut && t < debut + horizon * HEURE
   const heures = mer.heures
     .map((h) => ({ ...h, t: new Date(h.instant).getTime() }))
-    .filter((h) => h.t > debut - HEURE / 2 && h.t < debut + (horizon + 0.5) * HEURE)
+    .filter((h) => h.t > debut - HEURE && h.t < debut + horizon * HEURE)
   const astres = mer.soleil
     .flatMap((s) => [new Date(s.lever).getTime(), new Date(s.coucher).getTime()])
     .filter(dedans)
@@ -92,8 +92,9 @@ export function Reglette({
     <div className={styles.reglette} data-montree={montree || undefined}>
       <div className={styles.bande} aria-hidden="true">
         {heures.map((h) => {
-          const a = Math.max(0, place(h.t - HEURE / 2))
-          const b = Math.min(100, place(h.t + HEURE / 2))
+          // Une heure va de h à h+1, comme partout dans l'appli.
+          const a = Math.max(0, place(h.t))
+          const b = Math.min(100, place(h.t + HEURE))
           return (
             <i
               key={h.instant}

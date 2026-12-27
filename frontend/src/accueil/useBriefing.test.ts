@@ -20,6 +20,7 @@ const donnees = {
     danger: { niveau: 'rouge', raisons: [{ texte: 'Vent de sud-ouest' }] },
     maintenant: { eau_c: 12.4 },
   },
+  objectifsLus: true,
   vie: { recuperation: { recupere: false, restant_h: 5.6 }, cheat_meal: { verdict: 'oui' } },
 } as unknown as DonneesBriefing
 
@@ -44,6 +45,22 @@ describe('indicateursDuBriefing', () => {
 
     expect(liste).toHaveLength(4)
     expect(liste.every((i) => i.valeur === null && i.detail !== '')).toBe(true)
+  })
+
+  it('ne confond pas « rien de prévu » et « pas pu lire »', () => {
+    const vide = { ...donnees, seance: { bloc: null, propositions: [] }, objectifs: [] }
+    const rien = par(indicateursDuBriefing(vide as unknown as DonneesBriefing))
+    expect(rien.streetlifting?.detail).toContain('Importe un bloc')
+    expect(rien.objectifs?.detail).toContain('Fixe un cap')
+
+    const pannes = [
+      indicateursDuBriefing({ ...vide, seance: null, objectifsLus: false } as unknown as DonneesBriefing),
+      indicateursDuBriefing(null, true),
+    ]
+    for (const i of pannes.map(par)) {
+      expect(i.streetlifting?.detail).toBe('Tes séances ne répondent pas')
+      expect(i.objectifs?.detail).toBe('Tes objectifs ne répondent pas')
+    }
   })
 
   it('indique que la récupération est complète', () => {

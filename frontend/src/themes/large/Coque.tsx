@@ -1,3 +1,4 @@
+import { useIsPresent } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 
@@ -12,7 +13,10 @@ import { useMonde } from './monde/useMonde'
 const FLECHE = { haut: '↑', bas: '↓', gauche: '←', droite: '→' } as const
 const TOUCHE = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' } as const
 
-/** Vrai si la touche sert déjà à autre chose : on écrit, ou une fenêtre est ouverte. */
+/**
+ * Vrai si la touche ne doit pas faire quitter la page : on écrit, une fenêtre ou les réglages sont ouverts,
+ * ou une séance est commencée dans la saisie, et elle serait perdue.
+ */
 function occupe(e: KeyboardEvent): boolean {
   const el = e.target as HTMLElement | null
   return (
@@ -21,7 +25,7 @@ function occupe(e: KeyboardEvent): boolean {
     e.ctrlKey ||
     e.metaKey ||
     !!el?.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="radiogroup"]') ||
-    !!document.querySelector('[role="dialog"], [aria-modal="true"]')
+    !!document.querySelector('[role="dialog"], [aria-modal="true"], [data-panneau], form[data-saisie]')
   )
 }
 
@@ -37,10 +41,14 @@ export function Coque({ espace, titre, onglets, entete, children }: PropsCoque) 
   const lieu: Lieu = pathname.startsWith(`/${espace}`) ? (espace as IdEspace) : 'accueil'
   useMonde(lieu, cadrage)
 
+  /** La page qui part reste à l'écran le temps du voyage, sans répondre au clavier. */
+  const presente = useIsPresent()
   const retour = OPPOSE[espaceParId(espace).direction]
   useEffect(() => {
+    if (!presente) return
     const auClavier = (e: KeyboardEvent) => {
-      if (occupe(e)) return
+      // Une touche tenue vient souvent de la page d'avant : elle ne traverse pas l'appli dans l'élan.
+      if (e.repeat || occupe(e)) return
       const sens = TOUCHE[e.key as keyof typeof TOUCHE] as (typeof TOUCHE)[keyof typeof TOUCHE] | undefined
       // Les flèches haut et bas font défiler une page longue : elles ne ramènent que depuis une page entière.
       const vertical = sens === 'haut' || sens === 'bas'
@@ -51,7 +59,7 @@ export function Coque({ espace, titre, onglets, entete, children }: PropsCoque) 
     }
     window.addEventListener('keydown', auClavier)
     return () => window.removeEventListener('keydown', auClavier)
-  }, [naviguer, retour, cadrage.plein])
+  }, [naviguer, retour, cadrage.plein, presente])
 
   const barre = useRef<HTMLElement>(null)
   const corde = useRef<HTMLElement>(null)

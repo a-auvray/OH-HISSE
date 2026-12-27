@@ -11,6 +11,7 @@ import { useTheme } from '../../contexte'
 import { hisse } from '../monde/lumiere'
 import { monde } from '../monde/monde'
 import { Compteur } from '../pieces/Compteur'
+import { Filin } from '../pieces/Filin'
 import styles from './Aujourdhui.module.css'
 import type { Place } from './ciel'
 import { SaisieNuit } from './SaisieNuit'
@@ -35,7 +36,7 @@ const MONTEE = 1500
 /**
  * Vie courante au Large : on est monté dans le ciel. L'anneau autour de la lune (ou du soleil) est la
  * récupération, son chiffre remplit l'écran ; dessous, posés sur les nuages, la nuit, le poids et l'écart.
- * Une seule encre pour toute la page, choisie par le monde d'après la lumière derrière elle.
+ * Le ciel a son encre, et chaque bloc posé sur l'eau la sienne : le monde les choisit d'après la lumière derrière eux.
  */
 export function AujourdhuiLarge() {
   const [etat, recharger] = useEtatDuJour()
@@ -203,7 +204,7 @@ function Sommeil({ etat, apresSaisie }: { etat: EtatDuJour; apresSaisie: () => v
   const s = etat.sommeil
   const connue = s.moyenne_h !== null && s.moyenne_h !== undefined
   return (
-    <section className={styles.sommeil} aria-labelledby="large-nuit" data-k="1.3">
+    <section className={styles.sommeil} aria-labelledby="large-nuit" data-k="1.3" data-encre="clair">
       <div className={styles.nuit}>
         <h2 id="large-nuit" className={styles.titre}>
           Cette nuit
@@ -247,7 +248,7 @@ function Poids({ poids: p, apresSaisie }: { poids: EtatDuJour['poids']; apresSai
   }
 
   return (
-    <section className={styles.poids} aria-labelledby="large-poids" data-k="1.3">
+    <section className={styles.poids} aria-labelledby="large-poids" data-k="1.3" data-encre="clair">
       <h2 id="large-poids" className={styles.titre}>
         Poids du corps
       </h2>
@@ -305,7 +306,7 @@ function Ecart({ verdict: v, apresEcart }: { verdict: EtatDuJour['cheat_meal']; 
   }
 
   return (
-    <section className={styles.ecart} aria-labelledby="large-ecart" data-k="1.5">
+    <section className={styles.ecart} aria-labelledby="large-ecart" data-k="1.5" data-encre="clair">
       <h2 id="large-ecart" className={styles.titre}>
         Écart mérité ?
       </h2>
@@ -313,16 +314,8 @@ function Ecart({ verdict: v, apresEcart }: { verdict: EtatDuJour['cheat_meal']; 
         {VERDICTS[v.verdict]}
       </p>
       <p className={styles.points}>
-        <span className={styles.fanions} role="img" aria-label={`${v.points} points`}>
-          {[1, 2, 3, 4].map((n) => (
-            <i
-              key={n}
-              data-gagne={n <= v.points || undefined}
-              style={{ ['--rang' as string]: n }}
-              aria-hidden="true"
-            />
-          ))}
-        </span>
+        {/* Un nœud par point gagné ; le nombre est écrit à côté. */}
+        <Filin className={styles.noeuds} part={v.points / 4} noeuds={4} />
         <span>
           <strong>{nombre(v.points)}</strong> point{Math.abs(v.points) > 1 ? 's' : ''} sur 4
         </span>

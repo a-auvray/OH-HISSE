@@ -238,9 +238,9 @@
   align-items: center;
   gap: calc(16 * var(--u));
   min-height: max(58px, calc(76 * var(--u)));
-  padding: 6px calc(14 * var(--u));
+  padding: 6px calc(14 * var(--u)) calc(6px + 8 * var(--u));
   border: 0;
-  border-radius: 9px;
+  border-radius: 0;
   font-weight: 600;
   line-height: 1.25;
 }
@@ -262,28 +262,28 @@
 }
 
 :global(html[data-theme='large']) .lignes small {
-  font-size: max(13px, calc(15 * var(--u)));
+  font-size: max(15px, calc(16 * var(--u)));
   font-weight: 450;
 }
 
-/* Le trait sous chaque nom : sa part du premier. */
+/* Sous chaque nom, sa corde : sa part du premier. Tous tirent en même temps, le plus fort tire le plus longtemps. */
 :global(html[data-theme='large']) .lignes li::after {
   content: '';
   position: absolute;
   right: calc(14 * var(--u));
   bottom: 0;
   left: calc(14 * var(--u));
-  height: 3px;
-  border-radius: 2px;
-  background: var(--fanal);
-  transform: scaleX(var(--part));
-  transform-origin: 0 50%;
-  animation: tirer 0.8s var(--glisse) backwards;
+  height: max(6px, calc(8 * var(--u)));
+  background:
+    linear-gradient(rgb(255 246 219 / 0.4), transparent 42%, rgb(45 26 6 / 0.62)),
+    repeating-linear-gradient(118deg, #f0d29a 0 4px, #dcb573 4px 7px, #7d5526 7px 9px);
+  clip-path: inset(0 calc((1 - var(--part)) * 100%) 0 0 round 99px);
+  animation: tirer calc(0.5s + var(--part) * 0.9s) 0.15s var(--hisse) backwards;
 }
 
 @keyframes tirer {
   from {
-    transform: scaleX(0);
+    clip-path: inset(0 100% 0 0 round 99px);
   }
 }
 
@@ -294,10 +294,6 @@
 
 :global(html[data-theme='large']) .lignes li[data-moi='true'] .doux {
   color: #2c4551;
-}
-
-:global(html[data-theme='large']) .lignes li[data-moi='true']::after {
-  background: var(--minium);
 }
 
 :global(html[data-theme='large']) .note {
@@ -338,7 +334,7 @@
   flex: none;
   width: 24px;
   height: 24px;
-  accent-color: var(--fanal);
+  accent-color: var(--blanc-voile);
 }
 
 :global(html[data-theme='large']) .puce {

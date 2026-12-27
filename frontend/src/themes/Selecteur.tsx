@@ -37,7 +37,10 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
   useEffect(() => {
     if (!ouvert) return
     const fermerSiEchap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOuvert(false)
+      if (e.key !== 'Escape') return
+      // La touche a servi : la page derrière ne doit pas s'en servir aussi pour partir.
+      e.preventDefault()
+      setOuvert(false)
     }
     const fermerSiDehors = (e: PointerEvent) => {
       if (racine.current && !racine.current.contains(e.target as Node)) setOuvert(false)
@@ -123,6 +126,8 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
             <p className={styles.enLarge} aria-hidden="true">
               {NIVEAUX.find((n) => n.id === animation)?.aide}.
             </p>
+            {/* Le large : un poids au bout d'une corde fait voir le niveau choisi, à chaque choix. */}
+            {id === 'large' && <i key={animation} data-essai aria-hidden="true" />}
             {compte && (
               <div className={styles.liens}>
                 <Link to="/rappels">Rappels</Link>

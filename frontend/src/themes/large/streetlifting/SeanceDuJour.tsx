@@ -12,9 +12,11 @@ import { TYPES_SEANCE } from '../../../espaces/streetlifting/types'
 import ui from '../../../espaces/streetlifting/ui.module.css'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Compteur } from '../pieces/Compteur'
+import { Plaque } from '../pieces/Plaque'
+import { Pochoir } from '../pieces/Pochoir'
 import { Greement } from './Greement'
 import styles from './SeanceDuJour.module.css'
-import { hisses, type Serie, seriesDe, useSeriesHissees } from './series'
+import { cleDeSeance, hisses, type Serie, seriesDe, useSeriesHissees } from './series'
 
 type Proposition = SeanceDuJour['propositions'][number]
 type Bloc = NonNullable<SeanceDuJour['bloc']>
@@ -42,7 +44,7 @@ export function SeanceDuJourLarge() {
     )
   const seance = donnees.valeur
   if (!seance.bloc) return <SansBloc message={seance.message} />
-  const cle = `${seance.prevue_le ?? aujourdhui()}|${seance.nom}`
+  const cle = cleDeSeance(seance)
   return <EnSeance key={cle} cle={cle} seance={seance as EnBloc} recharger={recharger} />
 }
 
@@ -108,13 +110,25 @@ function EnSeance({ cle, seance, recharger }: { cle: string; seance: EnBloc; rec
     <section className={styles.page} data-exercices={Math.min(4, propositions.length)}>
       <header className={styles.tete}>
         <p className={styles.quand}>
-          <span className={styles.pavillon} data-type={type}>
-            {type ? TYPES_SEANCE[type] : TYPES_BLOC[seance.bloc.type]}
-          </span>
+          {/* Tracée tant qu'il reste une série, peinte quand tout est hissé. */}
+          {type ? (
+            <Plaque type={type} faite={finie}>
+              {TYPES_SEANCE[type]}
+            </Plaque>
+          ) : (
+            <Plaque type={null} couleur="var(--blanc-voile)" faite={finie}>
+              {TYPES_BLOC[seance.bloc.type]}
+            </Plaque>
+          )}
           <span>{jourDe(seance.prevue_le)}</span>
         </p>
         <h2 className={styles.nom} style={{ ['--n' as string]: Math.max(8, nom.length) }}>
-          <span>{nom}</span>
+          <span className="sr-only">{nom}</span>
+          <span aria-hidden="true">
+            {nom.split(' ').map((mot, i) => (
+              <Pochoir key={i} texte={mot} approche={0.014} />
+            ))}
+          </span>
         </h2>
         <div className={styles.infos}>
           {blocs ? (
@@ -211,7 +225,7 @@ function EnSeance({ cle, seance, recharger }: { cle: string; seance: EnBloc; rec
             reps: s.reps,
             type: propositions[s.exercice]?.type_seance ?? type,
           }))}
-          hissees={hissees.size}
+          faites={hissees}
           hisser={hisser}
         />
       )}
@@ -229,7 +243,7 @@ function jourDe(iso: string | null | undefined): string {
   return `${nom.charAt(0).toUpperCase()}${nom.slice(1)}, ${quand}`
 }
 
-/** Où en est le bloc : une petite flamme par séance, hissée ou à venir. */
+/** Où en est le bloc : une case par séance, peinte si elle est faite, tracée si elle est à venir. */
 function Avancement({ bloc, seance }: { bloc: Bloc; seance?: string }) {
   return (
     <div className={styles.avancement}>
@@ -289,7 +303,7 @@ function Exercice({
             <span className={styles.enMots}>Poids du corps</span>
           ) : (
             <>
-              {chargeSansUnite(p.lest_kg, p.charge_externe)}
+              <Pochoir texte={chargeSansUnite(p.lest_kg, p.charge_externe)} approche={0.022} />
               <small> kg</small>
             </>
           )}
@@ -314,6 +328,8 @@ function Exercice({
                   data-ici={ici || undefined}
                   aria-pressed={faite}
                   aria-label={`${p.exercice}, série ${s.rang + 1} : ${s.reps} répétitions`}
+                  // Sans prendre le focus : Espace, ensuite, hisse la série suivante au lieu de défaire celle-ci.
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => basculer(s.cle)}
                 >
                   <span>

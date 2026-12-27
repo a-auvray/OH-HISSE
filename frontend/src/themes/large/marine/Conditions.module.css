@@ -138,7 +138,7 @@
 }
 
 .duree {
-  font-size: max(14.5px, calc(20 * var(--u)));
+  font-size: max(15px, calc(20 * var(--u)));
   font-weight: 500;
   line-height: 1.4;
 }
@@ -157,7 +157,7 @@
   padding: 0 1.1em;
   border: 0;
   border-radius: 9px;
-  font-size: max(14.5px, calc(19 * var(--u)));
+  font-size: max(15px, calc(19 * var(--u)));
   font-weight: 650;
   white-space: nowrap;
   transition:
@@ -188,7 +188,7 @@
 .instrument {
   display: grid;
   grid-template-rows: auto auto minmax(2.7em, auto);
-  font-size: max(13.5px, calc(18 * var(--u)));
+  font-size: max(15px, calc(18 * var(--u)));
   line-height: 1.35;
   animation: poser 0.6s 0.36s var(--glisse) backwards;
 }
@@ -251,7 +251,7 @@
   align-items: center;
   gap: calc(24 * var(--u));
   color: var(--brume);
-  font-size: max(13px, calc(16 * var(--u)));
+  font-size: max(15px, calc(16 * var(--u)));
   pointer-events: none;
 }
 .pied button {

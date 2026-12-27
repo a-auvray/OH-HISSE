@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ContexteTheme, type ContexteThemeValeur } from '../../themes/contexte'
 import { cranSuivant } from './crans'
@@ -36,24 +36,55 @@ function Essai() {
   )
 }
 
+function plusDuLarge() {
+  render(
+    <ContexteTheme value={{ id: 'large' } as ContexteThemeValeur}>
+      <Essai />
+    </ContexteTheme>,
+  )
+  return screen.getByRole('button', { name: 'Répétitions, série 1 : plus' })
+}
+
 describe('Les boutons moins et plus', () => {
+  afterEach(() => vi.useRealTimers())
+
   it('n’existent que dans Le large', () => {
     render(<Essai />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('changent le champ une seule fois par appui, à la souris comme au lecteur d’écran', () => {
-    render(
-      <ContexteTheme value={{ id: 'large' } as ContexteThemeValeur}>
-        <Essai />
-      </ContexteTheme>,
-    )
-    const plus = screen.getByRole('button', { name: 'Répétitions, série 1 : plus' })
-    fireEvent.pointerDown(plus, { button: 0 })
+    const plus = plusDuLarge()
+    fireEvent.pointerDown(plus, { button: 0, pointerType: 'mouse' })
+    expect(screen.getByRole('textbox')).toHaveValue('6')
     fireEvent.pointerUp(plus)
     fireEvent.click(plus, { detail: 1 })
     expect(screen.getByRole('textbox')).toHaveValue('6')
     fireEvent.click(plus, { detail: 0 })
+    expect(screen.getByRole('textbox')).toHaveValue('7')
+  })
+
+  it('au doigt, ne changent rien si le geste fait défiler la page, et un seul cran si l’on touche', () => {
+    const plus = plusDuLarge()
+    fireEvent.pointerDown(plus, { button: 0, pointerType: 'touch' })
+    fireEvent.pointerCancel(plus)
+    expect(screen.getByRole('textbox')).toHaveValue('5')
+
+    fireEvent.pointerDown(plus, { button: 0, pointerType: 'touch' })
+    fireEvent.pointerUp(plus)
+    fireEvent.click(plus, { detail: 1 })
+    expect(screen.getByRole('textbox')).toHaveValue('6')
+  })
+
+  it('au doigt, défilent quand on garde appuyé, sans cran de plus en relâchant', () => {
+    vi.useFakeTimers()
+    const plus = plusDuLarge()
+    fireEvent.pointerDown(plus, { button: 0, pointerType: 'touch' })
+    act(() => void vi.advanceTimersByTime(430))
+    act(() => void vi.advanceTimersByTime(85))
+    expect(screen.getByRole('textbox')).toHaveValue('7')
+    fireEvent.pointerUp(plus)
+    fireEvent.click(plus, { detail: 1 })
     expect(screen.getByRole('textbox')).toHaveValue('7')
   })
 })

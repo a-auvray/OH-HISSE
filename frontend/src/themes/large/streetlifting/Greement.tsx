@@ -8,8 +8,13 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 
+import type { TypeSeance } from '../../../api/types'
 import { nombre } from '../../../commun/format'
 import { useTheme } from '../../contexte'
+import { Fonte } from '../pieces/Fonte'
+import { COULEUR_TYPE } from '../pieces/Marque'
+import { Pochoir } from '../pieces/Pochoir'
+import { avancer, balancer, deriver, endormie, type Maille, maille, type Ressort } from './chaine'
 import styles from './Greement.module.css'
 
 /** Jusqu'où descendre la poignée pour qu'une série compte, en pixels de la main. */
@@ -19,14 +24,14 @@ const BAS = 0.6
 const HAUT = 0.15
 const POIGNEE = 0.4
 
-interface Ressort {
-  x: number
-  v: number
-}
-/** Un pas de ressort amorti : `f` sa vivacité, `z` son amortissement. */
-function avancer(r: Ressort, but: number, f: number, z: number, dt: number) {
-  r.v += ((but - r.x) * f * f - 2 * z * f * r.v) * dt
-  r.x += r.v * dt
+/** La dernière série faite, le poids sort par le haut : on ne voit plus que ce qu'on a hissé. */
+const SORTIE = -0.075
+
+/** Où pendent les plaques : la première sous le poids, puis une par une. En pixels d'un écran de 1920 × 940. */
+const placesDe = (n: number, total: number, grosseur: number) => {
+  const u = Math.min(window.innerWidth / 1920, window.innerHeight / 940)
+  const pas = Math.min(92, 440 / Math.max(1, total)) * u
+  return { pas, places: Array.from({ length: n }, (_, i) => 252 * grosseur * u + i * pas) }
 }
 
 /** Ce qui est écrit dans la fonte : la charge, ou le poids du corps quand il n'y a rien d'autre à hisser. */
@@ -46,7 +51,7 @@ export function Greement({
   corps,
   maximum,
   series,
-  hissees,
+  faites,
   hisser,
 }: {
   charge: number | null
@@ -54,8 +59,9 @@ export function Greement({
   corps: number | null
   /** La plus grosse charge de la séance : elle donne l'échelle de la fonte. */
   maximum: number
-  series: readonly { cle: string; reps: number; type: string | null | undefined }[]
-  hissees: number
+  series: readonly { cle: string; reps: number; type: TypeSeance | null | undefined }[]
+  /** Les séries faites, par leur clé : une plaque chacune, amarrée sous le poids. */
+  faites: ReadonlySet<string>
   hisser: () => void
 }) {
   const { animation } = useTheme()
@@ -69,6 +75,8 @@ export function Greement({
   const poids = useRef<HTMLDivElement>(null)
   const poignee = useRef<HTMLDivElement>(null)
   const total = series.length
+  const plaques = series.filter((s) => faites.has(s.cle))
+  const hissees = plaques.length
   const finie = total > 0 && hissees >= total
   const part = total ? hissees / total : 0
 
@@ -80,6 +88,10 @@ export function Greement({
     part: 0,
     finie: false,
     vivant: false,
+    mailles: new Map<string, Maille>(),
+    cles: [] as string[],
+    total: 0,
+    grosseur: 1,
     prise: null as number | null,
     main: 0,
     glisse: false,
@@ -87,6 +99,7 @@ export function Greement({
     avant: 0,
   })
   const reveiller = useRef<() => void>(() => undefined)
+  const elements = useRef(new Map<string, HTMLElement>())
 
   useLayoutEffect(() => {
     if (!page) return
@@ -94,18 +107,30 @@ export function Greement({
     const buts = () => {
       const h = window.innerHeight
       return {
-        poids: h * (BAS + (HAUT - BAS) * e.part) - e.main * 0.9,
+        poids: h * (e.finie ? SORTIE : BAS + (HAUT - BAS) * e.part) - e.main * 0.9,
         poignee: e.finie ? -h * 0.25 : h * POIGNEE + e.main,
       }
+    }
+    const chaine = () => {
+      const liste = e.cles.map((c) => e.mailles.get(c)!)
+      return { liste, ...placesDe(liste.length, e.total, e.grosseur) }
     }
     const poser = () => {
       if (poids.current)
         poids.current.style.transform = `translate3d(0,${e.poids.x.toFixed(1)}px,0) rotate(${e.angle.x.toFixed(3)}deg)`
       if (poignee.current) poignee.current.style.transform = `translate3d(0,${e.poignee.x.toFixed(1)}px,0)`
+      const { liste, pas } = chaine()
+      const cotes = deriver(liste, e.angle.x, pas)
+      liste.forEach((m, i) => {
+        const el = elements.current.get(e.cles[i]!)
+        if (el)
+          el.style.transform = `translate3d(${cotes[i]!.toFixed(1)}px,${m.y.x.toFixed(1)}px,0) rotate(${(m.angle.x - e.angle.x).toFixed(2)}deg)`
+      })
     }
     const pas = (n: number) => {
       e.image = 0
       const but = buts()
+      const { liste, places } = chaine()
       let reste = Math.min(0.05, e.avant ? (n - e.avant) / 1000 : 0.016)
       e.avant = n
       while (reste > 0) {
@@ -114,13 +139,17 @@ export function Greement({
         avancer(e.poids, but.poids, 8.5, 0.52, dt)
         avancer(e.poignee, but.poignee, e.prise === null ? 9 : 30, e.prise === null ? 0.5 : 1, dt)
         avancer(e.angle, 0, 2.6, 0.2, dt)
+        // Une plaque qui bute sous les autres pousse tout vers le haut.
+        const choc = balancer(liste, places, e.angle.x, dt)
+        if (choc) e.poids.v -= Math.min(140, choc * 0.1)
       }
       poser()
       const bouge =
         e.prise !== null ||
         Math.abs(e.poids.v) + Math.abs(e.poignee.v) > 1.5 ||
         Math.abs(but.poids - e.poids.x) + Math.abs(but.poignee - e.poignee.x) > 0.5 ||
-        Math.abs(e.angle.v) + Math.abs(e.angle.x) > 0.02
+        Math.abs(e.angle.v) + Math.abs(e.angle.x) > 0.02 ||
+        !endormie(liste, places)
       if (bouge) e.image = requestAnimationFrame(pas)
       else e.avant = 0
     }
@@ -134,6 +163,8 @@ export function Greement({
       e.poids = { x: but.poids, v: 0 }
       e.poignee = { x: but.poignee, v: 0 }
       e.angle = { x: 0, v: 0 }
+      const { places } = chaine()
+      e.cles.forEach((c, i) => e.mailles.set(c, maille(places[i]!)))
       poser()
     }
     const mesurer = () => reveiller.current()
@@ -146,6 +177,26 @@ export function Greement({
       e.avant = 0
     }
   }, [page])
+
+  const [chiffre, unite] = gravure(charge, externe, corps)
+  const grosseur = charge ? Math.max(0.68, 0.62 + 0.38 * Math.min(1, charge / maximum)) : 0.86
+  const cles = plaques.map((p) => p.cle).join()
+
+  // Avant l'affichage : une plaque neuve attend sous l'eau, jamais un instant à la mauvaise place.
+  useLayoutEffect(() => {
+    if (!page) return
+    const e = etat.current
+    const neuve = e.poids.x > -800
+    e.cles = cles ? cles.split(',') : []
+    e.total = total
+    e.grosseur = grosseur
+    const { places } = placesDe(e.cles.length, total, grosseur)
+    for (const c of e.mailles.keys()) if (!e.cles.includes(c)) e.mailles.delete(c)
+    e.cles.forEach((c, i) => {
+      if (!e.mailles.has(c)) e.mailles.set(c, maille(places[i]! + (neuve ? window.innerHeight * 0.8 : 0)))
+    })
+    reveiller.current()
+  }, [cles, total, grosseur, page])
 
   useEffect(() => {
     const e = etat.current
@@ -191,15 +242,33 @@ export function Greement({
     reveiller.current()
   }
 
-  const [chiffre, unite] = gravure(charge, externe, corps)
-  const grosseur = charge ? Math.max(0.68, 0.62 + 0.38 * Math.min(1, charge / maximum)) : 0.86
-
   const dessin = (
     <div className={styles.greement} data-finie={finie || undefined}>
       <div className={styles.brise}>
         <div ref={poids} className={styles.pendu}>
           <i className={styles.brin} />
-          <Fonte chiffre={chiffre} unite={unite} grosseur={grosseur} />
+          <Fonte className={styles.fonte} chiffre={chiffre} unite={unite} grosseur={grosseur} />
+          <div
+            aria-hidden="true"
+            style={{ '--haut': `calc(${Math.min(92, 440 / Math.max(1, total))} * var(--u))` } as CSSProperties}
+          >
+            {plaques.map((s) => (
+              <div
+                key={s.cle}
+                className={styles.plaque}
+                style={{ '--type': COULEUR_TYPE[s.type ?? 'volume'] } as CSSProperties}
+                ref={(el) => {
+                  if (el) elements.current.set(s.cle, el)
+                  else elements.current.delete(s.cle)
+                }}
+              >
+                <i className={styles.maillon} />
+                <span>
+                  <Pochoir texte={String(s.reps)} couleur="var(--encre-nuit)" muet />
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -229,26 +298,12 @@ export function Greement({
       </div>
 
       {finie && (
-        <>
-          <div className={styles.pavois} aria-hidden="true">
-            <i className={styles.brin} />
-            {series.map((s, i) => (
-              <span
-                key={s.cle}
-                data-type={s.type ?? undefined}
-                style={{ ['--i' as string]: i, ['--total' as string]: Math.max(7, total) } as CSSProperties}
-              >
-                <b>{s.reps}</b>
-              </span>
-            ))}
-          </div>
           <p className={styles.hissee} data-encre="clair" role="status">
             <b>
               <span>Séance</span> <span>hissée</span>
             </b>
             <i>Il te reste à la saisir.</i>
           </p>
-        </>
       )}
     </div>
   )
@@ -258,80 +313,6 @@ export function Greement({
       <span ref={repere} hidden />
       {page && createPortal(dessin, page)}
     </>
-  )
-}
-
-/** Un vrai poids de fonte de marché : l'anneau, les pans coupés, la charge coulée dans la masse. */
-function Fonte({ chiffre, unite, grosseur }: { chiffre: string; unite: string; grosseur: number }) {
-  const corps = chiffre.length > 4 ? 46 : chiffre.length > 3 ? 56 : chiffre.length > 2 ? 66 : 80
-  return (
-    <svg
-      className={styles.fonte}
-      viewBox="0 0 190 236"
-      style={{ ['--grosseur' as string]: grosseur.toFixed(3) }}
-      role="img"
-      aria-label={`À hisser : ${chiffre} ${unite}`.trim()}
-    >
-      <defs>
-        <linearGradient id="fonte-face" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#8498a1" />
-          <stop offset=".5" stopColor="#495b65" />
-          <stop offset="1" stopColor="#26343d" />
-        </linearGradient>
-        <linearGradient id="fonte-dessus" x1="0" x2="1">
-          <stop stopColor="#c6d3d5" />
-          <stop offset="1" stopColor="#6d818a" />
-        </linearGradient>
-        <linearGradient id="fonte-ombre" x1="0" x2="1">
-          <stop stopColor="#25323b" />
-          <stop offset="1" stopColor="#101a22" />
-        </linearGradient>
-        <linearGradient id="fonte-anneau" x1="0" x2="1">
-          <stop stopColor="#e6ecea" />
-          <stop offset=".5" stopColor="#8b9ba2" />
-          <stop offset="1" stopColor="#35444d" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M95 4c-20 0-33 15-33 33s13 34 33 34 33-16 33-34S115 4 95 4Z"
-        fill="none"
-        stroke="url(#fonte-anneau)"
-        strokeWidth="13"
-      />
-      <path
-        d="M69 25q6-13 20-16"
-        fill="none"
-        stroke="#fff"
-        strokeOpacity=".7"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      <path d="M80 3q15-9 30 0l-2 15q-13-6-26 0Z" fill="#d9b577" />
-      <path
-        d="M80 7q15-8 30 0M81 12q14-7 28 0M82 17q13-6 26 0"
-        stroke="#7a5426"
-        strokeWidth="2"
-        fill="none"
-      />
-      <path d="M50 66 140 66 158 82 34 82Z" fill="url(#fonte-dessus)" />
-      <path d="M34 82 158 82 171 214 21 214Z" fill="url(#fonte-face)" />
-      <path d="M34 82 50 82 41 214 21 214Z" fill="#b4c3c7" opacity=".5" />
-      <path d="M142 82 158 82 171 214 151 214Z" fill="url(#fonte-ombre)" />
-      <path d="M21 214 171 214 160 230 34 230Z" fill="#121b22" />
-      <path d="M34 82H158" stroke="#dfe8e6" strokeWidth="2.5" opacity=".75" />
-      <path d="M58 98H134L142 200H50Z" fill="none" stroke="#0d171e" strokeOpacity=".28" strokeWidth="3" />
-      <g textAnchor="middle" className={styles.gravure}>
-        <text x="96" y="171" fontSize={corps} className={styles.creux}>
-          {chiffre}
-        </text>
-        <text x="96" y="168" fontSize={corps}>
-          {chiffre}
-        </text>
-        <text x="96" y="194" className={styles.unite}>
-          {unite}
-        </text>
-      </g>
-    </svg>
   )
 }
 

@@ -26,7 +26,9 @@ routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 @routeur.get("/exercices")
 def lister_exercices(utilisateur: UtilisateurDep, session: SessionDep) -> list[ExerciceLu]:
     return [
-        ExerciceLu.model_validate(e, from_attributes=True)
+        ExerciceLu.model_validate(e, from_attributes=True).model_copy(
+            update={"part_poids_du_corps": service.part_du_poids_du_corps(e.slug)}
+        )
         for e in service.exercices_accessibles(session, utilisateur)
     ]
 

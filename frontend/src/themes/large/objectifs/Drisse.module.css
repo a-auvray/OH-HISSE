@@ -50,61 +50,59 @@
 }
 
 .pavillons li {
-  --p: var(--pavillon-force);
-  --large: max(23px, calc(29 * var(--u)));
+  --large: max(24px, calc(30 * var(--u)));
   position: absolute;
   left: 0;
   top: 0;
   width: var(--large);
-  height: calc(var(--large) * 1.5);
+  height: calc(var(--large) * 1.4);
   transform: translate(calc(var(--px) - 50%), var(--py));
   pointer-events: auto;
 }
 
-.pavillons li[data-type='volume'] {
-  --p: var(--pavillon-volume);
-}
-.pavillons li[data-type='poids_de_corps'] {
-  --p: var(--pavillon-poids-de-corps);
-}
-.pavillons li[data-type='test'] {
-  --p: var(--pavillon-test);
-}
-.pavillons li[data-etat='retard'] {
-  --p: var(--pavillon-retard);
+/* Le bout de filin qui tient la plaque. */
+.pavillons li:not([data-etat='retard'])::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 0;
+  width: 2px;
+  height: calc(var(--large) * 0.36);
+  background: #f0d29a;
 }
 
-/* Le pavillon pend au filin, sa queue d'aronde en bas ; on le hisse en deux élans. */
+.plaque {
+  position: absolute;
+  left: 0;
+  top: calc(var(--large) * 0.36);
+  font-size: calc(var(--large) / 1.5);
+}
+
+/* À rattraper : le seul pavillon de la page, il t'attend. */
 .pavillons i {
   position: absolute;
   inset: 0;
-  background: var(--p);
+  background: var(--pavillon-retard);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
-  transform-origin: 50% 0;
-  transition: transform 0.35s var(--glisse);
-  animation: hisser 0.8s var(--hisse) backwards;
-  animation-delay: calc(200ms + var(--rang) * 35ms);
 }
 
-/* Prévu ou à rattraper : toile sombre, bord de couleur. Fait : toile pleine. */
-.pavillons li:not([data-etat='faite']) i::after {
-  content: '';
-  position: absolute;
-  inset: max(3px, calc(4 * var(--u)));
-  bottom: max(5px, calc(6 * var(--u)));
-  background: color-mix(in oklab, var(--p) 26%, #071c28);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+/* Elles se décrochent une à une et se balancent un peu avant de se taire. */
+.pavillons :is(i, .plaque) {
+  transform-origin: 50% calc(var(--large) * -0.36);
+  transition: scale 0.35s var(--glisse);
+  animation: pendre 0.9s ease-out backwards;
+  animation-delay: calc(200ms + var(--rang) * 45ms);
 }
 
 .pavillons li[data-etat='abandonnee'] {
-  opacity: 0.4;
+  opacity: 0.5;
 }
 
-.pavillons li:hover i {
-  transform: scale(1.22);
+.pavillons li:hover :is(i, .plaque) {
+  scale: 1.22;
 }
 
-.pavillons li[data-prochaine] i {
+.pavillons li[data-prochaine] :is(i, .plaque) {
   scale: 1.18;
 }
 
@@ -113,7 +111,7 @@
   top: calc(100% + 5 * var(--u));
   left: 50%;
   translate: -50% 0;
-  font-size: max(13px, calc(15.5 * var(--u)));
+  font-size: max(15px, calc(16 * var(--u)));
   font-weight: 560;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -128,18 +126,15 @@
   left: 0;
   top: 0;
   margin: 0;
-  font-size: max(13px, calc(15.5 * var(--u)));
+  font-size: max(15px, calc(16 * var(--u)));
   font-weight: 560;
 }
 
-.aujourdhui i {
+.aujourdhui svg {
   position: absolute;
-  width: max(11px, calc(14 * var(--u)));
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: var(--blanc-voile);
-  box-shadow: 0 0 0 max(3px, calc(4 * var(--u))) rgb(4 19 31 / 0.75);
+  top: 0;
+  width: max(17px, calc(22 * var(--u)));
+  translate: -50% -4%;
 }
 
 .aujourdhui span {
@@ -148,10 +143,20 @@
   translate: -50% 0;
 }
 
-@keyframes hisser {
-  from {
+@keyframes pendre {
+  0% {
     opacity: 0;
-    transform: translateY(60%) scaleY(0.4);
+    transform: translateY(-70%) rotate(22deg);
+  }
+  35% {
+    opacity: 1;
+    transform: rotate(-13deg);
+  }
+  60% {
+    transform: rotate(7deg);
+  }
+  82% {
+    transform: rotate(-3deg);
   }
 }
 
