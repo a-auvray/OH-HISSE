@@ -29,16 +29,8 @@ const longueur = (mot: string) => (mot.length < 5 ? undefined : mot.length < 7 ?
  * haut, à un clic. Atteint, la lampe remonte et la surface s'éclaire.
  */
 export function ObjectifsLarge() {
-  const {
-    objectifs,
-    exercices,
-    liste,
-    principal,
-    recharger,
-    changerStatut,
-    mettreEnAvant,
-    supprimer,
-  } = useObjectifs()
+  const { objectifs, exercices, liste, principal, recharger, changerStatut, mettreEnAvant, supprimer } =
+    useObjectifs()
   const [blocs] = useDonnees(
     async () => exiger(await api.GET('/api/streetlifting/blocs'), (e) => messageErreur(e)),
     [],
@@ -81,7 +73,9 @@ export function ObjectifsLarge() {
               >
                 <i aria-hidden="true" />
                 <span>{o.titre}</span>
-                <small>{o.statut === 'en_cours' ? compteARebours(o.jours_restants) : STATUTS[o.statut]}</small>
+                <small>
+                  {o.statut === 'en_cours' ? compteARebours(o.jours_restants) : STATUTS[o.statut]}
+                </small>
               </button>
             ))}
           </nav>
@@ -279,7 +273,8 @@ function UnObjectif({
               'Cible atteinte'
             ) : (
               <>
-                Il te manque <Compteur valeur={manque} ecrire={(v) => `${nombre(Math.round(v * 10) / 10)} kg`} />
+                Il te manque{' '}
+                <Compteur valeur={manque} ecrire={(v) => `${nombre(Math.round(v * 10) / 10)} kg`} />
               </>
             )}
           </p>

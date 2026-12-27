@@ -831,7 +831,8 @@
 /* Le titre de la séance est son pavillon : plein quand elle est faite, sombre à bord de couleur sinon. */
 :global(html[data-theme='large']) .page .modeles li[data-etat] > strong {
   padding: 0.5em 1.5em 0.5em 0.8em;
-  background: linear-gradient(90deg, var(--couleur-type) 5px, transparent 5px),
+  background:
+    linear-gradient(90deg, var(--couleur-type) 5px, transparent 5px),
     color-mix(in oklab, var(--couleur-type) 27%, #0a2230);
   color: var(--texte);
   font-size: var(--t-texte);

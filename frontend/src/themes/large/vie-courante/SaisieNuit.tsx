@@ -121,7 +121,9 @@ function Lune({ phase }: { phase: number }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r={r} />
-      <path d={`M12 ${12 - r}A${r} ${r} 0 0 1 12 ${12 + r}A${k} ${r} 0 0 ${phase > 0.5 ? 1 : 0} 12 ${12 - r}Z`} />
+      <path
+        d={`M12 ${12 - r}A${r} ${r} 0 0 1 12 ${12 + r}A${k} ${r} 0 0 ${phase > 0.5 ? 1 : 0} 12 ${12 - r}Z`}
+      />
     </svg>
   )
 }

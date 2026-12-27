@@ -988,8 +988,11 @@ class Monde {
     const taille = Math.exp(mix(Math.log(loin), Math.log(1.25), e))
     const pres = (taille - loin) / (1.25 - loin)
     const boueeLoin = 0.05 * kb
-    const b = Math.exp(mix(Math.log(boueeLoin), Math.log(0.33), g))
-    const presBouee = (b - boueeLoin) / (0.33 - boueeLoin)
+    // De près, elle tient dans les trois dixièmes de droite : les chiffres de la page s'arrêtent avant.
+    const place = Math.min(1, A * 0.475)
+    const grande = 0.33 * place
+    const b = Math.exp(mix(Math.log(boueeLoin), Math.log(grande), g))
+    const presBouee = (b - boueeLoin) / (grande - boueeLoin)
     const pitch =
       y > 0
         ? mix(0.1, 0.165, y) + 0.13 * Math.sin(Math.PI * borne(y))
@@ -1054,7 +1057,12 @@ class Monde {
         lisse(0.06, 0.34, -x),
       ],
       bouee: [
-        mix(A / 2 - 0.1 * kb + largue * 0.15, A / 2 - 0.44, presBouee) - Math.min(0, x) * A * 0.9,
+        mix(
+          A / 2 - 0.1 * kb + largue * 0.15,
+          A / 2 - (0.44 - 0.3 * borne(2.04 - A, 0, 0.44)) * place,
+          presBouee,
+        ) -
+          Math.min(0, x) * A * 0.9,
         mix(-0.165 + flot * 1.4, -0.225 + flot * 1.4, presBouee) + descente + plonge - boueeEntre * 0.13,
         b,
         borne(1 - Math.max(0, -x) * 2.4),

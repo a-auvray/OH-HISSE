@@ -35,9 +35,7 @@ export function Sonde({
   const surface = h * 0.3
   const pose = useMemo(
     () =>
-      cible === null
-        ? []
-        : plaques(reperes, cible, { haut: h * 0.225, fond, ecart: Math.max(43, 60 * u) }),
+      cible === null ? [] : plaques(reperes, cible, { haut: h * 0.225, fond, ecart: Math.max(43, 60 * u) }),
     [reperes, cible, h, fond, u],
   )
   const nue = cible === null && etat === 'eteinte'

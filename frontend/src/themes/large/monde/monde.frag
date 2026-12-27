@@ -530,6 +530,11 @@ void main(){
   c=max(mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.+nd*step(-.13,p.y)*.75),0.)*(1.-nd);
   // les pages denses se posent sur une eau de nuit : le monde reste derrière, assourdi
   c=mix(c,c*.13+vec3(.0035,.024,.038)*(1.+.5*(textureLod(uN,p*.4+uT*.002,2.).r-.5)),uVoile);
+  // et sous un plafond de lumière, dans le bleu du soir : l'encre claire s'y lit à toute heure, même devant le soleil
+  float dv=smoothstep(.1,.6,uVoile),lv=dot(c,vec3(.2126,.7152,.0722)),jr=smoothstep(.01,.08,lv);
+  float lp=mix(lv,.155*lv/(lv+.13),jr*dv);
+  vec3 bl=vec3(.40,1.02,1.85)*lp;
+  c=mix(c*(lp/max(lv,.0001)),bl,dv*jr*.62);
   // l'œil s'ouvre depuis l'horizon
   float rv=uHp.z;
   float k=clamp(rv*1.55-abs(p.y-yh)*1.15*(1.-rv),0.,1.);

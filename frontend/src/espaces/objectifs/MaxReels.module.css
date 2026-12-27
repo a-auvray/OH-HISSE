@@ -140,8 +140,8 @@
   border-radius: 10px;
   /* Un rivet à chaque coin, et l'acier. */
   background:
-    radial-gradient(circle, var(--rivet) 0 5px, var(--creux-rivet) 5.5px 7px, transparent 7.5px) 6px 6px / 22px
-      22px no-repeat,
+    radial-gradient(circle, var(--rivet) 0 5px, var(--creux-rivet) 5.5px 7px, transparent 7.5px) 6px 6px /
+      22px 22px no-repeat,
     radial-gradient(circle, var(--rivet) 0 5px, var(--creux-rivet) 5.5px 7px, transparent 7.5px)
       calc(100% - 6px) 6px / 22px 22px no-repeat,
     radial-gradient(circle, var(--rivet) 0 5px, var(--creux-rivet) 5.5px 7px, transparent 7.5px) 6px

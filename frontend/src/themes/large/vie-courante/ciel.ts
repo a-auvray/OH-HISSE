@@ -16,7 +16,7 @@ export interface Place {
 
 /** Là où l'anneau attend quand l'astre est sous l'horizon, ou si bas qu'il passerait derrière l'écart. */
 export const REPOS: Place = { x: 0.495, y: 0.258, astre: false }
-const TROP_BAS = 0.41
+const TROP_BAS = 0.5
 /** La caméra de Vie courante (monde.ts) : son assiette, son écart à l'azimut de l'astre, sa focale. */
 const ASSIETTE = 0.165
 const ECART = 0.4

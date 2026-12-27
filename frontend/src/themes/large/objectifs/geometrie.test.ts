@@ -32,7 +32,13 @@ describe('repères de la corde', () => {
   it('tait un départ estimé qui dépasse déjà la cible', () => {
     const o = objectif({
       depart_kg: null,
-      progression: { e1rm_lest_kg: 50, le: '2026-12-11', pourcentage: 0, depart_kg: 48, depart_a_preciser: true },
+      progression: {
+        e1rm_lest_kg: 50,
+        le: '2026-12-11',
+        pourcentage: 0,
+        depart_kg: 48,
+        depart_a_preciser: true,
+      },
       revision: null,
       calcul: null,
     })

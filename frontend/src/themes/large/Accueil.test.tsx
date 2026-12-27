@@ -62,11 +62,14 @@ const MER = () => ({
   ],
   soleil: [],
 })
-const VIE = { recuperation: { recupere: false, restant_h: 6, total_h: 24, progression: 0.75 } }
+const VIE = {
+  recuperation: { recupere: false, restant_h: 6, total_h: 24, progression: 0.75 },
+  cheat_meal: { verdict: 'non' },
+}
 
 let numero = 100
 function Ou() {
-  return <output>{useLocation().pathname}</output>
+  return <p data-testid="ou">{useLocation().pathname}</p>
 }
 
 /** Chaque test a son utilisateur : l'accueil se souvient du dernier briefing lu par le sien. */

@@ -218,7 +218,7 @@
 .hissee {
   position: absolute;
   right: var(--marge);
-  bottom: calc(118 * var(--u));
+  bottom: calc(80 * var(--u));
   margin: 0;
   text-align: right;
 }
@@ -232,8 +232,9 @@
   letter-spacing: -0.012em;
 }
 
+/* Un mot par ligne : tout tient sur l'eau, rien sur la coque, et une seule encre se lit partout. */
 .hissee b span {
-  display: inline-block;
+  display: block;
   animation: sortir 1.1s var(--hisse) 0.5s backwards;
 }
 

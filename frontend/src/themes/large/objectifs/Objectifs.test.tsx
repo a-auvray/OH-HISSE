@@ -117,7 +117,10 @@ describe('Objectifs, thème Le large', () => {
       '+40 kgton départ et objectif conseillé',
     ])
     expect(page.getByText('de lest, ton objectif')).toBeInTheDocument()
-    expect(page.getByRole('progressbar', { name: '45 kg aux tractions' })).toHaveAttribute('aria-valuenow', '12')
+    expect(page.getByRole('progressbar', { name: '45 kg aux tractions' })).toHaveAttribute(
+      'aria-valuenow',
+      '12',
+    )
   })
 
   it('garde l’explication de la cible revue, le départ à modifier et l’origine des chiffres', async () => {
