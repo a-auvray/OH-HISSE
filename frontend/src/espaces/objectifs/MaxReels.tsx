@@ -69,11 +69,7 @@ function Poids({ mouvement: m }: { mouvement: MaxReel }) {
   useEffect(() => retenir(m), [m])
   return (
     <div className={styles.poids} data-neuf={neuf || undefined} aria-hidden="true">
-      {m.actuel ? (
-        <Fonte chiffre={chargeSansUnite(m.actuel.charge_kg, true)} unite="kg" />
-      ) : (
-        <FonteTracee />
-      )}
+      {m.actuel ? <Fonte chiffre={chargeSansUnite(m.actuel.charge_kg, true)} unite="kg" /> : <FonteTracee />}
     </div>
   )
 }
@@ -90,9 +86,7 @@ function Mouvement({ mouvement: m }: { mouvement: MaxReel }) {
       {large && <Poids mouvement={m} />}
       <h2 className={ui.etiquette}>{m.exercice}</h2>
       {gain !== undefined && (
-        <p className={styles.battu}>
-          {gain === null ? 'Ton premier max' : `Battu de ${nombre(gain)} kg`}
-        </p>
+        <p className={styles.battu}>{gain === null ? 'Ton premier max' : `Battu de ${nombre(gain)} kg`}</p>
       )}
       {m.actuel ? (
         <>

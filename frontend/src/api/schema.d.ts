@@ -329,11 +329,18 @@ export interface paths {
     /** Modifier Seance */
     put: operations['modifier_seance_api_streetlifting_seances__seance_id__put']
     post?: never
-    /** Supprimer Seance */
+    /**
+     * Supprimer Seance
+     * @description Elle ne compte plus nulle part, mais reste en base : la rétablir la rend telle quelle.
+     */
     delete: operations['supprimer_seance_api_streetlifting_seances__seance_id__delete']
     options?: never
     head?: never
-    patch?: never
+    /**
+     * Retoucher Seance
+     * @description Les gestes du calendrier : autre jour, supprimer, rétablir. Ce qui a été noté ne change jamais.
+     */
+    patch: operations['retoucher_seance_api_streetlifting_seances__seance_id__patch']
     trace?: never
   }
   '/api/streetlifting/max/{exercice_id}': {
@@ -564,7 +571,7 @@ export interface paths {
     put?: never
     /**
      * Changer Seance
-     * @description Décale ou abandonne une séance prévue, ou annule. Prévient d'abord s'il y a de quoi.
+     * @description Décale, modifie, abandonne ou retire une séance prévue, ou annule. Prévient s'il y a de quoi.
      */
     post: operations['changer_seance_api_streetlifting_blocs__bloc_id__seances__rang__changement_post']
     delete?: never
@@ -585,6 +592,26 @@ export interface paths {
      * @description Les séances programmées pas encore faites, pour le calendrier : à venir, à rattraper, abandonnées.
      */
     get: operations['planning_api_streetlifting_planning_get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/streetlifting/supprimees': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Supprimees
+     * @description Les séances supprimées, faites ou prévues : de quoi les remettre sur le calendrier.
+     */
+    get: operations['supprimees_api_streetlifting_supprimees_get']
     put?: never
     post?: never
     delete?: never
@@ -1575,19 +1602,21 @@ export interface components {
     }
     /**
      * ChangementDemande
-     * @description Décaler ou abandonner une séance prévue, ou annuler le dernier changement.
+     * @description Décaler, modifier, abandonner ou retirer une séance prévue, ou annuler le dernier changement.
      */
     ChangementDemande: {
       /**
        * Action
        * @enum {string}
        */
-      action: 'deplacer' | 'abandonner' | 'annuler'
+      action: 'deplacer' | 'modifier' | 'abandonner' | 'retirer' | 'annuler'
       /**
        * Au
        * @description Le nouveau jour, pour « deplacer »
        */
       au?: string | null
+      /** @description Ce qu'on fera, pour « modifier » */
+      contenu?: components['schemas']['ContenuVoulu'] | null
       /**
        * Confirme
        * @description Vrai : les avertissements ont été lus
@@ -1611,7 +1640,7 @@ export interface components {
        * Action
        * @enum {string}
        */
-      action: 'deplacer' | 'abandonner'
+      action: 'deplacer' | 'modifier' | 'abandonner' | 'retirer'
       /** Du */
       du: string | null
       /** Au */
@@ -1745,6 +1774,16 @@ export interface components {
     Confirmation: {
       /** Mot De Passe Actuel */
       mot_de_passe_actuel: string
+    }
+    /**
+     * ContenuVoulu
+     * @description Ce qu'on fera à la place du programme, pour cette séance seulement.
+     */
+    ContenuVoulu: {
+      /** Exercices */
+      exercices?: components['schemas']['LigneVoulue'][]
+      /** Renfo */
+      renfo?: components['schemas']['RenfoEcrit'][]
     }
     /** CreneauLu */
     CreneauLu: {
@@ -2092,6 +2131,31 @@ export interface components {
       valeur: number
       /** Moi */
       moi: boolean
+    }
+    /**
+     * LigneVoulue
+     * @description Un exercice d'une séance prévue, tel qu'on veut le faire ce jour-là.
+     */
+    LigneVoulue: {
+      /** Exercice Id */
+      exercice_id: number
+      /** Series */
+      series: number
+      /** Reps */
+      reps: number
+      /**
+       * Charge Kg
+       * @description Vide : l'appli la calcule
+       */
+      charge_kg?: number | null
+      /** Rpe Cible */
+      rpe_cible?: number | null
+      /** Methode */
+      methode?:
+        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | null
+      /** Echauffement */
+      echauffement?: boolean
     }
     /** Maree */
     Maree: {
@@ -2918,13 +2982,17 @@ export interface components {
     }
     /**
      * SeanceChangee
-     * @description Où en est une séance prévue qu'on a décalée ou abandonnée.
+     * @description Où en est une séance prévue qu'on a décalée, modifiée, abandonnée ou retirée.
      */
     SeanceChangee: {
       /** Rang Modele */
       rang_modele: number
       /** Abandonnee */
       abandonnee: boolean
+      /** Retiree */
+      retiree?: boolean
+      /** Modifiee */
+      modifiee?: boolean
       /** Prevue Le */
       prevue_le: string | null
       /** Journal */
@@ -3124,6 +3192,8 @@ export interface components {
       statut?: 'prevue' | 'a_rattraper' | 'abandonnee'
       /** Prevue Le */
       prevue_le?: string | null
+      /** Modifiee */
+      modifiee?: boolean
       /** Journal */
       journal?: components['schemas']['ChangementLu'][]
     }
@@ -3148,6 +3218,19 @@ export interface components {
       automatique: boolean
     }
     /**
+     * SeanceRetouchee
+     * @description Changer la date d'une séance faite, la supprimer ou la rétablir, sans toucher à ce qui y est noté.
+     */
+    SeanceRetouchee: {
+      /** Date */
+      date?: string | null
+      /**
+       * Supprimee
+       * @description Vrai : la supprimer ; faux : la rétablir
+       */
+      supprimee?: boolean | null
+    }
+    /**
      * SeanceReunie
      * @description La séance qu'un bloc prévoyait, réunie avec celle d'un autre bloc le même jour.
      */
@@ -3155,6 +3238,35 @@ export interface components {
       bloc: components['schemas']['AvancementBloc']
       /** Nom */
       nom: string | null
+    }
+    /**
+     * SeanceSupprimee
+     * @description Une séance qui n'est plus sur le calendrier et qu'on peut y remettre.
+     */
+    SeanceSupprimee: {
+      /** Titre */
+      titre: string
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /**
+       * Type Seance
+       * @enum {string}
+       */
+      type_seance: 'test' | 'force' | 'volume' | 'poids_de_corps'
+      /**
+       * Supprimee Le
+       * Format: date-time
+       */
+      supprimee_le: string
+      /** Seance Id */
+      seance_id?: number | null
+      /** Bloc Id */
+      bloc_id?: number | null
+      /** Rang Modele */
+      rang_modele?: number | null
     }
     /** SectionLue */
     SectionLue: {
@@ -4447,6 +4559,48 @@ export interface operations {
       }
     }
   }
+  retoucher_seance_api_streetlifting_seances__seance_id__patch: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        seance_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SeanceRetouchee']
+      }
+    }
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SeanceLue']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+    }
+  }
   max_explique_api_streetlifting_max__exercice_id__get: {
     parameters: {
       query?: never
@@ -5054,6 +5208,37 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['SeancePrevue'][]
+        }
+      }
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['HTTPValidationError']
+        }
+      }
+    }
+  }
+  supprimees_api_streetlifting_supprimees_get: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SeanceSupprimee'][]
         }
       }
       /** @description Validation Error */

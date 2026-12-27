@@ -145,6 +145,116 @@
   cursor: default;
 }
 
+/* La question prend la place des gestes, en toutes lettres. */
+.confirmer {
+  width: 100%;
+}
+
+.confirmer p {
+  margin: 0 0 calc(9 * var(--u));
+  font: 640 max(17px, calc(22 * var(--u))) / 1.2 var(--police-grande);
+  font-stretch: 88%;
+}
+
+.confirmer [role='alert'] {
+  color: #ffb3a4;
+}
+
+.confirmer > div {
+  display: flex;
+  gap: calc(9 * var(--u));
+}
+
+/* ---- Changer les exercices d'une séance prévue ---- */
+.editeur {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: minmax(0, 60fr) minmax(0, 36fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 0 calc(44 * var(--u));
+  min-height: 0;
+}
+
+.lignesEditeur {
+  grid-row: 1 / -1;
+  min-height: 0;
+  margin: -4px -6px 0;
+  padding: 4px 6px 0;
+  overflow: hidden auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #9dbac2 transparent;
+}
+
+.lignesEditeur li {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) max(52px, calc(72 * var(--u))) 0.8em max(56px, calc(76 * var(--u)))
+    max(104px, calc(140 * var(--u))) auto;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  padding: calc(5 * var(--u)) 0;
+}
+
+.lignesEditeur [data-large] {
+  grid-column: span 3;
+  color: var(--brume);
+}
+
+.lignesEditeur li > span[aria-hidden] {
+  text-align: center;
+}
+
+.fiche .lignesEditeur input {
+  width: 100%;
+  font: 720 max(18px, calc(24 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  text-align: center;
+  appearance: textfield;
+}
+
+.lignesEditeur input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.lignesEditeur input::placeholder {
+  color: #b8c9cd;
+}
+
+.lignesEditeur select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+.lignesEditeur option {
+  background: var(--petrole);
+  color: var(--blanc-voile);
+}
+
+.lignesEditeur label {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--brume);
+}
+
+.fiche [data-enlever] {
+  padding: 0 calc(12 * var(--u));
+}
+
+.lignesEditeur svg {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+}
+
+.editeur > :not(.lignesEditeur) {
+  grid-column: 2;
+  align-self: start;
+}
+
 /* ---- Les séries : l'exercice, les kilos en grand, la précision ---- */
 .lignes {
   display: grid;

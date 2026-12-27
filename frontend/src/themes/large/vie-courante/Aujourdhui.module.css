@@ -70,33 +70,6 @@
   letter-spacing: -0.012em;
 }
 
-/* ---------- l'anneau, autour de l'astre ---------- */
-.anneau {
-  position: fixed;
-  left: calc(50vw + (var(--x) - 0.158) * 100vh);
-  top: calc((var(--y) - 0.158) * 100vh);
-  width: 31.6vh;
-  height: 31.6vh;
-  overflow: visible;
-  pointer-events: none;
-  animation: fondre 0.7s 0.15s backwards;
-}
-
-.anneau circle {
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2.1;
-}
-
-.anneau > circle:first-child {
-  stroke-opacity: 0.24;
-}
-
-.anneau g circle {
-  fill: currentcolor;
-  stroke: none;
-}
-
 /* ---------- le ciel : la récupération ---------- */
 .recup {
   grid-area: 1 / 1;
@@ -373,11 +346,11 @@
 }
 
 /* ---------- réglage des animations ---------- */
-:global(html[data-animations='sobre']) .page :is(.geant b, .dit, .muscles, .anneau, section) {
+:global(html[data-animations='sobre']) .page :is(.geant b, .dit, .muscles, section) {
   animation: fondre 0.25s ease backwards;
 }
 
-:global(html[data-animations='immobile']) .page :is(.geant b, .dit, .muscles, .anneau, section) {
+:global(html[data-animations='immobile']) .page :is(.geant b, .dit, .muscles, section) {
   animation: none;
 }
 

@@ -8,6 +8,7 @@
  */
 import createClient from 'openapi-fetch'
 
+import { prendreDAvance } from './avance'
 import type { paths } from './schema'
 
 export const API_URL: string = import.meta.env.VITE_API_URL || window.location.origin
@@ -16,7 +17,8 @@ export const api = createClient<paths>({
   baseUrl: API_URL,
   credentials: 'include',
   // Résolu à chaque appel (et non à la création) : les tests peuvent simuler le réseau.
-  fetch: (requete) => globalThis.fetch(requete),
+  fetch: (requete) =>
+    prendreDAvance(requete)?.then((r) => r ?? globalThis.fetch(requete)) ?? globalThis.fetch(requete),
 })
 
 /** Émis après chaque enregistrement réussi : a-t-il débloqué un succès, répondu à un rappel ? */

@@ -143,7 +143,6 @@ class Monde {
   private penche: [number, number] = [0, 0]
   private scenes = new Set<SceneMontee>()
   private meteo: Conditions | null = null
-  private recuperation = 1
   /** Décalage choisi par l'utilisateur, en heures : 0 = maintenant. */
   private decalage = 0
   private decalageVu = 0
@@ -172,6 +171,8 @@ class Monde {
   private arrive = false
   /** La main tient le paysage : la caméra la suit de près. */
   private main: [number, number] | null = null
+  /** En route vers Streetlifting, la page attend que le nom du navire soit passé ; tenue par la main, elle reste. */
+  private attente = 0
   private rebond = false
   private glisse = 0
   private tempsVu: Temps = { pluie: 0, neige: 0, brume: 0, orage: 0 }
@@ -380,12 +381,6 @@ class Monde {
 
   get conditions(): Conditions | null {
     return this.meteo
-  }
-
-  /** L'anneau autour de l'astre, dans Vie courante : 0 à 1. */
-  donnerRecuperation(p: number): void {
-    this.recuperation = borne(p)
-    this.reveiller()
   }
 
   /** La couleur du pavillon hissé au grand mât ; null : pas de séance, pas de pavillon. */
@@ -902,6 +897,9 @@ class Monde {
       this.y.x = cy
     }
 
+    const attend = this.lieu === 'streetlifting' && !this.main && !this.rebond ? 1 : 0
+    this.attente += (attend - this.attente) * (1 - Math.exp(-dt * 9))
+
     const ecartHeure = this.decalage - this.decalageVu
     this.decalageVu +=
       Math.abs(ecartHeure) < 0.004 || fige
@@ -1028,7 +1026,9 @@ class Monde {
       bouge = true
       const interieur = s.lieu !== 'accueil'
       // Devant la coque, la page attend que le nom du navire soit passé.
-      const opacite = borne(s.lieu === 'streetlifting' ? 1.25 - d * 6 : 1.1 - d * 2.2).toFixed(3)
+      const opacite = borne(
+        s.lieu === 'streetlifting' ? mix(1.1 - d * 2.2, 1.25 - d * 6, this.attente) : 1.1 - d * 2.2,
+      ).toFixed(3)
       for (const p of s.plans) {
         const k = Number(p.dataset.k) || 1.2
         const zoom = interieur ? 1 - d * 0.1 * k : 1 + d * 0.16 * k
@@ -1187,7 +1187,7 @@ class Monde {
       phase,
       astre: this.astreALEcran(L.direction, lacet, pitch, mix(L.rayon, L.rayon * 1.9, borne(y)), astreEntre),
       miroitement: eclat,
-      anneau: borne(y * 1.4 - 0.4) * (1 - borne(vue.voile * 1.6)) * this.recuperation,
+      anneau: 0,
       navire: [
         mix(-A / 2 + 0.302 * k - largue * 0.3, vue.kx, pres) -
           Math.max(0, x) * A * 1.05 -

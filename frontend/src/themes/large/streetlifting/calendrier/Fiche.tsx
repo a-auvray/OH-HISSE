@@ -1,10 +1,12 @@
 import { motion, useIsPresent } from 'motion/react'
-import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import type { Exercice, SeanceLue, SeancePrevue } from '../../../../api/types'
 import { dateCourte, dateLongue, depuisIso, kg, nombre } from '../../../../commun/format'
-import { phraseDuJournal } from '../../../../espaces/streetlifting/changements'
+import { ConfirmerSuppression } from '../../../../espaces/streetlifting/AgirSurSeance'
+import { type DuCalendrier, type Issue, phraseDuJournal } from '../../../../espaces/streetlifting/changements'
+import { EditeurPrevue } from '../../../../espaces/streetlifting/EditeurPrevue'
 import { COULEURS } from '../../../../espaces/streetlifting/periodes'
 import { TYPES_SEANCE } from '../../../../espaces/streetlifting/types'
 import type { Proposition } from '../../../../espaces/streetlifting/useCalendrier'
@@ -81,10 +83,61 @@ const Titre = ({ titre }: { titre: string }) => (
 interface PropsFiche {
   exercices: Exercice[]
   fermer: () => void
+  suppression: Suppression
+}
+
+/** La demande en cours pour la séance ouverte, et de quoi y répondre. */
+export interface Suppression {
+  demandee: boolean
+  demander: (oui: boolean) => void
+  supprimer: () => Promise<Issue>
+}
+
+/** Les gestes de la fiche ; demander à supprimer pose la question à leur place. */
+function Gestes({
+  seance,
+  suppression,
+  children,
+}: {
+  seance: DuCalendrier
+  suppression: Suppression
+  children: ReactNode
+}) {
+  if (suppression.demandee)
+    return (
+      <div className={styles.gestes}>
+        <ConfirmerSuppression
+          seance={seance}
+          className={styles.confirmer}
+          boutons={{ oui: styles.principal, non: styles.bouton }}
+          supprimer={suppression.supprimer}
+          garder={() => suppression.demander(false)}
+        />
+      </div>
+    )
+  return (
+    <div className={styles.gestes}>
+      {children}
+      <button
+        type="button"
+        className={styles.bouton}
+        data-supprimer
+        onClick={() => suppression.demander(true)}
+      >
+        Supprimer
+      </button>
+    </div>
+  )
 }
 
 /** La séance faite : ce qui a été soulevé, comment, et ce que ça a travaillé. */
-export function FicheFaite({ seance, exercices, fermer }: PropsFiche & { seance: SeanceLue }) {
+export function FicheFaite({
+  seance,
+  exercices,
+  fermer,
+  suppression,
+  deplacer,
+}: PropsFiche & { seance: SeanceLue; deplacer: () => void }) {
   const exercice = (id: number) => exercices.find((e) => e.id === id)
   const externe = (id: number) => exercice(id)?.charge_externe ?? false
   const titre = seance.titre ?? seance.nom ?? 'Séance'
@@ -113,14 +166,14 @@ export function FicheFaite({ seance, exercices, fermer }: PropsFiche & { seance:
               </p>
             )}
           </div>
-          <div className={styles.gestes}>
+          <Gestes seance={seance} suppression={suppression}>
             <Link className={styles.principal} to={`/streetlifting/saisie/${seance.id}`}>
               Modifier
             </Link>
-            <button type="button" className={styles.bouton} onClick={fermer}>
-              Fermer
+            <button type="button" className={styles.bouton} onClick={deplacer}>
+              Déplacer
             </button>
-          </div>
+          </Gestes>
         </div>
 
         <div className={styles.texte}>
@@ -209,10 +262,16 @@ export function FichePrevue({
   proposition,
   libres,
   exercices,
+  aEcrire,
   fait,
+  modifiee,
   fermer,
+  suppression,
 }: PropsFiche & {
   prevue: SeancePrevue
+  /** S'ouvre sur ses exercices à changer, au lieu de les lire. */
+  aEcrire: boolean
+  modifiee: (phrase: string) => void
   proposition: Proposition | null
   /** Les prochains jours sans séance. */
   libres: string[]
@@ -223,6 +282,8 @@ export function FichePrevue({
   const exercice = (id: number) => exercices.find((e) => e.id === id)
   const externe = (id: number) => exercice(id)?.charge_externe ?? false
   const statut = prevue.statut ?? 'prevue'
+  const [ecrit, setEcrit] = useState(aEcrire)
+  const editable = ecrit && exercices.length > 0
   const quand = {
     prevue: dansCombien(d.jour, prevue.date),
     a_rattraper: 'à rattraper',
@@ -260,71 +321,99 @@ export function FichePrevue({
               )
             )}
           </div>
-          <div className={styles.gestes}>
-            <button
-              type="button"
-              className={styles.principal}
-              onClick={() => naviguer('/streetlifting/saisie', { state: { prevue } })}
-            >
-              Saisir la séance
-            </button>
-            <button type="button" className={styles.bouton} onClick={fermer}>
-              Fermer
-            </button>
-          </div>
+          {!editable && (
+            <Gestes seance={prevue} suppression={suppression}>
+              <button
+                type="button"
+                className={styles.principal}
+                onClick={() => naviguer('/streetlifting/saisie', { state: { prevue } })}
+              >
+                Saisir la séance
+              </button>
+              <button type="button" className={styles.bouton} onClick={() => setEcrit(true)}>
+                Modifier
+              </button>
+            </Gestes>
+          )}
         </div>
 
-        <div className={styles.texte}>
-          {(prevue.echauffement ?? []).length > 0 && (
-            <p className={styles.montee}>
-              <b>Échauffement</b>{' '}
-              {(prevue.echauffement ?? [])
-                .map(
-                  (p) =>
-                    `${p.series > 1 ? `${p.series}×` : ''}${p.reps} ${p.charge_kg == null ? 'au ressenti' : `à ${chargeEnMots(p.charge_kg, p.charge_externe ?? false)}`}`,
-                )
-                .join(', ')}
-            </p>
-          )}
-          <ul className={styles.lignes} aria-label="Au programme">
-            {prevue.exercices.map((e, i) => (
-              <li key={i}>
-                <span className={styles.exercice}>{exercice(e.exercice_id)?.nom ?? '?'}</span>
-                <b>
-                  {e.series}×{e.reps} <em>{chargeEnMots(e.charge_kg, externe(e.exercice_id))}</em>
-                </b>
-                <span className={styles.precision}>
-                  {[
-                    METHODES.find((m) => m.valeur === e.methode)?.nom.toLowerCase(),
-                    e.charge_ecrite_kg != null &&
-                      `écrit ${chargeEnMots(e.charge_ecrite_kg, externe(e.exercice_id))}`,
-                    e.rpe_cible != null && `effort visé ${nombre(e.rpe_cible)}`,
-                  ]
-                    .filter(Boolean)
+        {editable ? (
+          <EditeurPrevue
+            prevue={prevue}
+            exercices={exercices}
+            habit={{
+              formulaire: styles.editeur,
+              lignes: styles.lignesEditeur,
+              champ: styles.champ,
+              bouton: styles.bouton,
+              principal: styles.principal,
+              mot: styles.mot,
+              erreur: styles.erreur,
+              gestes: styles.rang,
+            }}
+            fait={modifiee}
+            fermer={() => setEcrit(false)}
+          />
+        ) : (
+          <>
+            <div className={styles.texte}>
+              {(prevue.echauffement ?? []).length > 0 && (
+                <p className={styles.montee}>
+                  <b>Échauffement</b>{' '}
+                  {(prevue.echauffement ?? [])
+                    .map(
+                      (p) =>
+                        `${p.series > 1 ? `${p.series}×` : ''}${p.reps} ${p.charge_kg == null ? 'au ressenti' : `à ${chargeEnMots(p.charge_kg, p.charge_externe ?? false)}`}`,
+                    )
                     .join(', ')}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {(prevue.renfo ?? []).length > 0 && (
-            <p className={styles.mot}>
-              Renfo :{' '}
-              {(prevue.renfo ?? [])
-                .map((r) => `${r.exercice.toLowerCase()}, ${r.series} série${r.series > 1 ? 's' : ''}`)
-                .join(' ; ')}
-            </p>
-          )}
-          {prevue.consigne && <p className={styles.mot}>{typographier(prevue.consigne)}</p>}
-          {(prevue.adaptations ?? []).map((raison) => (
-            <p key={raison} className={styles.mot}>
-              {typographier(raison)}
-            </p>
-          ))}
-        </div>
+                </p>
+              )}
+              <ul className={styles.lignes} aria-label="Au programme">
+                {prevue.exercices.map((e, i) => (
+                  <li key={i}>
+                    <span className={styles.exercice}>{exercice(e.exercice_id)?.nom ?? '?'}</span>
+                    <b>
+                      {e.series}×{e.reps} <em>{chargeEnMots(e.charge_kg, externe(e.exercice_id))}</em>
+                    </b>
+                    <span className={styles.precision}>
+                      {[
+                        METHODES.find((m) => m.valeur === e.methode)?.nom.toLowerCase(),
+                        e.charge_ecrite_kg != null &&
+                          `écrit ${chargeEnMots(e.charge_ecrite_kg, externe(e.exercice_id))}`,
+                        e.rpe_cible != null && `effort visé ${nombre(e.rpe_cible)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {(prevue.renfo ?? []).length > 0 && (
+                <p className={styles.mot}>
+                  Renfo :{' '}
+                  {(prevue.renfo ?? [])
+                    .map((r) => `${r.exercice.toLowerCase()}, ${r.series} série${r.series > 1 ? 's' : ''}`)
+                    .join(' ; ')}
+                </p>
+              )}
+              {prevue.consigne && (
+                <p className={styles.mot}>
+                  {prevue.modifiee && 'Le programme disait : '}
+                  {typographier(prevue.consigne)}
+                </p>
+              )}
+              {(prevue.adaptations ?? []).map((raison) => (
+                <p key={raison} className={styles.mot}>
+                  {typographier(raison)}
+                </p>
+              ))}
+            </div>
 
-        <div className={styles.colonne}>
-          <Deplacement d={d} date={prevue.date} libres={libres} />
-        </div>
+            <div className={styles.colonne}>
+              <Deplacement d={d} libres={libres} />
+            </div>
+          </>
+        )}
       </div>
     </Trappe>
   )
@@ -341,15 +430,7 @@ function nomDuJour(jour: string, iso: string): string {
  * Décaler ou abandonner. Un jour libre se choisit d'un geste ; quand l'appli prévient, ce qu'elle dit prend
  * la place des jours, avec de quoi confirmer ou changer d'avis.
  */
-function Deplacement({
-  d,
-  date,
-  libres,
-}: {
-  d: ReturnType<typeof useDecaler>
-  date: string
-  libres: string[]
-}) {
+function Deplacement({ d, libres }: { d: ReturnType<typeof useDecaler>; libres: string[] }) {
   const prevenu = d.avertissements.length > 0
   const alerte = useRef<HTMLDivElement>(null)
   // Une séance glissée puis refusée : la question vient d'apparaître, la réponse est sous les doigts.
@@ -360,69 +441,65 @@ function Deplacement({
   return (
     <>
       <div className={styles.texte}>
-        {!d.abandonnee && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              d.decaler()
-            }}
-          >
-            <p className={styles.soustitre}>{prevenu ? `${majuscule(dateLongue(d.au))}` : 'La décaler'}</p>
-            {prevenu ? (
-              <div ref={alerte} className={styles.alerte}>
-                <ul role="alert">
-                  {d.avertissements.map((phrase) => (
-                    <li key={phrase}>{typographier(phrase)}</li>
-                  ))}
-                </ul>
-                <div className={styles.rang}>
-                  <button type="submit" className={styles.bouton} data-fort disabled={d.enCours}>
-                    Décaler quand même
-                  </button>
-                  <button type="button" className={styles.bouton} onClick={() => d.choisir(d.au)}>
-                    Choisir un autre jour
-                  </button>
-                </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            d.decaler()
+          }}
+        >
+          <p className={styles.soustitre}>
+            {prevenu ? majuscule(dateLongue(d.au)) : d.abandonnee ? 'La reprendre' : 'La décaler'}
+          </p>
+          {prevenu ? (
+            <div ref={alerte} className={styles.alerte}>
+              <ul role="alert">
+                {d.avertissements.map((phrase) => (
+                  <li key={phrase}>{typographier(phrase)}</li>
+                ))}
+              </ul>
+              <div className={styles.rang}>
+                <button type="submit" className={styles.bouton} data-fort disabled={d.enCours}>
+                  {d.abandonnee ? 'Reprendre' : 'Décaler'} quand même
+                </button>
+                <button type="button" className={styles.bouton} onClick={() => d.choisir(d.au)}>
+                  Choisir un autre jour
+                </button>
               </div>
-            ) : (
-              <>
-                {libres.length > 0 && (
-                  <div className={styles.rang}>
-                    {libres.map((iso) => (
-                      <button
-                        key={iso}
-                        type="button"
-                        className={styles.bouton}
-                        disabled={d.enCours}
-                        onClick={() => d.decalerAu(iso)}
-                      >
-                        {nomDuJour(d.jour, iso)}
-                      </button>
-                    ))}
-                  </div>
-                )}
+            </div>
+          ) : (
+            <>
+              {libres.length > 0 && (
                 <div className={styles.rang}>
-                  <input
-                    className={styles.champ}
-                    type="date"
-                    aria-label="Décaler au"
-                    required
-                    min={d.jour}
-                    value={d.au}
-                    onChange={(e) => d.choisir(e.target.value)}
-                  />
-                  <button
-                    type="submit"
-                    className={styles.bouton}
-                    disabled={d.enCours || !d.au || d.au === date}
-                  >
-                    Décaler
-                  </button>
+                  {libres.map((iso) => (
+                    <button
+                      key={iso}
+                      type="button"
+                      className={styles.bouton}
+                      disabled={d.enCours}
+                      onClick={() => d.decalerAu(iso)}
+                    >
+                      {nomDuJour(d.jour, iso)}
+                    </button>
+                  ))}
                 </div>
-              </>
-            )}
-          </form>
-        )}
+              )}
+              <div className={styles.rang}>
+                <input
+                  className={styles.champ}
+                  type="date"
+                  aria-label={d.abandonnee ? 'La reprendre le' : 'Décaler au'}
+                  required
+                  min={d.jour}
+                  value={d.au}
+                  onChange={(e) => d.choisir(e.target.value)}
+                />
+                <button type="submit" className={styles.bouton} disabled={d.enCours || !d.aChanger}>
+                  {d.abandonnee ? 'Reprendre' : 'Décaler'}
+                </button>
+              </div>
+            </>
+          )}
+        </form>
         {d.erreur && (
           <p className={styles.erreur} role="alert">
             {typographier(d.erreur)}

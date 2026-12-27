@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.moteurs.seances import Methode, TypeSeance
 from app.schemas.commun import champs_facultatifs
-from app.schemas.streetlifting import Rpe
+from app.schemas.streetlifting import RenfoEcrit, Rpe
 
 TypeBloc = Literal["force", "volume", "deload", "specifique"]
 
@@ -212,11 +212,43 @@ class BlocsPourIA(BaseModel):
     contenu: str  # le JSON seul
 
 
-class ChangementDemande(BaseModel):
-    """Décaler ou abandonner une séance prévue, ou annuler le dernier changement."""
+class LigneVoulue(BaseModel):
+    """Un exercice d'une séance prévue, tel qu'on veut le faire ce jour-là."""
 
-    action: Literal["deplacer", "abandonner", "annuler"]
+    model_config = champs_facultatifs("rpe_cible", "charge_kg", "methode", "echauffement")
+
+    exercice_id: int
+    series: int = Field(ge=1, le=20)
+    reps: int = Field(ge=1, le=100)
+    charge_kg: float | None = Field(default=None, ge=0, le=600, description="Vide : l'appli la calcule")
+    rpe_cible: Rpe | None = None
+    methode: Methode | None = None
+    echauffement: bool = False
+
+
+class ContenuVoulu(BaseModel):
+    """Ce qu'on fera à la place du programme, pour cette séance seulement."""
+
+    model_config = champs_facultatifs("renfo")
+
+    exercices: list[LigneVoulue] = Field(default_factory=list, max_length=20)
+    renfo: list[RenfoEcrit] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def _pas_vide(self) -> Self:
+        if not self.renfo and all(e.echauffement for e in self.exercices):
+            raise ValueError("Garde au moins un exercice, ou supprime la séance.")
+        return self
+
+
+class ChangementDemande(BaseModel):
+    """Décaler, modifier, abandonner ou retirer une séance prévue, ou annuler le dernier changement."""
+
+    model_config = champs_facultatifs("contenu")
+
+    action: Literal["deplacer", "modifier", "abandonner", "retirer", "annuler"]
     au: dt.date | None = Field(default=None, description="Le nouveau jour, pour « deplacer »")
+    contenu: ContenuVoulu | None = Field(default=None, description="Ce qu'on fera, pour « modifier »")
     confirme: bool = Field(default=False, description="Vrai : les avertissements ont été lus")
 
 
@@ -228,7 +260,7 @@ class ChangementFait(BaseModel):
 class ChangementLu(BaseModel):
     """Une ligne du journal d'une séance prévue."""
 
-    action: Literal["deplacer", "abandonner"]
+    action: Literal["deplacer", "modifier", "abandonner", "retirer"]
     du: dt.date | None
     au: dt.date | None
     fait_le: dt.datetime
@@ -236,10 +268,14 @@ class ChangementLu(BaseModel):
 
 
 class SeanceChangee(BaseModel):
-    """Où en est une séance prévue qu'on a décalée ou abandonnée."""
+    """Où en est une séance prévue qu'on a décalée, modifiée, abandonnée ou retirée."""
+
+    model_config = champs_facultatifs("modifiee", "retiree")
 
     rang_modele: int
     abandonnee: bool
+    retiree: bool = False  # abandonnée, et plus écrite sur le calendrier
+    modifiee: bool = False  # ses exercices ne sont plus ceux du programme
     prevue_le: dt.date | None  # la date écrite dans le programme
     journal: list[ChangementLu]
 
@@ -368,7 +404,7 @@ class SeancePrevue(BaseModel):
     """Une séance programmée, datée, pas encore faite."""
 
     model_config = champs_facultatifs(
-        "renfo", "echauffement", "adaptations", "statut", "prevue_le", "journal"
+        "renfo", "echauffement", "adaptations", "statut", "prevue_le", "journal", "modifiee"
     )
 
     bloc_id: int
@@ -386,7 +422,21 @@ class SeancePrevue(BaseModel):
     renfo: list[RenfoPrevu] = Field(default_factory=list)
     statut: Literal["prevue", "a_rattraper", "abandonnee"] = "prevue"
     prevue_le: dt.date | None = None  # la date écrite dans le programme, si la séance a été décalée
+    modifiee: bool = False  # ses exercices ont été changés pour ce jour-là
     journal: list[ChangementLu] = Field(default_factory=list)
+
+
+class SeanceSupprimee(BaseModel):
+    """Une séance qui n'est plus sur le calendrier et qu'on peut y remettre."""
+
+    titre: str
+    date: dt.date
+    type_seance: TypeSeance
+    supprimee_le: dt.datetime
+    # Faite : sa clé. Prévue : sa place dans son programme.
+    seance_id: int | None = None
+    bloc_id: int | None = None
+    rang_modele: int | None = None
 
 
 class SeanceEnRetard(BaseModel):

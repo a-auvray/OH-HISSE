@@ -12,17 +12,30 @@ import {
 } from 'react'
 
 import type { PeriodeColoree } from '../../../../api/types'
-import { dateCourte, dateLongue } from '../../../../commun/format'
+import { dateCourte, dateLongue, depuisIso, isoLocal } from '../../../../commun/format'
+import { ConfirmerSuppression, GestesSeance } from '../../../../espaces/streetlifting/AgirSurSeance'
+import { type DuCalendrier, type Issue, peutAller } from '../../../../espaces/streetlifting/changements'
 import { blocDuJour, type PeriodeBloc, TYPES_BLOC } from '../../../../espaces/streetlifting/chronologie'
 import { periodesDuJour } from '../../../../espaces/streetlifting/periodes'
 import { TYPES_SEANCE } from '../../../../espaces/streetlifting/types'
+import { useApproche } from '../../../../espaces/streetlifting/useApproche'
 import type { MoisAffiche } from '../../../../espaces/streetlifting/useCalendrier'
 import type { useColoriage } from '../../../../espaces/streetlifting/useColoriage'
 import type { NiveauAnimation } from '../../../types'
 import { Marque } from '../../pieces/Marque'
 import { Fanal } from './Fanal'
 import { mesurer } from './mesurer'
-import { dansCombien, disposer, type Ecriture, ETATS, type Inscrite, type Mode, type RubanPose } from './mise'
+import {
+  cleDe,
+  dansCombien,
+  type Disposition,
+  disposer,
+  ETATS,
+  type Inscrite,
+  type Mode,
+  type RubanPose,
+  seanceDe,
+} from './mise'
 import styles from './Registre.module.css'
 import { type Cadre, useCadre } from './useCadre'
 import type { useEnMain } from './useEnMain'
@@ -50,13 +63,31 @@ interface Props {
   coloriage: ReturnType<typeof useColoriage>
   main: ReturnType<typeof useEnMain>
   /** La séance en main, et le jour visé. */
-  enMain: string | null
+  enMain: DuCalendrier | null
   cible: string | null
+  /** La séance dont on choisit le jour d'un clic : chaque jour possible devient un bouton. */
+  aPoser: DuCalendrier | null
+  poser: (iso: string) => void
   /** Vient d'être posée, ou d'être enregistrée. */
   posee: string | null
   fraiche: string | null
+  /** S'en va, ou vient d'être rétablie. */
+  partante: string | null
+  revenue: string | null
+  gestes: GestesDuMois
   ouvrir: (s: Inscrite) => void
   ouvrirPeriode: (p: PeriodeColoree) => void
+}
+
+/** Ce qu'une séance fait depuis le mois, sans s'ouvrir. */
+export interface GestesDuMois {
+  modifier: (s: DuCalendrier) => void
+  deplacer: (s: DuCalendrier) => void
+  /** Demander, puis supprimer pour de bon. */
+  demander: (s: DuCalendrier | null) => void
+  supprimer: (s: DuCalendrier) => Promise<Issue>
+  /** La séance dont on demande ce qu'on en fait, quand sa fiche n'est pas ouverte. */
+  enQuestion: string | null
 }
 
 /** Le mois, peint sur la coque : une virure de tôle par semaine, de bord à bord. */
@@ -102,9 +133,15 @@ function auxFleches(e: KeyboardEvent<HTMLElement>) {
   const tous = [
     ...e.currentTarget.querySelectorAll<HTMLElement>(ici.dataset.choix ? '[data-choix]' : '[data-cle]'),
   ]
-  const i = tous.indexOf(ici)
   let but: HTMLElement | undefined
-  if (ici.dataset.choix || Math.abs(pas) === 1) but = tous[i + pas]
+  if (ici.dataset.choix) {
+    // Tous les jours ne se proposent pas toujours : on passe par-dessus ceux qui manquent.
+    const d = depuisIso(ici.dataset.choix)
+    for (let i = 0; i < 6 && !but; i++) {
+      d.setDate(d.getDate() + pas)
+      but = tous.find((el) => el.dataset.choix === isoLocal(d))
+    }
+  } else if (Math.abs(pas) === 1) but = tous[tous.indexOf(ici) + pas]
   else {
     // La séance la plus proche dans la colonne, en changeant de semaine.
     const place = (el: HTMLElement) => ({ s: Number(el.dataset.semaine), c: Number(el.dataset.colonne) })
@@ -132,8 +169,13 @@ function Toile({
   main,
   enMain,
   cible,
+  aPoser,
+  poser,
   posee,
   fraiche,
+  partante,
+  revenue,
+  gestes,
   ouvrir,
   ouvrirPeriode,
 }: Props & { cadre: Cadre }) {
@@ -183,6 +225,15 @@ function Toile({
     if (page && defile && hautOuvert !== null) page.scrollTo?.({ top: hautOuvert - 6 })
   }, [defile, hautOuvert])
 
+  // Au clavier, choisir un jour part du plus proche de celui qu'elle quitte.
+  useEffect(() => {
+    if (!aPoser) return
+    const loin = (el: HTMLElement) =>
+      Math.abs(depuisIso(el.dataset.choix!).getTime() - depuisIso(aPoser.date).getTime())
+    const jours = [...(ref.current?.querySelectorAll<HTMLElement>('[data-choix]') ?? [])]
+    jours.toSorted((a, b) => loin(a) - loin(b))[0]?.focus({ preventScroll: true })
+  }, [aPoser, vu])
+
   /** Au doigt, colorier glisse aussi : la souris, elle, passe par chaque jour. */
   const doigt = useRef<{ id: number; de: string; vise: string } | null>(null)
   const jourSous = (e: PointerEvent) =>
@@ -213,6 +264,8 @@ function Toile({
   const col = Math.max(0, (l - 2 * marge) / 7)
   const semaineIci = grille.findIndex((s) => s.includes(jour))
   const lumiere = mise.semaines[semaineIci]
+  const bouge = enMain ?? aPoser
+  const cleEnMain = enMain && cleDe(enMain)
 
   return (
     <div
@@ -221,6 +274,7 @@ function Toile({
       style={{ height: mise.total }}
       data-entree={entree || undefined}
       data-coloriage={coloriage.actif || undefined}
+      data-choisir={aPoser ? '' : undefined}
       {...(coloriage.actif && auDoigt)}
     >
       {lumiere && (
@@ -270,7 +324,7 @@ function Toile({
                   data-case={iso}
                   data-ici={ici || undefined}
                   data-hors={Number(iso.slice(5, 7)) !== vu.mois + 1 || undefined}
-                  data-passe={(enMain && iso < jour) || undefined}
+                  data-passe={(bouge && iso !== bouge.date && !peutAller(bouge, iso, jour)) || undefined}
                   data-vise={(enMain && cible === iso) || undefined}
                   title={contexte.join('\n') || undefined}
                 >
@@ -284,7 +338,7 @@ function Toile({
                     {ici && les.length === 0 && !(enMain && cible === iso) && (
                       <p className={styles.libre}>aujourd’hui</p>
                     )}
-                    {les.map((x) => (
+                    {les.map((x, n) => (
                       <Seance
                         key={x.cle}
                         s={x}
@@ -294,15 +348,21 @@ function Toile({
                           s.mode === 'grande' ? mise.ecritures.get(x.cle)!.hauteur : mise.uneLigne[s.mode]
                         }
                         quand={x.cle === prochaine ? dansCombien(jour, x.date) : null}
+                        // Au pied de la coque, ce qui s'ouvre va vers le haut ; en bout de semaine, vers la gauche.
+                        vers={`${i > 0 && (i === grille.length - 1 || n < les.length - 1) ? 'haut' : 'bas'} ${c > 4 ? 'gauche' : 'droite'}`}
                         rang={rangs.get(x.cle) ?? 0}
                         semaine={i}
                         colonne={c}
                         eteinte={!montre(x)}
                         ouverte={ouverte?.cle === x.cle}
-                        partie={enMain === x.cle}
+                        partie={cleEnMain === x.cle}
+                        choisie={aPoser !== null && cleDe(aPoser) === x.cle}
+                        partante={partante === x.cle}
+                        revenue={revenue === x.cle}
+                        gestes={bouge ? null : gestes}
                         posee={posee === x.cle}
                         fraiche={fraiche === x.cle}
-                        inactive={coloriage.actif}
+                        inactive={coloriage.actif || aPoser !== null}
                         main={main}
                         ouvrir={ouvrir}
                       />
@@ -326,10 +386,19 @@ function Toile({
                     <button
                       type="button"
                       className={styles.choix}
-                      data-choix
+                      data-choix={iso}
                       aria-label={dateLongue(iso)}
                       aria-pressed={coloriage.choisi(iso)}
                       {...coloriage.gestes(iso)}
+                    />
+                  )}
+                  {aPoser && peutAller(aPoser, iso, jour) && (
+                    <button
+                      type="button"
+                      className={styles.choix}
+                      data-choix={iso}
+                      aria-label={dateLongue(iso)}
+                      onClick={() => poser(iso)}
                     />
                   )}
                 </div>
@@ -362,43 +431,56 @@ function Seance({
   ecriture,
   hauteur,
   quand,
+  vers,
   rang,
   semaine,
   colonne,
   eteinte,
   ouverte,
   partie,
+  choisie,
   posee,
   fraiche,
+  partante,
+  revenue,
   inactive,
+  gestes,
   main,
   ouvrir,
 }: {
   s: Inscrite
   mode: Mode
-  ecriture: Ecriture & { serre: string }
+  ecriture: NonNullable<ReturnType<Disposition['ecritures']['get']>>
   hauteur: number
   quand: string | null
+  vers: string
   rang: number
   semaine: number
   colonne: number
   eteinte: boolean
   ouverte: boolean
   partie: boolean
+  choisie: boolean
   posee: boolean
   fraiche: boolean
+  partante: boolean
+  revenue: boolean
   inactive: boolean
+  /** Rien, le temps qu'une séance change de jour. */
+  gestes: GestesDuMois | null
   main: Props['main']
   ouvrir: Props['ouvrir']
 }) {
-  const bouge = s.etat === 'prevue' || s.etat === 'a_rattraper'
+  const { proche, autour } = useApproche()
+  const seance = seanceDe(s)
   const lignes = mode === 'grande' ? ecriture.lignes : [ecriture.serre]
   const avant =
     s.prevue?.prevue_le && s.etat !== 'faite' ? `au lieu du ${dateCourte(s.prevue.prevue_le)}` : ''
-  return (
+  const bouton = (
     <button
       type="button"
       className={styles.seance}
+      data-seance
       data-cle={s.cle}
       data-semaine={semaine}
       data-colonne={colonne}
@@ -409,10 +491,14 @@ function Seance({
       data-partie={partie || undefined}
       data-posee={posee || undefined}
       data-fraiche={fraiche || undefined}
+      data-choisie={choisie || undefined}
+      data-partante={partante || undefined}
+      data-revenue={revenue || undefined}
       tabIndex={inactive ? -1 : undefined}
       style={
         {
           '--h': `${hauteur}px`,
+          '--k': ecriture.cran,
           '--rang': Math.min(rang, 12),
           '--mx': `${-((rang * 97) % 260)}px`,
           '--my': `${-((rang * 53) % 220)}px`,
@@ -420,8 +506,15 @@ function Seance({
       }
       aria-label={[s.titre, TYPES_SEANCE[s.type], ETATS[s.etat], quand, avant].filter(Boolean).join(', ')}
       aria-expanded={ouverte}
+      aria-keyshortcuts="Delete"
       title={mode === 'grande' ? undefined : s.titre}
-      onPointerDown={bouge && !inactive ? (e) => main.prendre(e, s.cle, s.date) : undefined}
+      onPointerDown={inactive ? undefined : (e) => main.prendre(e, s.cle)}
+      onKeyDown={(e) => {
+        if (!gestes || (e.key !== 'Delete' && e.key !== 'Backspace')) return
+        e.preventDefault()
+        // Ouverte, c'est sa fiche qui pose la question.
+        gestes.demander(seance)
+      }}
       onClick={() => {
         if (!main.finDeGlisser()) ouvrir(s)
       }}
@@ -436,6 +529,32 @@ function Seance({
       ))}
       {quand && mode === 'grande' && <span className={styles.quand}>{quand}</span>}
     </button>
+  )
+  return (
+    <div className={styles.porteur} data-vers={vers} {...autour}>
+      {bouton}
+      {gestes?.enQuestion === s.cle ? (
+        <ConfirmerSuppression
+          seance={seance}
+          className={styles.confirmer}
+          supprimer={() => gestes.supprimer(seance)}
+          garder={() => gestes.demander(null)}
+        />
+      ) : (
+        proche &&
+        gestes &&
+        !ouverte &&
+        !inactive && (
+          <GestesSeance
+            seance={seance}
+            className={styles.gestes}
+            modifier={() => gestes.modifier(seance)}
+            deplacer={() => gestes.deplacer(seance)}
+            supprimer={() => gestes.demander(seance)}
+          />
+        )
+      )}
+    </div>
   )
 }
 

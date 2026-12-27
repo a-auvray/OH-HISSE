@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { type DragEvent, useEffect, useState } from 'react'
+import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
-import type { Exercice, SeanceLue, SeancePrevue } from '../../api/types'
+import type { Exercice, SeanceLue, SeancePrevue, SeanceSupprimee } from '../../api/types'
 import {
   charge,
   chargeSansUnite,
@@ -12,12 +12,15 @@ import {
   kg,
   nombre,
 } from '../../commun/format'
+import { ConfirmerSuppression, GestesSeance } from './AgirSurSeance'
 import { ARattraper } from './ARattraper'
 import styles from './Calendrier.module.css'
+import { type DuCalendrier, estFaite, memeSeance, nomDe, peutAller } from './changements'
 import { SeanceReconnue } from './ChoixProgramme'
 import { blocDuJour, TYPES_BLOC } from './chronologie'
 import { Decaler } from './Decaler'
 import { groupesDeSeries, natureDuGroupe, prisesDuCluster, titreDe } from './detailDeSeance'
+import { EditeurPrevue } from './EditeurPrevue'
 import { ListePeriodes } from './ListePeriodes'
 import { MonteeEnCharge } from './MonteeEnCharge'
 import { PanneauPeriode } from './PanneauPeriode'
@@ -25,7 +28,8 @@ import { periodesDuJour, periodesEntre } from './periodes'
 import { rubansDeLaSemaine } from './rubans'
 import { TYPES_SEANCE } from './types'
 import ui from './ui.module.css'
-import { parDate, type Proposition, useCalendrier } from './useCalendrier'
+import { useApproche } from './useApproche'
+import { type Calendrier as Mois, parDate, type Proposition, useCalendrier } from './useCalendrier'
 
 const JOURS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 const ETATS = { prevue: 'prévue', a_rattraper: 'à rattraper', abandonnee: 'abandonnée' } as const
@@ -34,18 +38,55 @@ const MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }
 
 /**
  * Les séances mois par mois : en plein ce qui est fait, en pointillé ce qui est programmé, une couleur par type.
- * Une séance programmée se glisse vers un autre jour ; si son jour passe sans elle, elle reste là, à rattraper.
+ * Toute séance se glisse vers un autre jour, se modifie et se supprime d'ici ; si son jour passe sans elle, une
+ * séance programmée reste là, à rattraper.
  */
 export function Calendrier() {
   const c = useCalendrier()
   const { annee, mois } = c.vu
   const { jour, grille, coloriage, periodes } = c
-  const [glissee, setGlissee] = useState<SeancePrevue | null>(null)
+  const naviguer = useNavigate()
+  const [glissee, setGlissee] = useState<DuCalendrier | null>(null)
+  /** La séance prévue s'ouvre pour lire, ou tout de suite pour changer ses exercices. */
+  const [aEcrire, setAEcrire] = useState(false)
   const [survol, setSurvol] = useState<string | null>(null)
 
-  /** La séance glissée passe sur ce jour : l'accepter, sauf dans le passé. */
+  // La question ou la séance qui avait le focus vient de partir : « Annuler » prend le relais.
+  const annonce = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (c.annonce?.revenir && document.activeElement === document.body)
+      annonce.current?.querySelector('button')?.focus({ preventScroll: true })
+  }, [c.annonce])
+  const { aPoser, setAPoser } = c
+  useEffect(() => {
+    if (!aPoser) return
+    const touche = (e: KeyboardEvent) => e.key === 'Escape' && setAPoser(null)
+    window.addEventListener('keydown', touche)
+    return () => window.removeEventListener('keydown', touche)
+  }, [aPoser, setAPoser])
+
+  const ouvrir = (s: DuCalendrier) => {
+    setAEcrire(false)
+    if (estFaite(s)) c.setOuverte(s)
+    else c.setPrevueOuverte({ prevue: s })
+  }
+  const modifier = (s: DuCalendrier) => {
+    if (estFaite(s)) return void naviguer(`/streetlifting/saisie/${s.id}`)
+    setAEcrire(true)
+    c.setPrevueOuverte({ prevue: s })
+  }
+  const deplacer = (s: DuCalendrier) => {
+    c.setOuverte(null)
+    c.setPrevueOuverte(null)
+    coloriage.arreter()
+    c.setAPoser(s)
+  }
+  /** Ce que chaque séance du mois sait faire. */
+  const gestes = { c, glissee, ouvrir, modifier, deplacer, prendre: setGlissee, lacher }
+
+  /** La séance glissée passe sur ce jour : l'accepter, si elle peut y aller. */
   function viser(e: DragEvent, iso: string) {
-    if (!glissee || iso < jour) return
+    if (!glissee || !peutAller(glissee, iso, jour)) return
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
     if (survol !== iso) setSurvol(iso)
@@ -94,14 +135,26 @@ export function Calendrier() {
             type="button"
             className={ui.bouton}
             aria-pressed={coloriage.actif}
-            onClick={coloriage.actif ? coloriage.arreter : coloriage.commencer}
+            onClick={() => {
+              c.setAPoser(null)
+              if (coloriage.actif) coloriage.arreter()
+              else coloriage.commencer()
+            }}
           >
             {coloriage.actif ? 'Annuler' : 'Colorier une période'}
           </button>
         </div>
       </header>
 
-      <p role="status" className={styles.consigne} data-vide={!coloriage.actif || undefined}>
+      <p role="status" className={styles.consigne} data-vide={(!coloriage.actif && !aPoser) || undefined}>
+        {aPoser && (
+          <>
+            À quel jour mettre « {nomDe(aPoser)} » ?{' '}
+            <button type="button" className={ui.bouton} onClick={() => setAPoser(null)}>
+              Annuler
+            </button>
+          </>
+        )}
         {coloriage.actif &&
           (coloriage.depart
             ? 'Choisis maintenant le dernier jour. Tu peux changer de mois.'
@@ -115,16 +168,12 @@ export function Calendrier() {
       ))}
 
       <ARattraper seances={c.retards} fait={c.change} />
-      <div role="status" className={styles.annonce} data-vide={!c.annonce || undefined}>
+      <div ref={annonce} role="status" className={styles.annonce} data-vide={!c.annonce || undefined}>
         {c.annonce && (
           <>
             <span>{c.annonce.phrase}</span>
-            {c.annonce.seance && (
-              <button
-                type="button"
-                className={ui.bouton}
-                onClick={() => c.annonce?.seance && void c.annuler(c.annonce.seance)}
-              >
+            {c.annonce.revenir && (
+              <button type="button" className={ui.bouton} onClick={() => void c.annonce?.revenir?.()}>
                 Annuler
               </button>
             )}
@@ -163,12 +212,12 @@ export function Calendrier() {
                 data-aujourdhui={iso === jour || undefined}
                 data-periode={duJour[0]?.couleur}
                 data-choisi={coloriage.choisi(iso) || undefined}
-                data-accueille={(glissee && iso >= jour) || undefined}
+                data-accueille={[glissee, aPoser].some((s) => s && peutAller(s, iso, jour)) || undefined}
                 data-survol={(glissee && survol === iso) || undefined}
                 onDragEnter={(e) => viser(e, iso)}
                 onDragOver={(e) => viser(e, iso)}
                 onDrop={(e) => {
-                  if (!glissee || iso < jour) return
+                  if (!glissee || !peutAller(glissee, iso, jour)) return
                   e.preventDefault()
                   lacher()
                   void c.poser(glissee, iso)
@@ -190,6 +239,14 @@ export function Calendrier() {
                     {...coloriage.gestes(iso)}
                   />
                 )}
+                {aPoser && peutAller(aPoser, iso, jour) && (
+                  <button
+                    type="button"
+                    className={styles.choix}
+                    aria-label={dateLongue(iso)}
+                    onClick={() => void c.poser(aPoser, iso)}
+                  />
+                )}
                 {nommees.map((p) => (
                   <button
                     key={p.id}
@@ -202,47 +259,13 @@ export function Calendrier() {
                     {p.libelle}
                   </button>
                 ))}
-                {(parJour.get(iso) ?? []).map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={styles.seance}
-                    data-type={s.type_seance}
-                    data-etat="faite"
-                    title={`${TYPES_SEANCE[s.type_seance ?? 'volume']} · faite`}
-                    onClick={() => c.setOuverte(s)}
-                  >
-                    <span className={styles.nomSeance}>{titreDe(s)}</span>
-                    <span className="sr-only">, {TYPES_SEANCE[s.type_seance ?? 'volume']}, faite</span>
-                  </button>
-                ))}
-                {(prevuesParJour.get(iso) ?? []).map((p) => (
-                  <button
-                    key={`${p.bloc_id}-${p.rang_modele}`}
-                    type="button"
-                    className={styles.seance}
-                    data-type={p.type_seance}
-                    data-etat={p.statut ?? 'prevue'}
-                    draggable={p.statut !== 'abandonnee'}
-                    data-glissee={glissee === p || undefined}
-                    onDragStart={(e) => {
-                      // Firefox ne commence rien sans donnée.
-                      e.dataTransfer.setData('text/plain', p.titre)
-                      e.dataTransfer.effectAllowed = 'move'
-                      setGlissee(p)
-                    }}
-                    onDragEnd={lacher}
-                    title={
-                      `${TYPES_SEANCE[p.type_seance]} · ${ETATS[p.statut ?? 'prevue']}` +
-                      (p.prevue_le ? ` (au lieu du ${dateCourte(p.prevue_le)})` : '')
-                    }
-                    onClick={() => c.setPrevueOuverte({ prevue: p })}
-                  >
-                    <span className={styles.nomSeance}>{p.titre}</span>
-                    <span className="sr-only">
-                      , {TYPES_SEANCE[p.type_seance]}, {ETATS[p.statut ?? 'prevue']}
-                    </span>
-                  </button>
+                {[...(parJour.get(iso) ?? []), ...(prevuesParJour.get(iso) ?? [])].map((s) => (
+                  <Case
+                    key={estFaite(s) ? s.id : `${s.bloc_id}-${s.rang_modele}`}
+                    seance={s}
+                    aDroite={semaine.indexOf(iso) > 4}
+                    {...gestes}
+                  />
                 ))}
               </div>
             )
@@ -262,19 +285,31 @@ export function Calendrier() {
         <li data-etat="a_rattraper">À rattraper</li>
         <li data-etat="abandonnee">Abandonnée (barrée)</li>
       </ul>
-      <p className={styles.aide}>
-        Glisse une séance prévue vers un autre jour, ou ouvre-la pour choisir une date.
-      </p>
+      <Supprimees seances={c.supprimees} remettre={(s) => void c.remettre(s)} />
 
       <AnimatePresence>
-        {c.ouverte && <Detail seance={c.ouverte} exercices={c.exercices} fermer={() => c.setOuverte(null)} />}
+        {c.ouverte && (
+          <Detail
+            seance={c.ouverte}
+            c={c}
+            deplacer={deplacer}
+            fermer={() => {
+              c.setASupprimer(null)
+              c.setOuverte(null)
+            }}
+          />
+        )}
         {c.prevueOuverte && (
           <DetailPrevue
             prevue={c.prevueOuverte.prevue}
             proposition={c.prevueOuverte.proposition ?? null}
-            change={(phrase) => c.change(phrase, c.prevueOuverte?.prevue ?? null)}
-            exercices={c.exercices}
-            fermer={() => c.setPrevueOuverte(null)}
+            c={c}
+            aEcrire={aEcrire}
+            ecrire={setAEcrire}
+            fermer={() => {
+              c.setASupprimer(null)
+              c.setPrevueOuverte(null)
+            }}
           />
         )}
         {c.periodeOuverte && (
@@ -289,16 +324,192 @@ export function Calendrier() {
   )
 }
 
+/** Une séance dans sa case : elle s'ouvre, se glisse, et ses gestes paraissent quand on s'y attarde. */
+function Case({
+  seance: s,
+  aDroite,
+  c,
+  glissee,
+  ouvrir,
+  modifier,
+  deplacer,
+  prendre,
+  lacher,
+}: {
+  seance: DuCalendrier
+  /** Dans les derniers jours de la semaine, ce qui s'ouvre va vers la gauche. */
+  aDroite: boolean
+  c: Mois
+  glissee: DuCalendrier | null
+  ouvrir: (s: DuCalendrier) => void
+  modifier: (s: DuCalendrier) => void
+  deplacer: (s: DuCalendrier) => void
+  prendre: (s: DuCalendrier) => void
+  lacher: () => void
+}) {
+  const { proche, autour } = useApproche()
+  const faite = estFaite(s)
+  const type = s.type_seance ?? 'volume'
+  const etat = faite ? 'faite' : (s.statut ?? 'prevue')
+  const dit = faite ? 'faite' : ETATS[s.statut ?? 'prevue']
+  const demande = c.aSupprimer !== null && !c.ouverte && !c.prevueOuverte && memeSeance(c.aSupprimer, s)
+  return (
+    <div className={styles.porteur} data-droite={aDroite || undefined} {...autour}>
+      <button
+        type="button"
+        className={styles.seance}
+        data-seance
+        data-type={type}
+        data-etat={etat}
+        draggable
+        data-glissee={glissee === s || undefined}
+        aria-keyshortcuts="Delete"
+        onDragStart={(e) => {
+          // Firefox ne commence rien sans donnée.
+          e.dataTransfer.setData('text/plain', nomDe(s))
+          e.dataTransfer.effectAllowed = 'move'
+          prendre(s)
+        }}
+        onDragEnd={lacher}
+        onKeyDown={(e) => {
+          if (e.key !== 'Delete' && e.key !== 'Backspace') return
+          e.preventDefault()
+          c.setASupprimer(s)
+        }}
+        title={
+          `${TYPES_SEANCE[type]} · ${dit}` +
+          (!faite && s.prevue_le ? ` (au lieu du ${dateCourte(s.prevue_le)})` : '')
+        }
+        onClick={() => ouvrir(s)}
+      >
+        <span className={styles.nomSeance}>{nomDe(s)}</span>
+        <span className="sr-only">
+          , {TYPES_SEANCE[type]}, {dit}
+        </span>
+      </button>
+      {demande ? (
+        <ConfirmerSuppression
+          seance={s}
+          className={styles.question}
+          boutons={{ oui: `${ui.bouton} ${styles.oui}`, non: ui.bouton }}
+          supprimer={() => c.supprimer(s)}
+          garder={() => c.setASupprimer(null)}
+        />
+      ) : (
+        proche &&
+        !glissee &&
+        !c.aPoser &&
+        !c.coloriage.actif && (
+          <GestesSeance
+            seance={s}
+            className={styles.gestes}
+            modifier={() => modifier(s)}
+            deplacer={() => deplacer(s)}
+            supprimer={() => c.setASupprimer(s)}
+          />
+        )
+      )}
+    </div>
+  )
+}
+
+/** Ce qui a quitté le calendrier, replié sous le mois : tout peut y revenir. */
+function Supprimees({
+  seances,
+  remettre,
+}: {
+  seances: SeanceSupprimee[]
+  remettre: (s: SeanceSupprimee) => void
+}) {
+  if (seances.length === 0) return null
+  return (
+    <details className={styles.supprimees}>
+      <summary>
+        {seances.length > 1 ? `${seances.length} séances supprimées` : 'Une séance supprimée'}
+      </summary>
+      <ul>
+        {seances.map((s) => (
+          <li key={`${s.seance_id}-${s.bloc_id}-${s.rang_modele}`}>
+            <span>
+              <b>{s.titre}</b>, {dateLongue(s.date)}
+            </span>
+            <button
+              type="button"
+              className={ui.bouton}
+              aria-label={`Remettre ${s.titre}, ${dateLongue(s.date)}`}
+              onClick={() => remettre(s)}
+            >
+              Remettre
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+/** Les gestes au pied d'une fiche ; supprimer pose la question à leur place. */
+function ActionsDeFiche({
+  seance,
+  c,
+  fermer,
+  modifier,
+  deplacer,
+}: {
+  seance: DuCalendrier
+  c: Mois
+  fermer: () => void
+  modifier: ReactNode
+  deplacer?: (() => void) | undefined
+}) {
+  if (c.aSupprimer && memeSeance(c.aSupprimer, seance))
+    return (
+      <div className={styles.actions}>
+        <ConfirmerSuppression
+          seance={seance}
+          className={styles.questionFiche}
+          boutons={{ oui: `${ui.bouton} ${styles.oui}`, non: ui.bouton }}
+          supprimer={() => c.supprimer(seance)}
+          garder={() => c.setASupprimer(null)}
+        />
+      </div>
+    )
+  return (
+    <div className={styles.actions}>
+      {modifier}
+      {deplacer && (
+        <button type="button" className={ui.bouton} onClick={deplacer}>
+          Déplacer
+        </button>
+      )}
+      <button
+        type="button"
+        className={`${ui.bouton} ${ui.danger}`}
+        data-supprimer
+        onClick={() => c.setASupprimer(seance)}
+      >
+        Supprimer
+      </button>
+      <button type="button" className={ui.bouton} onClick={fermer}>
+        Fermer
+      </button>
+    </div>
+  )
+}
+
 /** Panneau latéral : la séance réalisée, série par série. */
 function Detail({
   seance,
-  exercices,
+  c,
+  deplacer,
   fermer,
 }: {
   seance: SeanceLue
-  exercices: Exercice[]
+  c: Mois
+  deplacer: (s: SeanceLue) => void
   fermer: () => void
 }) {
+  const { exercices } = c
   useEffect(() => {
     const touche = (e: KeyboardEvent) => e.key === 'Escape' && fermer()
     window.addEventListener('keydown', touche)
@@ -386,14 +597,17 @@ function Detail({
 
         {seance.note && <p className={styles.note}>« {seance.note} »</p>}
 
-        <div className={styles.actions}>
-          <Link className={ui.principal} to={`/streetlifting/saisie/${seance.id}`}>
-            Modifier
-          </Link>
-          <button type="button" className={ui.bouton} onClick={fermer}>
-            Fermer
-          </button>
-        </div>
+        <ActionsDeFiche
+          seance={seance}
+          c={c}
+          fermer={fermer}
+          modifier={
+            <Link className={ui.principal} to={`/streetlifting/saisie/${seance.id}`}>
+              Modifier
+            </Link>
+          }
+          deplacer={() => deplacer(seance)}
+        />
       </motion.aside>
     </>
   )
@@ -403,17 +617,21 @@ function Detail({
 function DetailPrevue({
   prevue,
   proposition,
-  change,
-  exercices,
+  c,
+  aEcrire,
+  ecrire,
   fermer,
 }: {
   prevue: SeancePrevue
   proposition: Proposition | null
-  change: (phrase: string) => void
-  exercices: Exercice[]
+  c: Mois
+  /** Vrai : ses exercices se changent, au lieu de se lire. */
+  aEcrire: boolean
+  ecrire: (oui: boolean) => void
   fermer: () => void
 }) {
   const naviguer = useNavigate()
+  const exercices: Exercice[] = c.exercices
   useEffect(() => {
     const touche = (e: KeyboardEvent) => e.key === 'Escape' && fermer()
     window.addEventListener('keydown', touche)
@@ -449,50 +667,82 @@ function DetailPrevue({
         <p className={styles.type} data-type={prevue.type_seance}>
           {TYPES_SEANCE[prevue.type_seance]} · {prevue.bloc_nom}
         </p>
-        {prevue.consigne && <p className={styles.note}>{prevue.consigne}</p>}
-        {(prevue.adaptations ?? []).map((raison) => (
-          <p key={raison} className={styles.adaptation}>
-            {raison}
-          </p>
-        ))}
-        <MonteeEnCharge paliers={prevue.echauffement} />
-        <ul className={styles.programme}>
-          {prevue.exercices.map((e, i) => (
-            <li key={i}>
-              <span className={ui.etiquette}>{exercice(e.exercice_id)?.nom}</span>
-              <span>
-                {e.series} × {e.reps}
-                {e.charge_kg != null && ` · ${charge(e.charge_kg, exercice(e.exercice_id)?.charge_externe)}`}
-                {e.rpe_cible != null && ` · RPE ${nombre(e.rpe_cible)}`}
-                {e.charge_ecrite_kg != null && (
-                  <span className={styles.ecrite}>
-                    {' '}
-                    (écrit : {charge(e.charge_ecrite_kg, exercice(e.exercice_id)?.charge_externe)})
+        {aEcrire && exercices.length > 0 ? (
+          <EditeurPrevue
+            prevue={prevue}
+            exercices={exercices}
+            habit={{
+              formulaire: styles.editeur,
+              lignes: styles.lignesEditeur,
+              champ: ui.champ,
+              bouton: ui.bouton,
+              principal: ui.principal,
+              mot: styles.aide,
+              erreur: ui.erreur,
+              gestes: styles.rangGestes,
+            }}
+            fait={(phrase) => c.change(phrase, prevue, `« ${prevue.titre} » reprend ses exercices d’avant`)}
+            fermer={() => ecrire(false)}
+          />
+        ) : (
+          <>
+            {prevue.consigne && (
+              <p className={styles.note}>
+                {prevue.modifiee && 'Le programme disait : '}
+                {prevue.consigne}
+              </p>
+            )}
+            {(prevue.adaptations ?? []).map((raison) => (
+              <p key={raison} className={styles.adaptation}>
+                {raison}
+              </p>
+            ))}
+            <MonteeEnCharge paliers={prevue.echauffement} />
+            <ul className={styles.programme}>
+              {prevue.exercices.map((e, i) => (
+                <li key={i}>
+                  <span className={ui.etiquette}>{exercice(e.exercice_id)?.nom}</span>
+                  <span>
+                    {e.series} × {e.reps}
+                    {e.charge_kg != null &&
+                      ` · ${charge(e.charge_kg, exercice(e.exercice_id)?.charge_externe)}`}
+                    {e.rpe_cible != null && ` · RPE ${nombre(e.rpe_cible)}`}
+                    {e.charge_ecrite_kg != null && (
+                      <span className={styles.ecrite}>
+                        {' '}
+                        (écrit : {charge(e.charge_ecrite_kg, exercice(e.exercice_id)?.charge_externe)})
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-            </li>
-          ))}
-          {(prevue.renfo ?? []).map((r) => (
-            <li key={r.exercice_id}>
-              <span className={ui.etiquette}>{r.exercice}</span>
-              <span>{r.series} séries</span>
-            </li>
-          ))}
-        </ul>
-        <Decaler seance={prevue} proposition={proposition} fait={change} />
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={ui.principal}
-            onClick={() => naviguer('/streetlifting/saisie', { state: { prevue } })}
-          >
-            Faire cette séance
-          </button>
-          <button type="button" className={ui.bouton} onClick={fermer}>
-            Fermer
-          </button>
-        </div>
+                </li>
+              ))}
+              {(prevue.renfo ?? []).map((r) => (
+                <li key={r.exercice_id}>
+                  <span className={ui.etiquette}>{r.exercice}</span>
+                  <span>{r.series} séries</span>
+                </li>
+              ))}
+            </ul>
+            <Decaler seance={prevue} proposition={proposition} fait={(phrase) => c.change(phrase, prevue)} />
+            <button
+              type="button"
+              className={ui.principal}
+              onClick={() => naviguer('/streetlifting/saisie', { state: { prevue } })}
+            >
+              Faire cette séance
+            </button>
+            <ActionsDeFiche
+              seance={prevue}
+              c={c}
+              fermer={fermer}
+              modifier={
+                <button type="button" className={ui.bouton} onClick={() => ecrire(true)}>
+                  Modifier
+                </button>
+              }
+            />
+          </>
+        )}
       </motion.aside>
     </>
   )

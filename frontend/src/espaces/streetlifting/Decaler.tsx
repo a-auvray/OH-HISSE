@@ -10,34 +10,29 @@ export function Decaler(props: PropsDecaler) {
 
   return (
     <div className={styles.decaler}>
-      {!d.abandonnee && (
-        <form
-          className={styles.ligne}
-          onSubmit={(e) => {
-            e.preventDefault()
-            d.decaler()
-          }}
-        >
-          <label>
-            <span className={ui.etiquette}>Décaler au</span>
-            <input
-              className={ui.champ}
-              type="date"
-              required
-              min={d.jour}
-              value={d.au}
-              onChange={(e) => d.choisir(e.target.value)}
-            />
-          </label>
-          <button
-            type="submit"
-            className={`${ui.bouton} ${styles.bouton}`}
-            disabled={d.enCours || !d.au || d.au === props.seance.date}
-          >
-            {prevenu ? 'Décaler quand même' : 'Décaler'}
-          </button>
-        </form>
-      )}
+      <form
+        className={styles.ligne}
+        onSubmit={(e) => {
+          e.preventDefault()
+          d.decaler()
+        }}
+      >
+        <label>
+          <span className={ui.etiquette}>{d.abandonnee ? 'La reprendre le' : 'Décaler au'}</span>
+          <input
+            className={ui.champ}
+            type="date"
+            required
+            min={d.jour}
+            value={d.au}
+            onChange={(e) => d.choisir(e.target.value)}
+          />
+        </label>
+        <button type="submit" className={`${ui.bouton} ${styles.bouton}`} disabled={d.enCours || !d.aChanger}>
+          {d.abandonnee ? 'Reprendre' : 'Décaler'}
+          {prevenu && ' quand même'}
+        </button>
+      </form>
       {prevenu && (
         <ul className={styles.avertissements} role="alert">
           {d.avertissements.map((phrase) => (

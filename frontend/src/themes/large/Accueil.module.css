@@ -58,9 +58,27 @@
     color 0.3s;
 }
 
-.marque {
+.enseigne {
   left: var(--marge);
   top: calc(40 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(34 * var(--u));
+}
+
+/* La place du rappel : entre le nom de l'appli et la récupération. */
+.rappel {
+  --fanion-gauche: 0;
+  --fanion-droite: auto;
+  display: flex;
+  width: calc(400 * var(--u));
+  height: 0;
+  align-items: center;
+  container-type: inline-size;
+}
+
+.marque {
+  margin: 0;
   font: 800 max(26px, calc(42 * var(--u))) / 0.86 var(--police-grande);
   font-stretch: 80%;
 }
@@ -692,7 +710,7 @@
 }
 
 /* ---------- l'entrée en scène : tout est là en moins d'une seconde, pendant que l'horizon s'ouvre ---------- */
-:global(html[data-naissance]) .marque,
+:global(html[data-naissance]) .enseigne,
 :global(html[data-naissance]) .quand,
 :global(html[data-naissance]) .cap,
 :global(html[data-naissance]) .quoi {

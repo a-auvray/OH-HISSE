@@ -121,7 +121,7 @@
 .jour {
   position: relative;
   display: grid;
-  grid-template-columns: calc(41 * var(--u)) minmax(0, 1fr);
+  grid-template-columns: calc(36 * var(--u)) minmax(0, 1fr);
   align-content: start;
   padding: calc(9 * var(--u)) calc(19 * var(--u)) 0 0;
   transition: opacity 0.3s;
@@ -141,16 +141,16 @@
 
 .numero {
   display: block;
-  padding-top: calc(2 * var(--u));
-  color: var(--brume);
-  font: 750 max(21px, calc(33 * var(--u))) / 1 var(--police-grande);
+  padding-top: calc(5 * var(--u));
+  color: #b9cbd1;
+  font: 520 max(18px, calc(25 * var(--u))) / 1 var(--police-grande);
   font-stretch: 78%;
   font-variant-numeric: tabular-nums;
 }
 
 .jour[data-hors] .numero {
-  color: #c6d6da;
-  font-weight: 480;
+  color: #a9bdc4;
+  font-weight: 420;
 }
 
 .jour[data-ici] {
@@ -220,7 +220,8 @@
   width: 100%;
   height: var(--h);
   padding: 0 calc(9 * var(--u));
-  font: 700 max(15.4px, calc(21 * var(--u))) / 1.08 var(--police-grande);
+  /* Les tailles sont celles de mise.ts (TAILLES) ; --k est le cran du mois. */
+  font: 720 max(16px, calc(27 * var(--u) * var(--k, 1))) / 1.08 var(--police-grande);
   font-stretch: 80%;
   transition:
     opacity 0.25s,
@@ -231,7 +232,7 @@
 .pile .seance[data-corps='etroit'],
 .enMain .seance[data-corps='etroit'] {
   padding: 0 0 0 calc(6 * var(--u));
-  font-size: max(15px, calc(20 * var(--u)));
+  font-size: max(15.4px, calc(24 * var(--u) * var(--k, 1)));
   font-stretch: 75%;
   letter-spacing: -0.022em;
 }
@@ -263,7 +264,7 @@
 
 .quand {
   color: var(--brume);
-  font: 560 max(15px, calc(16.5 * var(--u))) / 1.1 var(--police-texte);
+  font: 560 max(15px, calc(19 * var(--u) * var(--k, 1))) / 1.1 var(--police-texte);
   letter-spacing: 0;
 }
 
@@ -285,8 +286,8 @@
   mask: var(--rouleau) var(--mx, 0) var(--my, 0);
 }
 
-.seance[data-etat='prevue'],
-.seance[data-etat='a_rattraper'] {
+.pile .seance,
+.enMain .seance {
   cursor: grab;
   touch-action: none;
 }
@@ -313,9 +314,14 @@
 }
 
 .pile .seance[data-etat='abandonnee'] {
-  color: var(--brume);
-  font-weight: 500;
-  text-decoration: line-through;
+  color: #bccdd2;
+  font-weight: 460;
+  text-decoration: line-through 1.5px rgb(207 220 223 / 0.6);
+}
+
+.porteur {
+  position: relative;
+  flex: none;
 }
 
 .pile .seance:hover {
@@ -584,6 +590,178 @@ button.periode[aria-expanded='true'] {
   opacity: 0.45;
 }
 
+/* ---- Agir sans ouvrir : trois mots sur une tôle rivée contre la séance, jamais sur elle ---- */
+.semaine:has(.gestes, .confirmer) {
+  z-index: 6;
+}
+
+.gestes,
+.confirmer {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 0;
+  background: #04131f;
+  box-shadow:
+    inset 0 1px 0 rgb(246 242 231 / 0.22),
+    0 calc(9 * var(--u)) calc(16 * var(--u)) rgb(0 0 0 / 0.45);
+  animation: derouler 0.2s var(--glisse);
+}
+
+.porteur[data-vers^='haut'] > .gestes,
+.porteur[data-vers^='haut'] > .confirmer {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.porteur[data-vers$='gauche'] > .gestes,
+.porteur[data-vers$='gauche'] > .confirmer {
+  right: 0;
+  left: auto;
+}
+
+/* La souris passe de la séance à ses gestes sans tomber dans le vide. */
+.gestes::before {
+  content: '';
+  position: absolute;
+  inset: -9px 0 auto;
+  height: 9px;
+}
+
+.porteur[data-vers^='haut'] > .gestes::before {
+  inset: auto 0 -9px;
+}
+
+@keyframes derouler {
+  from {
+    clip-path: inset(0 0 100%);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 -30px);
+  }
+}
+
+.gestes {
+  display: flex;
+}
+
+.gestes button {
+  height: max(36px, calc(42 * var(--u)));
+  padding: 0 calc(12 * var(--u) + 1px);
+  color: var(--blanc-voile);
+  font: 620 max(16px, calc(19 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 85%;
+  white-space: nowrap;
+}
+
+.gestes button + button {
+  box-shadow: inset 1px 0 0 rgb(246 242 231 / 0.2);
+}
+
+.gestes button:hover {
+  background: rgb(246 242 231 / 0.16);
+}
+
+.gestes button:focus-visible {
+  outline-offset: -3px;
+}
+
+.gestes svg {
+  display: none;
+}
+
+.confirmer {
+  width: max-content;
+  max-width: max(250px, calc(330 * var(--u)));
+  padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(16 * var(--u));
+  color: var(--blanc-voile);
+}
+
+.confirmer p {
+  margin: 0 0 calc(12 * var(--u));
+  font: 640 max(16.5px, calc(21 * var(--u))) / 1.22 var(--police-grande);
+  font-stretch: 88%;
+}
+
+.confirmer [role='alert'] {
+  color: #ffb3a4;
+}
+
+.confirmer > div {
+  display: flex;
+  gap: calc(9 * var(--u));
+}
+
+.confirmer button {
+  height: max(36px, calc(42 * var(--u)));
+  padding: 0 calc(17 * var(--u));
+  border-radius: 6px;
+  background: rgb(246 242 231 / 0.16);
+  font: 620 max(15px, calc(17.5 * var(--u))) / 1 var(--police-texte);
+}
+
+.confirmer button:hover {
+  background: rgb(246 242 231 / 0.28);
+}
+
+.confirmer [data-oui] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+.confirmer [data-oui]:hover {
+  background: #fff;
+}
+
+/* Supprimée, sa peinture est grattée ; rétablie, elle est repeinte. */
+.pile .seance[data-partante]::before,
+.pile .seance[data-partante] .ligne,
+.pile .seance[data-partante] .quand {
+  animation: gratter 0.3s cubic-bezier(0.5, 0, 0.7, 0.4) both;
+}
+
+@keyframes gratter {
+  to {
+    clip-path: inset(-6px -6px -6px 100%);
+  }
+}
+
+.pile .seance[data-revenue]::before,
+.pile .seance[data-revenue] .ligne {
+  animation: peindre 0.5s var(--glisse) both;
+}
+
+/* Choisir son nouveau jour : les jours possibles s'éclairent, elle garde sa place en attendant. */
+.toile[data-choisir] .seance,
+.toile[data-choisir] .periode {
+  pointer-events: none;
+}
+
+.toile[data-choisir] .seance:not([data-choisie]) {
+  opacity: 0.4;
+}
+
+.toile[data-choisir] .choix {
+  cursor: pointer;
+}
+
+.toile[data-choisir] .choix:hover,
+.toile[data-choisir] .choix:focus-visible {
+  background: rgb(246 242 231 / 0.2);
+}
+
+.pile .seance[data-choisie]::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -10px;
+  left: 0;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--corde);
+}
+
 /* ---- En main : la séance pend au bout de la corde ---- */
 :global(html[data-en-main]),
 :global(html[data-en-main]) * {
@@ -611,7 +789,7 @@ button.periode[aria-expanded='true'] {
 
   position: relative;
   flex: none;
-  height: max(27px, calc(36 * var(--u)));
+  height: max(27px, calc(44 * var(--u)));
 }
 
 .place::before {
@@ -646,7 +824,8 @@ button.periode[aria-expanded='true'] {
   text-align: left;
 }
 
-.enMain .seance[data-etat='prevue'] {
+.enMain .seance[data-etat='prevue'],
+.enMain .seance[data-etat='abandonnee'] {
   background: rgb(9 42 57 / 0.94);
   color: var(--blanc-voile);
 }
@@ -710,18 +889,18 @@ button.periode[aria-expanded='true'] {
 }
 
 .jauge[data-corps='large'] {
-  font: 700 max(15.4px, calc(21 * var(--u))) / 1 var(--police-grande);
+  font: 720 max(16px, calc(27 * var(--u))) / 1 var(--police-grande);
   font-stretch: 80%;
 }
 
 .jauge[data-corps='etroit'] {
-  font: 700 max(15px, calc(20 * var(--u))) / 1 var(--police-grande);
+  font: 720 max(15.4px, calc(24 * var(--u))) / 1 var(--police-grande);
   font-stretch: 75%;
   letter-spacing: -0.022em;
 }
 
 .jauge[data-corps='petit'] {
-  font: 700 15px / 1 var(--police-grande);
+  font: 720 15px / 1 var(--police-grande);
   font-stretch: 75%;
   letter-spacing: -0.022em;
 }
@@ -741,6 +920,8 @@ button.periode[aria-expanded='true'] {
 :global(html[data-animations='sobre']) .toile .fanal,
 :global(html[data-animations='sobre']) .toile .ligne,
 :global(html[data-animations='sobre']) .toile .periode,
+:global(html[data-animations='sobre']) .toile .gestes,
+:global(html[data-animations='sobre']) .toile .confirmer,
 :global(html[data-animations='sobre']) .toile .seance,
 :global(html[data-animations='sobre']) .toile .seance::before {
   animation: none !important;

@@ -378,7 +378,7 @@
 /* ==========================================================================
  * Le large : les programmes sous l'eau. L'import en haut, d'un seul tenant ;
  * puis un programme par rangée, son nom en grand à gauche, sa ligne de temps à
- * droite : un filin, un pavillon par séance, à sa date. Aucune carte.
+ * droite : un filin, une plaque par séance, à sa date. Aucune carte.
  * ======================================================================== */
 :global(html[data-theme='large']) .page {
   gap: calc(52 * var(--u));
@@ -394,7 +394,7 @@
   white-space: pre;
 }
 
-/* Sous un pavillon, chaque information a sa ligne. */
+/* Sous une plaque, chaque information a sa ligne. */
 :global(html[data-theme='large']) .page .modeles .point::after {
   content: '\a';
 }
@@ -903,7 +903,9 @@
   animation: pendre 0.9s calc(0.25s + var(--x) * 0.7s) ease-out backwards;
 }
 :global(html[data-theme='large']) .page .frise li[data-etat='faite']::before {
-  background: var(--signe) center / 52% no-repeat, var(--couleur-type);
+  background:
+    var(--signe) center / 52% no-repeat,
+    var(--couleur-type);
   mask: none;
 }
 :global(html[data-theme='large']) .page .frise li[data-etat='retard']::before {

@@ -255,7 +255,9 @@ def test_un_exercice_de_renfo_ne_se_saisit_pas_serie_par_serie(connecte: TestCli
     assert connecte.post("/api/streetlifting/seances", json=seance([serie])).status_code == 422
 
 
-def test_modifier_remplace_le_renfo_et_supprimer_l_efface(connecte: TestClient, moteur: Engine) -> None:
+def test_modifier_remplace_le_renfo_et_supprimer_le_garde_de_cote(
+    connecte: TestClient, moteur: Engine
+) -> None:
     corps = {"date": "2026-11-16", "renfo": [{"exercice_id": CURL, "series": 3}]}
     identifiant = connecte.post("/api/streetlifting/seances", json=corps).json()["id"]
 
@@ -266,8 +268,9 @@ def test_modifier_remplace_le_renfo_et_supprimer_l_efface(connecte: TestClient, 
         assert len(session.exec(select(RenfoSeance)).all()) == 1
 
     assert connecte.delete(f"/api/streetlifting/seances/{identifiant}").status_code == 204
+    assert connecte.get("/api/streetlifting/seances").json() == []
     with Session(moteur) as session:
-        assert session.exec(select(RenfoSeance)).all() == []
+        assert len(session.exec(select(RenfoSeance)).all()) == 1  # de quoi la rétablir entière
 
 
 # --- Impact par muscle ----------------------------------------------------------------------------

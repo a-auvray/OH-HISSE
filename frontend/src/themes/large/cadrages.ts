@@ -1,13 +1,18 @@
+import type { IdEspace } from '../../espaces/espaces'
 import type { Cadrage } from './monde/monde'
 
 export interface CadragePage extends Cadrage {
   /** La page occupe tout l'écran et se pose à même le monde (sans défilement ni voile). */
   plein?: boolean
+  /** Une page hors des espaces : le lieu où elle mouille. On en revient par le même geste que de ce lieu. */
+  mouillage?: IdEspace
 }
 
 /** Deux places le long de la coque : à l'étrave (on voit la mer à droite) et au milieu. */
 const ETRAVE = [0.33, -0.44] as const
 const MILIEU = [1.75, -0.503] as const
+/** Haut sur la coque : de l'acier partout, sans la ligne de flottaison. */
+const FLANC = [2.6, -0.68] as const
 
 /** Fractions de la fenêtre, rayon en hauteurs, éclat : sous un texte qui défile, la lune reste sous ce qu'il supporte. */
 const LUNE_SOMMEIL = [0.71, 0.355, 0.072, 0.34] as const
@@ -25,7 +30,6 @@ const CADRAGES: Readonly<Record<string, CadragePage>> = {
   '/streetlifting/saisie': { coque: [1.75, -0.509], plein: true },
   // Comme le calendrier, l’analyse écrit dans le rouge : le rail des grandeurs.
   '/streetlifting/analyse': { coque: MILIEU, plein: true },
-  // Le ciel à nu : l’anneau peint autour de l’astre est la récupération.
   '/vie-courante': { plein: true },
   // Les pages du soir : sous le voile, la nuit et sa lune, là où la page n'écrit rien.
   '/vie-courante/sommeil': { plein: true, voile: 0.84, lune: LUNE_SOMMEIL },
@@ -37,6 +41,11 @@ const CADRAGES: Readonly<Record<string, CadragePage>> = {
   '/objectifs': { plein: true },
   '/objectifs/blocs': { voile: 0.86 },
   '/objectifs/max': { voile: 0.72 },
+  // Ton nom et tes médailles sont au flanc du navire ; les rappels, dans les nuages, avec le poids et le sommeil.
+  '/compte': { mouillage: 'streetlifting', voile: 0.3, coque: FLANC },
+  '/succes': { mouillage: 'streetlifting', voile: 0.3, coque: FLANC },
+  '/classements': { mouillage: 'objectifs', voile: 0.86 },
+  '/rappels': { mouillage: 'vie-courante', voile: 0.8 },
 }
 
 export function cadrageDe(chemin: string): CadragePage {

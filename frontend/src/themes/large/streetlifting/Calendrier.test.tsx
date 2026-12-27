@@ -66,6 +66,7 @@ let seances: { date: string }[]
 let planning: { date: string }[]
 let periodes: object[]
 let retards: object[]
+let supprimees: object[]
 /** Ce que l'appli répond à un changement, et ce qu'on lui a envoyé. */
 let reponse: object
 let envoyes: { url: string; methode: string; corps: Record<string, unknown> }[]
@@ -78,6 +79,7 @@ beforeEach(() => {
   planning = [PREVUE, EN_RETARD]
   periodes = [POLOGNE]
   retards = [EN_RETARD]
+  supprimees = []
   reponse = { applique: true }
   envoyes = []
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
@@ -89,6 +91,7 @@ beforeEach(() => {
     const { searchParams } = new URL(url)
     const duMois = (x: { date: string }) =>
       x.date >= (searchParams.get('debut') ?? '') && x.date <= (searchParams.get('fin') ?? '9')
+    if (url.includes('/supprimees')) return Response.json(supprimees)
     if (url.includes('/planning')) return Response.json(planning.filter(duMois))
     if (url.includes('/seances')) return Response.json(seances.filter(duMois))
     if (url.includes('/periodes')) return Response.json(periodes)
@@ -339,11 +342,23 @@ describe('À la main', () => {
     expect(await screen.findByRole('button', { name: 'Annuler' })).toBeInTheDocument()
   })
 
-  it('ne se pose pas dans le passé, et une séance faite ne bouge pas', async () => {
+  it('une séance à faire ne va pas dans le passé, une séance faite ne va pas dans le futur', async () => {
     await ouvrir()
     await glisser(/Traction 4×3/, 'mercredi 23 décembre')
     await glisser(/3×3 cluster/, 'mercredi 30 décembre')
     expect(envoyes).toHaveLength(0)
+  })
+
+  it('une séance faite se pose sur un autre jour passé, tout de suite, et revient', async () => {
+    await ouvrir()
+    await glisser(/3×3 cluster/, 'jeudi 10 décembre')
+    expect(within(jour('jeudi 10 décembre')).getByRole('button', { name: /3×3 cluster/ })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Annuler' }))
+    await waitFor(() => expect(envoyes).toHaveLength(2))
+    expect(envoyes.map((e) => [e.methode, e.corps])).toEqual([
+      ['PATCH', { date: '2026-12-10' }],
+      ['PATCH', { date: '2026-12-08' }],
+    ])
   })
 
   it('si l’appli prévient, elle reprend sa place et sa fiche pose la question', async () => {
@@ -356,6 +371,110 @@ describe('À la main', () => {
     expect(
       within(jour('lundi 28 décembre')).getByRole('button', { name: /Traction 4×3/ }),
     ).toBeInTheDocument()
+  })
+})
+
+describe('Agir sans ouvrir', () => {
+  const gestes = async (nom: RegExp) => {
+    await userEvent.hover(await seance(nom))
+    return within(await screen.findByRole('group', { name: nom }))
+  }
+
+  it('modifier : la saisie pour une faite, ses exercices pour une prévue', async () => {
+    await ouvrir()
+    await userEvent.click((await gestes(/Traction 4×3/)).getByRole('button', { name: 'Modifier' }))
+    const f = await fiche('Séance prévue : Traction 4×3')
+    const reps = within(f).getByLabelText('Répétitions')
+    await userEvent.clear(reps)
+    await userEvent.type(reps, '2')
+    await userEvent.click(within(f).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() =>
+      expect(envoyes[0]?.corps).toMatchObject({
+        action: 'modifier',
+        contenu: { exercices: [{ exercice_id: 1, series: 4, reps: 2, charge_kg: 25, rpe_cible: 7 }] },
+      }),
+    )
+    await userEvent.click((await gestes(/3×3 cluster/)).getByRole('button', { name: 'Modifier' }))
+    expect(screen.getByTestId('adresse')).toHaveTextContent('/streetlifting/saisie/1')
+  })
+
+  it('déplacer : chaque jour possible se choisit, au clic ou aux flèches', async () => {
+    await ouvrir()
+    await userEvent.click((await gestes(/3×3 cluster/)).getByRole('button', { name: 'Déplacer' }))
+    expect(screen.getByText('« Traction 3×3 cluster » passe à quel jour ?')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'vendredi 25 décembre' })).not.toBeInTheDocument()
+    const lundi = screen.getByRole('button', { name: 'lundi 7 décembre' })
+    lundi.focus()
+    fireEvent.keyDown(lundi, { key: 'ArrowRight' }) // le 8 est déjà le sien
+    expect(screen.getByRole('button', { name: 'mercredi 9 décembre' })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(envoyes[0]?.corps).toEqual({ date: '2026-12-09' }))
+    expect(await screen.findByText('« Traction 3×3 cluster » passe au 9 déc.')).toBeInTheDocument()
+  })
+
+  it('Échap laisse la séance où elle est', async () => {
+    await ouvrir()
+    await userEvent.click((await gestes(/3×3 cluster/)).getByRole('button', { name: 'Déplacer' }))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('button', { name: 'lundi 7 décembre' })).not.toBeInTheDocument()
+    expect(envoyes).toHaveLength(0)
+  })
+
+  it('Suppr demande, Entrée supprime, « Annuler » a le focus et rétablit', async () => {
+    await ouvrir()
+    ;(await seance(/3×3 cluster/)).focus()
+    await userEvent.keyboard('{Delete}')
+    expect(
+      screen.getByRole('alertdialog', { name: 'Supprimer « Traction 3×3 cluster » du mardi 8 décembre ?' }),
+    ).toBeInTheDocument()
+    seances = []
+    await userEvent.keyboard('{Enter}')
+    const annuler = await screen.findByRole('button', { name: 'Annuler' })
+    await waitFor(() => expect(annuler).toHaveFocus())
+    expect(envoyes[0]).toMatchObject({ methode: 'PATCH', corps: { supprimee: true } })
+    await waitFor(() => expect(screen.queryByRole('button', { name: /3×3 cluster/ })).not.toBeInTheDocument())
+    seances = [FAITE]
+    await userEvent.click(annuler)
+    expect(await seance(/3×3 cluster/)).toBeInTheDocument()
+    expect(envoyes[1]!.corps).toEqual({ supprimee: false })
+  })
+
+  it('sur une fiche ouverte, la question se pose dans la fiche', async () => {
+    await ouvrir()
+    await userEvent.click(await seance(/Dips 4×8/))
+    const f = await fiche(/Dips 4×8/)
+    await userEvent.click(within(f).getByRole('button', { name: 'Supprimer' }))
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1)
+    await userEvent.click(
+      within(within(f).getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }),
+    )
+    await waitFor(() => expect(envoyes[0]?.corps).toMatchObject({ action: 'retirer' }))
+    await waitFor(() => expect(screen.queryByRole('region')).not.toBeInTheDocument())
+  })
+
+  it('une séance abandonnée se retire, et se reprend', async () => {
+    planning = [{ ...EN_RETARD, statut: 'abandonnee' }] as never
+    retards = []
+    await ouvrir()
+    await userEvent.click(await seance(/Dips 4×8/))
+    const f = await fiche(/Dips 4×8/)
+    expect(within(f).getByLabelText('La reprendre le')).toHaveValue('2026-12-24')
+    await userEvent.click(within(f).getByRole('button', { name: 'Demain' }))
+    await waitFor(() => expect(envoyes[0]?.corps).toMatchObject({ action: 'deplacer', au: '2026-12-25' }))
+    await userEvent.click((await gestes(/Dips 4×8/)).getByRole('button', { name: 'Supprimer' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
+    await waitFor(() => expect(envoyes[1]?.corps).toMatchObject({ action: 'retirer' }))
+  })
+
+  it('une séance supprimée d’un autre mois revient depuis le pied, et le calendrier y va', async () => {
+    supprimees = [
+      { titre: 'Dips 5×5', date: '2026-10-07', type_seance: 'volume', supprimee_le: '', seance_id: 3 },
+    ]
+    await ouvrir()
+    await userEvent.click(await screen.findByRole('button', { name: '1 supprimée' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remettre Dips 5×5, mercredi 7 octobre' }))
+    await waitFor(() => expect(envoyes[0]).toMatchObject({ methode: 'PATCH', corps: { supprimee: false } }))
+    expect(screen.getByRole('heading', { name: 'octobre 2026' })).toBeInTheDocument()
   })
 })
 

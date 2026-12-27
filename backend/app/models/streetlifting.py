@@ -65,7 +65,7 @@ class BlocObjectif(SQLModel, table=True):
 
 
 class ChangementSeance(Personnel, table=True):
-    """Une séance prévue qu'on a décalée ou abandonnée. Le programme du bloc, lui, n'est jamais réécrit.
+    """Une séance prévue qu'on a décalée, modifiée, abandonnée ou retirée. Le bloc, lui, n'est jamais réécrit.
 
     C'est un journal : on n'efface rien. Le dernier changement non annulé d'un rang dit où en est la séance.
     """
@@ -80,6 +80,10 @@ class ChangementSeance(Personnel, table=True):
     action: str = Field(max_length=12)
     du: dt.date | None = None  # où elle était
     au: dt.date | None = None  # où elle va ; NULL : abandonnée
+    # Abandonnée et retirée du calendrier : elle n'y est plus écrite, même barrée.
+    retiree: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
+    # Ce qu'on fera ce jour-là seulement : mêmes `exercices` et `renfo` qu'une séance du programme.
+    contenu: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON(none_as_null=True)))
     fait_le: dt.datetime = Field(default_factory=maintenant, sa_type=DateHeureUTC)
     annule_le: dt.datetime | None = Field(default=None, sa_type=DateHeureUTC)
 
@@ -122,6 +126,8 @@ class Seance(Personnel, table=True):
     rang_modele: int | None = None
     # Choix de l'utilisateur : ne pas la reconnaître comme une séance prévue.
     hors_programme: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
+    # Supprimée : gardée entière pour pouvoir revenir, mais plus rien ne la compte (services/streetlifting).
+    supprimee_le: dt.datetime | None = Field(default=None, sa_type=DateHeureUTC)
 
     series: list["Serie"] = Relationship(  # noqa: UP037  (Serie est déclarée plus bas)
         sa_relationship_kwargs={"cascade": "all, delete-orphan", "order_by": "Serie.ordre"},

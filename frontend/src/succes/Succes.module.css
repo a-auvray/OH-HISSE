@@ -390,11 +390,11 @@
   gap: calc(38 * var(--u)) calc(72 * var(--u));
 }
 
-:global(html[data-theme='large']) .vitrine:has(> .gauche) {
+:global(html[data-theme='large']) .vitrine[data-gauche] {
   grid-template-columns: max(230px, calc(330 * var(--u))) minmax(0, 1fr);
 }
 
-:global(html[data-theme='large']) .vitrine:has(> .gauche) > * {
+:global(html[data-theme='large']) .vitrine[data-gauche] > * {
   grid-column: 2;
 }
 

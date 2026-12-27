@@ -7,7 +7,6 @@ import { exiger, useDonnees } from '../commun/useDonnees'
 import { useSession, type Utilisateur } from '../session/contexte'
 import { ContexteTheme } from '../themes/contexte'
 import type { CoqueTheme } from '../themes/espacesCommuns'
-import { FLANC, useEscale } from '../themes/large/hors-espace/useEscale'
 import { Pochoir } from '../themes/large/pieces/Pochoir'
 import styles from './Compte.module.css'
 
@@ -19,7 +18,6 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
   const { seDeconnecter } = useSession()
   // Au large, ton nom est peint au flanc du navire, comme le sien.
   const large = useContext(ContexteTheme)?.id === 'large'
-  useEscale(large, 'streetlifting', 0.3, FLANC)
 
   const session = (
     <section className={styles.carte}>

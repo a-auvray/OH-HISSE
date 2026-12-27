@@ -88,6 +88,25 @@ describe('La mise en page du mois', () => {
     expect(total).toBeCloseTo(440, 0)
   })
 
+  it('écrit en grand quand il y a la place, et baisse tout le mois d’un cran avant de serrer', () => {
+    const jour = (n: number) => [0, 1].slice(0, n).map((r) => inscrite('2026-12-15', 'Dips 5×5', r))
+    const cran = (h: number, n: number) => {
+      const seances = [...jour(n), inscrite('2026-12-02', 'Dips 5×5')]
+      const { semaines, ecritures } = disposer(demande({ seances, h }))
+      expect(semaines.every((s) => s.mode === 'grande')).toBe(true)
+      return [...ecritures.values()].map((e) => e.cran)
+    }
+    expect(cran(640, 2)).toEqual([1, 1, 1])
+    expect(new Set(cran(364, 2)).size).toBe(1)
+    expect(cran(364, 2)[0]).toBeLessThan(1)
+  })
+
+  it('une séance abandonnée s’écrit plus petit que les autres', () => {
+    const a: Inscrite = { ...inscrite('2026-12-15', 'Dips 5×5'), etat: 'abandonnee' }
+    const { ecritures } = disposer(demande({ seances: [a, inscrite('2026-12-16', 'Dips 5×5')] }))
+    expect(ecritures.get(a.cle)!.cran).toBeCloseTo(0.8)
+  })
+
   it('une fiche s’ouvre dans sa semaine et replie les autres, dans la même hauteur', () => {
     const { semaines, total } = disposer(
       demande({ seances: [inscrite('2026-12-15', 'Dips 5×5')], ouverte: 2 }),

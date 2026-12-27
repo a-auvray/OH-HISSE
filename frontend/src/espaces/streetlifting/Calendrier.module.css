@@ -269,6 +269,215 @@
   cursor: grab;
 }
 
+/* ---- Agir sur une séance sans l'ouvrir ---- */
+.porteur {
+  position: relative;
+}
+
+/* Ce qui paraît sous une séance dépasse de sa case, le temps du geste. */
+.case:has(.gestes, .question) {
+  z-index: 5;
+  overflow: visible;
+  opacity: 1;
+}
+
+.gestes,
+.question {
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  left: 0;
+  border: 1px solid var(--texte-doux);
+  border-radius: var(--rayon-petit);
+  background: var(--surface-haute);
+  box-shadow: var(--ombre-carte);
+  animation: poser var(--duree-rapide) var(--courbe-sortie);
+}
+
+.gestes {
+  display: flex;
+}
+
+.porteur[data-droite] > .gestes,
+.porteur[data-droite] > .question {
+  right: 0;
+  left: auto;
+}
+
+@keyframes poser {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.gestes button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: var(--texte);
+  cursor: pointer;
+}
+
+.gestes button + button {
+  border-left: 1px solid var(--filet);
+}
+
+.gestes button:hover {
+  background: color-mix(in srgb, var(--texte) 9%, transparent);
+}
+
+.gestes button[data-geste='Supprimer']:hover {
+  color: var(--danger-texte);
+}
+
+.gestes span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.gestes svg,
+.lignesEditeur svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
+.question {
+  display: grid;
+  gap: var(--espace-3);
+  width: max-content;
+  max-width: 290px;
+  padding: var(--espace-3) var(--espace-4);
+}
+
+.question p,
+.questionFiche p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.question > div,
+.questionFiche > div {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.questionFiche {
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.actions .oui,
+.question .oui {
+  border-color: var(--texte);
+  background: var(--texte);
+  color: var(--surface-haute);
+}
+
+.actions .oui:hover:not(:disabled),
+.question .oui:hover:not(:disabled) {
+  border-color: var(--texte);
+  background: color-mix(in srgb, var(--texte) 85%, var(--surface-haute));
+}
+
+.editeur {
+  display: grid;
+  gap: var(--espace-3);
+}
+
+.lignesEditeur {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lignesEditeur li {
+  display: grid;
+  grid-template-columns: 58px auto 62px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px var(--espace-2);
+  padding: var(--espace-3) 0;
+  border-bottom: 1px solid var(--filet);
+}
+
+.lignesEditeur select {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.lignesEditeur [data-large] {
+  grid-column: span 3;
+}
+
+.lignesEditeur label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lignesEditeur input {
+  width: 100%;
+  min-width: 0;
+}
+
+.lignesEditeur label input {
+  max-width: 84px;
+}
+
+.lignesEditeur [data-enlever] {
+  padding: 9px;
+}
+
+.rangGestes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+}
+
+.supprimees {
+  color: var(--texte-doux);
+  font-size: 0.9rem;
+}
+
+.supprimees summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.supprimees ul {
+  display: grid;
+  gap: var(--espace-2);
+  margin: var(--espace-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.supprimees li {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-4);
+}
+
+.supprimees b {
+  color: var(--texte);
+}
+
+:global(html[data-animations='immobile']) .gestes,
+:global(html[data-animations='immobile']) .question {
+  animation: none;
+}
+
 /* Le jour est passé sans elle : elle attend une décision. */
 .seance[data-etat='a_rattraper'] {
   border: 2px dashed var(--alerte);
@@ -457,6 +666,7 @@
 .actions {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--espace-3);
 }
 

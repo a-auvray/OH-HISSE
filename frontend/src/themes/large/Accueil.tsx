@@ -15,6 +15,7 @@ import { nombre } from '../../commun/format'
 import type { IdEspace } from '../../espaces/espaces'
 import { SEANCE_DU_JOUR } from '../../espaces/streetlifting/onglets'
 import { TYPES_SEANCE } from '../../espaces/streetlifting/types'
+import { PlaceDuRappel } from '../../rappels/PlaceDuRappel'
 import { useSession } from '../../session/contexte'
 import styles from './Accueil.module.css'
 import { Amarre } from './accueil/Amarre'
@@ -22,7 +23,8 @@ import { type Geste, gestesASouffler, noterGeste, noterVisite } from './accueil/
 import { Horloge, Reglette } from './accueil/Journee'
 import { type Fenetre, useFenetre } from './accueil/useFenetre'
 import { revenir, useMaintenant, useMolette } from './accueil/useJournee'
-import { type Tirage, useTirage } from './accueil/useTirage'
+import { capDuGeste, type Tirage, useTirage } from './accueil/useTirage'
+import { preparer, preparerLeCode } from './depart'
 import {
   type Cadre,
   HAUTEUR_RANGEES,
@@ -76,7 +78,25 @@ export function AccueilLarge() {
   const fenetre = useFenetre()
   const [survolHorloge, setSurvolHorloge] = useState(false)
   const molette = useMolette(decalage, !fenetre.etroit)
-  const { tirage, gestes } = useTirage(() => noterGeste('tirer'))
+  const { tirage, gestes } = useTirage<IdEspace>({
+    libre: (e) => {
+      const cible = e.target as HTMLElement
+      return e.currentTarget.contains(cible) && !cible.closest('button, input, [data-panneau]')
+    },
+    vers: (axe, sens) => {
+      const cap = capDuGeste(axe, sens)
+      // Dès que la main dit où elle va, la page d'arrivée se prépare.
+      preparer(cap)
+      return cap
+    },
+    partir: (cap) => {
+      noterGeste('tirer')
+      void naviguer(`/${cap}`)
+    },
+  })
+  // Le code des espaces attend l'accueil, jamais l'inverse.
+  const pret = !!donnees
+  useEffect(() => (pret ? preparerLeCode() : undefined), [pret])
   /** Faux pendant le voyage de départ : encore à l'écran, la page ne répond plus au clavier ni ne règle la mer. */
   const presente = useIsPresent()
 
@@ -102,7 +122,7 @@ export function AccueilLarge() {
     if (!presente) return
     const auClavier = (e: KeyboardEvent) => {
       // Les réglages ouverts gardent leurs touches.
-      if (e.defaultPrevented || document.querySelector('[data-panneau]')) return
+      if (e.defaultPrevented || document.querySelector('[data-panneau], [role="dialog"]')) return
       if (
         e.altKey ||
         e.ctrlKey ||
@@ -125,6 +145,7 @@ export function AccueilLarge() {
   }, [naviguer, fenetre.etroit, presente])
 
   const pencher = (espace: IdEspace | null) => () => {
+    if (espace) preparer(espace)
     const [x, y] = espace ? PLACES[espace] : [0, 0]
     monde.pencher(x * 0.035, y * 0.045)
   }
@@ -154,9 +175,12 @@ export function AccueilLarge() {
         montree={decalage > 0 || survolHorloge}
       />
       <div className={styles.haut}>
-        <p className={styles.marque} data-k=".7" data-encre="clair">
-          Oh Hisse&nbsp;!
-        </p>
+        <div className={styles.enseigne} data-k=".7">
+          <p className={styles.marque} data-encre="clair">
+            Oh Hisse&nbsp;!
+          </p>
+          <PlaceDuRappel className={styles.rappel} />
+        </div>
         <div className={styles.quand} data-k=".7" data-encre="clair">
           <Horloge decalage={decalage} survoler={setSurvolHorloge} />
           {peutSeDeconnecter && decalage === 0 && (
@@ -403,9 +427,6 @@ function Recuperation({
   const jour = fin === null ? '' : nomDuJour(fin, maintenant.getTime())
   const restant = fin === null ? 0 : Math.max(0, (fin - maintenant.getTime()) / 36e5 - decalage)
   const part = !r ? null : restant <= 0 ? 1 : r.total_h ? 1 - restant / r.total_h : r.progression
-  useEffect(() => {
-    if (part !== null) monde.donnerRecuperation(part)
-  }, [part])
   return (
     <Link to="/vie-courante" className={`${styles.cap} ${styles.vie}`} data-k=".55" {...cap}>
       <b>

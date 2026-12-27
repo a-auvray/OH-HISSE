@@ -10,8 +10,8 @@ const JEU = { mouse: 6, touch: 10, pen: 8 } as const
 const TOURNER = 550
 
 interface Gestes {
-  /** Aujourd'hui : avant lui, rien ne se pose. */
-  jour: string
+  /** Ce jour l'accepte : une séance faite reste dans le passé, une séance à faire va de l'avant. */
+  peut: (cle: string, iso: string) => boolean
   animation: NiveauAnimation
   /** La séance quitte la coque. */
   prise: (cle: string) => void
@@ -24,7 +24,6 @@ interface Gestes {
 
 interface Main {
   cle: string
-  date: string
   id: number
   el: HTMLElement
   filin: HTMLElement
@@ -139,7 +138,7 @@ export function useEnMain(gestes: Gestes) {
       }
     }
     const iso = jourSous(x, y)
-    const cible = iso && iso >= g.current.jour && iso !== m.date ? iso : null
+    const cible = iso && g.current.peut(m.cle, iso) ? iso : null
     if (cible === m.cible) return
     m.cible = cible
     m.quel.textContent = cible ? dateLongue(cible).replace(/\s\S+$/u, '') : ''
@@ -178,7 +177,7 @@ export function useEnMain(gestes: Gestes) {
     ).onfinish = finir
   }
 
-  function detacher(source: HTMLElement, cle: string, date: string, e: PointerEvent) {
+  function detacher(source: HTMLElement, cle: string, e: PointerEvent) {
     const depart = source.getBoundingClientRect()
     const copie = source.cloneNode(true) as HTMLElement
     for (const attribut of ['id', 'title', 'aria-label', 'aria-expanded', 'aria-controls', 'data-montree'])
@@ -199,7 +198,6 @@ export function useEnMain(gestes: Gestes) {
     document.documentElement.dataset.enMain = ''
     const m: Main = {
       cle,
-      date,
       id: e.pointerId,
       el,
       filin,
@@ -239,7 +237,7 @@ export function useEnMain(gestes: Gestes) {
     tient: () => main.current !== null,
     abandonner: () => lacher(false),
     /** À l'appui sur une séance qui peut bouger. */
-    prendre: (e: PointerReact<HTMLElement>, cle: string, date: string) => {
+    prendre: (e: PointerReact<HTMLElement>, cle: string) => {
       vientDeGlisser.current = false
       if (e.button !== 0 || main.current) return
       const source = e.currentTarget
@@ -251,7 +249,7 @@ export function useEnMain(gestes: Gestes) {
         if (m) return suivre(m, ev.clientX, ev.clientY)
         if (Math.hypot(ev.clientX - x, ev.clientY - y) < jeu) return
         vientDeGlisser.current = true
-        detacher(source, cle, date, ev)
+        detacher(source, cle, ev)
       }
       const relacher = (ev: PointerEvent) => {
         if (ev.pointerId !== id) return

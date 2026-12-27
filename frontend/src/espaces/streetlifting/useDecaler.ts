@@ -60,6 +60,8 @@ export function useDecaler({ seance, proposition, fait }: PropsDecaler) {
       choisir(iso)
       decaler(iso, false)
     },
+    /** Vers un autre jour que le sien, ou au même quand elle était abandonnée : c'est la reprendre. */
+    aChanger: Boolean(au) && (au !== seance.date || seance.statut === 'abandonnee'),
     abandonner: () => void demander({ action: 'abandonner' }, `« ${seance.titre} » est abandonnée`),
     annuler: () => void demander({ action: 'annuler' }, `« ${seance.titre} » reprend sa place d’avant`),
   }

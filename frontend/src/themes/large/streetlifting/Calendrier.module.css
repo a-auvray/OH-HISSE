@@ -389,6 +389,74 @@
   text-decoration: line-through underline;
 }
 
+/* ---- Ce qui a été supprimé, rangé au pied : tout peut revenir ---- */
+.corbeille {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+}
+
+.corbeille > button {
+  min-height: 32px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.corbeille > button[aria-expanded='true'],
+.corbeille > button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+.corbeille ul {
+  position: absolute;
+  z-index: 8;
+  right: 0;
+  bottom: calc(100% + 12px);
+  width: max-content;
+  max-width: min(620px, 80vw);
+  max-height: 46vh;
+  margin: 0;
+  padding: calc(10 * var(--u)) calc(22 * var(--u));
+  overflow: hidden auto;
+  background: #04131f;
+  box-shadow:
+    inset 0 1px 0 rgb(246 242 231 / 0.22),
+    0 12px 26px rgb(0 0 0 / 0.5);
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #9dbac2 transparent;
+  animation: monter 0.3s var(--glisse);
+}
+
+.corbeille li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(34 * var(--u));
+  padding: calc(8 * var(--u)) 0;
+}
+
+.corbeille li + li {
+  border-top: 1px solid rgb(246 242 231 / 0.16);
+}
+
+.corbeille b {
+  display: block;
+  font: 720 max(17px, calc(23 * var(--u))) / 1.15 var(--police-grande);
+  font-stretch: 80%;
+}
+
+.corbeille span {
+  color: var(--brume);
+  font-size: var(--petit);
+}
+
+.corbeille ~ .types {
+  margin-left: 0;
+}
+
 /* Le rappel se déplie quelques secondes en bas à gauche : ce qui s'écrit au pied se range à côté. */
 :global(html):has(aside[data-deplie]:not([data-replie])) .pied {
   margin-left: 690px;

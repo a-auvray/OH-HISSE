@@ -2,7 +2,7 @@
  * Deux gestes ne se devinent pas : la molette et le paysage qu'on tire. L'accueil les souffle les
  * premières fois ; chacun disparaît dès qu'on s'en est servi, et pour de bon après quelques visites.
  */
-export type Geste = 'molette' | 'tirer'
+export type Geste = 'molette' | 'tirer' | 'rentrer'
 
 const CLE = 'oh-hisse.large.indices'
 const VISITES_MAX = 4
@@ -35,6 +35,9 @@ export function gestesASouffler(): Geste[] {
   if (visites >= VISITES_MAX) return []
   return (['molette', 'tirer'] as const).filter((g) => !vus.includes(g))
 }
+
+/** Le geste du retour se souffle une seule fois, sur la première page qu'on ouvre. */
+export const retourASouffler = (): boolean => !lire().vus.includes('rentrer')
 
 /** Une visite de plus pendant laquelle on les a montrés. */
 export function noterVisite(): void {

@@ -193,6 +193,9 @@ themes/large/
 - **Sans WebGL**, un ciel et une mer en dégradé CSS remplacent le canvas ; tout le reste marche.
 - **Animations :** seul le réglage de l'appli compte (Cinéma, Sobre, Immobile), jamais celui de Windows.
 - Une page commune se retouche pour ce thème sous `:global(html[data-theme='large'])`, à la fin de sa feuille.
+- **Les signes** (`pieces/`) : `Plaque` dit le type d'une séance, peinte si elle est faite, tracée si elle est à venir ;
+  `Filin` montre une avancée sur une corde, `Fonte` des kilos, `Pochoir` un grand mot sur la coque. Le pavillon à deux
+  pointes reste pour ce qui attend l'utilisateur et pour la couleur de baignade.
 
 **La carte de Marine** suit le ton : fond clair (style positron) dans un thème de jour, sombre
 la nuit et dans Classique ; ses surcouches (vent, bord de l'eau, tracé) changent de couleur avec.

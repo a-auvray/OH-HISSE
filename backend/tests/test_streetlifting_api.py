@@ -78,12 +78,13 @@ def test_modifier_remplace_les_series(connecte: TestClient, moteur: Engine) -> N
         assert len(session.exec(select(Serie)).all()) == 1  # pas de séries orphelines
 
 
-def test_supprimer_une_seance_supprime_ses_series(connecte: TestClient, moteur: Engine) -> None:
+def test_supprimer_une_seance_garde_ses_series_pour_la_retablir(connecte: TestClient, moteur: Engine) -> None:
     identifiant = connecte.post("/api/streetlifting/seances", json=seance()).json()["id"]
 
     assert connecte.delete(f"/api/streetlifting/seances/{identifiant}").status_code == 204
+    assert connecte.get("/api/streetlifting/seances").json() == []
     with Session(moteur) as session:
-        assert session.exec(select(Serie)).all() == []
+        assert len(session.exec(select(Serie)).all()) == 3
 
 
 def test_filtrer_les_seances_par_periode(connecte: TestClient) -> None:

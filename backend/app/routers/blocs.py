@@ -20,6 +20,7 @@ from app.schemas.blocs import (
     ImportFait,
     SeanceDuJour,
     SeancePrevue,
+    SeanceSupprimee,
 )
 from app.services import blocs as service
 from app.services import changements, export_ia, import_blocs, suivi, vie_courante
@@ -126,7 +127,7 @@ def modifier_bloc(
 def changer_seance(
     bloc_id: int, rang: int, donnees: ChangementDemande, utilisateur: UtilisateurDep, session: SessionDep
 ) -> ChangementFait:
-    """Décale ou abandonne une séance prévue, ou annule. Prévient d'abord s'il y a de quoi."""
+    """Décale, modifie, abandonne ou retire une séance prévue, ou annule. Prévient s'il y a de quoi."""
     a_moi(session, Bloc, bloc_id, utilisateur)
     return changements.changer(session, utilisateur, bloc_id, rang, donnees)
 
@@ -144,6 +145,12 @@ def planning(
 ) -> list[SeancePrevue]:
     """Les séances programmées pas encore faites, pour le calendrier : à venir, à rattraper, abandonnées."""
     return service.planning(session, utilisateur, debut, fin, vie_courante.aujourdhui())
+
+
+@routeur.get("/supprimees")
+def supprimees(utilisateur: UtilisateurDep, session: SessionDep) -> list[SeanceSupprimee]:
+    """Les séances supprimées, faites ou prévues : de quoi les remettre sur le calendrier."""
+    return service.supprimees(session, utilisateur, vie_courante.aujourdhui())
 
 
 @routeur.get("/a-rattraper")

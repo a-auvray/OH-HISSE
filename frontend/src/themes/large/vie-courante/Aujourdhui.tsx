@@ -9,11 +9,9 @@ import { MusclesFatigues } from '../../../espaces/vie-courante/MusclesFatigues'
 import { SemaineDeNuits } from '../../../espaces/vie-courante/SemaineDeNuits'
 import { useTheme } from '../../contexte'
 import { hisse } from '../monde/lumiere'
-import { monde } from '../monde/monde'
 import { Compteur } from '../pieces/Compteur'
 import { Filin } from '../pieces/Filin'
 import styles from './Aujourdhui.module.css'
-import type { Place } from './ciel'
 import { SaisieNuit } from './SaisieNuit'
 import { useCiel } from './useCiel'
 
@@ -30,17 +28,17 @@ const VERDICTS = {
   non: 'Pas cette fois.',
 } as const
 
-/** Le temps que met l'anneau à se fermer jusqu'à ta récupération. */
+/** Le temps que met le chiffre à monter jusqu'à ta récupération. */
 const MONTEE = 1500
 
 /**
- * Vie courante au Large : on est monté dans le ciel. L'anneau autour de la lune (ou du soleil) est la
- * récupération, son chiffre remplit l'écran ; dessous, posés sur les nuages, la nuit, le poids et l'écart.
+ * Vie courante au Large : on est monté dans le ciel. Le chiffre de la récupération
+ * remplit l'écran ; dessous, posés sur les nuages, la nuit, le poids et l'écart.
  * Le ciel a son encre, et chaque bloc posé sur l'eau la sienne : le monde les choisit d'après la lumière derrière eux.
  */
 export function AujourdhuiLarge() {
   const [etat, recharger] = useEtatDuJour()
-  const place = useCiel()
+  useCiel()
 
   if (etat.etat === 'chargement')
     return (
@@ -58,7 +56,7 @@ export function AujourdhuiLarge() {
 
   return (
     <div className={styles.page} data-encre="clair">
-      <Recuperation recuperation={e.recuperation} place={place} />
+      <Recuperation recuperation={e.recuperation} />
       <Sommeil etat={e} apresSaisie={recharger} />
       <Poids poids={e.poids} apresSaisie={recharger} />
       <Ecart verdict={e.cheat_meal} apresEcart={recharger} />
@@ -72,14 +70,8 @@ const insecable = (texte: string) => texte.replace(/ ([:;!?%])/g, '\u00a0$1')
 /** Jamais « 100 % » tant qu'il reste une heure à attendre. */
 const pourcent = (part: number) => (part >= 1 ? 100 : Math.min(99, Math.round(part * 100)))
 
-function Recuperation({
-  recuperation: r,
-  place,
-}: {
-  recuperation: EtatDuJour['recuperation']
-  place: Place
-}) {
-  const { chiffre, arc, boule } = useMontee(r.progression)
+function Recuperation({ recuperation: r }: { recuperation: EtatDuJour['recuperation'] }) {
+  const chiffre = useMontee(r.progression)
   // Tout est prêt : une phrase suffit. Sinon, le détail a sa place au milieu du ciel.
   const fatigues = musclesEnCours(r.muscles).length > 0
 
@@ -91,26 +83,6 @@ function Recuperation({
 
   return (
     <>
-      <svg
-        className={styles.anneau}
-        style={{ ['--x' as string]: place.x, ['--y' as string]: place.y }}
-        data-astre={place.astre || undefined}
-        viewBox="-50 -50 100 100"
-        aria-hidden="true"
-        data-k=".8"
-      >
-        <circle r="46" />
-        <circle
-          ref={arc}
-          r="46"
-          pathLength={1}
-          transform="rotate(-90)"
-          strokeDasharray={`${r.progression} 2`}
-        />
-        <g ref={boule} transform={`rotate(${r.progression * 360})`}>
-          <circle cy="-46" r="3" />
-        </g>
-      </svg>
       <section className={styles.recup} aria-labelledby="large-recup" data-k="1.45">
         <h2 id="large-recup" className="sr-only">
           Récupération
@@ -165,21 +137,12 @@ function Recuperation({
   )
 }
 
-/**
- * L'anneau se ferme en deux élans, de zéro à la récupération du jour, et le chiffre monte avec lui : on voit
- * que c'est la même chose. Rend de quoi accrocher le chiffre, l'arc et la boule qui le termine.
- */
+/** Le chiffre monte de zéro à la récupération du jour. Rend de quoi l'accrocher. */
 function useMontee(part: number) {
   const { animation } = useTheme()
   const chiffre = useRef<HTMLSpanElement>(null)
-  const arc = useRef<SVGCircleElement>(null)
-  const boule = useRef<SVGGElement>(null)
-  // Le monde peint un anneau à lui, toujours sur l'astre, même bas derrière le texte : ici, la page a le sien.
-  useEffect(() => monde.donnerRecuperation(0), [])
   useLayoutEffect(() => {
     const poser = (vu: number) => {
-      arc.current?.setAttribute('stroke-dasharray', `${vu} 2`)
-      boule.current?.setAttribute('transform', `rotate(${vu * 360})`)
       if (chiffre.current) chiffre.current.textContent = String(pourcent(vu))
     }
     if (animation !== 'cinema') return poser(part)
@@ -197,7 +160,7 @@ function useMontee(part: number) {
       poser(part)
     }
   }, [part, animation])
-  return { chiffre, arc, boule }
+  return chiffre
 }
 
 function Sommeil({ etat, apresSaisie }: { etat: EtatDuJour; apresSaisie: () => void }) {

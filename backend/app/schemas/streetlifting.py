@@ -112,6 +112,13 @@ class SeanceEcrite(BaseModel):
         return self
 
 
+class SeanceRetouchee(BaseModel):
+    """Changer la date d'une séance faite, la supprimer ou la rétablir, sans toucher à ce qui y est noté."""
+
+    date: dt.date | None = None
+    supprimee: bool | None = Field(default=None, description="Vrai : la supprimer ; faux : la rétablir")
+
+
 class SerieLue(SerieEcrite):
     id: int
     ordre: int

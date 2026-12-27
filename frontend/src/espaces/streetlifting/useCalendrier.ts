@@ -8,10 +8,20 @@ import {
   type SeanceEnRetard,
   type SeanceLue,
   type SeancePrevue,
+  type SeanceSupprimee,
 } from '../../api/types'
 import { aujourdhui, dateCourte, depuisIso } from '../../commun/format'
 import { type Donnees, exiger, useDonnees } from '../../commun/useDonnees'
-import { changerSeance, type Reperee } from './changements'
+import {
+  changerSeance,
+  type DuCalendrier,
+  estFaite,
+  type Issue,
+  nomDe,
+  peutAller,
+  type Reperee,
+  retoucherSeance,
+} from './changements'
 import { grilleDuMois, type PeriodeBloc } from './chronologie'
 import type { Brouillon } from './usePeriode'
 import { useColoriage } from './useColoriage'
@@ -21,6 +31,12 @@ export interface Proposition {
   au: string
   avertissements: string[]
   erreur?: string
+}
+
+/** Ce qui vient de se passer, et de quoi revenir en arrière : même dans un autre mois. */
+export interface Annonce {
+  phrase: string
+  revenir: (() => Promise<void>) | null
 }
 
 export interface MoisAffiche {
@@ -103,7 +119,11 @@ export function useCalendrier({
     prevue: SeancePrevue
     proposition?: Proposition
   } | null>(null)
-  const [annonce, setAnnonce] = useState<{ phrase: string; seance: Reperee | null } | null>(null)
+  const [annonce, setAnnonce] = useState<Annonce | null>(null)
+  /** La séance qu'on demande à supprimer, tant que ce n'est pas confirmé. */
+  const [aSupprimer, setASupprimer] = useState<DuCalendrier | null>(null)
+  /** La séance dont on choisit le nouveau jour, d'un clic sur le mois. */
+  const [aPoser, setAPoser] = useState<DuCalendrier | null>(null)
   const [periodeOuverte, setPeriodeOuverte] = useState<Brouillon | null>(null)
   const coloriage = useColoriage(setPeriodeOuverte)
 
@@ -118,7 +138,7 @@ export function useCalendrier({
     return m && Date.now() - m.quand < FRAICHEUR ? m : undefined
   }
 
-  const [seances] = useDonnees(
+  const [seances, rechargerSeances] = useDonnees(
     async () => ({
       pour: debut,
       liste: await (prendreEnReserve(debut)?.seances ?? lireSeances(debut, fin)),
@@ -146,6 +166,11 @@ export function useCalendrier({
   )
   const [retards, rechargerRetards] = useDonnees<SeanceEnRetard[]>(
     async () => exiger(await api.GET('/api/streetlifting/a-rattraper'), messageErreur),
+    [],
+  )
+
+  const [supprimees, rechargerSupprimees] = useDonnees<SeanceSupprimee[]>(
+    async () => exiger(await api.GET('/api/streetlifting/supprimees'), messageErreur),
     [],
   )
 
@@ -186,26 +211,87 @@ export function useCalendrier({
   )
 
   /** Après un changement : tout relire, et le dire avec de quoi revenir en arrière. */
-  const change = (phrase: string, seance: Reperee | null) => {
+  const dire = (phrase: string, revenir: Annonce['revenir']) => {
+    setOuverte(null)
     setPrevueOuverte(null)
-    setAnnonce({ phrase, seance })
+    setASupprimer(null)
+    setAPoser(null)
+    setAnnonce({ phrase, revenir })
     reserve.current.clear()
+    rechargerSeances()
     rechargerPlanning()
     rechargerRetards()
+    rechargerSupprimees()
   }
 
+  /** Refaire dans l'autre sens. Raté, le geste reste proposé. */
+  const enArriere = (demander: () => Promise<Issue>, phrase: string): (() => Promise<void>) => {
+    const revenir = async () => {
+      const issue = await demander()
+      if (issue.fait) dire(phrase, null)
+      else setAnnonce({ phrase: issue.erreur ?? '', revenir })
+    }
+    return revenir
+  }
+
+  const defaire = (seance: Reperee, phrase = `« ${seance.titre} » reprend sa place d’avant`) =>
+    enArriere(() => changerSeance(seance, { action: 'annuler' }), phrase)
+
+  /** Une séance prévue vient de changer. `retour` dit ce que donnera « Annuler ». */
+  const change = (phrase: string, seance: Reperee | null, retour?: string) =>
+    dire(phrase, seance && defaire(seance, retour))
+
   /** Mettre une séance à un autre jour. S'il y a de quoi prévenir, rien n'est fait et la séance s'ouvre. */
-  async function poser(prevue: SeancePrevue, au: string): Promise<boolean> {
-    if (au === prevue.date) return false
-    const issue = await changerSeance(prevue, { action: 'deplacer', au })
-    if (issue.fait) change(`« ${prevue.titre} » est décalée au ${dateCourte(au)}`, prevue)
-    else setPrevueOuverte({ prevue, proposition: { au, ...issue } })
+  async function poser(s: DuCalendrier, au: string): Promise<boolean> {
+    setAPoser(null)
+    if (!peutAller(s, au, aujourdhui())) return false
+    if (estFaite(s)) {
+      const issue = await retoucherSeance(s.id, { date: au })
+      if (issue.fait)
+        dire(
+          `« ${nomDe(s)} » passe au ${dateCourte(au)}`,
+          enArriere(
+            () => retoucherSeance(s.id, { date: s.date }),
+            `« ${nomDe(s)} » revient au ${dateCourte(s.date)}`,
+          ),
+        )
+      else setAnnonce({ phrase: issue.erreur ?? '', revenir: null })
+      return issue.fait
+    }
+    const issue = await changerSeance(s, { action: 'deplacer', au })
+    if (issue.fait) change(`« ${s.titre} » est décalée au ${dateCourte(au)}`, s)
+    else setPrevueOuverte({ prevue: s, proposition: { au, ...issue } })
     return issue.fait
   }
 
-  async function annuler(seance: Reperee) {
-    const issue = await changerSeance(seance, { action: 'annuler' })
-    change(issue.fait ? `« ${seance.titre} » reprend sa place d’avant` : (issue.erreur ?? ''), null)
+  /** Une fois confirmé. Rien n'est effacé : la séance quitte le calendrier, et peut y revenir entière. */
+  async function supprimer(s: DuCalendrier): Promise<Issue> {
+    const issue = await (estFaite(s)
+      ? retoucherSeance(s.id, { supprimee: true })
+      : changerSeance(s, { action: 'retirer', confirme: true }))
+    if (issue.fait)
+      dire(
+        `« ${nomDe(s)} » du ${dateCourte(s.date)} est supprimée`,
+        estFaite(s)
+          ? enArriere(
+              () => retoucherSeance(s.id, { supprimee: false }),
+              `« ${nomDe(s)} » est revenue au ${dateCourte(s.date)}`,
+            )
+          : defaire(s, `« ${s.titre} » est revenue au ${dateCourte(s.date)}`),
+      )
+    return issue
+  }
+
+  /** Remettre une séance supprimée, même il y a longtemps. */
+  async function remettre(s: SeanceSupprimee): Promise<void> {
+    const issue = await (s.seance_id != null
+      ? retoucherSeance(s.seance_id, { supprimee: false })
+      : changerSeance(
+          { bloc_id: s.bloc_id ?? 0, rang_modele: s.rang_modele ?? 0 },
+          { action: 'annuler', confirme: true },
+        ))
+    if (issue.fait) dire(`« ${s.titre} » est revenue au ${dateCourte(s.date)}`, null)
+    else setAnnonce({ phrase: issue.erreur ?? '', revenir: null })
   }
 
   /** `sens` et `tour` disent au thème de quel côté faire entrer le mois, et de recommencer à chaque fois. */
@@ -250,11 +336,18 @@ export function useCalendrier({
     setAnnonce,
     change,
     poser,
-    annuler,
+    aPoser,
+    setAPoser,
+    aSupprimer,
+    setASupprimer,
+    supprimer,
+    /** Ce qui a quitté le calendrier, le plus récent d'abord. */
+    supprimees: liste(supprimees),
+    remettre,
     /** Une période vient d'être enregistrée ou effacée. */
     periodeChangee: (phrase: string) => {
       setPeriodeOuverte(null)
-      setAnnonce({ phrase, seance: null })
+      setAnnonce({ phrase, revenir: null })
       rechargerPeriodes()
     },
   }

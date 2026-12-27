@@ -288,6 +288,9 @@
     transform: rotate(0.8deg);
   }
 }
-:global(html[data-theme='large']:is([data-animations='immobile'], [data-animations='sobre'])) .page .plaque .poids {
+:global(html[data-theme='large']:is([data-animations='immobile'], [data-animations='sobre']))
+  .page
+  .plaque
+  .poids {
   animation: none;
 }

@@ -1,6 +1,7 @@
 """Lire un programme enregistré : dates, types, charges et titres de ses séances."""
 
 import datetime as dt
+from typing import Any
 
 from sqlmodel import Session, col, or_, select
 
@@ -31,6 +32,47 @@ def _separer_montee(lignes: list[ExerciceDuProgramme], texte: str) -> list[Exerc
     ]
 
 
+def _lignes_de_titre(exercices: list[ExerciceDuProgramme], noms: dict[str, str]) -> list[titres.Ligne]:
+    return [
+        titres.Ligne(
+            e.exercice,
+            noms.get(e.exercice, e.exercice),
+            e.reps,
+            series=e.series_min,
+            series_max=e.series_max,
+            charge=e.charge_kg,
+            methode=e.methode,
+            montee=e.echauffement,
+        )
+        for e in exercices
+    ]
+
+
+def modifier(modele: SeanceDuProgramme, contenu: dict[str, Any], noms: dict[str, str]) -> SeanceDuProgramme:
+    """La séance du programme avec d'autres exercices, pour ce jour-là seulement.
+
+    Le contenu dit tout : rien n'est relu dans le nom de la séance, une charge vide reste vide.
+    """
+    voulue = SeanceDuProgramme.model_validate({"nom": modele.nom, **contenu})
+    avant, apres = _lignes_de_titre(modele.exercices, noms), _lignes_de_titre(voulue.exercices, noms)
+    renfo = [noms.get(r.exercice, r.exercice) for r in voulue.renfo]
+    # Le type annoncé par le programme tient tant que le travail reste du même genre.
+    type_seance = modele.type_seance
+    if type_seance == "test":
+        garde = any(e.reps == 1 and not e.echauffement for e in voulue.exercices)
+    else:
+        garde = titres.resumer(avant).type_seance == titres.resumer(apres, renfo=renfo).type_seance
+    resume = titres.resumer(apres, type_impose=type_seance if garde else None, renfo=renfo)
+    return modele.model_copy(
+        update={
+            "exercices": voulue.exercices,
+            "renfo": voulue.renfo,
+            "type_seance": resume.type_seance,
+            "titre": resume.titre,
+        }
+    )
+
+
 def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProgramme:
     """La séance programmée avec sa date, son type, ses charges et son titre court.
 
@@ -58,19 +100,7 @@ def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProg
         methode = ligne.methode or (lue.methode if ligne.reps > 1 else None)
         exercices.append(ligne.model_copy(update={"charge_kg": charge, "methode": methode}))
     resume = titres.resumer(
-        [
-            titres.Ligne(
-                e.exercice,
-                noms.get(e.exercice, e.exercice),
-                e.reps,
-                series=e.series_min,
-                series_max=e.series_max,
-                charge=e.charge_kg,
-                methode=e.methode,
-                montee=e.echauffement,
-            )
-            for e in exercices
-        ],
+        _lignes_de_titre(exercices, noms),
         type_impose=type_seance,
         renfo=[noms.get(r.exercice, r.exercice) for r in modele.renfo],
     )

@@ -28,4 +28,5 @@ export const EspaceVieCouranteLarge = () => <EspaceVieCouranteCommun Coque={Coqu
 const vuesMarine = { Conditions: ConditionsLarge }
 export const EspaceMarineLarge = () => <EspaceMarineCommun Coque={Coque} vues={vuesMarine} />
 const vuesObjectifs = { Objectifs: ObjectifsLarge }
+export { lireDAvance } from './avance'
 export const EspaceObjectifsLarge = () => <EspaceObjectifsCommun Coque={Coque} vues={vuesObjectifs} />

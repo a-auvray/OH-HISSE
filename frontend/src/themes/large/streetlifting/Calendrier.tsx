@@ -1,16 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import type { PeriodeColoree, SeancePrevue } from '../../../api/types'
+import { useNavigate } from 'react-router'
+
+import type { PeriodeColoree, SeanceLue, SeancePrevue } from '../../../api/types'
 import { depuisIso } from '../../../commun/format'
+import {
+  type DuCalendrier,
+  estFaite,
+  memeSeance,
+  nomDe,
+  peutAller,
+} from '../../../espaces/streetlifting/changements'
 import { TYPES_SEANCE } from '../../../espaces/streetlifting/types'
 import { compterLeMois, parDate, useCalendrier } from '../../../espaces/streetlifting/useCalendrier'
 import type { Brouillon } from '../../../espaces/streetlifting/usePeriode'
 import { useTheme } from '../../contexte'
 import { Marque } from '../pieces/Marque'
 import styles from './Calendrier.module.css'
+import { Corbeille } from './calendrier/Corbeille'
 import { FicheFaite, FichePeriode, FichePrevue } from './calendrier/Fiche'
 import { aPeindre, oublier } from './calendrier/fraiche'
 import {
+  cleDe,
   cleFaite,
   clePrevue,
   type Etat,
@@ -18,8 +29,9 @@ import {
   type Inscrite,
   inscrire,
   joursLibres,
+  seanceDe,
 } from './calendrier/mise'
-import { type Page, Registre } from './calendrier/Registre'
+import { type GestesDuMois, type Page, Registre } from './calendrier/Registre'
 import { useEclat } from './calendrier/useEclat'
 import { useEnMain } from './calendrier/useEnMain'
 
@@ -27,18 +39,22 @@ const MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 /** Un mois pas encore lu s'affiche quand même, vide, si l'appli tarde. */
 const PATIENCE = 400
+/** Le temps que la peinture soit grattée, avant de vraiment supprimer. */
+const GRATTAGE = 300
 
 type Isole = { etat: Etat } | { type: Inscrite['type'] }
 
 /**
  * Le calendrier, peint sur la coque : ce qui est fait est peint plein, ce qui vient est tracé, ce qui est à
- * rattraper flotte en pavillon. Une séance s'ouvre dans la semaine, et se déplace à la main.
+ * rattraper flotte en pavillon. Une séance s'ouvre dans la semaine, se déplace à la main, se modifie et se
+ * supprime sans quitter le mois.
  */
 export function CalendrierLarge() {
   // La séance qu'on vient d'enregistrer : le calendrier s'ouvre sur elle et la peint en dernier.
   const [fraiche] = useState(aPeindre)
   useEffect(oublier, [])
   const c = useCalendrier({ depart: fraiche?.date, voisins: true })
+  const naviguer = useNavigate()
   const { animation } = useTheme()
   const eclat = useEclat()
   const { coloriage, jour } = c
@@ -56,16 +72,48 @@ export function CalendrierLarge() {
   }, [pret, c.vu])
 
   /* Une séance posée est à son nouveau jour tout de suite, sans attendre la réponse de l'appli. */
-  const [posee, setPosee] = useState<{ prevue: SeancePrevue; au: string; avant: SeancePrevue[] } | null>(null)
+  const [posee, setPosee] = useState<{
+    seance: DuCalendrier
+    au: string
+    avant: SeanceLue[] | SeancePrevue[]
+  } | null>(null)
   const planning = useMemo(() => {
-    if (posee?.avant !== c.planning) return c.planning
-    const cle = clePrevue(posee.prevue)
+    if (posee?.avant !== c.planning || estFaite(posee.seance)) return c.planning
+    const cle = clePrevue(posee.seance)
     return [
       ...c.planning.filter((p) => clePrevue(p) !== cle),
-      { ...posee.prevue, date: posee.au, statut: 'prevue' as const },
+      { ...posee.seance, date: posee.au, statut: 'prevue' as const },
     ]
   }, [c.planning, posee])
-  const inscrites = useMemo(() => parDate(inscrire(c.seances, planning)), [c.seances, planning])
+  const seances = useMemo(() => {
+    if (posee?.avant !== c.seances || !estFaite(posee.seance)) return c.seances
+    const { seance, au } = posee
+    return [...c.seances.filter((s) => s.id !== seance.id), { ...seance, date: au }]
+  }, [c.seances, posee])
+  const inscrites = useMemo(() => parDate(inscrire(seances, planning)), [seances, planning])
+
+  function poser(s: DuCalendrier, au: string) {
+    setRevenue(null)
+    setPosee({ seance: s, au, avant: estFaite(s) ? c.seances : c.planning })
+    // Refusée ou à confirmer : elle reprend sa place, et sa fiche dit pourquoi.
+    void c.poser(s, au).then((fait) => {
+      if (fait) return
+      setPosee(null)
+      if (s.date < c.debut || s.date > c.fin) c.allerA(s.date)
+    })
+  }
+
+  /* Une séance supprimée est grattée tout de suite ; rétablie, elle est repeinte. */
+  const [partante, setPartante] = useState<string | null>(null)
+  const [revenue, setRevenue] = useState<string | null>(null)
+  async function supprimer(s: DuCalendrier) {
+    setPosee(null)
+    setPartante(cleDe(s))
+    if (animation === 'cinema') await new Promise((r) => window.setTimeout(r, GRATTAGE))
+    const issue = await c.supprimer(s)
+    if (!issue.fait) setPartante(null)
+    return issue
+  }
 
   /* La période en cours de choix ou de réglage se voit sur le mois avant d'être enregistrée. */
   const [reglee, setReglee] = useState<{ p: Brouillon; avant?: PeriodeColoree[] } | null>(null)
@@ -95,6 +143,7 @@ export function CalendrierLarge() {
   if (page && page !== derniere) setDerniere(page)
 
   const [isole, setIsole] = useState<Isole | null>(null)
+  const { aPoser, aSupprimer } = c
   const montre = (s: Inscrite) => !isole || ('etat' in isole ? s.etat === isole.etat : s.type === isole.type)
   const isoler = (choix: Isole) =>
     setIsole((deja) => (JSON.stringify(deja) === JSON.stringify(choix) ? null : choix))
@@ -109,7 +158,11 @@ export function CalendrierLarge() {
         ? { cle: cleFaite(c.ouverte.id), date: c.ouverte.date }
         : null
   const cle = ouverte?.cle ?? null
+  const [aEcrire, setAEcrire] = useState(false)
   function fermer() {
+    setAEcrire(false)
+    c.setASupprimer(null)
+    c.setAPoser(null)
     c.setOuverte(null)
     c.setPrevueOuverte(null)
     c.setPeriodeOuverte(null)
@@ -121,6 +174,34 @@ export function CalendrierLarge() {
     if (deja) return
     if (s.faite) c.setOuverte(s.faite)
     else if (s.prevue) c.setPrevueOuverte({ prevue: s.prevue })
+  }
+  /** La séance ouverte, si c'en est une. */
+  const lue = c.ouverte ?? c.prevueOuverte?.prevue ?? null
+  const gestes: GestesDuMois = {
+    modifier: (s) => {
+      if (estFaite(s)) return void naviguer(`/streetlifting/saisie/${s.id}`)
+      fermer()
+      setAEcrire(true)
+      c.setPrevueOuverte({ prevue: s })
+    },
+    deplacer: (s) => {
+      fermer()
+      coloriage.arreter()
+      c.setAPoser(s)
+    },
+    demander: (s) => {
+      // Une autre séance est ouverte : sa fiche se referme, la question se pose sous celle-ci.
+      if (s && lue && !memeSeance(s, lue)) fermer()
+      setPartante(null)
+      c.setASupprimer(s)
+    },
+    supprimer,
+    enQuestion: aSupprimer && !(lue && memeSeance(aSupprimer, lue)) ? cleDe(aSupprimer) : null,
+  }
+  const suppression = {
+    demandee: aSupprimer !== null && lue !== null && memeSeance(aSupprimer, lue),
+    demander: (oui: boolean) => gestes.demander(oui ? lue : null),
+    supprimer: () => supprimer(lue!),
   }
   function ouvrirPeriode(p: PeriodeColoree) {
     fermer()
@@ -148,6 +229,12 @@ export function CalendrierLarge() {
     ;(retour ?? chercher('[data-annuler]') ?? chercher('[data-colorier]'))?.focus({ preventScroll: true })
   }, [cle])
 
+  // Ce qui avait le focus vient de partir : « Annuler » prend le relais.
+  useEffect(() => {
+    if (c.annonce?.revenir && document.activeElement === document.body)
+      boite.current?.querySelector<HTMLElement>('[data-annuler]')?.focus({ preventScroll: true })
+  }, [c.annonce])
+
   /* ---- À rattraper : le compte mène à la suivante, même dans un autre mois ---- */
   const [visee, setVisee] = useState<string | null>(null)
   function rattraper() {
@@ -169,28 +256,28 @@ export function CalendrierLarge() {
   }
 
   /* ---- Une séance en main ---- */
-  const [enMain, setEnMain] = useState<SeancePrevue | null>(null)
+  const [enMain, setEnMain] = useState<DuCalendrier | null>(null)
+  const trouver = (cle: string) => {
+    const s = [...inscrites.values()].flat().find((x) => x.cle === cle)
+    return s ? seanceDe(s) : null
+  }
   const [cible, setCible] = useState<string | null>(null)
   const main = useEnMain({
-    jour,
+    peut: (cle, iso) => {
+      const s = enMain ?? trouver(cle)
+      return s !== null && peutAller(s, iso, jour)
+    },
     animation,
     prise: (prise) => {
       fermer()
-      setEnMain(c.planning.find((p) => clePrevue(p) === prise) ?? null)
+      setEnMain(trouver(prise))
     },
     viser: setCible,
     tourner: c.deplacer,
     lachee: (_, au) => {
       setCible(null)
       setEnMain(null)
-      if (!enMain || !au) return
-      setPosee({ prevue: enMain, au, avant: c.planning })
-      // Refusée ou à confirmer : elle reprend sa place, et sa fiche dit pourquoi.
-      void c.poser(enMain, au).then((fait) => {
-        if (fait) return
-        setPosee(null)
-        if (enMain.date < c.debut || enMain.date > c.fin) c.allerA(enMain.date)
-      })
+      if (enMain && au) poser(enMain, au)
     },
   })
 
@@ -205,6 +292,7 @@ export function CalendrierLarge() {
       }
       if (e.key !== 'Escape') return
       if (main.tient()) main.abandonner()
+      else if (aPoser) c.setAPoser(null)
       else if (coloriage.actif) coloriage.arreter()
       else if (cle) fermer()
       else if (isole) setIsole(null)
@@ -215,10 +303,7 @@ export function CalendrierLarge() {
     return () => document.removeEventListener('keydown', auClavier)
   })
 
-  const comptes = useMemo(
-    () => compterLeMois(c.vu.mois, c.seances, planning),
-    [c.vu.mois, c.seances, planning],
-  )
+  const comptes = useMemo(() => compterLeMois(c.vu.mois, seances, planning), [c.vu.mois, seances, planning])
   /** Pendant qu'un mois se lit, les comptes du précédent restent : un zéro passager serait faux. */
   const [comptesLus, setComptesLus] = useState<typeof comptes | null>(null)
   if (c.aJour && comptesLus !== comptes) setComptesLus(comptes)
@@ -246,11 +331,23 @@ export function CalendrierLarge() {
       proposition={c.prevueOuverte.proposition ?? null}
       libres={libres}
       exercices={c.exercices}
+      aEcrire={aEcrire}
       fait={(phrase) => c.change(phrase, c.prevueOuverte?.prevue ?? null)}
+      modifiee={(phrase) => {
+        const s = c.prevueOuverte!.prevue
+        c.change(phrase, s, `« ${s.titre} » reprend ses exercices d’avant`)
+      }}
       fermer={fermer}
+      suppression={suppression}
     />
   ) : c.ouverte ? (
-    <FicheFaite seance={c.ouverte} exercices={c.exercices} fermer={fermer} />
+    <FicheFaite
+      seance={c.ouverte}
+      exercices={c.exercices}
+      fermer={fermer}
+      suppression={suppression}
+      deplacer={() => gestes.deplacer(c.ouverte!)}
+    />
   ) : null
 
   const ici = c.vu.annee === depuisIso(jour).getFullYear() && c.vu.mois === depuisIso(jour).getMonth()
@@ -258,6 +355,7 @@ export function CalendrierLarge() {
   const nomDuMois = MOIS.format(new Date(c.vu.annee, c.vu.mois, 1))
   const attend = tard === c.vu && !c.aJour && c.erreurs.length === 0
   const vide = c.aJour && inscrites.size === 0
+  const choisit = coloriage.actif || aPoser !== null
 
   return (
     <div
@@ -273,7 +371,7 @@ export function CalendrierLarge() {
             {nomDuMois}
           </span>
         </h2>
-        {!coloriage.actif && comptesLus && (
+        {!choisit && comptesLus && (
           <div className={styles.comptes}>
             <Compte
               etat="faite"
@@ -295,6 +393,7 @@ export function CalendrierLarge() {
           </div>
         )}
         <p role="status" className={styles.question}>
+          {aPoser && `« ${nomDe(aPoser)} » passe à quel jour ?`}
           {coloriage.actif && (coloriage.depart ? 'Jusqu’à quel jour ?' : 'À partir de quel jour ?')}
         </p>
         <div className={styles.commandes}>
@@ -348,15 +447,15 @@ export function CalendrierLarge() {
             type="button"
             className={styles.bouton}
             data-colorier
-            aria-label={coloriage.actif ? undefined : 'Colorier une période'}
-            aria-pressed={coloriage.actif}
+            aria-label={choisit ? undefined : 'Colorier une période'}
+            aria-pressed={choisit}
             onClick={() => {
               fermer()
               if (coloriage.actif) coloriage.arreter()
-              else coloriage.commencer()
+              else if (!aPoser) coloriage.commencer()
             }}
           >
-            {coloriage.actif ? (
+            {choisit ? (
               'Annuler'
             ) : (
               <>
@@ -394,10 +493,15 @@ export function CalendrierLarge() {
             fiche={fiche}
             coloriage={coloriage}
             main={main}
-            enMain={enMain ? clePrevue(enMain) : null}
+            enMain={enMain}
             cible={cible}
-            posee={posee ? clePrevue(posee.prevue) : null}
+            aPoser={aPoser}
+            poser={(iso) => aPoser && poser(aPoser, iso)}
+            posee={posee ? cleDe(posee.seance) : null}
             fraiche={fraiche ? cleFaite(fraiche.id) : null}
+            partante={partante}
+            revenue={revenue}
+            gestes={gestes}
             ouvrir={ouvrir}
             ouvrirPeriode={ouvrirPeriode}
           />
@@ -409,13 +513,15 @@ export function CalendrierLarge() {
           {c.annonce ? (
             <div key={c.annonce.phrase}>
               <span>{c.annonce.phrase}</span>
-              {c.annonce.seance && (
+              {c.annonce.revenir && (
                 <button
                   type="button"
                   data-annuler
                   onClick={() => {
                     setPosee(null)
-                    if (c.annonce?.seance) void c.annuler(c.annonce.seance)
+                    setPartante(null)
+                    setRevenue(partante)
+                    void c.annonce?.revenir?.()
                   }}
                 >
                   Annuler
@@ -439,6 +545,19 @@ export function CalendrierLarge() {
             )
           )}
         </div>
+        <Corbeille
+          seances={c.supprimees}
+          remettre={(s) => {
+            setPartante(null)
+            setRevenue(
+              s.seance_id != null
+                ? cleFaite(s.seance_id)
+                : clePrevue({ bloc_id: s.bloc_id ?? 0, rang_modele: s.rang_modele ?? 0 }),
+            )
+            if (s.date < c.debut || s.date > c.fin) c.allerA(s.date)
+            void c.remettre(s)
+          }}
+        />
         <ul className={styles.types} aria-label="Types de séance">
           {(Object.keys(TYPES_SEANCE) as Inscrite['type'][]).map((type) => (
             <li key={type}>

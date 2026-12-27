@@ -5,6 +5,7 @@
  */
 import type { PeriodeColoree, SeanceLue, SeancePrevue, TypeSeance } from '../../../../api/types'
 import { depuisIso, isoLocal } from '../../../../commun/format'
+import { type DuCalendrier, estFaite } from '../../../../espaces/streetlifting/changements'
 import { titreDe } from '../../../../espaces/streetlifting/detailDeSeance'
 import { type Ruban, rubansDeLaSemaine } from '../../../../espaces/streetlifting/rubans'
 
@@ -32,6 +33,10 @@ export interface Inscrite {
 export const cleFaite = (id: number): string => `s${id}`
 export const clePrevue = (p: { bloc_id: number; rang_modele: number }): string =>
   `p${p.bloc_id}-${p.rang_modele}`
+
+export const cleDe = (s: DuCalendrier): string => (estFaite(s) ? cleFaite(s.id) : clePrevue(s))
+/** La séance derrière ce qui est inscrit. */
+export const seanceDe = (s: Inscrite): DuCalendrier => (s.faite ?? s.prevue)!
 
 /** Tout ce qui est inscrit au mois, jour après jour, le fait avant le prévu. */
 export function inscrire(seances: readonly SeanceLue[], planning: readonly SeancePrevue[]): Inscrite[] {
@@ -103,6 +108,18 @@ export interface Ecriture {
   lignes: string[]
 }
 
+/**
+ * La taille des noms, en unités du thème, et ce au-dessous de quoi elle ne descend pas. Elles sont les mêmes
+ * dans Registre.module.css. Quand le mois est trop chargé, tout le mois baisse d'un cran, d'une même main.
+ */
+export const TAILLES = { large: [27, 16], etroit: [24, 15.4] } as const
+export const CRANS = [1, 0.88, 0.78] as const
+/** Une séance abandonnée s'écrit plus petit que les autres. */
+const EN_RETRAIT = 0.8
+
+const taille = (corps: keyof typeof TAILLES, u: number, k: number): number =>
+  Math.max(TAILLES[corps][1], TAILLES[corps][0] * u * k)
+
 /** Le nom en entier dans la largeur donnée, `signe` étant la place du signe du type sur la première ligne. */
 export function ecrire(
   titre: string,
@@ -159,7 +176,8 @@ export interface SemainePosee {
 
 export interface Disposition {
   semaines: SemainePosee[]
-  ecritures: Map<string, Ecriture & { serre: string; hauteur: number }>
+  /** `cran` : la taille du nom, par rapport à la plus grande. */
+  ecritures: Map<string, Ecriture & { serre: string; hauteur: number; cran: number }>
   /** La hauteur d'une séance sur une ligne, dans une semaine serrée ou repliée. */
   uneLigne: Record<'serree' | 'repliee', number>
   /** Plus grand que le cadre quand le mois ne peut pas y tenir : il défile alors. */
@@ -188,27 +206,36 @@ export function disposer(d: Demande): Disposition {
   const { u, h: H, largeur } = d
   const marge = 72 * u
   const col = Math.max(0, (d.l - 2 * marge) / 7)
-  const dispo = col - (41 + 19 + 9) * u
-  const signe = Math.max(15.4, 21 * u) * 1.12
+  const dispo = col - (36 + 19 + 9) * u
   const serre = 15 * 1.12
 
-  const ligne1 = Math.max(27, 36 * u)
-  const ligne = Math.max(18, 23 * u)
   const plate = Math.max(23, 28 * u)
   const repliee = Math.max(19, 21 * u)
   const ecart = Math.max(3, 4 * u)
 
   const ecritures: Disposition['ecritures'] = new Map()
-  for (const s of [...d.inscrites.values()].flat()) {
-    // Le chiffre d'aujourd'hui est plus grand : il prend un peu de la place des noms.
-    const place = s.date === d.jour ? dispo - 19 * u : dispo
-    const e = ecrire(s.titre, place, signe, largeur, 9 * u)
-    const n = e.lignes.length + (s.cle === d.prochaine ? 1 : 0)
-    ecritures.set(s.cle, {
-      ...e,
-      serre: ecrireSerre(s.titre, place, serre, largeur),
-      hauteur: n === 1 ? ligne1 : Math.max(24, 36 * u) + (n - 1) * ligne,
-    })
+  const ecrireTout = (cran: number) => {
+    for (const s of [...d.inscrites.values()].flat()) {
+      const k = s.etat === 'abandonnee' ? cran * EN_RETRAIT : cran
+      // La jauge mesure les noms à leur plus grande taille.
+      const auCran: Largeur = (t, corps) =>
+        corps === 'large' || corps === 'etroit'
+          ? (largeur(t, corps) * taille(corps, u, k)) / taille(corps, u, 1)
+          : largeur(t, corps)
+      // Le chiffre d'aujourd'hui est plus grand : il prend un peu de la place des noms.
+      const place = s.date === d.jour ? dispo - 24 * u : dispo
+      const e = ecrire(s.titre, place, taille('large', u, k) * 1.12, auCran, 9 * u)
+      const n = e.lignes.length + (s.cle === d.prochaine ? 1 : 0)
+      ecritures.set(s.cle, {
+        ...e,
+        cran: k,
+        serre: ecrireSerre(s.titre, place, serre, largeur),
+        hauteur:
+          n === 1
+            ? Math.max(27, 44 * u * k)
+            : Math.max(25, 43 * u * k) + (n - 1) * Math.max(18.5, 28.5 * u * k),
+      })
+    }
   }
 
   const poses = poserLesNoms(d, col, marge)
@@ -235,7 +262,15 @@ export function disposer(d: Demande): Disposition {
   }
 
   const modes: Mode[] = d.grille.map(() => 'grande')
-  const besoins = d.grille.map((_, i) => besoin(i, false))
+  /** Au plus grand cran où tout tient ; sinon au plus petit, et il faudra serrer. */
+  let besoins: number[] = []
+  const auMieux = (tient: () => boolean) => {
+    for (const cran of CRANS) {
+      ecrireTout(cran)
+      besoins = d.grille.map((_, i) => besoin(i, false))
+      if (tient()) return
+    }
+  }
   let hauteurs: number[]
   let bande = 0
 
@@ -247,6 +282,7 @@ export function disposer(d: Demande): Disposition {
       return Math.max(repliee + 9, pile * (repliee + 2) + 7)
     })
     const reste = H - hauteurs.reduce((x, y) => x + y, 0)
+    auMieux(() => reste - besoins[d.ouverte]! - 9 * u >= FICHE.aise)
     bande = besoins[d.ouverte]! + 9 * u
     if (reste - bande < FICHE.aise) {
       modes[d.ouverte] = 'serree'
@@ -256,6 +292,7 @@ export function disposer(d: Demande): Disposition {
   } else {
     // Trop de monde : seules les semaines les plus chargées se serrent, chaque nom sur une ligne.
     const somme = () => besoins.reduce((x, y) => x + y, 0)
+    auMieux(() => somme() <= H)
     while (somme() > H && modes.includes('grande')) {
       const i = besoins.reduce(
         (m, b, k) => (modes[k] !== 'grande' || (m >= 0 && besoins[m]! >= b) ? m : k),

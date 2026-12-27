@@ -7,7 +7,6 @@ import { messageErreur } from '../api/types'
 import { exiger, useDonnees } from '../commun/useDonnees'
 import { ContexteTheme } from '../themes/contexte'
 import type { CoqueTheme } from '../themes/espacesCommuns'
-import { useEscale } from '../themes/large/hors-espace/useEscale'
 import { Calcul } from './Calcul'
 import styles from './Classements.module.css'
 
@@ -26,7 +25,6 @@ export function PageClassements({ Coque }: { Coque?: CoqueTheme }) {
     async () => exiger(await api.GET('/api/cercles'), (e) => messageErreur(e)),
     [],
   )
-  useEscale(useContext(ContexteTheme)?.id === 'large', 'objectifs', 0.86)
   const [choix, setChoix] = useState<number | null>(null)
 
   let contenu: ReactNode

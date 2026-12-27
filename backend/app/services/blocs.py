@@ -3,11 +3,12 @@
 import datetime as dt
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal
 
 from fastapi import HTTPException, status
 from sqlmodel import Session, col, select
 
-from app.models import Bloc, BlocObjectif, Exercice, Objectif, Utilisateur, VersionBloc
+from app.models import Bloc, BlocObjectif, ChangementSeance, Exercice, Objectif, Utilisateur, VersionBloc
 from app.moteurs import adaptation, fatigue, import_bloc, poids, recuperation
 from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, kg, proposer
 from app.moteurs.rattachement import mouvement
@@ -32,6 +33,7 @@ from app.schemas.blocs import (
     SeanceFaiteDuBloc,
     SeancePrevue,
     SeanceReunie,
+    SeanceSupprimee,
 )
 from app.services import objectifs as service_objectifs
 from app.services import streetlifting as service
@@ -241,10 +243,17 @@ def _adaptation(
     return adaptee
 
 
+def action_du(c: ChangementSeance) -> Literal["deplacer", "modifier", "abandonner", "retirer"]:
+    """Ce qu'une ligne du journal a fait. En base, retirer est un abandon et modifier garde le même jour."""
+    if c.action == "abandonner":
+        return "retirer" if c.retiree else "abandonner"
+    return "deplacer" if c.contenu is None else "modifier"
+
+
 def _journal(lu: suivi.Suivi, rang: int) -> list[ChangementLu]:
     return [
         ChangementLu(
-            action=c.action,
+            action=action_du(c),
             du=c.du,
             au=c.au,
             fait_le=c.fait_le,
@@ -275,7 +284,7 @@ def planning(
     """Les séances programmées datées et pas encore faites, entre `debut` et `fin`.
 
     Une séance dont le jour est passé reste à sa place, à rattraper, tant qu'on ne l'a pas décalée ou
-    abandonnée. Les blocs clos avant aujourd'hui ne programment plus rien.
+    abandonnée. Retirée, elle n'y est plus. Les blocs clos avant aujourd'hui ne programment plus rien.
     """
     connus = slugs_vers_ids(session, utilisateur)
     externes = service.exercices_externes(session, utilisateur)
@@ -295,12 +304,12 @@ def planning(
         dates = sorted((m.date, rang) for rang, m in enumerate(en_cours.modeles) if m.date is not None)
         for date, rang in dates:
             modele = en_cours.modeles[rang]
-            if rang in faites:
+            if rang in faites or rang in en_cours.retirees:
                 continue
             quand = max(date, jour)
             if rang in retard or rang in abandonnees:
                 quand = modele.date_fin or date
-            adaptee = _adaptation(suites, externes, connus, pdc, repris)
+            adaptee = _adaptation(suivi.suites_pour(en_cours, rang, suites), externes, connus, pdc, repris)
             if rang not in retard and rang not in abandonnees:
                 repris = repris | {mouvement(e.exercice) for e in modele.exercices}
             charges = [
@@ -344,6 +353,7 @@ def planning(
                     if rang in retard
                     else "prevue",
                     prevue_le=ecrite if (ecrite := en_cours.dates_ecrites[rang][0]) != date else None,
+                    modifiee=rang in en_cours.modifiees,
                     journal=_journal(en_cours, rang),
                 )
             )
@@ -385,6 +395,8 @@ def vers_lecture(
             SeanceChangee(
                 rang_modele=rang,
                 abandonnee=c.action == "abandonner",
+                retiree=c.retiree,
+                modifiee=rang in lu.modifiees,
                 prevue_le=lu.dates_ecrites[rang][0],
                 journal=_journal(lu, rang),
             )
@@ -400,6 +412,40 @@ def blocs(session: Session, utilisateur: Utilisateur) -> list[Bloc]:
         .order_by(col(Bloc.debut).desc(), col(Bloc.id).desc())
     )
     return list(session.exec(requete).all())
+
+
+def supprimees(session: Session, utilisateur: Utilisateur, jour: dt.date) -> list[SeanceSupprimee]:
+    """Ce qui a quitté le calendrier, fait ou prévu, et qu'on peut y remettre ; le plus récent d'abord."""
+    catalogue = service.exercices_par_id(session, utilisateur)
+    lignes = []
+    for s in service.supprimees(session, utilisateur):
+        assert s.supprimee_le is not None  # noqa: S101
+        resume = service.resume(s, catalogue)
+        lignes.append(
+            SeanceSupprimee(
+                titre=resume.titre,
+                date=s.date,
+                type_seance=resume.type_seance,
+                supprimee_le=s.supprimee_le,
+                seance_id=s.id,
+            )
+        )
+    for bloc_id, lu in suivi.suivis(session, utilisateur, jour).items():
+        for rang in lu.retirees - lu.rangs_faits:
+            modele = lu.modeles[rang]
+            if modele.date is None or modele.type_seance is None:
+                continue
+            lignes.append(
+                SeanceSupprimee(
+                    titre=modele.titre or modele.nom,
+                    date=modele.date,
+                    type_seance=modele.type_seance,
+                    supprimee_le=lu.changements[rang].fait_le,
+                    bloc_id=bloc_id,
+                    rang_modele=rang,
+                )
+            )
+    return sorted(lignes, key=lambda s: s.supprimee_le, reverse=True)
 
 
 ORDRE_DANS_LA_SEANCE = {"test": 0, "force": 1}
@@ -640,7 +686,9 @@ def seance_du_jour(session: Session, utilisateur: Utilisateur, jour: dt.date) ->
     for en_cours in du_jour:
         assert en_cours.rang is not None  # noqa: S101
         modele = en_cours.modeles[en_cours.rang]
-        suites = suivi.adapter(session, utilisateur, en_cours, jour)
+        suites = suivi.suites_pour(
+            en_cours, en_cours.rang, suivi.adapter(session, utilisateur, en_cours, jour)
+        )
         siennes = _propositions(session, utilisateur, en_cours, modele, suites, jour_j, consignes)
         if modeles:  # venue d'un autre bloc : la saisie doit savoir de quel genre de séance il s'agit
             for p in siennes:
