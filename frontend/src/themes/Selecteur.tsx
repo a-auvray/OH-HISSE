@@ -19,6 +19,7 @@ const NIVEAUX: readonly { id: NiveauAnimation; libelle: string; aide: string }[]
  */
 export function Selecteur({ compte = false }: { compte?: boolean }) {
   const {
+    theme,
     themes,
     id,
     choisir,
@@ -135,6 +136,7 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
               </div>
             )}
           </div>
+          {theme?.Reglage && <theme.Reglage />}
         </section>
       )}
       <button

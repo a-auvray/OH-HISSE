@@ -1,4 +1,11 @@
-import { type DragEvent, type PointerEvent as PointerReact, useEffect, useRef, useState } from 'react'
+import {
+  type DragEvent,
+  type PointerEvent as PointerReact,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
 import type { IdEspace } from '../../../espaces/espaces'
 import { monde } from '../monde/monde'
@@ -36,6 +43,8 @@ interface Prise {
   x: number
   y: number
   axe: Axe | null
+  /** Au doigt : ce qu'il touche défile, le navigateur garde ce geste. */
+  defile: boolean
   /** Dernières positions, pour la vitesse au lâcher. */
   traces: { t: number; x: number; y: number }[]
 }
@@ -55,6 +64,16 @@ interface Options<Cap extends string> {
   libre: (e: PointerReact) => boolean
   /** Une page de lecture : un double-clic, ou Maj, y sélectionne le texte au lieu de l'attraper. */
   lisible?: boolean
+  /** La page qu'on tire au doigt : là où rien ne défile, le navigateur ne lui reprend pas la main. */
+  page?: RefObject<HTMLElement | null>
+}
+
+/** Quelque chose défile-t-il de haut en bas sous ce doigt ? */
+function peutDefiler(cible: Element, page: Element): boolean {
+  for (let el: Element | null = cible; el && el !== page; el = el.parentElement)
+    if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))
+      return true
+  return false
 }
 
 const sansSelection = (e: Event) => e.preventDefault()
@@ -64,7 +83,13 @@ const sansSelection = (e: Event) => e.preventDefault()
  * choisit un axe et s'y tient ; en deçà du seuil, le paysage revient en se balançant ; au-delà, on part avec
  * l'élan de la main. Un clic reste un clic.
  */
-export function useTirage<Cap extends string>({ vers, partir, libre, lisible = false }: Options<Cap>) {
+export function useTirage<Cap extends string>({
+  vers,
+  partir,
+  libre,
+  lisible = false,
+  page: tenue,
+}: Options<Cap>) {
   const prise = useRef<Prise | null>(null)
   const dernier = useRef({ t: -1e9, x: 0, y: 0 })
   const [tirage, setTirage] = useState<Tirage<Cap> | null>(null)
@@ -80,6 +105,15 @@ export function useTirage<Cap extends string>({ vers, partir, libre, lisible = f
     monde.lacher()
   }
   useEffect(() => () => document.removeEventListener('selectstart', sansSelection), [])
+  useEffect(() => {
+    const el = tenue?.current
+    if (!el) return
+    const garder = (e: TouchEvent) => {
+      if (prise.current && !prise.current.defile && e.touches.length === 1 && e.cancelable) e.preventDefault()
+    }
+    el.addEventListener('touchmove', garder, { passive: false })
+    return () => el.removeEventListener('touchmove', garder)
+  }, [tenue])
 
   return {
     tirage,
@@ -93,7 +127,8 @@ export function useTirage<Cap extends string>({ vers, partir, libre, lisible = f
         if (e.button !== 0 || (e.pointerType === 'touch' && window.innerWidth < 900)) return
         // Un deuxième doigt ne reprend pas la page que le premier tient déjà.
         if (prise.current?.axe || (lisible && (double || e.shiftKey)) || !libre(e)) return
-        prise.current = { x: e.clientX, y: e.clientY, axe: null, traces: [] }
+        const defile = e.pointerType === 'touch' && peutDefiler(e.target as Element, e.currentTarget)
+        prise.current = { x: e.clientX, y: e.clientY, axe: null, defile, traces: [] }
         document.addEventListener('selectstart', sansSelection)
       },
       onPointerMove: (e: PointerReact) => {
@@ -106,9 +141,11 @@ export function useTirage<Cap extends string>({ vers, partir, libre, lisible = f
         const page = e.currentTarget as HTMLElement
         if (!p.axe) {
           if (Math.hypot(dx, dy) < JEU) return
-          // Un autre geste a pris la main entre-temps (une séance qu'on glisse) : elle est à lui.
+          // Un autre geste a pris la main entre-temps (une séance qu'on glisse) : elle est à lui. Au doigt, ce
+          // signe ne dit rien : le navigateur tient d'office l'endroit touché.
           const cible = e.target as Element
-          if (cible !== page && cible.hasPointerCapture?.(e.pointerId)) return oublier()
+          const autre = e.pointerType !== 'touch' && cible !== page && cible.hasPointerCapture?.(e.pointerId)
+          if (autre) return oublier()
           dernier.current.t = -1e9
           p.axe = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
           page.setPointerCapture(e.pointerId)

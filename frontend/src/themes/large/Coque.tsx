@@ -1,5 +1,6 @@
 import { useIsPresent } from 'motion/react'
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 
 import { espaceParId, type IdEspace } from '../../espaces/espaces'
@@ -64,6 +65,7 @@ export function Coque({ espace, titre, onglets, entete, children }: PropsCoque) 
   const [retenue, setRetenue] = useState(false)
   const { tirage, gestes } = useTirage<'/'>({
     lisible: true,
+    page: cadre,
     libre: (e) => {
       if (!presente || !estVide(e)) return false
       setRetenue(reste())
@@ -147,16 +149,22 @@ export function Coque({ espace, titre, onglets, entete, children }: PropsCoque) 
         >
           Accueil <kbd aria-hidden="true">{FLECHE[retour]}</kbd>
           <span className={styles.bulle} aria-hidden="true">
-            {tirage && retenue ? (
-              <em>Enregistre d’abord ce que tu as écrit</em>
-            ) : tirage?.cap ? (
-              <em data-attend={tirage.force < 1 || undefined}>Lâche pour rentrer</em>
-            ) : (
-              souffle && !tirage && <em data-souffle>Ou tire la page {TIRER[retour]}</em>
-            )}
+            {souffle && !tirage && <em data-souffle>Ou tire la page {TIRER[retour]}</em>}
           </span>
         </Link>
       </header>
+      {/* La page s'en va sous la main : ce qu'elle répond reste à l'écran. */}
+      {(tirage?.cap || (tirage && retenue)) &&
+        createPortal(
+          <p className={`${styles.bulle} ${styles.reponse}`} aria-hidden="true">
+            {retenue ? (
+              <em>Enregistre d’abord ce que tu as écrit</em>
+            ) : (
+              <em data-attend={tirage.force < 1 || undefined}>Lâche pour rentrer</em>
+            )}
+          </p>,
+          document.body,
+        )}
       <div className={styles.contenu} data-zone key={cadrage.plein ? pathname : undefined}>
         {children}
       </div>

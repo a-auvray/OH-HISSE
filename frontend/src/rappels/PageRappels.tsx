@@ -246,6 +246,7 @@ interface PropsProgramme {
 }
 
 function QuandCaMarche({ programme, fenetre, recharger }: PropsProgramme) {
+  const large = useContext(ContexteTheme)?.id === 'large'
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const p = programme
@@ -270,7 +271,11 @@ function QuandCaMarche({ programme, fenetre, recharger }: PropsProgramme) {
       <dl className={styles.situations}>
         <div data-marche="oui">
           <dt>Appli ouverte</dt>
-          <dd>Le rappel s’affiche en bas de l’écran.</dd>
+          <dd>
+            {large
+              ? 'Un fanion ambre se hisse en haut de la page.'
+              : 'Le rappel s’affiche en bas de l’écran.'}
+          </dd>
         </div>
         <div data-marche={p.active && !muet ? 'oui' : 'non'}>
           <dt>Appli fermée</dt>

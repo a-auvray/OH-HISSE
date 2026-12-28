@@ -88,6 +88,7 @@
 
 /* La consigne ne dépend jamais de la lumière du ciel : un pavillon plein, encre sombre sur couleur vive. */
 .pavillon {
+  text-shadow: none; /* encre sur son propre fond : le halo des textes posés sur le ciel la brouillerait */
   --fond-pavillon: var(--feu-rouge);
   --encre-pavillon: var(--encre-nuit);
   justify-self: start;

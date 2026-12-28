@@ -120,7 +120,7 @@ function afficher(reponses: { seance?: unknown; objectifs?: unknown; mer?: unkno
     return r === undefined ? Response.json({ detail: 'Introuvable.' }, { status: 404 }) : Response.json(r)
   })
   return rendre(
-    <ContexteTheme value={{ animation: 'immobile' } as ContexteThemeValeur}>
+    <ContexteTheme value={{ animation: 'immobile', ciel: 'direct' } as ContexteThemeValeur}>
       <Page />
       <Ou />
     </ContexteTheme>,

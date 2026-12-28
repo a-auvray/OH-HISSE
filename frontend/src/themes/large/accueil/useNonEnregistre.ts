@@ -22,14 +22,18 @@ export function useNonEnregistre() {
 
   const noter = useCallback((e: FocusEvent) => {
     const c = e.target as Element
-    if (!(c instanceof HTMLInputElement || c instanceof HTMLTextAreaElement || c instanceof HTMLSelectElement))
+    if (!(
+      c instanceof HTMLInputElement ||
+      c instanceof HTMLTextAreaElement ||
+      c instanceof HTMLSelectElement
+    ))
       return
-    if (c.form && !c.form.hasAttribute('data-saisie') && !avant.current.has(c)) avant.current.set(c, valeur(c))
+    if (c.form && !c.form.hasAttribute('data-saisie') && !avant.current.has(c))
+      avant.current.set(c, valeur(c))
   }, [])
 
   const reste = useCallback(
-    () =>
-      [...avant.current].some(([c, v]) => c.isConnected && valeur(c) !== v && valeur(c).trim() !== ''),
+    () => [...avant.current].some(([c, v]) => c.isConnected && valeur(c) !== v && valeur(c).trim() !== ''),
     [],
   )
   return { noter, reste }

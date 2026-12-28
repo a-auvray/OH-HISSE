@@ -15,10 +15,12 @@ import { createElement, lazy, useState } from 'react'
 import type { Theme } from '../types'
 import { AccueilLarge } from './Accueil'
 import { chargerEspaces, espacesPrets } from './depart'
+import { CielAuChoix } from './monde/CielAuChoix'
 import { monde } from './monde/monde'
 import { SceneLarge } from './Scene'
 
-type Page = 'EspaceStreetliftingLarge' | 'EspaceVieCouranteLarge' | 'EspaceMarineLarge' | 'EspaceObjectifsLarge'
+type Page =
+  'EspaceStreetliftingLarge' | 'EspaceVieCouranteLarge' | 'EspaceMarineLarge' | 'EspaceObjectifsLarge'
 
 /**
  * Un espace, monté dans l'instant si son code est déjà là : une page qui passerait par une attente, même
@@ -42,6 +44,7 @@ const theme: Theme = {
   },
   Scene: SceneLarge,
   Coque: lazy(() => import('./Coque').then((m) => ({ default: m.Coque }))),
+  Reglage: CielAuChoix,
   liberer: () => monde.liberer(),
 }
 

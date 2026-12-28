@@ -100,6 +100,19 @@
   font-weight: 600;
 }
 
+@container (min-width: 280px) {
+  .reponse[data-court] {
+    position: static;
+    padding: 9px 26px 10px 14px;
+    overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
+    line-height: 1.1;
+    white-space: nowrap;
+    transform-origin: 0 50%;
+    animation-name: hisser-fanion;
+  }
+}
+
 @keyframes derouler {
   from {
     clip-path: polygon(0 0, 100% 0, 100% 0, 50% 0, 0 0);

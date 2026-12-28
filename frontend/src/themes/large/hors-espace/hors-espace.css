@@ -173,9 +173,9 @@ html[data-theme='large'] [data-trophee] {
   height: 36px;
   border: 0;
   border-radius: 9px;
-  background: rgb(3 16 26 / 0.5);
+  background: rgb(3 16 26 / 0.66);
   color: var(--blanc-voile);
-  opacity: 0.85;
+  opacity: 0.95;
   transition:
     opacity 0.2s,
     background 0.2s,
@@ -273,14 +273,14 @@ html[data-theme='large'] [data-panneau] > ul > li {
 
 html[data-theme='large'] [data-panneau] > ul > li > button:first-child {
   display: grid;
-  grid-template-columns: max(148px, calc(196 * var(--u))) 1fr;
+  grid-template-columns: max(120px, calc(150 * var(--u))) 1fr;
   grid-template-areas:
     'apercu nom'
     'apercu description';
   align-content: center;
-  gap: 4px calc(22 * var(--u));
+  gap: 3px calc(22 * var(--u));
   width: 100%;
-  padding: 9px 62px 9px 10px;
+  padding: 7px 62px 7px 10px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -410,9 +410,9 @@ html[data-theme='large'] [data-suite] > p {
 /* L'essai du niveau d'animation : il tombe et se balance, il paraît, ou il est là. */
 html[data-theme='large'] [data-essai] {
   align-self: center;
-  width: calc(150 * var(--u));
+  width: calc(112 * var(--u));
   aspect-ratio: 190 / 330;
-  margin-top: calc(26 * var(--u));
+  margin-top: calc(20 * var(--u));
   background: url('./scenes/fonte.svg') center / contain no-repeat;
   transform-origin: 50% 0;
   animation: essayer 2.1s backwards;
@@ -506,6 +506,23 @@ html[data-theme='large'] [data-suite] > div:last-child > a::after {
 
 html[data-theme='large'] [data-suite] > div:last-child > a:hover::after {
   translate: 5px 0;
+}
+
+/* Au téléphone : une seule colonne. */
+@media (max-width: 720px) {
+  html[data-theme='large'] [data-panneau] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-theme='large'] [data-suite] {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 24px;
+  }
+
+  html[data-theme='large'] [data-panneau] > ul > li > button:first-child {
+    grid-template-columns: 96px 1fr;
+  }
 }
 
 /* ---------- le bandeau de démo : une ligne au ras de l'eau, sous les quatre caps ---------- */

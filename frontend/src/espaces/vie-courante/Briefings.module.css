@@ -142,7 +142,9 @@
 }
 
 :global(html[data-theme='large']) .choix button:disabled {
-  opacity: 0.45;
+  /* Sans fond, il ne s'appuie pas ; son encre reste lisible. */
+  background: none;
+  opacity: 0.68;
 }
 
 :global(html[data-theme='large']) .choix button[aria-pressed='true'] {

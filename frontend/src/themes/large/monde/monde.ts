@@ -1,30 +1,36 @@
 import type { Conditions } from '../../../api/types'
 import type { IdEspace } from '../../../espaces/espaces'
+import type { Ciel } from '../../ambiances'
+import { lirePreferences } from '../../preferences'
 import type { NiveauAnimation } from '../../types'
+import { phaseDeLaLune } from './astres'
 import { attendrePlanche, passage } from './coque'
+import type { Genre } from './dessins'
+import { AU_PLUS_FORT, FIGEE, type Foudre, Orage, SANS_FOUDRE } from './foudre'
+import { hauteurDEau, houleA } from './houle'
 import {
   borne,
   cielSimple,
   type Couleur,
-  COUCHER,
   enCss,
-  heureDeReference,
   hexa,
   hisse,
-  LEVER,
   lisse,
+  type Instant,
   type Lumiere,
   lumiere,
+  lumiereDeTempete,
   mix,
+  momentDuJour,
   pasDeRessort,
-  phaseDeLaLune,
   type Ressort,
   sorti,
   type Temps,
   tempsQuIlFait,
   ternir,
 } from './lumiere'
-import { AU_REPOS, Main, type Milieu } from './main'
+import { Ombres, rangees, type Zone } from './ombres'
+import { AU_REPOS, Main, type Milieu, surLEau } from './main'
 import { type Carte, type Etat, Peintre, type Quatre } from './peintre'
 
 /*
@@ -104,6 +110,36 @@ const FILTRES_CIEL: Filtre[] = Array.from({ length: 9 * 8 }, (_, i): Filtre => {
   .sort((a, b) => a[0] + a[2] * 1.5 - b[0] - b[2] * 1.5)
 /** L'accueil s'empile et défile (mêmes bornes que dans Accueil.module.css). */
 const enColonne = () => window.innerWidth < 900 || window.innerHeight < 520
+/**
+ * Les ciels au choix. Seul le décor change : `prevision`, `maree`, `instant` et tout ce que lisent les pages restent
+ * vrais. `heure` : un moment du jour de référence (lumiere.ts), quand le ciel choisi n'est pas celui de maintenant.
+ */
+interface Decor {
+  heure?: number
+  temps: Temps
+  /** Part de nuages (0 à 1), vagues en mètres. */
+  nuages: number
+  vagues: number
+}
+const SEC: Temps = { pluie: 0, neige: 0, brume: 0, orage: 0 }
+const DECORS: Readonly<Record<Exclude<Ciel, 'direct'>, Decor>> = {
+  beau: { temps: SEC, nuages: 0.12, vagues: 0.35 },
+  // Le couchant du 27 décembre à 16 h 50, tel qu'il est peint en direct : même heure, mêmes nuages, même mer.
+  coucher: { heure: 16.85, temps: SEC, nuages: 0.78, vagues: 0.6 },
+  tempete: { temps: { ...SEC, pluie: 1 }, nuages: 1, vagues: 2.2 },
+  nuit: { heure: 23.2, temps: SEC, nuages: 0.04, vagues: 0.3 },
+  brume: { heure: 9.35, temps: { ...SEC, brume: 0.72 }, nuages: 0.3, vagues: 0.12 },
+}
+const genreDe = (ciel: Ciel): Genre => (ciel === 'tempete' ? 'tempete' : 'calme')
+/** Le temps que met un ciel à en remplacer un autre, en secondes. */
+const CHANGEMENT = { cinema: 1.1, sobre: 0.35, immobile: 0 } as const
+/** Animations coupées, la mer s'arrête à cet instant de l'horloge : une lame se lève à droite du navire. */
+const INSTANT_FIGE = 63
+
+/** Vrai si un élément porte lui-même des mots, et pas seulement ses enfants. */
+const ecrit = (el: Element): boolean =>
+  [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && !!n.nodeValue?.trim())
+
 /** Contraste de l'encre claire, puis de l'encre sombre. */
 type Paire = [number, number]
 
@@ -121,6 +157,8 @@ interface Vue {
   filtre: Filtre
   temps: Temps
   eclair: number
+  ciel: Ciel
+  foudre: Foudre
   /** La lampe telle qu'elle sera, quand on mesure la scène avant de la montrer. */
   lampe?: number
 }
@@ -129,6 +167,14 @@ class Monde {
   private peintre: Peintre | null = null
   private animation: NiveauAnimation = 'cinema'
   private lieu: Lieu = 'accueil'
+  /** Le ciel choisi, celui qu'on essaie dans les réglages, celui qu'on voit, et le précédent tant qu'il s'efface. */
+  private ciel: Ciel = 'direct'
+  private essai: Ciel | null = null
+  private cielVu: Ciel = 'direct'
+  private cielAvant: Ciel | null = null
+  private apparu = 1
+  private orage = new Orage()
+  private foudre: Foudre = SANS_FOUDRE
   private x: Ressort = { x: 0, v: 0 }
   private y: Ressort = { x: 0, v: 0 }
   private kx: Ressort = { x: COQUE_PLEINE[0], v: 0 }
@@ -164,6 +210,8 @@ class Monde {
   private encree = 0
   private filtre: Filtre = [0, 0, 0]
   private filtreVoulu: Filtre = [0, 0, 0]
+  private readonly ombres = new Ombres()
+  private presence = 0
   /** Le début de l'entrée en scène ; 0 une fois jouée. */
   private naissance = 0
   /** Le moment où les lettres commencent à monter : au plus tôt avec l'horizon, au plus tard quand elles arrivent. */
@@ -199,10 +247,19 @@ class Monde {
     this.regler(animation)
     if (this.peintre) return
     const racine = document.documentElement
-    const peintre = new Peintre(this.quandPret, () => delete racine.dataset.mondePeint)
+    const peintre = new Peintre(
+      this.quandPret,
+      () => delete racine.dataset.mondePeint,
+      () => this.preparer(),
+    )
     this.peintre = peintre
+    this.ciel = this.cielVu = lirePreferences().ciel
+    this.cielAvant = this.essai = null
+    this.apparu = 1
     document.body.prepend(peintre.toile)
     if (!peintre.ouvrir()) peintre.toile.hidden = true
+    // Juste après : la page aura dit dans quel lieu on arrive, et c'est lui qu'on dessine d'abord.
+    queueMicrotask(this.preparer)
     this.arrive = false
     if (animation === 'cinema') {
       this.naissance = performance.now()
@@ -227,13 +284,72 @@ class Monde {
     })
   }
 
-  /** La carte graphique est prête : le monde prend la place du ciel en dégradé, en fondu. */
-  private quandPret = () => {
-    this.refleter()
-    this.pochoirs()
+  /** Un dessin de plus est prêt. Le premier prend la place du ciel en dégradé, en fondu ; les autres se relaient. */
+  private quandPret = (premier: boolean) => {
+    if (premier) {
+      this.refleter()
+      this.pochoirs()
+    }
+    this.changerDeCiel()
     this.peindre()
-    document.documentElement.dataset.mondePeint = ''
+    if (this.peintre?.sait(genreDe(this.cielVu))) document.documentElement.dataset.mondePeint = ''
     this.aEncrer = true
+    this.reveiller()
+  }
+
+  /** Demande à la carte graphique le dessin du ciel voulu, en commençant par le lieu où l'on est. */
+  private preparer = (genre: Genre = genreDe(this.essai ?? this.ciel)) => {
+    const { L } = this.lumiereA({ decalage: 0, temps: SEC, ciel: this.essai ?? this.ciel, y: 0 })
+    void this.peintre?.preparer(genre, this.lieu, L.lune)
+  }
+
+  // ---------- le ciel au choix ----------
+
+  /** Le ciel du décor (réglages). Les données, elles, restent celles d'Ouistreham. */
+  choisirCiel(ciel: Ciel): void {
+    if (ciel === this.ciel) return
+    this.ciel = ciel
+    this.changerDeCiel()
+  }
+
+  /** Montre un ciel le temps de l'essayer ; null : revient à celui qui est choisi. */
+  essayerCiel(ciel: Ciel | null): void {
+    this.essai = ciel
+    this.changerDeCiel()
+  }
+
+  /** On va peut-être choisir la tempête (les réglages s'ouvrent) : son dessin se prépare déjà. */
+  preparerLesCiels(): void {
+    if (!this.peintre?.pret) return
+    this.preparer('calme')
+    this.preparer('tempete')
+  }
+
+  /** Les couleurs du vrai ciel, maintenant, en un dégradé : la vue de « En direct » dans les réglages. */
+  degradeDuDehors(): string {
+    const { L } = this.lumiereA({ decalage: 0, temps: this.tempsA(Date.now()), ciel: 'direct', y: 0 })
+    const arrets = cielSimple(L, HORIZON).map((c) => `${enCss(c.couleur)} ${(c.y * 100).toFixed(1)}%`)
+    return `linear-gradient(${arrets.join(', ')})`
+  }
+
+  /** Passe au ciel voulu dès que son dessin est prêt ; d'ici là, celui qu'on voit reste. */
+  private changerDeCiel(): void {
+    const voulu = this.essai ?? this.ciel
+    if (voulu === this.cielVu) return
+    const { peintre } = this
+    if (peintre?.pret && !peintre.sait(genreDe(voulu))) {
+      this.preparer()
+      return
+    }
+    // Revenir sur ses pas au milieu du fondu : il repart d'où il en est.
+    const retour = voulu === this.cielAvant
+    this.apparu = !peintre?.pret || this.fige ? 1 : retour ? 1 - this.apparu : 0
+    this.cielAvant = this.apparu < 1 ? this.cielVu : null
+    this.cielVu = voulu
+    if (genreDe(voulu) === 'tempete') this.orage.oublier()
+    this.aEncrer = true
+    this.poserCiel()
+    this.prevenir()
     this.reveiller()
   }
 
@@ -590,6 +706,7 @@ class Monde {
     this.poserCiel()
     if (elements.length === 0) {
       this.filtreVoulu = [0, 0, 0]
+      this.ombres.vouloir([])
       this.aEncrer = false
       this.encree = n
       return
@@ -608,16 +725,23 @@ class Monde {
       ouverture: 1,
       entree: Infinity,
       filtre: [0, 0, 0],
-      temps: rembobine ? this.tempsVu : this.tempsA(Date.now() + decalage * HEURE),
+      temps: this.tempsDuDecor(
+        this.cielVu,
+        rembobine ? this.tempsVu : this.tempsA(Date.now() + decalage * HEURE),
+      ),
       eclair: 0,
+      ciel: this.cielVu,
+      // Un texte se choisit une encre qui tient même sous la foudre.
+      foudre: this.animation === 'sobre' ? SANS_FOUDRE : AU_PLUS_FORT,
       lampe: this.lampe,
     }
     const lieu = this.lieu
+    const repos = !this.aEncrer && !rembobine
     const suite = (carte: Carte) => {
-      if (this.lieu === lieu && page?.el.isConnected) this.choisirEncres(page, elements, carte)
+      if (this.lieu === lieu && page?.el.isConnected) this.choisirEncres(page, elements, carte, repos)
     }
     if (this.peintre?.pret) {
-      if (!this.peintre.sonder(this.etat(vue), suite)) return
+      if (!this.peintre.sonder(this.etat(vue), suite, genreDe(this.cielVu))) return
     } else suite(this.carteSimple(vue))
     this.aEncrer = false
     this.encree = n
@@ -644,15 +768,19 @@ class Monde {
     return { l, largeur: 1, hauteur }
   }
 
-  private choisirEncres(page: SceneMontee, elements: HTMLElement[], carte: Carte): void {
+  /** `repos` : simple vérification, rien n'a bougé que les nuages ; la lumière ne change pas pour si peu. */
+  private choisirEncres(page: SceneMontee, elements: HTMLElement[], carte: Carte, repos = false): void {
     const H = window.innerHeight
     const W = window.innerWidth
-    const { cadres, lignes } = this.auRepos(page, () => ({
+    const { cadres, lignes, textes } = this.auRepos(page, () => ({
       cadres: elements.map((el) =>
         (el.querySelector<HTMLElement>('[data-mots]') ?? el).getBoundingClientRect(),
       ),
       lignes: elements.map((el) =>
         [...el.querySelectorAll<HTMLElement>('[data-mots]')].map((m) => m.getBoundingClientRect()),
+      ),
+      textes: elements.map((el) =>
+        [el, ...el.querySelectorAll<HTMLElement>('*')].filter(ecrit).map((m) => m.getBoundingClientRect()),
       ),
     }))
     const vu = (r: DOMRect) => r.width > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H
@@ -681,23 +809,34 @@ class Monde {
       return [(CLAIR + 0.05) / (clair + 0.05), (sombre + 0.05) / (SOMBRE + 0.05)]
     }
     /** Contraste d'un élément, titre compris : une lettre se juge sur sa ligne la moins lisible. */
-    const deLElement = (i: number, f: Filtre): Paire =>
+    const lire = (i: number, f: Filtre): Paire =>
       lignes[i]!.length > 0
         ? lignes[i]!.map((m) => contrastes(m, f, 0.3)).reduce(([a, b], [c, d]): Paire => [
             Math.min(a, c),
             Math.min(b, d),
           ])
         : contrastes(cadres[i]!, f)
+    // Sous la tempête tout est sombre, et ce qui brille passe : l'encre reste claire, quoi qu'on mesure à cet instant.
+    const gros = this.cielVu === 'tempete' && page.lieu !== 'vie-courante'
+    const deLElement = (i: number, f: Filtre): Paire => {
+      const [a, b] = lire(i, f)
+      return [a, gros ? 0 : b]
+    }
     /** Le contraste visé : les très grandes lettres se lisent avec moins. */
     const vise = (i: number) => (lignes[i]!.length > 0 ? 3.4 : 5)
     /** Le titre et la charge posée à côté : une phrase, donc une seule encre. */
     const phrase = elements.map((el, i) => lignes[i]!.length > 0 || !!el.closest('[data-ligne]'))
-    const juger = (choix: number[], f: Filtre): number => {
+    /** L'ombre d'un petit texte le sauve dès 3 de contraste. */
+    const sauver = (n: Paire): number => {
+      const c = Math.max(...n)
+      return c > 0.6 && !enColonne() ? Math.max(c, 0.9) : c
+    }
+    const juger = (choix: number[], f: Filtre, ombre = false): number => {
       const notes = choix.map((i) => deLElement(i, f).map((c) => c / vise(i)) as Paire)
       const seuls = notes.filter((_, n) => !phrase[choix[n]!])
       const liees = notes.filter((_, n) => phrase[choix[n]!])
       return Math.min(
-        ...seuls.map((n) => Math.max(...n)),
+        ...seuls.map(ombre ? sauver : (n) => Math.max(...n)),
         Math.max(Math.min(9, ...liees.map((n) => n[0])), Math.min(9, ...liees.map((n) => n[1]))),
       )
     }
@@ -718,21 +857,42 @@ class Monde {
     const visibles = elements.map((_, i) => i).filter((i) => vu(cadres[i]!))
     const enBas = visibles.filter((i) => cadres[i]!.top > H * 0.66)
     const bas = chercher(enBas, FILTRES_BAS)[1]
-    const filtre = chercher(
-      visibles.filter((i) => !enBas.includes(i)),
-      FILTRES_CIEL.map(([haut, , milieu]) => [haut, bas, milieu]),
-    )
+    const enHaut = visibles.filter((i) => !enBas.includes(i))
+    const filtres = FILTRES_CIEL.map(([haut, , milieu]): Filtre => [haut, bas, milieu])
+    let filtre = chercher(enHaut, filtres)
+    // Assombrir l'horizon lui prend ses couleurs : si l'ombre des textes suffit, il garde son éclat.
+    if (filtre[2] > 0) {
+      const clairs = [
+        [filtre[0], bas, 0] as Filtre,
+        chercher(
+          enHaut,
+          filtres.filter((f) => f[2] === 0),
+        ),
+      ]
+      filtre = clairs.find((f) => juger(enHaut, f, true) > 0.88) ?? filtre
+    }
+    if (repos && juger(enHaut, this.filtreVoulu, true) > 0.88 && juger(enBas, this.filtreVoulu, true) > 0.88)
+      filtre = this.filtreVoulu
     this.filtreVoulu = filtre
     const mesures = elements.map((_, i) => (vu(cadres[i]!) ? deLElement(i, filtre) : null))
     /** L'encre de la phrase : celle qui passe partout, ou à défaut celle qui passe le mieux. */
     const note = (n: 0 | 1) =>
       Math.min(...mesures.map((m, i) => (m && phrase[i] ? m[n] / vise(i) : Infinity)))
+    const zones: Zone[] = []
+    // Des mots sur une même ligne (les onglets d'une page) se lisent ensemble : une seule encre, l'ombre fait le reste.
+    const rangs = rangees(
+      cadres.map((r, i) => (mesures[i] && !phrase[i] && r.height < H * 0.13 ? r : null)),
+      W * 0.14,
+    )
+    const duRang = (i: number, n: 0 | 1) => Math.min(...rangs[i]!.map((k) => mesures[k]![n]))
+    const avants = elements.map((el) => el.dataset.encre === 'sombre')
     elements.forEach((el, i) => {
       const mesure = mesures[i]
       if (!mesure) return
       const [clair, sombre] = mesure
-      const avant = el.dataset.encre === 'sombre'
-      const [a, b] = phrase[i] ? [note(0), note(1)] : mesure
+      const rang = rangs[i]!
+      const avant = avants[rang[0] ?? i]!
+      const [a, b] = phrase[i] ? [note(0), note(1)] : rang.length > 1 ? [duRang(i, 0), duRang(i, 1)] : mesure
       // Un texte ne change d'encre que s'il y gagne vraiment : pas de clignotement au passage d'un nuage.
       const vire = avant ? a < b * 1.12 : b > a * 1.12
       const encre = vire ? 'sombre' : 'clair'
@@ -740,9 +900,24 @@ class Monde {
       if (el.dataset.encre !== encre) el.dataset.encre = encre
       el.dataset.juste = String(contraste < 5)
       el.dataset.contraste = contraste.toFixed(1)
+      // Le filtre n'a pas suffi : ce qui est écrit là, et rien d'autre, reçoit son ombre (la lune d'à côté garde son
+      // éclat) ; 5,8 parce que les petits textes sont peints d'une encre un peu passée. En tempête, tous les textes : une crête ou un éclair passeront.
+      if (lignes[i]!.length === 0 && !enColonne())
+        for (const r of textes[i]!) {
+          if (!vu(r) || (!gros && contrastes(r, filtre)[encre === 'clair' ? 0 : 1] >= 5.8)) continue
+          const { left, right, top, bottom } = r
+          zones.push({
+            gauche: left,
+            droite: right,
+            haut: top,
+            bas: bottom,
+            sens: encre === 'clair' ? 1 : -1,
+          })
+        }
       if (lignes[i]!.length > 0)
         this.encreVoulue = encre === 'clair' ? [0.93, 0.9, 0.82] : [0.004, 0.012, 0.022]
     })
+    this.ombres.vouloir(zones)
     document.documentElement.dataset.jour = String(elements[0]?.dataset.encre === 'sombre')
     this.reveiller(false)
   }
@@ -750,7 +925,13 @@ class Monde {
   /** Le ciel en dégradé (large.css), à l'heure du monde. */
   private poserCiel(): void {
     const instant = Date.now() + this.decalageVu * HEURE
-    const { L } = this.lumiereA({ decalage: this.decalageVu, temps: this.tempsA(instant) })
+    const ciel = this.cielVu
+    const { L } = this.lumiereA({
+      decalage: this.decalageVu,
+      temps: this.tempsDuDecor(ciel, this.tempsA(instant)),
+      ciel,
+      y: PLACES[this.lieu][1],
+    })
     const noms = ['haut', 'milieu', 'horizon', 'mer', 'large', 'fond']
     cielSimple(L, HORIZON).forEach((c, i) =>
       document.documentElement.style.setProperty(`--ciel-${noms[i]}`, enCss(c.couleur)),
@@ -914,6 +1095,13 @@ class Monde {
       this.tempsVu[cle] += Math.abs(e) < 0.004 || fige ? e : e * (1 - Math.exp(-dt * 2.2))
     }
     this.foudroyer(n, dt)
+    if (this.apparu < 1) {
+      this.apparu = fige ? 1 : Math.min(1, this.apparu + dt / Math.max(0.01, CHANGEMENT[this.animation]))
+      if (this.apparu === 1) {
+        this.cielAvant = null
+        this.aEncrer = true
+      }
+    }
     this.lampeVue += (this.lampe - this.lampeVue) * (fige ? 1 : 1 - Math.exp(-dt * 2.4))
     const doux = fige ? 1 : 1 - Math.exp(-dt * 8)
     // La nuit des pages du soir tombe et se lève avec le voile ; d'une page à l'autre, la lune glisse.
@@ -932,6 +1120,15 @@ class Monde {
       ]
     }
     this.filtre = this.filtre.map((f, i) => mix(f, this.filtreVoulu[i]!, doux)) as Filtre
+    // L'ombre attend que la page soit posée : elle ne court pas derrière elle.
+    const [ox, oy] = PLACES[this.lieu]
+    this.presence = mix(this.presence, 1 - lisse(0.02, 0.2, Math.hypot(this.x.x - ox, this.y.x - oy)), doux)
+    this.ombres.avancer(
+      fige ? 1 : 1 - Math.exp(-dt * 5),
+      this.presence,
+      window.innerWidth,
+      window.innerHeight,
+    )
     this.encreHeros = this.encreHeros.map((c, i) => mix(c, this.encreVoulue[i]!, doux)) as Couleur
 
     if (this.naissance && n - this.naissance > ENTREE) {
@@ -946,11 +1143,15 @@ class Monde {
     if (!trajet && this.rebond) this.rebond = false
     const defile = Math.abs(ecartHeure) > 0.004
     const repond = !fige && this.repondre(dt)
-    if (trajet || defile || repond || this.soir !== soir || this.naissance > 0) this.actifJusqua = n + 120
+    // Un dessin ou un ciel en remplace un autre : le fondu veut toutes ses images.
+    const change = this.apparu < 1 || (!!this.peintre?.enRelais && !fige)
+    if (trajet || defile || repond || change || this.soir !== soir || this.naissance > 0)
+      this.actifJusqua = n + 120
     const rapide = n < this.actifJusqua
 
     // Plein régime pendant un mouvement ; 30 images par seconde au repos (60 sous la pluie) ; 12 après deux minutes sans personne.
-    const tombe = this.tempsVu.pluie + this.tempsVu.neige > 0.02
+    const decor = this.tempsDuDecor(this.cielVu, this.tempsVu)
+    const tombe = decor.pluie + decor.neige > 0.02
     const intervalle = rapide ? 0 : n - this.dernierGeste > 12e4 ? 82 : tombe ? 16 : 32
     if (n - this.dessinee >= intervalle - 1.5 || fige) {
       if (rapide && this.dessinee && !fige) this.mesurer(n - this.dessinee)
@@ -959,7 +1160,11 @@ class Monde {
       this.placer()
       this.peindre()
       // L'encre se choisit avant d'arriver, suit la journée qui défile, et se vérifie de loin en loin.
-      if (n - this.encree > (this.aEncrer ? 90 : defile ? 200 : ENCRE_REPOS)) this.encrer(n)
+      if (
+        n - this.encree >
+        (this.aEncrer ? 90 : defile ? 200 : this.cielVu === 'tempete' ? ENCRE_REPOS / 2 : ENCRE_REPOS)
+      )
+        this.encrer(n)
       if (!this.peintre?.pret && defile) this.poserCiel()
     }
     if (trajet) this.aEncrer = true
@@ -969,6 +1174,13 @@ class Monde {
 
   /** L'orage : un éclair de temps en temps, qui se rallume une fois avant de s'éteindre. Seulement en cinéma. */
   private foudroyer(n: number, dt: number): void {
+    if (this.cielVu === 'tempete')
+      this.foudre =
+        this.animation === 'cinema'
+          ? this.orage.avancer(dt, this.peinte?.camera[0] ?? 0)
+          : this.fige
+            ? FIGEE
+            : SANS_FOUDRE
     this.eclair *= Math.exp(-dt * 7)
     if (this.tempsVu.orage < 0.5 || this.animation !== 'cinema') return
     if (!this.prochainEclair) this.prochainEclair = n + 2500 + Math.random() * 6000
@@ -1027,7 +1239,7 @@ class Monde {
       const interieur = s.lieu !== 'accueil'
       // Devant la coque, la page attend que le nom du navire soit passé.
       const opacite = borne(
-        s.lieu === 'streetlifting' ? mix(1.1 - d * 2.2, 1.25 - d * 6, this.attente) : 1.1 - d * 2.2,
+        s.lieu === 'streetlifting' ? mix(1.1 - d * 2.2, 1.3 - d * 9, this.attente) : 1.1 - d * 2.2,
       ).toFixed(3)
       for (const p of s.plans) {
         const k = Number(p.dataset.k) || 1.2
@@ -1063,32 +1275,54 @@ class Monde {
     return tempsQuIlFait(code)
   }
 
+  /** Le temps du décor : celui du dehors, ou celui du ciel choisi. */
+  private tempsDuDecor(ciel: Ciel, dehors: Temps): Temps {
+    return ciel === 'direct' ? dehors : DECORS[ciel].temps
+  }
+
   /** L'instant peint et sa lumière : celle de l'heure, ternie quand le ciel se ferme. */
-  private lumiereA(vue: Pick<Vue, 'decalage' | 'temps'>): { instant: number; L: Lumiere; nuages: number } {
+  private lumiereA(vue: Pick<Vue, 'decalage' | 'temps' | 'ciel' | 'y'>): {
+    instant: number
+    L: Lumiere
+    nuages: number
+    vagues: number
+  } {
     const instant = Date.now() + vue.decalage * HEURE
-    const date = new Date(instant)
-    const h = date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600
-    const jour = this.meteo?.soleil.find((s) => new Date(s.lever).toDateString() === date.toDateString())
-    const heures = (d: string) => new Date(d).getHours() + new Date(d).getMinutes() / 60
-    const reference = heureDeReference(
-      h,
-      jour ? heures(jour.lever) : LEVER,
-      jour ? heures(jour.coucher) : COUCHER,
-    )
-    const nuages = this.mesure('nuages_pct', instant, 45) / 100
+    const decor = vue.ciel === 'direct' ? null : DECORS[vue.ciel]
+    const moment: Instant =
+      decor?.heure === undefined
+        ? momentDuJour(instant, this.meteo?.soleil)
+        : { reference: decor.heure, hausse: 0 }
+    const nuages = decor?.nuages ?? this.mesure('nuages_pct', instant, 45) / 100
+    const vagues = decor?.vagues ?? this.mesure('vagues_m', instant, 0.5)
+    // Au-dessus de la tempête, le ciel est dégagé.
+    if (vue.ciel === 'tempete')
+      return { instant, L: lumiereDeTempete(moment, lisse(0.3, 0.75, vue.y)), nuages: 0.5, vagues }
     const { pluie, neige, brume, orage } = vue.temps
     const ferme = borne(
       lisse(0.8, 1, nuages) * 0.3 + pluie * 0.45 + neige * 0.3 + brume * 0.25 + orage * 0.2,
       0,
       0.85,
     )
-    return { instant, L: ternir(lumiere(reference), ferme), nuages }
+    return { instant, L: ternir(lumiere(moment.reference, moment.hausse), ferme), nuages, vagues }
   }
 
   private peindre(): void {
     if (!this.peintre?.pret) return
+    if (this.cielAvant && this.apparu < 1) {
+      // L'ancien ciel dessous, le nouveau par-dessus, de plus en plus présent.
+      const avant = this.cielAvant
+      this.peintre.peindre(this.vueDuMoment(avant), genreDe(avant))
+    }
+    this.peinte = this.vueDuMoment(this.cielVu)
+    this.peintre.fondu = !this.fige
+    this.peintre.peindre(this.peinte, genreDe(this.cielVu), lisse(0, 1, this.apparu))
+  }
+
+  /** Ce qu'on voit à cet instant, sous un ciel. */
+  private vueDuMoment(ciel: Ciel): Etat {
     const t = this.naissance ? performance.now() - this.naissance : Infinity
-    this.peinte = this.etat(
+    return this.etat(
       {
         x: this.x.x,
         y: this.y.x,
@@ -1100,12 +1334,63 @@ class Monde {
         ouverture: sorti(t / 1700),
         entree: t / 1000,
         filtre: this.filtre,
-        temps: this.tempsVu,
-        eclair: this.eclair,
+        temps: this.tempsDuDecor(ciel, this.tempsVu),
+        eclair: ciel === 'direct' ? this.eclair : 0,
+        ciel,
+        foudre: this.foudre,
       },
       true,
     )
-    this.peintre.peindre(this.peinte)
+  }
+
+  /**
+   * La mer de la tempête : ses vagues, l'œil qui monte avec elles, le phare, et comment le navire et la bouée
+   * s'y tiennent. `pied` : leur flottaison à l'écran.
+   */
+  private grosTemps(vue: Vue, camera: Etat['camera'], navire: Quatre, bouee: Quatre) {
+    const doux = this.animation === 'sobre'
+    const horloge = this.fige ? INSTANT_FIGE : this.horloge
+    const houle = houleA(doux ? horloge * 0.6 : horloge, doux ? 0.62 : 1)
+    const regard = { camera, x: vue.x }
+    const oeil = 1.55 + 0.5 * hauteurDEau(houle, vue.x * 3, 1)
+    /** La hauteur de l'eau sous un pied (en mètres), vue de l'œil, et à quelle distance. */
+    const sous = ([x, y]: Quatre, decale = 0) => {
+      const w = surLEau(x + decale, Math.min(y, -Math.tan(camera[1]) / 0.83 - 0.016), regard)
+      return w ? { h: hauteurDEau(houle, w[0], w[1]) - (oeil - 1.55), d: w[2] } : { h: 0, d: 90 }
+    }
+    const monte = (p: Quatre) => {
+      const { h, d } = sous(p)
+      return h / d / 0.83
+    }
+    const penche = (p: Quatre, e: number) => {
+      const [a, b] = [sous(p, -e), sous(p, e)]
+      return Math.atan2(b.h - a.h, e * 2 * a.d * 0.83 || 1)
+    }
+    return {
+      navire: monte([navire[0] - navire[2] * 2.5, navire[1], 0, 0]),
+      bouee: monte(bouee),
+      balance: [
+        -penche(bouee, bouee[2] * 0.6) * (doux ? 0.35 : 0.85) + (doux ? 0 : 0.05 * Math.sin(horloge * 1.3)),
+        penche([navire[0] - navire[2] * 2.5, navire[1], 0, 0], navire[2] * 2) * (doux ? 0.3 : 1.15) +
+          (doux ? 0.006 : 0.028) * Math.sin(horloge * 0.83),
+      ],
+      tempete: {
+        // Dans un espace on lit : l'éclair garde son trait, sa lueur baisse d'un tiers pour ne pas laver les textes.
+        foudre: [
+          vue.foudre[0],
+          vue.foudre[1],
+          vue.foudre[2],
+          vue.foudre[3] * (1 - 0.35 * Math.min(1, Math.hypot(vue.x, vue.y))),
+        ] as Quatre,
+        mer: [
+          oeil,
+          0.5 + 0.5 * Math.sin(horloge * 0.41) * Math.sin(horloge * 0.173 + 1),
+          horloge * 0.62,
+          doux ? 0.6 : 1,
+        ] as Quatre,
+        houle,
+      },
+    }
   }
 
   /** Tout ce que le peintre doit savoir pour peindre une vue. `touche` : avec ce que la main y fait. */
@@ -1115,7 +1400,7 @@ class Monde {
     const W = window.innerWidth
     const H = window.innerHeight
     const { x, y } = vue
-    const { instant, L, nuages } = this.lumiereA(vue)
+    const { instant, L, nuages, vagues } = this.lumiereA(vue)
     const A = W / H
     const u = Math.min(W / 1920, H / 940)
     const e = lisse(0, 1, borne(-x))
@@ -1174,8 +1459,9 @@ class Monde {
     const { pluie, neige, brume } = vue.temps
     // Au-dessus des nuages il ne pleut pas ; devant la coque, la pluie s'efface derrière la page.
     const dehors = borne(1 - y * 1.6) * (1 - 0.65 * e)
-    return {
-      temps: this.horloge,
+    const gros = vue.ciel === 'tempete'
+    const etat: Etat = {
+      temps: gros && this.fige ? INSTANT_FIGE : this.horloge,
       position: [x, y],
       surface: y < -0.001 ? mix(-0.66, 0.56, lisse(-0.02, 1, -y)) : -9,
       filtre: vue.filtre,
@@ -1183,7 +1469,7 @@ class Monde {
       camera: [lacet, pitch, vue.roulis],
       lumiere: L,
       couverture: borne(0.42 + nuages * 0.3 + (pluie + neige) * 0.12, 0.42, 0.84),
-      vagues: 0.55 + this.mesure('vagues_m', instant, 0.5) * 0.75,
+      vagues: 0.55 + vagues * 0.75,
       phase,
       astre: this.astreALEcran(L.direction, lacet, pitch, mix(L.rayon, L.rayon * 1.9, borne(y)), astreEntre),
       miroitement: eclat,
@@ -1222,11 +1508,28 @@ class Monde {
         borne(-y * 1.6),
       ],
       meteo: [pluie * dehors, neige * dehors, brume, vue.eclair],
-      ambiance: [maree, borne(this.mesure('vent_kmh', instant, 15) / 60), vue.lampe ?? this.lampeVue],
+      ambiance: [
+        maree,
+        gros ? 1 : borne(this.mesure('vent_kmh', instant, 15) / 60),
+        vue.lampe ?? this.lampeVue,
+      ],
       pavillon: this.pavillon,
       reponse,
       soir: [(lx - 0.5) * A, 0.5 - ly, lr, touche ? this.soir : this.lune ? 1 : 0, le],
+      ombres: touche ? this.ombres : null,
+      tempete: null,
     }
+    if (!gros) return etat
+    // Tout se balance avec la houle : la caméra un peu, ce qui flotte beaucoup. De près, la coque ne bouge pas : on y écrit.
+    if (this.animation === 'cinema')
+      etat.camera[2] += 0.007 * Math.sin(this.horloge * 0.52) * (1 - e) * borne(1 - Math.abs(y) * 1.5)
+    const g2 = this.grosTemps(vue, etat.camera, etat.navire, etat.bouee)
+    etat.navire[1] += g2.navire * (1 - pres)
+    etat.bouee[1] += g2.bouee
+    const [bb, bn, bz] = reponse.balance
+    etat.reponse = { ...reponse, balance: [bb + g2.balance[0]!, bn + g2.balance[1]!, bz] }
+    etat.tempete = g2.tempete
+    return etat
   }
 
   /** Le soleil ou la lune, projeté à l'écran : un disque rond partout, et un rayon nul derrière soi. */

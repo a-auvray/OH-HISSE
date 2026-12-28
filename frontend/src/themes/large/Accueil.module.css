@@ -59,6 +59,8 @@
 }
 
 .enseigne {
+  /* Le grand titre, qui est un lien, s'étend jusque-là : le fanion reste devant. */
+  z-index: 2;
   left: var(--marge);
   top: calc(40 * var(--u));
   display: flex;

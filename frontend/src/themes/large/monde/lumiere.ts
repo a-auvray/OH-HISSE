@@ -1,3 +1,5 @@
+import { hauteurDansLeJour, journee, soleilA } from './astres'
+
 /*
  * La lumière du large : de l'heure réelle aux couleurs du ciel, de l'eau et de
  * l'astre. Tout ici est du calcul pur (testé), le dessin est dans peintre.ts.
@@ -26,24 +28,45 @@ interface Heure {
   halo: number
 }
 
-const HEURES: readonly Heure[] = (
-  [
-    [0, '#030a22 #071e48 #1a576f #9fd0ff #40739f #071638 #04161f #010509', 0.3],
-    [6.2, '#050c26 #0e2248 #2b4c6e #9fc4ff #56749f #0c1938 #05151f #02070e', 0.22],
-    [7.5, '#0d1c52 #2b4a8c #9a86a8 #ff9a7a #8a7fae #1c2a5a #0a2233 #060c18', 0.28],
-    [8.5, '#1f3f8e #6f86c4 #ffb48c #ff7a45 #ffb7a0 #4a5490 #153a52 #10192c', 0.65],
-    [9.2, '#3869b4 #a3b9e0 #ffd9ae #ff9d55 #ffd9bd #7d8db6 #1b4a60 #1d2f44', 0.75],
-    [10.8, '#2f7bc6 #93c3ea #e4eff2 #ffd9a0 #fff6ea #a3b8cd #12546a #29485c', 0.42],
-    [13, '#2574c6 #86c0ea #dbeef4 #ffe2b4 #ffffff #a9bfd0 #0d5a6e #2b4c60', 0.36],
-    [15.3, '#2f74bd #a6c4dc #ffe6bd #ffc06a #fff0d8 #a2abc0 #13536a #2c4356', 0.55],
-    [16.5, '#28589c #d2b3a0 #ffc870 #ff9330 #ffcf98 #8c7a98 #1a4258 #1f2738', 0.85],
-    [17.15, '#182c68 #8f4d7c #ff9445 #ff5f1e #f07c5a #3d2d62 #152f47 #130f22', 0.95],
-    [17.9, '#0c1a50 #2c3d82 #c27a8c #ff7048 #7d5a90 #1f2558 #0b2038 #080a1a', 0.42],
-    [18.8, '#07123a #172c5e #43527c #a9b8ff #425788 #0b1738 #06172a #03070f', 0.24],
-    [20, '#030a22 #071e48 #1a576f #9fd0ff #40739f #071638 #04161f #010509', 0.3],
-    [24, '#030a22 #071e48 #1a576f #9fd0ff #40739f #071638 #04161f #010509', 0.3],
-  ] as const
-).map(([h, c, halo]) => ({ h, couleurs: c.split(' ').map(hexa), halo }))
+const table = (lignes: readonly (readonly [number, string, number])[]): readonly Heure[] =>
+  lignes.map(([h, c, halo]) => ({ h, couleurs: c.split(' ').map(hexa), halo }))
+
+const HEURES = table([
+  [0, '#030a22 #071e48 #1a576f #9fd0ff #40739f #071638 #04161f #010509', 0.3],
+  [6.2, '#050c26 #0e2248 #2b4c6e #9fc4ff #56749f #0c1938 #05151f #02070e', 0.22],
+  [7.5, '#0d1c52 #2b4a8c #9a86a8 #ff9a7a #8a7fae #1c2a5a #0a2233 #060c18', 0.28],
+  [8.5, '#1f3f8e #6f86c4 #ffb48c #ff7a45 #ffb7a0 #4a5490 #153a52 #10192c', 0.65],
+  [9.2, '#3869b4 #a3b9e0 #ffd9ae #ff9d55 #ffd9bd #7d8db6 #1b4a60 #1d2f44', 0.75],
+  [10.8, '#2f7bc6 #93c3ea #e4eff2 #ffd9a0 #fff6ea #a3b8cd #12546a #29485c', 0.42],
+  [13, '#2574c6 #86c0ea #dbeef4 #ffe2b4 #ffffff #a9bfd0 #0d5a6e #2b4c60', 0.36],
+  [15.3, '#2f74bd #a6c4dc #ffe6bd #ffc06a #fff0d8 #a2abc0 #13536a #2c4356', 0.55],
+  [16.5, '#28589c #d2b3a0 #ffc870 #ff9330 #ffcf98 #8c7a98 #1a4258 #1f2738', 0.85],
+  [17.15, '#182c68 #8f4d7c #ff9445 #ff5f1e #f07c5a #3d2d62 #152f47 #130f22', 0.95],
+  [17.9, '#0c1a50 #2c3d82 #c27a8c #ff7048 #7d5a90 #1f2558 #0b2038 #080a1a', 0.42],
+  [18.8, '#07123a #172c5e #43527c #a9b8ff #425788 #0b1738 #06172a #03070f', 0.24],
+  [20, '#030a22 #071e48 #1a576f #9fd0ff #40739f #071638 #04161f #010509', 0.3],
+  [24, '#030a22 #071e48 #1a576f #9fd0ff #40739f #071638 #04161f #010509', 0.3],
+])
+
+/**
+ * La même journée sous la tempête : acier et vert de gris à midi, cuivre et sang au couchant, bleu de nuit ensuite.
+ * Tout y est sombre : l'encre claire s'y lit, même quand la foudre éclaire les nuages.
+ */
+const TEMPETES = table([
+  [0, '#04070f #0a1420 #15242e #a9c8ee #33475a #060b13 #07191f #010406', 0.3],
+  [6.4, '#060a16 #111a2c #202d3c #a9c0e8 #3f5068 #0a101c #081a22 #02050a', 0.26],
+  [8.0, '#141a30 #2c2f48 #5e5266 #e0a0a0 #6a6078 #141a2c #0d2630 #070a12', 0.42],
+  [9.0, '#262e42 #4c4c62 #927a78 #ffb48c #9a8a90 #202636 #12333c #0c131a', 0.7],
+  [10.8, '#2a3942 #4a5d64 #76888a #ffe9c4 #87979a #1d2a32 #0f3b42 #121e26', 0.72],
+  [13, '#2c3c46 #4e626a #74878a #fff2d2 #8c9ea0 #1e2b33 #0e3d44 #14222a', 0.8],
+  [15.3, '#2b3742 #545c62 #8c8474 #ffdc9c #a09684 #202932 #10383e #141d24', 0.82],
+  [16.5, '#252640 #4b3f58 #a0684e #ff8f3e #8e6670 #1d1c30 #122c38 #0c0f18', 0.95],
+  [17.15, '#1a1c3c #3a2f52 #8c5048 #ff6e2c #775066 #151529 #0f2433 #09080f', 0.95],
+  [17.9, '#0b1024 #22203c #54304a #ff6a52 #54384e #0d0d1c #0a1923 #05060d', 0.5],
+  [18.8, '#070d1c #131f33 #232f40 #a9b8ff #36465c #080e1a #08181f #02050a', 0.3],
+  [20, '#04070f #0a1420 #15242e #a9c8ee #33475a #060b13 #07191f #010406', 0.3],
+  [24, '#04070f #0a1420 #15242e #a9c8ee #33475a #060b13 #07191f #010406', 0.3],
+])
 
 /** Le jour de référence, celui pour lequel les couleurs ont été réglées (24 décembre, Ouistreham). */
 export const LEVER = 8.92
@@ -85,13 +108,13 @@ export interface Lumiere {
   lampes: number
 }
 
-/** La lumière à une heure du jour de référence. */
-export function lumiere(heure: number): Lumiere {
+/** La lumière à une heure du jour de référence. `hausse` : ce que le soleil a de plus haut ce jour-là, en radians. */
+export function lumiere(heure: number, hausse = 0, heures = HEURES): Lumiere {
   const h = ((heure % 24) + 24) % 24
   let i = 0
-  while (i < HEURES.length - 2 && HEURES[i + 1]!.h <= h) i++
-  const a = HEURES[i]!
-  const b = HEURES[i + 1]!
+  while (i < heures.length - 2 && heures[i + 1]!.h <= h) i++
+  const a = heures[i]!
+  const b = heures[i + 1]!
   const t = lisse(a.h, b.h, h)
   const halo = mix(a.halo, b.halo, t)
   const couleurs = a.couleurs.map((c, k) => c.map((v, n) => mix(v, b.couleurs[k]![n]!, t)) as Couleur)
@@ -102,7 +125,7 @@ export function lumiere(heure: number): Lumiere {
   if (jour) {
     const u = (h - LEVER) / (COUCHER - LEVER)
     azimut = mix(0.62, -0.6, u)
-    elevation = Math.sin(Math.PI * borne(u, -0.2, 1.2)) * 0.3
+    elevation = Math.sin(Math.PI * borne(u, -0.2, 1.2)) * 0.3 + hausse
     if (u < 0 || u > 1) elevation = -0.07 * Math.min(1, Math.abs(u < 0 ? u : u - 1) * 9)
     const d = lisse(0.02, 0.2, elevation)
     const force = mix(1.5, 2.6, d) * lisse(-0.06, 0.02, elevation)
@@ -132,14 +155,71 @@ export function lumiere(heure: number): Lumiere {
   }
 }
 
-/** Une nouvelle lune connue (6 janvier 2000, 18 h 14 TU) et la durée moyenne d'une lunaison. */
-const NOUVELLE_LUNE = Date.UTC(2000, 0, 6, 18, 14)
-const LUNAISON = 29.530588853 * 864e5
+/** Le soleil des couleurs réglées est au plus bas de l'année ; au-delà de sa hauteur de midi, l'image se tasse. */
+const DECLINAISON_REGLEE = -23.42
+const MIDI_REGLE = 17.4
+const TASSE = 4.5
+/** Une vraie hauteur, en degrés, dans l'image, en radians : juste jusqu'à 17,4°, puis tassée pour rester dans le cadre. */
+export const hauteurPeinte = (degres: number): number =>
+  ((degres <= MIDI_REGLE ? degres : MIDI_REGLE + TASSE * (1 - Math.exp(-(degres - MIDI_REGLE) / TASSE))) *
+    Math.PI) /
+  180
 
-/** Où en est la lune : 0 nouvelle, 0,25 premier quartier, 0,5 pleine, 0,75 dernier quartier. */
-export function phaseDeLaLune(instant: number): number {
-  const p = ((instant - NOUVELLE_LUNE) / LUNAISON) % 1
-  return p < 0 ? p + 1 : p
+export interface Instant {
+  /** L'heure du jour de référence qui a la même lumière. */
+  reference: number
+  hausse: number
+}
+
+const heures = (n: number | string): number => {
+  const d = new Date(n)
+  return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600
+}
+
+let calculee: { jour: string; lever: number; coucher: number; declinaison: number } | null = null
+
+/**
+ * Le vrai moment du jour : `soleil` donne le lever et le coucher annoncés à Ouistreham ; pour un jour sans annonce
+ * (ou sans réseau), ils sont calculés.
+ */
+export function momentDuJour(
+  instant: number,
+  soleil: readonly { lever: string; coucher: string }[] = [],
+): Instant {
+  const jour = new Date(instant).toDateString()
+  if (calculee?.jour !== jour) {
+    const { lever, coucher } = journee(instant)
+    calculee = { jour, lever, coucher, declinaison: soleilA((lever + coucher) / 2).declinaison }
+  }
+  const annonce = soleil.find((s) => new Date(s.lever).toDateString() === jour)
+  const lever = heures(annonce?.lever ?? calculee.lever)
+  const coucher = heures(annonce?.coucher ?? calculee.coucher)
+  const h = heures(instant)
+  const u = (h - lever) / (coucher - lever)
+  // L'arc réglé est celui du solstice d'hiver ; les autres jours s'en écartent de la vraie différence de hauteur.
+  const hausse =
+    u > 0 && u < 1
+      ? hauteurPeinte(hauteurDansLeJour(calculee.declinaison, u)) -
+        hauteurPeinte(hauteurDansLeJour(DECLINAISON_REGLEE, u))
+      : 0
+  return { reference: heureDeReference(h, lever, coucher), hausse }
+}
+
+/** La lumière de la tempête au même moment ; `degage` : 1 au-dessus des nuages, où le ciel reste celui de l'heure. */
+export function lumiereDeTempete({ reference, hausse }: Instant, degage = 0): Lumiere {
+  const l = lumiere(reference, hausse, TEMPETES)
+  if (degage <= 0) return l
+  // Là-haut le bleu est profond, même à midi : on lit les pages à l'encre claire, et la foudre se voit.
+  const claire = ternir(lumiere(reference, hausse), 0.16)
+  claire.couleurs = claire.couleurs.map((c, i) => {
+    const clarte = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    const plafond = i === 4 ? 0.34 : 0.13
+    return c.map((v) => (v * plafond) / (plafond + clarte)) as Couleur
+  })
+  return {
+    ...claire,
+    couleurs: l.couleurs.map((c, i) => c.map((v, n) => mix(v, claire.couleurs[i]![n]!, degage)) as Couleur),
+  }
 }
 
 /** L'élan de l'appli : deux tractions sur la corde. « Oh… hisse ! » */

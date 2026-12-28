@@ -9,7 +9,6 @@ import {
   LEVER,
   lumiere,
   pasDeRessort,
-  phaseDeLaLune,
   tempsQuIlFait,
   ternir,
 } from './lumiere'
@@ -17,14 +16,6 @@ import {
 const luminance = ([r, v, b]: readonly number[]) => 0.2126 * r! + 0.7152 * v! + 0.0722 * b!
 
 describe('la lumière du monde', () => {
-  it('suit la lune : presque pleine le 24 décembre 2026, nouvelle le 9', () => {
-    expect(Math.abs(phaseDeLaLune(Date.UTC(2026, 11, 24, 12)) - 0.5)).toBeLessThan(0.04)
-    const nouvelle = phaseDeLaLune(Date.UTC(2026, 11, 9, 0))
-    expect(Math.min(nouvelle, 1 - nouvelle)).toBeLessThan(0.04)
-    // Avant la lune de référence, la phase reste entre 0 et 1.
-    expect(phaseDeLaLune(0)).toBeGreaterThanOrEqual(0)
-  })
-
   it('cale le ciel sur le lever et le coucher du jour, été comme hiver', () => {
     expect(heureDeReference(LEVER)).toBeCloseTo(LEVER)
     expect(heureDeReference(COUCHER)).toBeCloseTo(COUCHER)

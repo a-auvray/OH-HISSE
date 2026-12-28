@@ -65,6 +65,12 @@ html[data-theme='large'] {
   background: #030a14;
 }
 
+/* Pendant un voyage, rien ne se sélectionne : un appui à côté de la page surlignerait tout. */
+html[data-theme='large'][data-voyage] {
+  overflow: hidden;
+  user-select: none;
+}
+
 [data-theme='large'] body {
   background: none;
   color: var(--blanc-voile);

@@ -53,11 +53,18 @@ export function Fanion({ titres, children }: { titres: readonly string[]; childr
   )
 }
 
+/** Une réponse plus courte que cela tient dans la place du fanion, sans pendre sur la page. */
+const COURTE = 40
+
 /** Ce que le rappel répond quand on le reporte : la même étoffe, le temps de lire. */
-export function Reponse({ children }: { children: ReactNode }) {
+export function Reponse({ children }: { children: string }) {
   return (
     <div className={styles.fanion}>
-      <p className={`${styles.etoffe} ${styles.reponse}`} role="status">
+      <p
+        className={`${styles.etoffe} ${styles.reponse}`}
+        data-court={children.length < COURTE || undefined}
+        role="status"
+      >
         {children}
       </p>
     </div>

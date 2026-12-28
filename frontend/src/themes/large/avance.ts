@@ -32,8 +32,7 @@ const LECTURES: Record<IdEspace, () => void> = {
   marine: () => {
     void api.GET('/api/marine/spots', avance)
     const plage = monde.conditions?.spot.id
-    if (plage)
-      void api.GET('/api/marine/conditions', { params: { query: { spot_id: plage } }, ...avance })
+    if (plage) void api.GET('/api/marine/conditions', { params: { query: { spot_id: plage } }, ...avance })
   },
   objectifs: () => {
     void api.GET('/api/objectifs', avance)

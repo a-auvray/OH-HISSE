@@ -13,6 +13,7 @@ import { Coque } from './Coque'
 const theme = {
   id: 'large',
   animation: 'immobile',
+  ciel: 'direct',
   themes: [],
   favoris: [],
 } as unknown as ContexteThemeValeur
