@@ -40,3 +40,54 @@ export function relire(attendue: Attendue): Etat | null {
     return null
   }
 }
+
+const CORRECTION = 'oh-hisse.correction-commencee.v1'
+
+/** Ce que dit une séance, sans les clés que chaque ouverture redonne à ses lignes. */
+const empreinte = (f: Formulaire): string =>
+  JSON.stringify(f, (cle, v: unknown) => (cle === 'cle' ? undefined : v))
+
+export const estCorrigee = (f: Formulaire, origine: Formulaire): boolean =>
+  empreinte(f) !== empreinte(origine)
+
+/** Les changements d'une séance déjà enregistrée, avec ce qu'elle disait quand on les a commencés. */
+export function garderCorrection(id: string, origine: Formulaire, { formulaire, traces, vises }: Etat): void {
+  try {
+    const garde = { id, origine: empreinte(origine), formulaire, traces: [...traces], vises }
+    localStorage.setItem(CORRECTION, JSON.stringify(garde))
+  } catch {
+    // Stockage refusé : la correction vit le temps de la page.
+  }
+}
+
+/** Oublie la correction de cette séance ; celle d'une autre reste. */
+export function oublierCorrection(id: string): void {
+  try {
+    if (lireCorrection()?.id === id) localStorage.removeItem(CORRECTION)
+  } catch {
+    // Rien n'était gardé.
+  }
+}
+
+/** La correction commencée, si la séance n'a pas changé depuis. */
+export function relireCorrection(id: string, origine: Formulaire): Etat | null {
+  try {
+    const garde = lireCorrection()
+    if (garde?.id !== id || garde.origine !== empreinte(origine)) return null
+    const f = garde.formulaire
+    if (!Array.isArray(f?.groupes) || !Array.isArray(f.renfo) || !Array.isArray(garde.traces)) return null
+    reserverCles(f)
+    return { formulaire: f, traces: new Set(garde.traces), vises: garde.vises ?? {} }
+  } catch {
+    return null
+  }
+}
+
+const lireCorrection = () =>
+  JSON.parse(localStorage.getItem(CORRECTION) ?? 'null') as {
+    id: string
+    origine: string
+    formulaire: Formulaire
+    traces: string[]
+    vises: Record<string, string>
+  } | null

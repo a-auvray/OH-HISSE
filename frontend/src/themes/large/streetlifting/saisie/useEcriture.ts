@@ -12,11 +12,12 @@ import {
 } from '../../../../espaces/streetlifting/formulaire'
 import { changerExercice } from '../../../../espaces/streetlifting/gestes'
 import type { EtatSaisie } from '../../../../espaces/streetlifting/useSaisie'
-import { garder, oublier } from './brouillon'
+import { estCorrigee, garder, garderCorrection, oublier, oublierCorrection } from './brouillon'
 import {
   comprendre,
   confirmer,
   cran,
+  dejaEcrite,
   enlever,
   entame,
   type Etat,
@@ -64,6 +65,7 @@ export function useEcriture({
   catalogue,
   seances,
   depart,
+  origine,
   page,
 }: {
   saisie: EtatSaisie
@@ -72,6 +74,8 @@ export function useEcriture({
   seances: readonly SeanceLue[]
   /** Ce qui était tracé à l'ouverture. */
   depart: Pick<Etat, 'traces' | 'vises'>
+  /** La séance telle qu'elle est enregistrée, quand on la corrige. */
+  origine: Formulaire | null
   /** Où chercher le nombre actif. */
   page: RefObject<HTMLElement | null>
 }) {
@@ -115,12 +119,28 @@ export function useEcriture({
   useEffect(() => {
     if (saisie.bilan && !saisie.id) oublier()
   }, [saisie.bilan, saisie.id])
+  // Une correction commencée aussi : partir la garde, l'enregistrer ou l'annuler l'oublie.
+  const corrigee = !!origine && !saisie.bilan && estCorrigee(formulaire, origine)
+  useEffect(() => {
+    if (!saisie.id || !origine) return
+    if (corrigee) garderCorrection(saisie.id, origine, { formulaire, ...marques })
+    else oublierCorrection(saisie.id)
+  }, [saisie.id, origine, corrigee, formulaire, marques])
 
   function appliquer(e: Etat) {
     saisie.setFormulaire(e.formulaire)
     setMarques({ traces: e.traces, vises: e.vises })
     if (question) setQuestion(null)
     if (saisie.problemes.length) saisie.setProblemes([])
+  }
+  /** Revient à la séance telle qu'elle est enregistrée. */
+  function annulerLaCorrection() {
+    if (!origine) return
+    setFrappe(null)
+    setEnleve(null)
+    const e = dejaEcrite(origine)
+    appliquer(e)
+    commencer(e)
   }
   /** Va à un nombre et lui donne le clavier. */
   function viser(ici: Main) {
@@ -364,6 +384,8 @@ export function useEcriture({
     frappe: frappe?.texte ?? null,
     question,
     enleve: enleve?.nom ?? null,
+    corrigee,
+    annulerLaCorrection,
     avant,
     appliquer,
     viser,

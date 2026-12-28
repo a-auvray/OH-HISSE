@@ -285,6 +285,20 @@ describe('La saisie du Large', () => {
     )
   })
 
+  it('garde une correction commencée, et sait revenir à la séance enregistrée', async () => {
+    const u = userEvent.setup()
+    const { unmount } = await ouvrir('/streetlifting/saisie/3')
+    expect(screen.queryByRole('button', { name: 'Annuler mes changements' })).toBeNull()
+    await u.click(nombre('Lest'))
+    await u.keyboard('27,5')
+    unmount()
+    await ouvrir('/streetlifting/saisie/3')
+    expect(nombre('Lest')).toHaveAttribute('aria-valuetext', '27,5 kg')
+    await u.click(screen.getByRole('button', { name: 'Annuler mes changements' }))
+    expect(nombre('Lest')).toHaveAttribute('aria-valuetext', '30 kg')
+    expect(localStorage.length).toBe(0)
+  })
+
   it('demande avant de supprimer', async () => {
     const u = userEvent.setup()
     await ouvrir('/streetlifting/saisie/3')

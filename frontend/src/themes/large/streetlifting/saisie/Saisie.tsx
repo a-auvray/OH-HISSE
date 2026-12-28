@@ -12,7 +12,7 @@ import { Pochoir } from '../../pieces/Pochoir'
 import { attendrePolice, policePrete, preparerLesGrains } from '../../pieces/rouleau'
 import { seriesDejaHissees } from '../series'
 import { Carene, Recap } from './Bas'
-import { relire } from './brouillon'
+import { relire, relireCorrection } from './brouillon'
 import { Choix } from './Choix'
 import { Cote } from './Cote'
 import { dejaEcrite, type Etat, type Exo, lire, peindreHissees, toutTracer } from './ecriture'
@@ -70,6 +70,13 @@ export function SaisieLarge() {
   const blocs = useBlocs()
 
   const { exercices, formulaire, catalogue, problemes } = saisie
+  // Une séance enregistrée s'ouvre telle qu'elle est, ou telle qu'on avait commencé à la corriger.
+  const [correction, setCorrection] = useState<{ origine: Formulaire; commencee: Etat | null } | null>(null)
+  if (id && formulaire && !correction) {
+    const commencee = relireCorrection(id, formulaire)
+    setCorrection({ origine: formulaire, commencee })
+    if (commencee) saisie.setFormulaire(commencee.formulaire)
+  }
   const probleme = exercices.etat === 'erreur' ? exercices.message : !formulaire && problemes[0]
   if (probleme)
     return (
@@ -98,7 +105,8 @@ export function SaisieLarge() {
       seances={seances.etat === 'pret' ? seances.valeur : []}
       seance={duJour.etat === 'pret' ? duJour.valeur : null}
       blocs={blocs.etat === 'pret' ? blocs.valeur : []}
-      depart={() => departDe(formulaire, id, arrivee, repris)}
+      depart={() => departDe(formulaire, id, arrivee, correction?.commencee ?? repris)}
+      origine={correction?.origine ?? null}
     />
   )
 }
@@ -140,6 +148,7 @@ function Page({
   seance,
   blocs,
   depart,
+  origine,
 }: {
   saisie: EtatSaisie
   formulaire: Formulaire
@@ -148,10 +157,12 @@ function Page({
   seance: SeanceDuJour | null
   blocs: readonly BlocLu[]
   depart: () => Etat
+  /** La séance telle qu'elle est enregistrée, quand on la corrige. */
+  origine: Formulaire | null
 }) {
   const [ouverture] = useState(depart)
   const page = useRef<HTMLFormElement>(null)
-  const ecriture = useEcriture({ saisie, formulaire, catalogue, seances, depart: ouverture, page })
+  const ecriture = useEcriture({ saisie, formulaire, catalogue, seances, depart: ouverture, origine, page })
   const [{ u, ...taille }, mesurer] = useTaille()
   usePolice()
   const { exos, actif } = ecriture

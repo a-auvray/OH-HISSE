@@ -620,6 +620,15 @@ button.periode[aria-expanded='true'] {
   left: auto;
 }
 
+/* Rangés sous le chiffre du jour, ils tiennent dans leur colonne au lieu de couvrir la séance d'à côté. */
+.porteur:not([data-vers$='gauche']) > .gestes {
+  left: calc(-36 * var(--u));
+}
+
+.porteur[data-vers$='gauche'] > .gestes {
+  right: calc(-19 * var(--u));
+}
+
 /* La souris passe de la séance à ses gestes sans tomber dans le vide. */
 .gestes::before {
   content: '';
@@ -648,7 +657,7 @@ button.periode[aria-expanded='true'] {
 
 .gestes button {
   height: max(36px, calc(42 * var(--u)));
-  padding: 0 calc(12 * var(--u) + 1px);
+  padding: 0 calc(6 * var(--u) + 1px);
   color: var(--blanc-voile);
   font: 620 max(16px, calc(19 * var(--u))) / 1 var(--police-grande);
   font-stretch: 85%;

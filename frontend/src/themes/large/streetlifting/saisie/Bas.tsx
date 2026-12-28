@@ -269,6 +269,11 @@ export function Carene({ saisie, ecriture }: { saisie: EtatSaisie; ecriture: Ecr
           Ajouter ton poids
         </button>
       )}
+      {ecriture.corrigee && (
+        <button type="button" className={styles.lien} onClick={ecriture.annulerLaCorrection}>
+          Annuler mes changements
+        </button>
+      )}
       {saisie.id && (
         <button
           type="button"

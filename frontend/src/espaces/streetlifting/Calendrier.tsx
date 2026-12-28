@@ -103,7 +103,15 @@ export function Calendrier() {
     <section className={styles.calendrier}>
       <header className={styles.entete}>
         <h1 className={`${ui.titre} ${styles.mois}`}>{MOIS.format(new Date(annee, mois, 1))}</h1>
-        <div className={styles.commandes}>
+        <div className={styles.commandes} data-occupe={coloriage.actif || aPoser !== null || undefined}>
+          {/* À la place du filtre, le temps de choisir : le mois, dessous, ne bouge pas. */}
+          <p role="status" className={styles.consigne}>
+            {aPoser && `À quel jour mettre « ${nomDe(aPoser)} » ?`}
+            {coloriage.actif &&
+              (coloriage.depart
+                ? 'Choisis maintenant le dernier jour. Tu peux changer de mois.'
+                : 'Glisse la souris du premier au dernier jour, ou touche le premier puis le dernier.')}
+          </p>
           <button
             type="button"
             className={ui.bouton}
@@ -136,30 +144,15 @@ export function Calendrier() {
             className={ui.bouton}
             aria-pressed={coloriage.actif}
             onClick={() => {
-              c.setAPoser(null)
-              if (coloriage.actif) coloriage.arreter()
+              if (aPoser) setAPoser(null)
+              else if (coloriage.actif) coloriage.arreter()
               else coloriage.commencer()
             }}
           >
-            {coloriage.actif ? 'Annuler' : 'Colorier une période'}
+            {coloriage.actif || aPoser ? 'Annuler' : 'Colorier une période'}
           </button>
         </div>
       </header>
-
-      <p role="status" className={styles.consigne} data-vide={(!coloriage.actif && !aPoser) || undefined}>
-        {aPoser && (
-          <>
-            À quel jour mettre « {nomDe(aPoser)} » ?{' '}
-            <button type="button" className={ui.bouton} onClick={() => setAPoser(null)}>
-              Annuler
-            </button>
-          </>
-        )}
-        {coloriage.actif &&
-          (coloriage.depart
-            ? 'Choisis maintenant le dernier jour. Tu peux changer de mois.'
-            : 'Glisse la souris du premier au dernier jour, ou touche le premier puis le dernier.')}
-      </p>
 
       {c.erreurs.map((message, i) => (
         <p key={i} className={ui.erreur}>
@@ -382,7 +375,12 @@ function Case({
         }
         onClick={() => ouvrir(s)}
       >
-        <span className={styles.nomSeance}>{nomDe(s)}</span>
+        {/* « 5×5 » et « +1 » restent accrochés au nom qu'ils suivent. */}
+        <span className={styles.nomSeance}>
+          {nomDe(s)
+            .split(/(\S+ \d\S*(?: \+\d+)?)/)
+            .map((bout, i) => (i % 2 ? <span key={i}>{bout}</span> : bout))}
+        </span>
         <span className="sr-only">
           , {TYPES_SEANCE[type]}, {dit}
         </span>

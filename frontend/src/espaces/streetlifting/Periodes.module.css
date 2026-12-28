@@ -225,7 +225,7 @@ button.periode:hover {
  * les dates aussi : les noms gardent la place.
  */
 :global(html[data-theme='large']) .duree,
-:global(html[data-theme='large']) .liste:has(li:nth-child(4)) .periode > span:last-child {
+:global(html[data-theme='large']) .liste[data-serree] .periode > span:last-child {
   position: absolute;
   width: 1px;
   height: 1px;

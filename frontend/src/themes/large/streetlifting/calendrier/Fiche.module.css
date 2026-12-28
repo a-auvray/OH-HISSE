@@ -95,6 +95,9 @@
 /* Toujours sous la main : si le texte est plus long que la fiche, c'est lui qui défile. */
 .gestes {
   flex: none;
+  gap: calc(7 * var(--u));
+  /* Trois gestes sur une ligne, même en petit : ils prennent sur la gouttière. */
+  margin-right: calc(-38 * var(--u));
   padding: 6px 0 calc(11 * var(--u));
 }
 
@@ -118,6 +121,11 @@
   transition:
     background-color 0.2s,
     transform 0.2s;
+}
+
+.fiche .gestes .bouton,
+.fiche .gestes .principal {
+  padding: 0 calc(15 * var(--u));
 }
 
 .fiche .bouton:hover {
