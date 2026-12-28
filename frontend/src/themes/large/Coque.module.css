@@ -180,7 +180,7 @@
   transition: transform 0.7s var(--glisse);
 }
 
-/* La place du rappel : ce qui reste entre les onglets et le retour. */
+/* La place du rappel : ce qui reste entre les onglets et le retour, un peu plus serré qu'eux. */
 .rappel {
   flex: 1 1 52px;
   align-self: center;
@@ -188,7 +188,15 @@
   justify-content: flex-end;
   min-width: 52px;
   height: 0;
+  margin-inline: calc(-26 * var(--u));
   container-type: inline-size;
+}
+
+/* Rien n'attend : elle ne prend rien, pas même un écart. */
+.rappel:empty {
+  flex: none;
+  min-width: 0;
+  margin-inline: calc(-54 * var(--u)) 0;
 }
 
 .retour {

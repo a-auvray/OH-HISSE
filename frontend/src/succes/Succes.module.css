@@ -312,7 +312,7 @@
 /* ================= Le large : les succès pendent à une drisse, frappés dans le métal ================= */
 
 :global(html[data-theme='large']) .entete {
-  flex: 1;
+  flex: 0 1 auto;
   justify-content: flex-start;
   gap: 6px calc(40 * var(--u));
   width: auto;
