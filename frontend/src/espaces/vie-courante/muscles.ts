@@ -43,7 +43,7 @@ export interface BilanMuscles {
  * De quoi expliquer le chiffre de récupération : les muscles encore fatigués, celui qui fixe le délai
  * (le gros muscle le plus long, comme dans le moteur) et le nombre de muscles prêts. Null sans détail.
  */
-export function bilanMuscles({ muscles, restant_h }: Recuperation, visibles = 6): BilanMuscles | null {
+export function bilanMuscles({ muscles, restant_h }: Recuperation, visibles = 3): BilanMuscles | null {
   if (!muscles?.length) return null
   const enCours = musclesEnCours(muscles)
   const gros = muscles.filter((m) => m.gros && m.restant_h > 0).sort((a, b) => b.restant_h - a.restant_h)[0]
@@ -60,3 +60,23 @@ export function bilanMuscles({ muscles, restant_h }: Recuperation, visibles = 6)
     prets: muscles.length - enCours.length,
   }
 }
+
+/** Comment lire la liste : ce que dit le gras, et ce qu'un délai change à la séance. Vide s'il n'y a rien à dire. */
+export function regleMuscles({ premiers, suivants, decisif }: BilanMuscles): string {
+  const seuils = [...premiers, ...suivants].some((m) => m.niveau !== 'bientot')
+  return [
+    ...(decisif ? ['En gras, le muscle qui fixe le délai.'] : []),
+    ...(seuils ? ['Plus de 24 h : séance allégée. Plus de 48 h : pas de max.'] : []),
+  ].join(' ')
+}
+
+const QUAND = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Europe/Paris',
+})
+
+/** Quand reprendre fort : « mardi 18 h 18 », en un seul bloc. Sans date connue : « bientôt ». */
+export const finDeRecuperation = (fin: string | null | undefined): string =>
+  fin ? QUAND.format(new Date(fin)).replace(/\s*(\d{2}):(\d{2})/, ' $1\u00a0h\u00a0$2') : 'bientôt'

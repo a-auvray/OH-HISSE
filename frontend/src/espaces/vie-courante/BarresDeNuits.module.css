@@ -123,7 +123,7 @@
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.72rem;
+  font-size: 15px;
   line-height: 18px;
   color: var(--texte-doux);
   white-space: nowrap;
@@ -147,7 +147,7 @@
   position: absolute;
   right: calc(100% + 8px);
   top: -0.7em;
-  font-size: 0.72rem;
+  font-size: 15px;
   line-height: 1.4;
   color: var(--texte-doux);
   white-space: nowrap;
@@ -203,8 +203,8 @@
  */
 :global(html[data-theme='large']) .graphique {
   --rai: var(--barre, var(--blanc-voile));
-  --gouttiere: max(34px, calc(44 * var(--u)));
-  --pied: max(38px, calc(46 * var(--u)));
+  --gouttiere: max(38px, calc(44 * var(--u)));
+  --pied: max(42px, calc(46 * var(--u)));
 }
 
 :global(html[data-theme='large']) .colonnes {
@@ -299,7 +299,7 @@
   line-height: 1.16;
   text-align: center;
   white-space: normal;
-  font-size: max(13px, calc(16 * var(--u)));
+  font-size: max(15px, calc(16 * var(--u)));
   font-weight: 500;
 }
 
@@ -310,7 +310,7 @@
 
 :global(html[data-theme='large']) .repere span {
   color: inherit;
-  font-size: max(13px, calc(15 * var(--u)));
+  font-size: max(15px, calc(16 * var(--u)));
   font-weight: 500;
 }
 

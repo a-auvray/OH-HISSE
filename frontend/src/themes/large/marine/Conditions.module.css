@@ -214,6 +214,56 @@
   font: 650 1em / 1.35 var(--police-texte);
 }
 
+/* Le nom se touche, et le grand chiffre avec lui : la prise couvre tout l'instrument. */
+.instrument {
+  position: relative;
+}
+.nom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.nom::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.nom::after {
+  content: '';
+  width: 0.42em;
+  height: 0.42em;
+  border: solid currentcolor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+.nom[aria-expanded='true']::after {
+  transform: rotate(135deg);
+}
+.nom:hover {
+  text-decoration: underline 1px;
+  text-underline-offset: 4px;
+}
+.nom:focus-visible {
+  outline: none;
+}
+.nom:focus-visible::before {
+  outline: 2px solid var(--fanal);
+  outline-offset: 6px;
+  border-radius: 6px;
+}
+
+.complement {
+  animation: poser 0.3s var(--glisse) backwards;
+}
+
 .valeur {
   grid-row: 1;
   display: flex;
@@ -262,9 +312,47 @@
   color: var(--fanal);
 }
 
-:global(html:not([data-animations='cinema'])) :is(.mot b, .dit > *, .instrument) {
+:global(html:not([data-animations='cinema'])) :is(.mot b, .dit > *, .instrument, .complement) {
   animation: none;
 }
-:global(html[data-animations='immobile']) :is(.dessus, .bouton) {
+:global(html[data-animations='immobile']) :is(.dessus, .bouton, .nom::after) {
   transition: none;
+}
+
+/* ---------- écran étroit : tout se suit, et la page défile ---------- */
+@media (max-width: 899px) {
+  .page {
+    --u: clamp(0.6px, calc(100vw / 760), 1px);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow: hidden auto;
+    padding-bottom: 64px;
+  }
+  .dessus {
+    display: contents;
+  }
+  .reponse,
+  .instruments,
+  .pied {
+    position: static;
+    width: auto;
+    margin: 0 var(--marge);
+  }
+  .reponse {
+    flex-direction: column;
+    gap: 0;
+  }
+  .dit {
+    padding-top: 16px;
+  }
+  .instruments {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px 24px;
+  }
+  .pied {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
 }

@@ -2,9 +2,10 @@ import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Link } from 'react-router'
 
 import type { EtatDuJour } from '../../../api/types'
+import { Depliant } from '../../../commun/Depliant'
 import { heuresRestantes, kg, nombre } from '../../../commun/format'
 import { noterEcart, noterNuit, peser, useEtatDuJour } from '../../../espaces/vie-courante/etat'
-import { musclesEnCours } from '../../../espaces/vie-courante/muscles'
+import { bilanMuscles, finDeRecuperation, regleMuscles } from '../../../espaces/vie-courante/muscles'
 import { MusclesFatigues } from '../../../espaces/vie-courante/MusclesFatigues'
 import { SemaineDeNuits } from '../../../espaces/vie-courante/SemaineDeNuits'
 import { useTheme } from '../../contexte'
@@ -14,13 +15,6 @@ import { Filin } from '../pieces/Filin'
 import styles from './Aujourdhui.module.css'
 import { SaisieNuit } from './SaisieNuit'
 import { useCiel } from './useCiel'
-
-const QUAND = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Paris',
-})
 
 const VERDICTS = {
   oui: 'Ce soir, t’as le droit.',
@@ -32,8 +26,8 @@ const VERDICTS = {
 const MONTEE = 1500
 
 /**
- * Vie courante au Large : on est monté dans le ciel. Le chiffre de la récupération
- * remplit l'écran ; dessous, posés sur les nuages, la nuit, le poids et l'écart.
+ * Vie courante au Large : on est monté dans le ciel. La réponse du jour remplit l'écran, avec ce qui la
+ * freine à côté ; dessous, posés sur l'eau et alignés, la nuit, le poids et l'écart.
  * Le ciel a son encre, et chaque bloc posé sur l'eau la sienne : le monde les choisit d'après la lumière derrière eux.
  */
 export function AujourdhuiLarge() {
@@ -72,14 +66,8 @@ const pourcent = (part: number) => (part >= 1 ? 100 : Math.min(99, Math.round(pa
 
 function Recuperation({ recuperation: r }: { recuperation: EtatDuJour['recuperation'] }) {
   const chiffre = useMontee(r.progression)
-  // Tout est prêt : une phrase suffit. Sinon, le détail a sa place au milieu du ciel.
-  const fatigues = musclesEnCours(r.muscles).length > 0
-
-  const baignade = r.recup_active_conseillee && (
-    <Link to="/marine/assistant" className={styles.lien}>
-      Une baignade courte t’aiderait&nbsp;: l’assistant de sortie <i aria-hidden="true">→</i>
-    </Link>
-  )
+  const bilan = bilanMuscles(r)
+  const regle = bilan ? regleMuscles(bilan) : ''
 
   return (
     <>
@@ -105,34 +93,30 @@ function Recuperation({ recuperation: r }: { recuperation: EtatDuJour['recuperat
             </b>
           </span>
         </p>
-        <div className={styles.dit}>
-          {!r.recupere && (
-            <p className={styles.reste}>
-              <b>{heuresRestantes(r.restant_h)} h</b> <span>restantes</span>
-            </p>
-          )}
-          <p className={styles.phrase}>
-            {r.recupere
-              ? 'Tu es récupéré : la prochaine séance peut être intense.'
-              : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
-          </p>
-          {r.raisons.length > 0 && (
+        <p className={styles.reponse}>
+          {r.recupere ? 'Ta prochaine séance peut être' : 'Prochain effort intense'}{' '}
+          <strong>{r.recupere ? 'intense' : finDeRecuperation(r.fin)}</strong>
+        </p>
+      </section>
+      <section className={styles.freins} aria-label="Ce qui freine" data-k="1.2">
+        <MusclesFatigues recuperation={r} regle={false} />
+        {r.recup_active_conseillee && (
+          <Link to="/marine/assistant" className={styles.lien}>
+            Une baignade courte t’aiderait <i aria-hidden="true">→</i>
+          </Link>
+        )}
+        {(r.raisons.length > 0 || !r.recupere) && (
+          <Depliant titre="Pourquoi" className={styles.pourquoi}>
             <ul className={styles.raisons}>
+              {!r.recupere && <li>Encore {heuresRestantes(r.restant_h)} h de récupération.</li>}
               {r.raisons.map((raison) => (
                 <li key={raison}>{insecable(raison)}</li>
               ))}
+              {regle && <li>{insecable(regle)}</li>}
             </ul>
-          )}
-          {!fatigues && <MusclesFatigues recuperation={r} />}
-          {!fatigues && baignade}
-        </div>
+          </Depliant>
+        )}
       </section>
-      {fatigues && (
-        <section className={styles.muscles} aria-label="Muscles" data-k="1.2">
-          <MusclesFatigues recuperation={r} />
-          {baignade}
-        </section>
-      )}
     </>
   )
 }
@@ -168,28 +152,25 @@ function Sommeil({ etat, apresSaisie }: { etat: EtatDuJour; apresSaisie: () => v
   const connue = s.moyenne_h !== null && s.moyenne_h !== undefined
   return (
     <section className={styles.sommeil} aria-labelledby="large-nuit" data-k="1.3" data-encre="clair">
-      <div className={styles.nuit}>
-        <h2 id="large-nuit" className={styles.titre}>
-          Cette nuit
-        </h2>
-        <SaisieNuit
-          derniere={s.derniere_nuit_h ?? null}
-          noter={async (heures, qualite) => {
-            const message = await noterNuit(heures, qualite)
-            if (!message) apresSaisie()
-            return message
-          }}
-        />
-        <p className={styles.texte}>
+      <h2 id="large-nuit" className={styles.titre}>
+        Cette nuit
+      </h2>
+      <SaisieNuit
+        derniere={s.derniere_nuit_h ?? null}
+        noter={async (heures, qualite) => {
+          const message = await noterNuit(heures, qualite)
+          if (!message) apresSaisie()
+          return message
+        }}
+      />
+      <p className={styles.pied}>
+        <Link to="/vie-courante/sommeil" className={styles.lien}>
           {connue
             ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h as number)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
-            : 'Pas encore de nuit notée cette semaine.'}
-          <br />
-          <Link to="/vie-courante/sommeil" className={styles.lien}>
-            La tendance <i aria-hidden="true">→</i>
-          </Link>
-        </p>
-      </div>
+            : 'Pas encore de nuit cette semaine'}{' '}
+          <i aria-hidden="true">→</i>
+        </Link>
+      </p>
       <div className={styles.semaine}>
         <SemaineDeNuits instant={etat.instant} />
       </div>
@@ -218,13 +199,6 @@ function Poids({ poids: p, apresSaisie }: { poids: EtatDuJour['poids']; apresSai
       <p className={styles.chiffre}>
         {p ? <Compteur valeur={p.kg} ecrire={(v) => kg(v, 1)} /> : <span>—</span>}
       </p>
-      <p className={styles.texte}>
-        {p
-          ? p.a_jour
-            ? 'Moyenne des pesées des trois dernières semaines.'
-            : 'Dernière pesée de plus de trois semaines : non mise à jour.'
-          : 'Le 1RM et les charges en ont besoin : une pesée par semaine, le lundi matin à jeun.'}
-      </p>
       <form className={styles.pesee} onSubmit={enregistrer}>
         <label className={styles.champ}>
           <span className="sr-only">Poids du jour en kg</span>
@@ -241,11 +215,25 @@ function Poids({ poids: p, apresSaisie }: { poids: EtatDuJour['poids']; apresSai
           Peser
         </button>
       </form>
-      {erreur && (
-        <p className={styles.erreur} role="alert">
-          {erreur}
-        </p>
-      )}
+      <div className={styles.pied}>
+        {erreur && (
+          <p className={styles.erreur} role="alert">
+            {erreur}
+          </p>
+        )}
+        {p?.a_jour ? (
+          <Depliant titre="Le calcul">
+            <p>
+              La moyenne de tes pesées des trois dernières semaines&nbsp;: une pesée isolée ne change pas tes
+              charges.
+            </p>
+          </Depliant>
+        ) : p ? (
+          <p>Dernière pesée il y a plus de trois semaines.</p>
+        ) : (
+          <p>Une pesée par semaine, le lundi à jeun&nbsp;: tes max et tes charges en dépendent.</p>
+        )}
+      </div>
     </section>
   )
 }
@@ -276,24 +264,29 @@ function Ecart({ verdict: v, apresEcart }: { verdict: EtatDuJour['cheat_meal']; 
       <p className={styles.verdict} key={v.verdict}>
         {VERDICTS[v.verdict]}
       </p>
-      <p className={styles.points}>
-        {/* Un nœud par point gagné ; le nombre est écrit à côté. */}
-        <Filin className={styles.noeuds} part={v.points / 4} noeuds={4} />
-        <span>
-          <strong>{nombre(v.points)}</strong> point{Math.abs(v.points) > 1 ? 's' : ''} sur 4
-        </span>
-      </p>
-      <p className={styles.texte}>{insecable(v.phrase)}</p>
-      {v.details.length > 0 && (
-        <ul className={styles.raisons}>
-          {v.details.map((d, i) => (
-            <li key={`${i}-${d}`}>{insecable(d)}</li>
-          ))}
-        </ul>
-      )}
       <button type="button" className={styles.bouton} onClick={() => void noter()} disabled={enCours}>
         J’ai pris mon écart aujourd’hui
       </button>
+      <Depliant
+        className={styles.pied}
+        titre="Les points"
+        apercu={
+          <span className={styles.points}>
+            {/* Un nœud par point gagné ; le nombre est écrit à côté. */}
+            <Filin className={styles.noeuds} part={v.points / 4} noeuds={4} />
+            <span>{nombre(v.points)} sur 4</span>
+          </span>
+        }
+      >
+        <p>{insecable(v.phrase)}</p>
+        {v.details.length > 0 && (
+          <ul className={styles.raisons}>
+            {v.details.map((d, i) => (
+              <li key={`${i}-${d}`}>{insecable(d)}</li>
+            ))}
+          </ul>
+        )}
+      </Depliant>
     </section>
   )
 }

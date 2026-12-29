@@ -48,7 +48,8 @@ describe('MaxReels', () => {
     const carte = within(await screen.findByRole('article', { name: 'Traction lestée' }))
     expect(carte.getByText('+47,5 kg')).toBeInTheDocument()
     expect(carte.getByText(/2 janvier/)).toBeInTheDocument()
-    expect(carte.getByText('Force traction')).toBeInTheDocument()
+    expect(carte.getByText('Ressenti, programme et max précédents')).toBeInTheDocument()
+    expect(carte.getByText('RPE 9, Force traction.')).toBeInTheDocument()
     expect(carte.getByRole('row', { name: /\+40 kg.*1.*octobre.*Hors programme/ })).toBeInTheDocument()
     expect(screen.queryByText(/estimé \+/)).not.toBeInTheDocument()
   })
@@ -68,7 +69,10 @@ describe('MaxReels', () => {
     rendre(<MaxReels />)
 
     const carte = await screen.findByRole('article', { name: 'Traction lestée' })
-    expect(carte).toHaveTextContent(/Le plus lourd en série classique : \+22 kg × 5/)
+    expect(carte).toHaveTextContent(/\+22 kg × 5Pas encore de max\. Ton plus lourd, le 1 déc./)
+    const detail = within(carte).getByText('Ressenti, programme et cluster').closest('details')!
+    expect(detail).not.toHaveAttribute('open')
+    expect(detail).toHaveTextContent(/RPE 9, hors programme\. En série classique/)
     expect(carte).toHaveTextContent(/Cluster \+30 kg × 3 à RPE 9, .*8 décembre.*n’ont pas été enchaînées/)
     expect(screen.getByText(/petites pauses entre les répétitions/)).toBeInTheDocument()
   })
@@ -87,8 +91,9 @@ describe('MaxReels', () => {
     rendre(<MaxReels />)
 
     const carte = await screen.findByRole('article', { name: 'Développé couché' })
-    expect(carte).toHaveTextContent('Pas encore de max réel')
-    expect(carte).toHaveTextContent('Le plus lourd en série classique : 85 kg × 3 à RPE 9')
+    expect(carte).toHaveTextContent('85 kg × 3Pas encore de max. Ton plus lourd, le 12 déc.')
+    expect(carte).toHaveTextContent('RPE 9, hors programme. En série classique.')
+    expect(carte).toHaveTextContent('Aucune répétition unique enregistrée')
   })
 
   it.each(Object.entries(ESPACES))('est le troisième onglet d’Objectifs (%s)', async (_, Espace) => {

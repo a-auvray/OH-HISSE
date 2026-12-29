@@ -275,7 +275,21 @@
   translate: 8px 0;
 }
 
-.bulle em[data-souffle] {
+/* Soufflé dans la marge du haut, au-dessus du retour : là, il n'y a jamais rien à lire ni à toucher. */
+.souffle {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 3px);
+  padding: 1px 10px 3px;
+  border-radius: 6px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: none;
+  white-space: nowrap;
+  pointer-events: none;
   animation: souffler 0.6s var(--glisse) backwards;
 }
 
@@ -287,7 +301,7 @@
 }
 
 @media (max-width: 899px) {
-  .bulle em[data-souffle] {
+  .souffle {
     display: none;
   }
 }
@@ -315,6 +329,7 @@
 
 :global(html[data-animations='immobile']) .corde,
 :global(html[data-animations='immobile']) .bulle em,
+:global(html[data-animations='immobile']) .souffle,
 :global(html[data-animations='immobile']) .retour kbd {
   animation: none;
   transition: none;

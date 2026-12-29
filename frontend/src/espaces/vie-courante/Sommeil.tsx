@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { Depliant } from '../../commun/Depliant'
 import { nombre } from '../../commun/format'
 import { BarresDeNuits } from './BarresDeNuits'
 import { basculer, derniersJours, useNuits } from './etat'
@@ -62,10 +63,12 @@ export function Sommeil() {
           ouvertes={ouvertes}
           onBasculer={(date) => setOuvertes((avant) => basculer(avant, date))}
         />
-        <p className={styles.note}>
-          {notees.length > 0 && 'Touche une nuit pour voir sa durée. '}
-          Une nuit de moins de 6 h allège la séance du lendemain ; moins de 4 h, pas de tentative de max.
-        </p>
+        <Depliant titre="Ce que change une nuit courte" className={styles.note}>
+          <p>
+            Moins de 6 h : la séance du lendemain est allégée. Moins de 4 h : pas de tentative de max.
+            {notees.length > 0 && ' Touche une nuit pour voir sa durée.'}
+          </p>
+        </Depliant>
       </div>
     </section>
   )

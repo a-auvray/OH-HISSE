@@ -201,3 +201,15 @@
 :global(html:not([data-animations='cinema'])) :is(.eau, .surface) {
   animation: none;
 }
+
+/* Écran étroit : la marée prend sa place dans la page, et laisse le doigt la faire défiler. */
+@media (max-width: 899px) {
+  .cadre {
+    position: relative;
+    flex: none;
+    height: calc(330 * var(--u));
+  }
+  .maree {
+    touch-action: pan-y;
+  }
+}

@@ -4,6 +4,7 @@
  */
 .page {
   --bord: calc(1176 * var(--u));
+  --t-petit: max(15px, calc(20 * var(--u)));
   position: absolute;
   inset: 0;
   display: grid;
@@ -423,10 +424,16 @@
 
 .raisons {
   margin: calc(8 * var(--u)) 0 0;
-  padding: 0;
   color: var(--brume);
   font-size: var(--t-petit);
   line-height: 1.28;
+}
+
+.raisons ul {
+  display: grid;
+  gap: 0.3em;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -623,4 +630,63 @@
 }
 :global(html[data-animations='immobile']) .page .case[type='button']::after {
   transition: none;
+}
+
+/* ---------- écran étroit : une colonne, le bilan et la saisie au pied de la page ---------- */
+@media (max-width: 899px) {
+  .tete,
+  .suite {
+    width: auto;
+    min-width: 0;
+  }
+
+  .page .nom {
+    --corps: 52px;
+  }
+
+  .exercice,
+  .page[data-exercices='1'] .exercice {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 14px;
+    padding: 14px 0;
+  }
+
+  .page .charge.charge {
+    margin-top: 6px;
+    font-size: 64px;
+  }
+
+  .page .case.case {
+    height: 74px;
+    padding: 9px;
+  }
+
+  .page .case.case b {
+    font-size: 34px;
+  }
+
+  .cases {
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+    gap: 12px;
+  }
+
+  .carene {
+    right: var(--marge);
+    bottom: 76px;
+    width: auto;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+
+  .bilan {
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    white-space: normal;
+  }
+
+  .nombre {
+    font-size: 30px;
+  }
 }

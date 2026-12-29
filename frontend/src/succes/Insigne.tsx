@@ -2,7 +2,7 @@ import { useContext } from 'react'
 
 import { ContexteTheme } from '../themes/contexte'
 import { Medaille } from '../themes/large/hors-espace/Medaille'
-import type { Succes } from './outils'
+import { avancement, type Succes } from './outils'
 import styles from './Succes.module.css'
 
 /** Une forme par catégorie : plaque (force), compas (mer), goutte (vie), cible (objectifs), sceau (secret). */
@@ -20,6 +20,7 @@ export function Insigne({ succes }: { succes: Succes }) {
   // Le large frappe ses succès dans le métal ; les autres thèmes gardent l'insigne dessiné.
   if (large) return <Medaille succes={succes} forme={FORMES[categorie]} />
   const obtenu = succes.obtenu_le !== null
+  const part = obtenu ? 0 : avancement(succes)
   const taille = marque.length <= 2 ? 30 : marque.length === 3 ? 24 : 19
   return (
     <svg
@@ -32,6 +33,9 @@ export function Insigne({ succes }: { succes: Succes }) {
     >
       {rarete === 'mythique' && <circle className={styles.rayons} cx="50" cy="50" r="46" />}
       <path className={styles.fond} d={FORMES[categorie]} />
+      {part > 0 && (
+        <path className={styles.chemin} d={FORMES[categorie]} pathLength={1} strokeDasharray={`${part} 1`} />
+      )}
       {rarete !== 'commun' && <circle className={styles.anneau} cx="50" cy="52" r="27" />}
       {(rarete === 'epique' || rarete === 'mythique') && (
         <circle className={styles.hachures} cx="50" cy="52" r="31.5" />

@@ -57,9 +57,12 @@ export function Drisse({ objectif: o, grande = false, rang }: Props) {
         </motion.div>
       </div>
 
-      <p className={styles.etat}>
-        <span className={styles.statut}>{STATUTS[o.statut]}</span> {echeance(o.jours_restants)}
-      </p>
+      {/* En grand, la fiche à côté dit déjà le temps qui reste. */}
+      {!(grande && o.statut === 'en_cours') && (
+        <p className={styles.etat}>
+          <span className={styles.statut}>{STATUTS[o.statut]}</span> {echeance(o.jours_restants)}
+        </p>
+      )}
     </div>
   )
 }

@@ -97,6 +97,7 @@ export function Briefings() {
         )}
       </nav>
 
+      {briefing.etat === 'chargement' && <p className={styles.attente}>Un instant…</p>}
       {briefing.etat === 'erreur' && <p className={styles.erreur}>{briefing.message}</p>}
       <AnimatePresence mode="wait">
         {briefing.etat === 'pret' && <VueBriefing key={cle} briefing={briefing.valeur} />}

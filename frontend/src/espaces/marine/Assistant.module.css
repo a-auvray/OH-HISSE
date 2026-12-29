@@ -13,11 +13,8 @@
 }
 
 .etiquette {
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: color-mix(in oklab, var(--marine-clair) 70%, transparent);
+  font-size: 1.1rem;
+  font-weight: 600;
 }
 
 /* --- Réglages --- */
@@ -48,7 +45,7 @@
   border: 0;
   border-radius: var(--rayon-grand);
   background: transparent;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--texte-doux);
   transition:
@@ -62,12 +59,19 @@
   background: var(--marine-clair);
 }
 
+.durees > span {
+  align-self: center;
+  padding: 0 14px 0 8px;
+  color: var(--texte-doux);
+  font-weight: 600;
+}
+
 /* Interrupteur « avec combinaison » */
 .interrupteur {
   display: inline-flex;
   align-items: center;
   gap: var(--espace-2);
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   color: var(--texte-doux);
   cursor: pointer;
 }
@@ -113,50 +117,82 @@
 
 /* --- Créneaux --- */
 
+/* Le meilleur en grand, les deux autres en lignes à côté. */
 .creneaux {
   list-style: none;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--espace-4);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--espace-2) clamp(32px, 6vw, 96px);
 }
 
 .creneau {
   display: grid;
   align-content: start;
+  justify-items: start;
   gap: var(--espace-3);
-  padding: var(--espace-6);
-  border-radius: var(--rayon-grand);
-  background:
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--accent-clair) 9%, transparent),
-      color-mix(in srgb, var(--accent) 12%, transparent)
-    ),
-    var(--fond-panneau);
-  border: 1px solid color-mix(in srgb, var(--accent-clair) 14%, transparent);
-  backdrop-filter: blur(12px);
+  grid-row: 1 / span 6;
+}
+
+.autre {
+  font-size: 1.15rem;
+}
+
+.autre summary {
+  white-space: nowrap;
+}
+
+.autre summary > span:first-child::first-letter {
+  text-transform: uppercase;
+}
+
+.autre [data-niveau] {
+  --niveau: var(--succes);
+  display: inline-block;
+  padding: 2px 9px 3px;
+  background: var(--niveau);
+  color: #141414;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.autre [data-niveau='rouge'] {
+  --niveau: #ff4a3d;
+}
+
+.autre [data-niveau='noir'] {
+  --niveau: #050505;
+  color: #efe9dd;
+  outline: 1.5px solid currentcolor;
+}
+
+.dangers {
+  padding-left: 1.1em;
+  font-weight: 600;
 }
 
 .jour {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-weight: 600;
+  color: var(--texte-doux);
+}
+
+.jour::first-letter {
   text-transform: uppercase;
-  color: var(--texte-faible);
 }
 
 .horaire {
   font-family: var(--police-espace);
   font-style: italic;
-  font-size: 2.6rem;
-  line-height: 1;
+  font-size: clamp(3.4rem, 6.6vw, 6rem);
+  line-height: 0.95;
+  white-space: nowrap;
 }
 
 .horaire span {
   color: var(--texte-faible);
   font-style: normal;
-  font-size: 1.4rem;
+  font-size: 0.5em;
 }
 
 .atouts,
@@ -165,7 +201,7 @@
   padding: 0;
   display: grid;
   gap: 4px;
-  font-size: 0.88rem;
+  font-size: 1rem;
 }
 
 .atouts li::before {
@@ -204,25 +240,20 @@
 
 .grille {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.3fr;
-  gap: var(--espace-4);
+  grid-template-columns: 1fr 1fr 1.6fr;
+  align-items: start;
+  gap: var(--espace-6) clamp(28px, 4vw, 64px);
 }
 
-.carte,
-.gestes {
+.carte {
   display: grid;
   align-content: start;
   gap: var(--espace-3);
-  padding: var(--espace-6);
-  border-radius: var(--rayon-grand);
-  background:
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--accent-clair) 8%, transparent),
-      color-mix(in srgb, var(--accent) 10%, transparent)
-    ),
-    var(--fond-panneau);
-  border: 1px solid color-mix(in srgb, var(--accent-clair) 12%, transparent);
+}
+
+.tenue > summary,
+.gestes > summary {
+  font-size: 1.1rem;
 }
 
 .grand {
@@ -242,12 +273,12 @@
 .grand small {
   font-family: var(--police-texte);
   font-style: normal;
-  font-size: 0.95rem;
+  font-size: 1.1rem;
   color: var(--texte-doux);
 }
 
 .detail {
-  font-size: 0.88rem;
+  font-size: 1rem;
   color: var(--texte-doux);
 }
 
@@ -295,7 +326,7 @@
   align-items: center;
   gap: var(--espace-2);
   cursor: pointer;
-  font-size: 0.92rem;
+  font-size: 1rem;
 }
 
 .tenue input {
@@ -317,8 +348,8 @@
 }
 
 .mention {
-  font-size: 0.82rem;
-  color: var(--texte-faible);
+  font-size: 0.95rem;
+  color: var(--texte-doux);
 }
 
 .mention a {
@@ -374,12 +405,14 @@
   align-content: stretch;
 }
 :global(html[data-theme='large']) .assistant {
+  /* Le texte à lire. Le petit reste aux réglages. */
+  --lu: max(18px, calc(21 * var(--u)));
   grid-template-rows: auto auto 1fr;
   gap: calc(34 * var(--u));
 }
 :global(html[data-theme='large']) .etiquette {
   color: var(--texte);
-  font-size: max(15px, calc(22 * var(--u)));
+  font-size: var(--lu);
   font-weight: 650;
   letter-spacing: 0;
   text-transform: none;
@@ -410,7 +443,7 @@
   border-radius: 9px;
   background: rgb(246 242 231 / 0.13);
   color: var(--texte);
-  font-size: max(14.5px, calc(19 * var(--u)));
+  font-size: max(15px, calc(19 * var(--u)));
   font-weight: 600;
   transition:
     background 0.25s,
@@ -430,7 +463,7 @@
 :global(html[data-theme='large']) .interrupteur {
   min-height: 38px;
   color: var(--texte);
-  font-size: max(14.5px, calc(19 * var(--u)));
+  font-size: max(15px, calc(19 * var(--u)));
   font-weight: 600;
 }
 :global(html[data-theme='large']) .interrupteur span {
@@ -445,30 +478,21 @@
 
 /* Créneaux : le premier est la réponse, les autres se lisent à sa droite. Tout s'arrête avant la bouée. */
 :global(html[data-theme='large']) .creneaux {
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: calc(20 * var(--u)) calc(64 * var(--u));
-  max-width: calc(1290 * var(--u));
+  gap: calc(4 * var(--u)) calc(70 * var(--u));
+  max-width: calc(1400 * var(--u));
+  padding-top: calc(4 * var(--u));
 }
 :global(html[data-theme='large']) .creneau {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: calc(6 * var(--u)) calc(22 * var(--u));
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  backdrop-filter: none;
-}
-:global(html[data-theme='large']) .creneau:first-child {
-  grid-row: 1 / span 6;
-  row-gap: calc(14 * var(--u));
+  gap: calc(14 * var(--u)) calc(22 * var(--u));
 }
 :global(html[data-theme='large']) .creneau > :is(.horaire, .atouts, .reserves) {
   grid-column: 1 / -1;
 }
 :global(html[data-theme='large']) .jour {
   color: var(--texte);
-  font-size: max(15px, calc(22 * var(--u)));
+  font-size: var(--lu);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -478,10 +502,10 @@
 }
 :global(html[data-theme='large']) .horaire {
   color: var(--texte);
-  font: 800 calc(74 * var(--u)) / 0.86 var(--police-grande);
+  font: 800 calc(200 * var(--u)) / 0.86 var(--police-grande);
   font-stretch: 80%;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 :global(html[data-theme='large']) .horaire span {
@@ -498,31 +522,56 @@
 :global(html[data-theme='large']) .creneau > :is(.atouts, .reserves) {
   order: 2;
 }
-:global(html[data-theme='large']) .creneau:first-child .horaire {
+:global(html[data-theme='large']) .creneau .horaire {
   margin-top: calc(6 * var(--u));
-  font-size: calc(184 * var(--u));
-  letter-spacing: -0.03em;
 }
-/* « Vert, conditions favorables » : le pavillon le dit déjà. Rouge ou noir, on garde la phrase et ses raisons. */
-:global(html[data-theme='large'])
-  .creneau:not(:first-child)[data-niveau='vert']
-  [role='status']
-  strong
-  + span {
-  position: absolute;
-  clip-path: inset(50%);
+/* Les deux autres : une ligne chacun, le jour, l'heure et la couleur. */
+:global(html[data-theme='large']) .autre {
+  font-size: var(--lu);
 }
-:global(html[data-theme='large']) .creneau:first-child [role='status'] > div {
+:global(html[data-theme='large']) .autre:nth-child(2) {
+  margin-top: calc(30 * var(--u));
+}
+:global(html[data-theme='large']) .autre summary {
+  min-height: max(46px, calc(64 * var(--u)));
+  font: 800 max(24px, calc(38 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.012em;
+}
+:global(html[data-theme='large']) .autre summary::before {
+  width: 0.34em;
+  height: 0.34em;
+}
+:global(html[data-theme='large']) .autre [data-niveau] {
+  margin-left: 0.3em;
+  padding: 0.3em 1.3em 0.34em 0.7em;
+  outline: 0;
+  color: var(--encre-nuit);
+  font: 680 max(15px, calc(20 * var(--u))) / 1.1 var(--police-texte);
+  letter-spacing: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
+}
+:global(html[data-theme='large']) .autre [data-niveau='vert'] {
+  --niveau: var(--feu-vert);
+}
+:global(html[data-theme='large']) .autre [data-niveau='rouge'] {
+  --niveau: var(--feu-rouge);
+}
+:global(html[data-theme='large']) .autre [data-niveau='noir'] {
+  --niveau: var(--blanc-voile);
+}
+:global(html[data-theme='large']) .creneau [role='status'] > div {
   grid-template-columns: auto 1fr;
   align-items: center;
   column-gap: calc(16 * var(--u));
 }
-:global(html[data-theme='large']) .creneau:first-child [role='status'] ul {
+:global(html[data-theme='large']) .creneau [role='status'] ul {
   grid-column: 1 / -1;
 }
 :global(html[data-theme='large']) :is(.atouts, .reserves) {
   color: var(--texte);
-  font-size: var(--t-texte);
+  font-size: var(--lu);
   line-height: 1.4;
 }
 :global(html[data-theme='large']) .atouts li::before {
@@ -538,7 +587,7 @@
 /* Préparer : combien de temps, dans quel sens, avec quoi, et les gestes qui sauvent. */
 :global(html[data-theme='large']) .preparer {
   position: relative;
-  grid-template-columns: 0.86fr 0.92fr 1.18fr 1.62fr;
+  grid-template-columns: 1fr 1fr 1.15fr 1.55fr;
   align-content: start;
   gap: calc(16 * var(--u)) calc(60 * var(--u));
   /* L'eau va jusqu'aux bords et au fond de l'écran, sous la marge de la page. */
@@ -560,15 +609,18 @@
 :global(html[data-theme='large']) .preparer > :is(.titre, .reprise, .recuperation, .mention) {
   grid-column: 1 / -1;
 }
-:global(html[data-theme='large']) .grille {
+:global(html[data-theme='large']) :is(.grille, .replis) {
   display: contents;
 }
-:global(html[data-theme='large']) :is(.carte, .gestes) {
+:global(html[data-theme='large']) .carte {
   gap: calc(12 * var(--u));
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
+}
+/* Repliés, les deux titres sont à la hauteur de « Temps dans l'eau ». */
+:global(html[data-theme='large']) :is(.tenue, .gestes) > summary {
+  min-height: 0;
+  padding: 0 0 calc(10 * var(--u));
+  font-size: var(--lu);
+  font-weight: 650;
 }
 :global(html[data-theme='large']) .grand {
   color: var(--texte);
@@ -584,7 +636,7 @@
   /* Le point qui sépare les deux durées, et ses espaces, sont masqués ici. */
   margin-left: 0.5em;
   color: var(--texte);
-  font-size: max(15px, calc(22 * var(--u)));
+  font-size: var(--lu);
   font-weight: 560;
   letter-spacing: 0;
   line-height: 1.2;
@@ -593,7 +645,7 @@
 :global(html[data-theme='large']) .gestes ol,
 :global(html[data-theme='large']) .tenue label {
   color: var(--texte);
-  font-size: var(--t-texte);
+  font-size: var(--lu);
   line-height: 1.42;
 }
 :global(html[data-theme='large']) .gestes ol {
@@ -651,7 +703,7 @@
 }
 :global(html[data-theme='large']) .mention {
   color: var(--brume);
-  font-size: max(13.5px, calc(17 * var(--u)));
+  font-size: max(15px, calc(19 * var(--u)));
 }
 :global(html[data-theme='large']) .mention a {
   color: var(--texte);
@@ -689,5 +741,35 @@
   from {
     transform: translateY(90px);
     opacity: 0;
+  }
+}
+
+@media (max-width: 899px) {
+  .creneaux,
+  .grille,
+  :global(html[data-theme='large']) .creneaux,
+  :global(html[data-theme='large']) .preparer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .creneau {
+    grid-row: auto;
+  }
+
+  :global(html[data-theme='large']) .preparer {
+    row-gap: 22px;
+  }
+
+  /* À la largeur d'un téléphone, l'unité du thème devient trop petite. */
+  :global(html[data-theme='large']) .creneau .horaire {
+    font-size: 17vw;
+  }
+
+  :global(html[data-theme='large']) .grand {
+    font-size: 84px;
+  }
+
+  :global(html[data-theme='large']) .sens svg {
+    max-width: 220px;
   }
 }

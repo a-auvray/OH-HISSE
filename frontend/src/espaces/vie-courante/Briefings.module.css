@@ -101,6 +101,19 @@
   color: var(--texte-doux);
 }
 
+/* Le mot n'apparaît que si le briefing tarde : un chargement ordinaire ne clignote pas. */
+.attente {
+  margin: 0;
+  font-size: 1.4rem;
+  animation: attendre 0.3s 0.7s backwards;
+}
+
+@keyframes attendre {
+  from {
+    opacity: 0;
+  }
+}
+
 .erreur {
   color: var(--danger-texte);
 }

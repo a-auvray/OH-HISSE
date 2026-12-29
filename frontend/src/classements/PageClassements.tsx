@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { messageErreur } from '../api/types'
+import { Depliant } from '../commun/Depliant'
 import { exiger, useDonnees } from '../commun/useDonnees'
 import { ContexteTheme } from '../themes/contexte'
 import type { CoqueTheme } from '../themes/espacesCommuns'
@@ -57,6 +58,7 @@ export function PageClassements({ Coque }: { Coque?: CoqueTheme }) {
           </p>
         )}
         <Rejoindre
+          replie={!!cercle}
           entrer={(id) => {
             setChoix(id)
             recharger()
@@ -165,66 +167,73 @@ function UnCercle({ cercle, recharger }: { cercle: Cercle; recharger: () => void
             <Tableau titre="Semaines en mer" unite=" sem." lignes={lus.semaines_en_mer} />
             <Tableau titre="Kilomètres nagés" unite=" km" lignes={lus.km} />
           </div>
-          <p className={`${styles.doux} ${styles.note}`}>
-            En mer, seules les sorties au niveau vert comptent, et la distance seulement sans dépasser le
-            temps conseillé : aucun classement ne récompense le froid, la durée ou le mauvais temps.
-          </p>
           {lus.mon_calcul && (
-            <Calcul calcul={lus.mon_calcul} force={lus.force.find((l) => l.moi)?.valeur ?? null} />
+            <Depliant
+              className={styles.repli}
+              titre="Mon calcul de force"
+              apercu={maForce ? `${nombre(maForce.valeur)} points` : 'rien à compter'}
+            >
+              <Calcul calcul={lus.mon_calcul} force={maForce?.valeur ?? null} />
+            </Depliant>
           )}
+          <Depliant className={styles.repli} titre="Ce qui compte en mer">
+            <p>
+              Seules les sorties au niveau vert comptent, et la distance seulement sans dépasser le temps
+              conseillé : aucun classement ne récompense le froid, la durée ou le mauvais temps.
+            </p>
+          </Depliant>
         </>
       )}
 
-      <section className={styles.carte} data-cercle>
-        <h2>
-          {cercle.nom}
-          <span className={styles.puce}> · </span>
-          <span className={styles.membres}>
-            {cercle.membres} {cercle.membres > 1 ? 'membres' : 'membre'}
-          </span>
-        </h2>
-        <p>
-          Code à donner à un ami déjà inscrit : <span className={styles.code}>{cercle.code}</span>
+      {erreur && (
+        <p className={styles.erreur} role="alert">
+          {erreur}
         </p>
-        <label>
-          <input
-            type="checkbox"
-            checked={cercle.partage.streetlifting}
-            onChange={(e) => void partager({ ...cercle.partage, streetlifting: e.target.checked })}
-          />{' '}
-          Montrer mes scores de force
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={cercle.partage.marine}
-            onChange={(e) => void partager({ ...cercle.partage, marine: e.target.checked })}
-          />{' '}
-          Montrer mes scores en mer
-        </label>
-        <p className={styles.doux}>{CE_QUI_SE_VOIT}</p>
-        {erreur && (
-          <p className={styles.erreur} role="alert">
-            {erreur}
+      )}
+      <Depliant
+        className={styles.repli}
+        titre={cercle.nom}
+        apercu={`${cercle.membres} ${cercle.membres > 1 ? 'membres' : 'membre'}, code ${cercle.code}`}
+      >
+        <div className={styles.dedans}>
+          <p>
+            Code à donner à un ami déjà inscrit : <span className={styles.code}>{cercle.code}</span>
           </p>
-        )}
-        <div className={styles.barre}>
-          {aQuitter ? (
-            <>
-              <button type="button" className={styles.bouton} onClick={() => void quitter()}>
-                Oui, quitter {cercle.nom}
+          <label>
+            <input
+              type="checkbox"
+              checked={cercle.partage.streetlifting}
+              onChange={(e) => void partager({ ...cercle.partage, streetlifting: e.target.checked })}
+            />{' '}
+            Montrer mes scores de force
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={cercle.partage.marine}
+              onChange={(e) => void partager({ ...cercle.partage, marine: e.target.checked })}
+            />{' '}
+            Montrer mes scores en mer
+          </label>
+          <p className={styles.doux}>{CE_QUI_SE_VOIT}</p>
+          <div className={styles.barre}>
+            {aQuitter ? (
+              <>
+                <button type="button" className={styles.bouton} onClick={() => void quitter()}>
+                  Oui, quitter {cercle.nom}
+                </button>
+                <button type="button" className={styles.bouton} onClick={() => setAQuitter(false)}>
+                  Rester
+                </button>
+              </>
+            ) : (
+              <button type="button" className={styles.bouton} onClick={() => setAQuitter(true)}>
+                Quitter ce cercle
               </button>
-              <button type="button" className={styles.bouton} onClick={() => setAQuitter(false)}>
-                Rester
-              </button>
-            </>
-          ) : (
-            <button type="button" className={styles.bouton} onClick={() => setAQuitter(true)}>
-              Quitter ce cercle
-            </button>
-          )}
+            )}
+          </div>
         </div>
-      </section>
+      </Depliant>
     </>
   )
 }
@@ -275,7 +284,8 @@ function Tableau({
   )
 }
 
-function Rejoindre({ entrer }: { entrer: (cercle: number) => void }) {
+/** Deux portes d'entrée : en grand quand on n'a pas de cercle, repliées quand on en a déjà un. */
+function Rejoindre({ replie, entrer }: { replie: boolean; entrer: (cercle: number) => void }) {
   const [nom, setNom] = useState('')
   const [code, setCode] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
@@ -298,35 +308,62 @@ function Rejoindre({ entrer }: { entrer: (cercle: number) => void }) {
     }
   }
 
+  const refus = erreur && (
+    <p className={styles.erreur} role="alert">
+      {erreur}
+    </p>
+  )
+  const rejoindre = (
+    <>
+      <label className={styles.champ}>
+        <span>Code reçu</span>
+        <input required minLength={4} value={code} onChange={(e) => setCode(e.target.value)} />
+      </label>
+      <p className={styles.doux}>{CE_QUI_SE_VOIT}</p>
+      <button type="submit" className={styles.bouton}>
+        Rejoindre
+      </button>
+    </>
+  )
+  const creer = (
+    <>
+      <label className={styles.champ}>
+        <span>Nom du cercle</span>
+        <input required maxLength={60} value={nom} onChange={(e) => setNom(e.target.value)} />
+      </label>
+      <p className={styles.doux}>Tu recevras un code à transmettre à tes amis.</p>
+      <button type="submit" className={styles.bouton}>
+        Créer
+      </button>
+    </>
+  )
+  if (replie)
+    return (
+      <>
+        <Depliant className={styles.repli} titre="Rejoindre un autre cercle">
+          <form className={styles.dedans} onSubmit={(e) => void envoyer(e, 'rejoindre')}>
+            {rejoindre}
+          </form>
+        </Depliant>
+        <Depliant className={styles.repli} titre="Créer un autre cercle">
+          <form className={styles.dedans} onSubmit={(e) => void envoyer(e, 'creer')}>
+            {creer}
+          </form>
+        </Depliant>
+        {refus}
+      </>
+    )
   return (
     <div className={styles.tableaux} data-rejoindre>
       <form className={styles.carte} onSubmit={(e) => void envoyer(e, 'rejoindre')}>
         <h2>Rejoindre un cercle</h2>
-        <label className={styles.champ}>
-          <span>Code reçu</span>
-          <input required minLength={4} value={code} onChange={(e) => setCode(e.target.value)} />
-        </label>
-        <p className={styles.doux}>{CE_QUI_SE_VOIT}</p>
-        <button type="submit" className={styles.bouton}>
-          Rejoindre
-        </button>
+        {rejoindre}
       </form>
       <form className={styles.carte} onSubmit={(e) => void envoyer(e, 'creer')}>
         <h2>Créer un cercle</h2>
-        <label className={styles.champ}>
-          <span>Nom du cercle</span>
-          <input required maxLength={60} value={nom} onChange={(e) => setNom(e.target.value)} />
-        </label>
-        <p className={styles.doux}>Tu recevras un code à transmettre à tes amis.</p>
-        <button type="submit" className={styles.bouton}>
-          Créer
-        </button>
+        {creer}
       </form>
-      {erreur && (
-        <p className={styles.erreur} role="alert">
-          {erreur}
-        </p>
-      )}
+      {refus}
     </div>
   )
 }

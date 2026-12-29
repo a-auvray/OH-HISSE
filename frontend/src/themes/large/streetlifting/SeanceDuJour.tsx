@@ -8,6 +8,7 @@ import { EtiquetteMethode } from '../../../espaces/streetlifting/EtiquetteMethod
 import { MonteeEnCharge } from '../../../espaces/streetlifting/MonteeEnCharge'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { RenfoPrevu } from '../../../espaces/streetlifting/RenfoPrevu'
+import { RaisonsDeCharge } from '../../../espaces/streetlifting/SeanceDuJourRaisons'
 import { TYPES_SEANCE } from '../../../espaces/streetlifting/types'
 import ui from '../../../espaces/streetlifting/ui.module.css'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
@@ -347,13 +348,7 @@ function Exercice({
             )
           })}
         </ul>
-        {p.justifications.length > 0 && (
-          <ul className={styles.raisons} aria-label={`Pourquoi cette charge, ${p.exercice}`}>
-            {p.justifications.map((j) => (
-              <li key={j}>{typographier(j)}</li>
-            ))}
-          </ul>
-        )}
+        <RaisonsDeCharge exercice={p.exercice} raisons={p.justifications} className={styles.raisons} />
       </div>
     </li>
   )

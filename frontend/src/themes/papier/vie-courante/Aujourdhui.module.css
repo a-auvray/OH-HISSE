@@ -42,6 +42,11 @@
   color: var(--texte-doux);
 }
 
+.sousPhrase strong {
+  font-weight: 400;
+  color: var(--encre);
+}
+
 /* Trois colonnes sur la feuille : la récupération en grand, l'écart et le poids, la nuit dessous. */
 .corps {
   display: grid;
@@ -54,9 +59,7 @@
 
 .rubrique {
   margin: 0 0 clamp(6px, 1.4vh, 16px);
-  font: 500 12px/1.3 var(--police-chiffres);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 500 15px/1.3 var(--police-chiffres);
   color: var(--texte-doux);
 }
 
@@ -75,16 +78,15 @@
 .raisons {
   display: grid;
   gap: 4px;
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
   color: var(--texte-doux);
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
-.raisons li::before {
-  content: '·  ';
-  color: var(--vert);
+.texte + .raisons {
+  margin-top: 8px;
 }
 
 .lien {
@@ -108,24 +110,23 @@
 .recup {
   grid-area: recup;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
-  gap: 4px clamp(24px, 2.6vw, 48px);
+  justify-items: center;
+  gap: clamp(14px, 2.6vh, 26px);
 }
 
 .recup > .rubrique {
-  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0;
 }
 
+/* Sous l'anneau, ce qui freine : une ligne par muscle, sur toute la largeur. */
 .details {
+  width: 100%;
   display: grid;
   align-content: start;
   justify-items: start;
-  gap: 14px;
-}
-
-.details > section {
-  width: 100%;
+  gap: 8px;
 }
 
 .grand {
@@ -134,7 +135,7 @@
 }
 
 .petit {
-  font: 400 0.95rem var(--police-texte);
+  font: 400 1rem var(--police-texte);
   color: var(--texte-doux);
 }
 
@@ -310,11 +311,6 @@
       'pesee' auto
       'nuit' auto
       / minmax(0, 1fr);
-  }
-
-  .recup {
-    grid-template: none / minmax(0, 1fr);
-    row-gap: 14px;
   }
 
   .nuit {

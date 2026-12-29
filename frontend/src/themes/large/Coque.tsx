@@ -148,9 +148,11 @@ export function Coque({ espace, titre, onglets, entete, children }: PropsCoque) 
           aria-label="Retour à l’accueil"
         >
           Accueil <kbd aria-hidden="true">{FLECHE[retour]}</kbd>
-          <span className={styles.bulle} aria-hidden="true">
-            {souffle && !tirage && <em data-souffle>Ou tire la page {TIRER[retour]}</em>}
-          </span>
+          {souffle && !tirage && (
+            <span className={styles.souffle} aria-hidden="true">
+              Ou tire la page {TIRER[retour]}
+            </span>
+          )}
         </Link>
       </header>
       {/* La page s'en va sous la main : ce qu'elle répond reste à l'écran. */}

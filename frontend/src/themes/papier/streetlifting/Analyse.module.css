@@ -23,9 +23,7 @@
   border: 0;
   background: none;
   color: var(--texte-doux);
-  font: 700 0.82rem var(--police-texte);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 1rem var(--police-texte);
   cursor: pointer;
   transition: color 0.2s ease;
 }
@@ -50,46 +48,25 @@
   transform: scaleX(1);
 }
 
-.chiffres {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-  border-top: 3px solid var(--encre);
-  border-bottom: 1px solid var(--encre);
+.max {
+  margin: 0 0 18px;
 }
 
-.chiffres div {
-  display: grid;
-  gap: 2px;
-  padding: 10px clamp(12px, 1.6vw, 24px) 12px;
-  border-left: 1px solid var(--trait);
-}
-
-.chiffres div:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.chiffres dt {
-  font: 500 12px/1.3 var(--police-chiffres);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.max dt,
+.max .detail {
+  font: 500 1rem/1.4 var(--police-texte);
   color: var(--texte-doux);
 }
 
-.chiffres dd {
+.max dd {
   margin: 0;
   font:
-    400 clamp(2rem, 3.4vw, 3.2rem) / 1 'Anton',
+    400 clamp(2.6rem, 4vw, 4.2rem) / 1.1 'Anton',
     Impact,
     sans-serif;
   color: var(--sienne);
   font-variant-numeric: tabular-nums;
-}
-
-.chiffres .detail {
-  font: 400 0.85rem var(--police-chiffres);
-  color: var(--texte-doux);
+  white-space: nowrap;
 }
 
 .corps {
@@ -144,14 +121,12 @@
 
 .nomMetrique {
   grid-area: nom;
-  font: 700 0.78rem var(--police-texte);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 1rem var(--police-texte);
 }
 
 .derniere {
   grid-area: valeur;
-  font: 500 0.95rem var(--police-chiffres);
+  font: 600 1rem var(--police-chiffres);
   font-variant-numeric: tabular-nums;
 }
 
@@ -177,10 +152,16 @@
 
 .planche figcaption {
   margin-bottom: 6px;
-  font: 500 12px/1.3 var(--police-chiffres);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 500 1rem/1.3 var(--police-texte);
   color: var(--texte-doux);
+}
+
+/* La question en petit, la réponse comme un titre d'affiche. */
+.planche p[data-reponse] {
+  font:
+    400 clamp(1.8rem, 2.6vw, 2.8rem) / 1.1 'Anton',
+    Impact,
+    sans-serif;
 }
 
 .vide {

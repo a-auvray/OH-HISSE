@@ -52,6 +52,8 @@ describe('Objectifs, thème Papier', () => {
     expect(screen.getByText('+50 kg de lest')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Force' })).toHaveAttribute('href', '/objectifs/blocs')
     expect(screen.getByText('J−112', { selector: 'strong' })).toBeInTheDocument()
+    expect(screen.getByText('Il te manque 8,5 kg')).toBeInTheDocument()
+    expect(screen.getByText('Le calcul').closest('details')).toBeInTheDocument()
   })
 
   it('dessine une drisse par objectif, avec sa progression', async () => {

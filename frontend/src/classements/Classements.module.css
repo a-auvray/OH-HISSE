@@ -136,6 +136,27 @@
   gap: var(--espace-2);
 }
 
+/* Sous les tableaux, des lignes qu'on touche : mon calcul, la règle, le cercle, les portes d'entrée. */
+.repli {
+  border-bottom: 1px solid var(--filet);
+}
+
+.repli.repli > summary {
+  width: 100%;
+  min-height: 52px;
+}
+
+.repli .dedans {
+  padding-bottom: var(--espace-4);
+}
+
+.dedans {
+  display: grid;
+  gap: var(--espace-3);
+  justify-items: start;
+  max-width: 100ch;
+}
+
 /* ================= Le large : quatre tableaux de bord, et ta place en très grand ================= */
 :global(html[data-theme='large']) .page {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -296,32 +317,22 @@
   color: #2c4551;
 }
 
-:global(html[data-theme='large']) .note {
-  max-width: 100ch;
-  font-size: var(--t-petit);
+:global(html[data-theme='large']) .repli {
+  border-color: rgb(246 242 231 / 0.2);
+  font-size: max(15px, calc(19 * var(--u)));
 }
 
-/* ---------- sous les tableaux : mon calcul, le cercle, les portes d'entrée ---------- */
-:global(html[data-theme='large']) .page > .carte {
-  align-content: start;
-  padding-top: calc(26 * var(--u));
-  border-top: 1px solid rgb(246 242 231 / 0.22);
+:global(html[data-theme='large']) .repli + .repli {
+  /* Les lignes se touchent : la page n'espace que les groupes. */
+  margin-top: calc(-34 * var(--u));
 }
 
-:global(html[data-theme='large']) .page > .carte:not([data-cercle]) {
-  grid-column: 1 / 3;
-  font-size: var(--t-petit);
+:global(html[data-theme='large']) .repli.repli > summary {
+  min-height: max(52px, calc(68 * var(--u)));
+  font-size: max(17px, calc(23 * var(--u)));
 }
 
-:global(html[data-theme='large']) .page > .carte[data-cercle] {
-  grid-column: 3;
-}
-
-:global(html[data-theme='large']) .page > .carte[data-cercle]:not(.carte + *) {
-  grid-column: 1 / -1;
-}
-
-:global(html[data-theme='large']) .carte label:has([type='checkbox']) {
+:global(html[data-theme='large']) .dedans label {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -330,23 +341,11 @@
   cursor: pointer;
 }
 
-:global(html[data-theme='large']) .carte [type='checkbox'] {
+:global(html[data-theme='large']) .dedans [type='checkbox'] {
   flex: none;
   width: 24px;
   height: 24px;
   accent-color: var(--blanc-voile);
-}
-
-:global(html[data-theme='large']) .puce {
-  display: none;
-}
-
-:global(html[data-theme='large']) .membres {
-  display: block;
-  margin-top: 6px;
-  color: var(--texte-doux);
-  font: 560 var(--t-texte) / 1.3 var(--police-texte);
-  letter-spacing: 0;
 }
 
 :global(html[data-theme='large']) .code {
@@ -408,4 +407,14 @@
 :global(html[data-theme='large'][data-animations='immobile']) .lignes li::after,
 :global(html[data-theme='large'][data-animations='sobre']) .lignes li::after {
   animation: none;
+}
+
+/* À la largeur d'un téléphone, une seule colonne. */
+@media (max-width: 899px) {
+  :global(html[data-theme='large']) .page,
+  :global(html[data-theme='large']) .tableaux[data-rejoindre],
+  :global(html[data-theme='large']) .tableaux[data-tableaux],
+  :global(html[data-theme='large']) .tableaux[data-tableaux]:has(> .place) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

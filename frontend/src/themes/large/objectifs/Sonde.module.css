@@ -108,7 +108,7 @@
   max-width: var(--place);
   margin: 0;
   white-space: nowrap;
-  font-size: var(--t-texte);
+  font-size: var(--t-petit);
   font-weight: 520;
   line-height: 1.2;
 }
@@ -197,4 +197,41 @@
 :global(html[data-animations='sobre']) .sonde * {
   animation: none;
   transition: none;
+}
+
+/* Un téléphone : la corde tomberait hors de l'écran, ses chiffres restent, en lignes. */
+@media (width <= 760px) {
+  .sonde,
+  .treuil,
+  .but,
+  .plaques li,
+  .plaques p {
+    position: static;
+    translate: none;
+    transform: none;
+  }
+
+  .sonde {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
+  .sonde :is(i, svg) {
+    display: none;
+  }
+
+  .sonde[data-lampe='surface'] .treuil {
+    transform: none;
+  }
+
+  .plaques {
+    display: grid;
+    gap: 8px;
+  }
+
+  .but,
+  .plaques p {
+    max-width: 100%;
+  }
 }

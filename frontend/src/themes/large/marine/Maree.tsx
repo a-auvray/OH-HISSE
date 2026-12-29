@@ -11,8 +11,6 @@ const COULEUR: Record<Niveau, string> = {
   noir: 'var(--feu-noir)',
 }
 const NOM = { vert: 'vert', rouge: 'rouge', noir: 'noir' } as const
-/** Ce qu'on voit d'un bord à l'autre de l'écran, en heures. */
-const FENETRE = 24
 /** En hauteur, la bande de marée est dessinée sur 330 unités. */
 const H = 330
 const Y_DANGER = 216
@@ -30,8 +28,10 @@ interface Props {
 }
 
 function dimensions() {
-  const u = Math.min(window.innerWidth / 1920, window.innerHeight / 940)
-  return { u, largeur: window.innerWidth }
+  const largeur = window.innerWidth
+  // Écran étroit : la même unité que Conditions.module.css, et moitié moins d'heures pour lire les textes.
+  if (largeur < 900) return { u: Math.min(1, Math.max(0.6, largeur / 760)), largeur, fenetre: 12 }
+  return { u: Math.min(largeur / 1920, window.innerHeight / 940), largeur, fenetre: 24 }
 }
 
 /**
@@ -39,7 +39,7 @@ function dimensions() {
  * avancer dans la journée : tout le monde suit. Relâchée, elle se cale sur l'heure pleine.
  */
 export function Maree({ conditions, courbe, maintenant, instant, fin, choisir }: Props) {
-  const [{ u, largeur }, mesurer] = useState(dimensions)
+  const [{ u, largeur, fenetre }, mesurer] = useState(dimensions)
   useEffect(() => {
     const suivre = () => mesurer(dimensions())
     window.addEventListener('resize', suivre)
@@ -51,9 +51,9 @@ export function Maree({ conditions, courbe, maintenant, instant, fin, choisir }:
   const heures = conditions.heures
   const debut = ms(heures[0]?.instant ?? conditions.maintenant.instant)
   const marge = 72 * u
-  const pas = (largeur - 2 * marge) / FENETRE
-  // Au-delà de vingt-quatre heures, la bande glisse sous le repère au lieu de le laisser sortir.
-  const glisse = Math.max(0, ((instant - debut) / HEURE - FENETRE + 1) * pas)
+  const pas = (largeur - 2 * marge) / fenetre
+  // Au-delà de ce que l'écran montre, la bande glisse sous le repère au lieu de le laisser sortir.
+  const glisse = Math.max(0, ((instant - debut) / HEURE - fenetre + 1) * pas)
   const x = (t: number) => marge + ((t - debut) / HEURE) * pas
   const y = (h: number) => (180 - (Math.max(0, Math.min(8.5, h)) / 8) * 108) * u
   const actif = rangEnCours(heures, instant)

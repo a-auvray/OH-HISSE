@@ -140,9 +140,20 @@ describe('Objectifs, thème Le large', () => {
   it('garde l’explication de la cible revue, le départ à modifier et l’origine des chiffres', async () => {
     ouvrir()
 
-    expect(await screen.findByText('Cible revue à la baisse')).toBeInTheDocument()
-    expect(screen.getByText(/2 séances plus dures que prévu/)).toBeInTheDocument()
-    expect(screen.getByText('D’où viennent ces chiffres')).toBeInTheDocument()
+    // Chaque ligne donne sa valeur fermée, et s'ouvre d'un geste.
+    const revue = (await screen.findByText('Cible revue à la baisse')).closest('details')!
+    expect(revue).not.toHaveAttribute('open')
+    expect(revue.querySelector('summary')).toHaveTextContent('+40 kg')
+    fireEvent.click(screen.getByText('Cible revue à la baisse'))
+    expect(revue).toHaveAttribute('open')
+    expect(
+      screen.getByText(/2 séances plus dures que prévu.*Ta cible de \+45 kg est gardée/),
+    ).toBeInTheDocument()
+
+    const calcul = screen.getByText('Le calcul').closest('details')!
+    expect(calcul.querySelector('summary')).toHaveTextContent('12 % du chemin')
+    fireEvent.click(screen.getByText('Le calcul'))
+    expect(screen.getByText('+43,8 kg')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'modifier' }))
     fireEvent.change(screen.getByLabelText(/Mon max actuel/), { target: { value: '41' } })
     fireEvent.click(screen.getByRole('button', { name: 'OK' }))

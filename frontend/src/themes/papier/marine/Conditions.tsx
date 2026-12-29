@@ -1,5 +1,5 @@
 import { animate } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
 import type { Conditions } from '../../../api/types'
 import { nombre } from '../../../commun/format'
@@ -17,6 +17,33 @@ const NOM_DANGER = { vert: 'VERT', rouge: 'ROUGE', noir: 'NOIR' } as const
 const arrondi = (v: number | null | undefined, chiffres = 0) =>
   v === null || v === undefined ? '—' : nombre(Number(v.toFixed(chiffres)))
 
+/** Le nom d'un instrument : on le touche pour lire son complément, sous sa ligne. */
+function Nom({
+  complement,
+  deplies,
+  basculer,
+  children,
+}: {
+  complement: string
+  deplies: ReadonlySet<string>
+  basculer: (complement: string) => void
+  children: ReactNode
+}) {
+  return (
+    <h3>
+      <button
+        type="button"
+        className={styles.nom}
+        aria-expanded={deplies.has(complement)}
+        aria-controls={`complement-${complement}`}
+        onClick={() => basculer(complement)}
+      >
+        {children}
+      </button>
+    </h3>
+  )
+}
+
 /**
  * Conditions de la mer, version Papier : la réponse d'abord, puis la plage en
  * coupe où l'on voit l'eau monter et reculer. Le curseur remonte ou avance le
@@ -26,6 +53,13 @@ export function ConditionsPapier({ conditions, spotId }: { conditions: Condition
   const creneau = useCreneau(spotId)
   const m = conditions.maintenant
   const [rang, setRang] = useState(0)
+  const [deplies, setDeplies] = useState<ReadonlySet<string>>(new Set())
+  const basculer = (complement: string) =>
+    setDeplies((avant) => {
+      const suite = new Set(avant)
+      if (!suite.delete(complement)) suite.add(complement)
+      return suite
+    })
   const heures = conditions.heures
   const choisie = heures[rang]
   const surMaintenant = rang === 0 || !choisie
@@ -73,10 +107,9 @@ export function ConditionsPapier({ conditions, spotId }: { conditions: Condition
   return (
     <div className={styles.page}>
       <header className={styles.reponse}>
-        <p className={styles.lieu}>
-          {conditions.spot.nom} · prévision de {heureCourte(m.instant)}
-          {conditions.perimees && ' · données en cache'}
-        </p>
+        {conditions.perimees && (
+          <p className={styles.lieu}>Données en cache : prévision de {heureCourte(m.instant)}</p>
+        )}
         <h2 className={styles.titre}>{titre}</h2>
         <p className={styles.detail}>
           <span className={styles.danger} data-niveau={conditions.danger.niveau} role="status">
@@ -137,7 +170,9 @@ export function ConditionsPapier({ conditions, spotId }: { conditions: Condition
 
       <section className={styles.instruments} aria-label="Instruments">
         <article className={styles.instrument}>
-          <h3>Eau</h3>
+          <Nom complement="eau" deplies={deplies} basculer={basculer}>
+            Eau
+          </Nom>
           <div className={styles.thermo}>
             <div className={styles.mercure} role="img" aria-label={`Eau à ${arrondi(eau, 1)} °C`}>
               <i style={{ ['--p' as string]: Math.min(1, Math.max(0, (eau ?? 0) / 25)) }} />
@@ -148,7 +183,6 @@ export function ConditionsPapier({ conditions, spotId }: { conditions: Condition
                 {arrondi(eau, 1)}
                 <span>°C</span>
               </p>
-              <p className={styles.note}>air {arrondi(air)}°</p>
             </div>
           </div>
           <p className={styles.note}>
@@ -156,10 +190,15 @@ export function ConditionsPapier({ conditions, spotId }: { conditions: Condition
               ? 'sous 15° : entre lentement'
               : 'au-dessus du seuil de choc'}
           </p>
+          <p id="complement-eau" className={styles.note} hidden={!deplies.has('eau')}>
+            air {arrondi(air)}°
+          </p>
         </article>
 
         <article className={styles.instrument}>
-          <h3>Vent</h3>
+          <Nom complement="vent" deplies={deplies} basculer={basculer}>
+            Vent
+          </Nom>
           <div className={styles.vent}>
             <span className={styles.fleche}>
               <Fleche degres={ventDir} taille={44} />
@@ -169,23 +208,26 @@ export function ConditionsPapier({ conditions, spotId }: { conditions: Condition
                 {arrondi(vent)}
                 <span>km/h</span>
               </p>
-              <p className={styles.note}>
-                {ventDir !== null && ventDir !== undefined ? `de ${pointCardinal(ventDir)} · ` : ''}
-                force {vent !== null && vent !== undefined ? beaufort(vent) : '—'}
-              </p>
             </div>
           </div>
           <p className={styles.note}>rafales {arrondi(rafales)} km/h</p>
+          <p id="complement-vent" className={styles.note} hidden={!deplies.has('vent')}>
+            {ventDir !== null && ventDir !== undefined ? `de ${pointCardinal(ventDir)} · ` : ''}
+            force {vent !== null && vent !== undefined ? beaufort(vent) : '—'}
+          </p>
         </article>
 
         <article className={styles.instrument}>
-          <h3>Vagues</h3>
+          <Nom complement="vagues" deplies={deplies} basculer={basculer}>
+            Vagues
+          </Nom>
           <p className={styles.valeur}>
             {arrondi(vagues, 1)}
             <span>m</span>
           </p>
-          <p className={styles.note}>
-            période {arrondi(m.periode_s)} s · houle {arrondi(m.houle_m, 1)} m
+          <p className={styles.note}>période {arrondi(m.periode_s)} s</p>
+          <p id="complement-vagues" className={styles.note} hidden={!deplies.has('vagues')}>
+            houle {arrondi(m.houle_m, 1)} m
           </p>
         </article>
 
@@ -202,20 +244,22 @@ export function ConditionsPapier({ conditions, spotId }: { conditions: Condition
         </article>
 
         <article className={styles.instrument}>
-          <h3>Ciel</h3>
+          <Nom complement="ciel" deplies={deplies} basculer={basculer}>
+            Ciel
+          </Nom>
           <div className={styles.ciel}>
             <IconeMeteo code={codeMeteo} taille={36} />
-            <p className={styles.note}>
-              {lireCodeMeteo(codeMeteo).libelle}
-              <br />
-              {arrondi(nuages)} % de nuages
-            </p>
+            <p className={styles.note}>{lireCodeMeteo(codeMeteo).libelle}</p>
           </div>
-          {soleil && (
-            <p className={styles.note}>
-              soleil {heureCourte(soleil.lever)} → {heureCourte(soleil.coucher)}
-            </p>
-          )}
+          <p id="complement-ciel" className={styles.note} hidden={!deplies.has('ciel')}>
+            {arrondi(nuages)} % de nuages
+            {soleil && (
+              <>
+                <br />
+                soleil {heureCourte(soleil.lever)} → {heureCourte(soleil.coucher)}
+              </>
+            )}
+          </p>
         </article>
       </section>
 
@@ -251,7 +295,8 @@ export function ConditionsPapier({ conditions, spotId }: { conditions: Condition
       </Panneau>
 
       <p className={styles.source}>
-        {conditions.source}. Horaires de marée arrondis : estimation, pas un document de navigation.
+        {conditions.spot.nom}, prévision de {heureCourte(m.instant)}. {conditions.source}. Horaires de marée
+        arrondis : estimation, pas un document de navigation.
       </p>
     </div>
   )

@@ -2,6 +2,7 @@ import { use, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import type { components } from '../api/schema'
+import { Depliant } from '../commun/Depliant'
 import { ContexteTheme } from '../themes/contexte'
 import { Filin } from '../themes/large/pieces/Filin'
 import { Pochoir } from '../themes/large/pieces/Pochoir'
@@ -77,8 +78,7 @@ export function Niveau({ niveau }: { niveau: Vitrine['niveau'] }) {
           aria-label="Progression vers le niveau suivant"
         />
         <span className={styles.doux}>
-          <span className={styles.points}>{nombre(niveau.experience)} points</span>
-          <span className={styles.puce}> · </span>encore {nombre(reste)} pour le niveau {niveau.niveau + 1}
+          {nombre(niveau.experience)} points, encore {nombre(reste)} pour le niveau {niveau.niveau + 1}
         </span>
       </div>
     </section>
@@ -88,28 +88,42 @@ export function Niveau({ niveau }: { niveau: Vitrine['niveau'] }) {
 /** Le titre de gabarit : la taille et la dernière pesée. Un jeu, pas un avis médical. */
 export function Gabarit({ gabarit }: { gabarit: Vitrine['gabarit'] }) {
   return (
-    <section className={styles.niveau} aria-label="Gabarit">
-      <div className={styles.texte}>
-        <span className={styles.rarete}>Gabarit</span>
-        {gabarit ? (
-          <>
-            <h2>{gabarit.titre}</h2>
-            <span className={styles.doux}>
-              Indice de masse corporelle {nombre(gabarit.imc)} ({gabarit.repere_oms}, repères OMS).
-              {gabarit.prochain &&
-                ` « ${gabarit.prochain} » à partir de ${nombre(gabarit.prochain_kg ?? 0)} kg.`}
-            </span>
-            <span className={styles.doux}>
-              Le titre est un jeu : cet indice ne distingue pas le muscle de la graisse.
-            </span>
-          </>
-        ) : (
-          <span className={styles.doux}>
-            Donne ta taille dans <Link to="/compte">Mon compte</Link> et pèse-toi pour avoir ton titre.
-          </span>
-        )}
-      </div>
+    <section className={styles.gabarit} aria-label="Gabarit">
+      {gabarit ? (
+        <Depliant titre="Gabarit" apercu={gabarit.titre}>
+          <p>
+            Indice de masse corporelle {nombre(gabarit.imc)} ({gabarit.repere_oms}, repères OMS).
+            {gabarit.prochain &&
+              ` « ${gabarit.prochain} » à partir de ${nombre(gabarit.prochain_kg ?? 0)} kg.`}
+          </p>
+          <p>Le titre est un jeu : cet indice ne distingue pas le muscle de la graisse.</p>
+        </Depliant>
+      ) : (
+        <Depliant titre="Gabarit" apercu="à découvrir">
+          <p>
+            Donne ta taille dans <Link to="/compte#gabarit">Mon compte</Link> et pèse-toi pour avoir ton
+            titre.
+          </p>
+        </Depliant>
+      )}
     </section>
+  )
+}
+
+type Rang = Vitrine['rangs'][number]
+
+/** Comment on arrive au prochain rang, chiffre par chiffre. */
+function calcul(r: Rang): string {
+  if (r.rang === null) return 'Une série lourde et une pesée suffisent.'
+  const rapport = `${nombre(r.rapport ?? 0)} × le poids du corps`
+  if (r.prochain === null) return `${rapport}. Aucun rang au-dessus.`
+  if (r.seuil === null || r.poids_kg === null || r.manque_kg === null)
+    return `${rapport}. Prochain : ${r.prochain}.`
+  const cible = r.seuil * r.poids_kg
+  const mieux = r.meilleur_kg ?? 0
+  return (
+    `${r.prochain} à ${nombre(r.seuil)} × ${nombre(r.poids_kg)} kg = ${nombre(cible)} kg. ` +
+    `Ton mieux : ${nombre(mieux)} kg. Il manque ${nombre(cible - mieux)} kg, soit ${nombre(r.manque_kg)} kg sur la barre.`
   )
 }
 
@@ -117,32 +131,32 @@ export function Gabarit({ gabarit }: { gabarit: Vitrine['gabarit'] }) {
 export function Rangs({ rangs }: { rangs: Vitrine['rangs'] }) {
   return (
     <section className={styles.rangs} aria-label="Rangs de force">
-      {rangs.map((r) => (
-        <article key={r.id} className={styles.rang} data-marche={r.marche}>
-          <span className={styles.rarete}>{r.nom}</span>
-          <h2>{r.rang ?? 'Pas encore mesuré'}</h2>
-          <span className={styles.marches} aria-hidden="true">
-            {[1, 2, 3, 4, 5].map((m) => (
-              <i key={m} data-gravie={r.marche >= m} />
-            ))}
-          </span>
-          {r.rang !== null && r.prochain !== null && r.seuil !== null && r.poids_kg !== null && (
-            <p className={styles.doux}>
-              Ton mieux : {nombre(r.meilleur_kg ?? 0)} kg. {r.prochain} à {nombre(r.seuil ?? 0)} ×{' '}
-              {nombre(r.poids_kg ?? 0)} kg = {nombre((r.seuil ?? 0) * (r.poids_kg ?? 0))} kg.
-            </p>
-          )}
-          <p className={styles.doux}>
-            {r.rang === null
-              ? 'Une série lourde et une pesée suffisent.'
-              : r.prochain === null
-                ? `${nombre(r.rapport ?? 0)} × le poids du corps. Au sommet.`
-                : r.manque_kg === null
-                  ? `${nombre(r.rapport ?? 0)} × le poids du corps. Prochain : ${r.prochain}.`
-                  : `Encore ${nombre(r.manque_kg)} kg pour ${r.prochain}.`}
-          </p>
-        </article>
-      ))}
+      <ul className={styles.rangee}>
+        {rangs.map((r) => (
+          <li key={r.id} className={styles.rang}>
+            <span className={styles.mouvement}>{r.nom}</span>
+            <h2>{r.rang ?? 'À mesurer'}</h2>
+            <span className={styles.marches} aria-hidden="true">
+              {[1, 2, 3, 4, 5].map((m) => (
+                <i key={m} data-gravie={r.marche >= m} />
+              ))}
+            </span>
+            {r.rang !== null && (r.prochain === null || r.manque_kg !== null) && (
+              <span>{r.prochain === null ? 'au sommet' : `encore ${nombre(r.manque_kg ?? 0)} kg`}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Depliant titre="Le calcul">
+        <dl className={styles.calcul}>
+          {rangs.map((r) => (
+            <div key={r.id}>
+              <dt>{r.nom}</dt>
+              <dd>{calcul(r)}</dd>
+            </div>
+          ))}
+        </dl>
+      </Depliant>
     </section>
   )
 }

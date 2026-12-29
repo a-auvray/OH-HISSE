@@ -11,6 +11,17 @@
   gap: var(--espace-8);
 }
 
+.bilan {
+  font-family: var(--police-espace);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 2rem;
+}
+
+.entete > .principal {
+  margin-left: auto;
+}
+
 .intro {
   max-width: 60ch;
   color: var(--texte-doux);
@@ -61,47 +72,57 @@
 
 /* --- Frise des sorties --- */
 
+/* Une sortie, une ligne. Des filets entre elles, aucune carte. */
 .frise {
   list-style: none;
-  padding: 0 0 0 28px;
+  padding: 0;
   margin: 0;
-  display: grid;
-  gap: var(--espace-4);
-  border-left: 2px solid color-mix(in srgb, var(--accent-clair) 18%, transparent);
+  border-top: 1px solid var(--filet);
 }
 
 .sortie {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: var(--espace-4);
-  align-items: start;
-  padding: var(--espace-4) var(--espace-6);
-  border-radius: var(--rayon-grand);
-  background:
-    linear-gradient(
-      160deg,
-      color-mix(in srgb, var(--accent-clair) 7%, transparent),
-      color-mix(in srgb, var(--accent) 10%, transparent)
-    ),
-    var(--fond-panneau);
-  border: 1px solid color-mix(in srgb, var(--accent-clair) 12%, transparent);
-  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--filet);
 }
 
-/* Le point de la frise. */
-.sortie::before {
-  content: '';
-  position: absolute;
-  left: -36px;
-  top: 26px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--marine-clair);
-  box-shadow:
-    0 0 0 4px var(--surface-haute),
-    0 0 14px var(--marine);
+/* .ligne.ligne : plus fort que le dépliant commun, quel que soit l'ordre des feuilles. */
+.ligne.ligne > summary {
+  width: 100%;
+  min-height: 76px;
+  gap: 14px;
+  font-weight: inherit;
+}
+
+.ligne.ligne > summary > span:first-of-type {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  text-decoration: none;
+}
+
+/* Le chevron ferme la ligne, à droite. */
+.ligne.ligne > summary::before {
+  order: 3;
+  margin: 0 0.35em;
+}
+
+.ligne > summary:hover h3 {
+  text-decoration: underline 1px;
+  text-underline-offset: 6px;
+}
+
+.dessous {
+  display: grid;
+  gap: var(--espace-3);
+  padding: 0 0 var(--espace-4) 70px;
+}
+
+.suite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-3) var(--espace-6);
 }
 
 .icone {
@@ -125,10 +146,11 @@
 }
 
 .quand {
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
+  color: var(--texte-doux);
+}
+
+.quand::first-letter {
   text-transform: uppercase;
-  color: var(--texte-faible);
 }
 
 .corps h3 {
@@ -150,20 +172,17 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espace-2);
+  gap: var(--espace-1) var(--espace-6);
 }
 
 .mesures li {
-  padding: 3px 10px;
-  border-radius: var(--rayon-grand);
-  font-size: 0.8rem;
-  color: var(--marine-clair);
-  background: color-mix(in srgb, var(--accent-clair) 8%, transparent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .releve {
-  font-size: 0.75rem;
-  color: var(--texte-faible);
+  color: var(--texte-doux);
+  font-size: 0.95rem;
 }
 
 .note {
@@ -172,9 +191,9 @@
 }
 
 .cote {
-  display: grid;
-  justify-items: end;
-  gap: var(--espace-2);
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
 }
 
 .ressenti {
@@ -251,7 +270,7 @@
 .formulaire label {
   display: grid;
   gap: var(--espace-1);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--texte-doux);
 }
 
@@ -291,7 +310,7 @@
 
 .ressentis legend {
   margin-bottom: var(--espace-2);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--texte-doux);
 }
 
@@ -313,7 +332,7 @@
 
 .conditions summary {
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--marine-clair);
   margin-bottom: var(--espace-3);
 }
@@ -363,7 +382,14 @@
   gap: calc(34 * var(--u));
   max-width: none;
 }
+:global(html[data-theme='large']) .bilan {
+  color: var(--texte);
+  font: 800 max(26px, calc(44 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+}
 :global(html[data-theme='large']) .intro {
+  margin-top: 16px;
   max-width: 62ch;
   color: var(--texte);
   font-size: max(15px, calc(21 * var(--u)));
@@ -376,7 +402,7 @@
   padding: 0 1.2em;
   border: 0;
   border-radius: 9px;
-  font-size: max(14.5px, calc(19 * var(--u)));
+  font-size: max(15px, calc(19 * var(--u)));
   font-weight: 650;
   transition:
     background 0.25s,
@@ -408,29 +434,27 @@
 
 /* Le journal */
 :global(html[data-theme='large']) .frise {
-  gap: 0;
-  padding: 0;
-  border: 0;
   border-top: 1.5px solid rgb(246 242 231 / 0.3);
 }
 :global(html[data-theme='large']) .sortie {
-  grid-template-columns: calc(120 * var(--u)) 1fr auto;
-  gap: calc(28 * var(--u));
-  align-items: center;
-  padding: calc(28 * var(--u)) 0;
-  border: 0;
-  border-bottom: 1px solid rgb(246 242 231 / 0.2);
-  border-radius: 0;
-  background: none;
-  backdrop-filter: none;
+  border-bottom-color: rgb(246 242 231 / 0.2);
 }
-:global(html[data-theme='large']) .sortie::before {
-  content: none;
+:global(html[data-theme='large']) .ligne.ligne > summary {
+  min-height: max(84px, calc(118 * var(--u)));
+}
+:global(html[data-theme='large']) .ligne.ligne > summary > span:first-of-type {
+  gap: calc(34 * var(--u));
+}
+:global(html[data-theme='large']) .dessous {
+  gap: calc(16 * var(--u));
+  padding: 0 0 calc(24 * var(--u)) calc(106 * var(--u));
 }
 :global(html[data-theme='large']) .sortie .icone {
-  justify-self: start;
-  width: calc(108 * var(--u));
-  height: calc(108 * var(--u));
+  flex: none;
+  width: calc(72 * var(--u));
+  min-width: 44px;
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 0;
   background: none;
   color: var(--texte);
@@ -455,7 +479,7 @@
 }
 :global(html[data-theme='large']) .corps h3 {
   color: var(--texte);
-  font: 800 max(34px, calc(72 * var(--u))) / 0.92 var(--police-grande);
+  font: 800 max(28px, calc(50 * var(--u))) / 1 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.012em;
   word-spacing: 0.05em;
@@ -463,16 +487,12 @@
 :global(html[data-theme='large']) .corps h3 span {
   color: inherit;
   font: inherit;
-  font-size: 0.5em;
+  font-size: 0.62em;
 }
 :global(html[data-theme='large']) .mesures {
   gap: calc(6 * var(--u)) calc(34 * var(--u));
-  margin-top: calc(4 * var(--u));
 }
 :global(html[data-theme='large']) .mesures li {
-  padding: 0;
-  border-radius: 0;
-  background: none;
   color: var(--texte);
   font-size: max(16px, calc(23 * var(--u)));
   font-weight: 600;
@@ -480,7 +500,7 @@
 }
 :global(html[data-theme='large']) .releve {
   color: var(--brume);
-  font-size: max(13px, calc(16 * var(--u)));
+  font-size: max(15px, calc(18 * var(--u)));
 }
 :global(html[data-theme='large']) .note {
   color: var(--texte);
@@ -488,8 +508,6 @@
   font-style: normal;
 }
 :global(html[data-theme='large']) .cote {
-  grid-auto-flow: column;
-  align-items: center;
   gap: calc(24 * var(--u));
 }
 :global(html[data-theme='large']) .cote > [role='img'] {
@@ -619,7 +637,7 @@
 :global(html[data-theme='large']) .conditions summary {
   min-height: 36px;
   color: var(--texte);
-  font-size: max(14.5px, calc(19 * var(--u)));
+  font-size: max(15px, calc(19 * var(--u)));
   font-weight: 600;
 }
 :global(html[data-theme='large']) .erreur {
@@ -631,4 +649,15 @@
   color: var(--texte);
   font: 800 max(30px, calc(64 * var(--u))) / 0.95 var(--police-grande);
   font-stretch: 80%;
+}
+
+@media (max-width: 899px) {
+  .dessous,
+  :global(html[data-theme='large']) .dessous {
+    padding-left: 0;
+  }
+
+  .corps h3 span {
+    display: block;
+  }
 }

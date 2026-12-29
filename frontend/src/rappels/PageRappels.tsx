@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { api } from '../api/client'
 import { messageErreur, type ProgrammeWindows, type ReglagesRappels } from '../api/types'
+import { Depliant } from '../commun/Depliant'
 import { exiger, useDonnees } from '../commun/useDonnees'
 import compte from '../compte/Compte.module.css'
 import { ContexteTheme } from '../themes/contexte'
@@ -148,36 +149,21 @@ function Reglages({ depart, fenetrePossible, enregistre }: PropsReglages) {
       </div>
 
       <div className={styles.ligne}>
-        <div>
-          {interrupteur('saisie', 'Poids et sommeil du jour')}
-          <p className={compte.aide}>Seulement s’il en manque un.</p>
-        </div>
+        {interrupteur('saisie', 'Poids et sommeil du jour')}
         <span className={styles.heures}>
           à {champHeure('saisie_heure', 'Heure du rappel de saisie', !r.saisie)}
         </span>
       </div>
 
       <div className={styles.ligne}>
-        <div>
-          {interrupteur('seance', 'Séance prévue')}
-          <p className={compte.aide}>
-            Le jour même, avec tes charges. Rien si elle est faite, décalée ou abandonnée.
-          </p>
-        </div>
+        {interrupteur('seance', 'Séance prévue')}
         <span className={styles.heures}>
           à {champHeure('seance_heure', 'Heure du rappel de séance', !r.seance)}
         </span>
       </div>
 
       <div className={styles.ligne}>
-        <div>
-          {interrupteur('bilan', 'Bilan de la semaine')}
-          <p className={compte.aide}>
-            {r.bilan_jour === 6
-              ? 'La semaine qui se termine, du lundi au dimanche.'
-              : 'La dernière semaine finie, du lundi au dimanche.'}
-          </p>
-        </div>
+        {interrupteur('bilan', 'Bilan de la semaine')}
         <span className={styles.heures}>
           <select
             aria-label="Jour du bilan"
@@ -197,12 +183,7 @@ function Reglages({ depart, fenetrePossible, enregistre }: PropsReglages) {
 
       {fenetrePossible && (
         <div className={styles.ligne}>
-          <div>
-            {interrupteur('fenetre', 'Appli fermée : une petite fenêtre d’Oh Hisse')}
-            <p className={compte.aide}>
-              Au lieu d’une notification de Windows. Elle reste en bas à droite jusqu’à ta réponse.
-            </p>
-          </div>
+          {interrupteur('fenetre', 'Appli fermée : une petite fenêtre d’Oh Hisse')}
         </div>
       )}
 
@@ -210,6 +191,32 @@ function Reglages({ depart, fenetrePossible, enregistre }: PropsReglages) {
       <button className={compte.bouton} type="submit">
         Enregistrer
       </button>
+      <Depliant titre="Ce que fait chaque rappel">
+        <dl className={styles.explications}>
+          <div>
+            <dt>Poids et sommeil</dt>
+            <dd>Seulement s’il en manque un.</dd>
+          </div>
+          <div>
+            <dt>Séance prévue</dt>
+            <dd>Le jour même, avec tes charges. Rien si elle est faite, décalée ou abandonnée.</dd>
+          </div>
+          <div>
+            <dt>Bilan</dt>
+            <dd>
+              {r.bilan_jour === 6
+                ? 'La semaine qui se termine, du lundi au dimanche.'
+                : 'La dernière semaine finie, du lundi au dimanche.'}
+            </dd>
+          </div>
+          {fenetrePossible && (
+            <div>
+              <dt>Petite fenêtre</dt>
+              <dd>Au lieu d’une notification de Windows. Elle reste en bas à droite jusqu’à ta réponse.</dd>
+            </div>
+          )}
+        </dl>
+      </Depliant>
       <Apercu version={version} />
     </form>
   )
@@ -222,8 +229,7 @@ function Apercu({ version }: { version: number }) {
   )
   if (apercu.etat !== 'pret') return null
   return (
-    <details className={styles.apercu}>
-      <summary>Ce qu’ils diraient aujourd’hui</summary>
+    <Depliant className={styles.apercu} titre="Ce qu’ils diraient aujourd’hui">
       <ul>
         {apercu.valeur.map((s) => (
           <li key={s.genre}>
@@ -234,7 +240,7 @@ function Apercu({ version }: { version: number }) {
           </li>
         ))}
       </ul>
-    </details>
+    </Depliant>
   )
 }
 
@@ -301,11 +307,6 @@ function QuandCaMarche({ programme, fenetre, recharger }: PropsProgramme) {
 
       {p.disponible && (
         <>
-          <p className={compte.aide}>
-            {p.active
-              ? 'Le petit programme démarre avec Windows. Désactiver l’arrête et retire ce qui a été ajouté.'
-              : 'Un petit programme peut te prévenir quand l’appli est fermée. L’activer ajoute un raccourci « Oh Hisse - rappels » au démarrage de Windows, et le nom et l’icône d’Oh Hisse pour les notifications. Rien n’est téléchargé.'}
-          </p>
           {muet && (
             <p className={styles.avertissement} role="note">
               Les notifications sont coupées dans Windows : rien ne s’affichera. Rallume-les (Paramètres ›
@@ -328,6 +329,7 @@ function QuandCaMarche({ programme, fenetre, recharger }: PropsProgramme) {
             </p>
           )}
           {erreur && <Retour message={{ ok: false, texte: erreur }} />}
+          {!p.active && <p>Un petit programme peut te prévenir quand l’appli est fermée.</p>}
           <div className={styles.boutons}>
             {(!p.active || !p.en_marche || !p.a_jour) && (
               <button
@@ -350,6 +352,13 @@ function QuandCaMarche({ programme, fenetre, recharger }: PropsProgramme) {
               </button>
             )}
           </div>
+          <Depliant titre="Ce que ça change dans Windows">
+            <p>
+              {p.active
+                ? 'Le petit programme démarre avec Windows. Désactiver l’arrête et retire ce qui a été ajouté.'
+                : 'L’activer ajoute un raccourci « Oh Hisse - rappels » au démarrage de Windows, et le nom et l’icône d’Oh Hisse pour les notifications. Rien n’est téléchargé.'}
+            </p>
+          </Depliant>
         </>
       )}
     </section>

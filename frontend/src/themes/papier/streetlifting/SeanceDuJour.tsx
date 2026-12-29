@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { kg, nombre } from '../../../commun/format'
 import { cransDuBloc, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
+import { RaisonsDeCharge } from '../../../espaces/streetlifting/SeanceDuJourRaisons'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Compteur } from '../Compteur'
 import styles from './SeanceDuJour.module.css'
@@ -150,14 +151,11 @@ export function SeanceDuJourPapier() {
             </p>
             {p.justifications.length > 0 && (
               <div className={styles.marge}>
-                <p className={styles.raison}>{p.justifications[0]}</p>
-                {p.justifications.length > 1 && (
-                  <ul className={styles.raisons}>
-                    {p.justifications.slice(1).map((j) => (
-                      <li key={j}>{j}</li>
-                    ))}
-                  </ul>
-                )}
+                <RaisonsDeCharge
+                  exercice={p.exercice}
+                  raisons={p.justifications}
+                  className={styles.raisons}
+                />
               </div>
             )}
           </motion.li>

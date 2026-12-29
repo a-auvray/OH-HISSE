@@ -1,3 +1,4 @@
+import { resteAFaire } from '../../espaces/objectifs/reste'
 import type { ObjectifLu, Proposition, SeanceEnRetard } from '../../api/types'
 import { charge, chargeSansUnite, dateLongue, nombre } from '../../commun/format'
 
@@ -159,20 +160,6 @@ export function objectifEnCours(objectifs: readonly ObjectifLu[] | undefined): O
     objectifs?.find((o) => o.principal && o.statut === 'en_cours') ??
     objectifs?.find((o) => o.statut === 'en_cours')
   )
-}
-
-/**
- * Où l'on en est de la cible : les kilos qui manquent, ou ce qu'il faut en dire ; null si rien ne l'estime.
- * « Atteinte » vient du serveur, jamais du seul niveau : il la garde quand le niveau redescend, et il la
- * refuse quand la première estimation dépassait déjà la cible (il demande alors le max de départ).
- */
-export function resteAFaire(o: ObjectifLu): number | string | null {
-  if (o.progression?.cible_atteinte) return 'Cible atteinte'
-  if (o.progression?.depart_a_preciser) return 'Départ à préciser'
-  const niveau = o.calcul?.niveau_kg ?? o.progression?.e1rm_lest_kg ?? null
-  if (niveau === null) return null
-  const manque = Math.round((o.valeur_cible_kg - niveau) * 10) / 10
-  return manque > 0 ? manque : 'Ton niveau y est'
 }
 
 /** Où en est l'objectif : le niveau d'aujourd'hui (celui qui sert à revoir la cible, sinon la mesure). */

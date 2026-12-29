@@ -2,21 +2,15 @@ import { motion } from 'motion/react'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 
-import { kg, nombre, heuresRestantes } from '../../../commun/format'
+import { Depliant } from '../../../commun/Depliant'
+import { heuresRestantes, kg, nombre } from '../../../commun/format'
 import { noterEcart, noterNuit, peser, useEtatDuJour } from '../../../espaces/vie-courante/etat'
 import { MusclesFatigues } from '../../../espaces/vie-courante/MusclesFatigues'
+import { bilanMuscles, finDeRecuperation, regleMuscles } from '../../../espaces/vie-courante/muscles'
 import { SemaineDeNuits } from '../../../espaces/vie-courante/SemaineDeNuits'
-import { Panneau } from '../../Panneau'
 import { Assiette } from './Assiette'
 import styles from './Aujourdhui.module.css'
 import { Souffle } from './Souffle'
-
-const QUAND = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Paris',
-})
 
 const VERDICTS = {
   oui: 'Ce soir, t’as le droit.',
@@ -52,6 +46,8 @@ export function AujourdhuiPapier() {
   const v = e.cheat_meal
   const s = e.sommeil
   const p = e.poids
+  const bilan = bilanMuscles(r)
+  const regle = bilan ? regleMuscles(bilan) : ''
   const nuit =
     heures ?? (s.derniere_nuit_h === null || s.derniere_nuit_h === undefined ? '' : String(s.derniere_nuit_h))
 
@@ -86,7 +82,13 @@ export function AujourdhuiPapier() {
           {VERDICTS[v.verdict]}
         </motion.h2>
         <motion.p className={styles.sousPhrase} {...apparaitre(1)}>
-          {v.phrase}
+          {r.recupere ? (
+            'Et ta prochaine séance peut être intense.'
+          ) : (
+            <>
+              Prochain effort intense <strong>{finDeRecuperation(r.fin)}</strong>
+            </>
+          )}
         </motion.p>
       </header>
 
@@ -109,20 +111,16 @@ export function AujourdhuiPapier() {
             )}
           </Souffle>
           <div className={styles.details}>
-            <p className={styles.texte}>
-              {r.recupere
-                ? 'Tu es récupéré : la prochaine séance peut être intense.'
-                : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
-            </p>
-            <MusclesFatigues recuperation={r} />
-            {r.raisons.length > 0 && (
-              <Panneau id="vie-recuperation" titre="Pourquoi" resume={r.raisons[0]}>
+            <MusclesFatigues recuperation={r} regle={false} />
+            {(r.raisons.length > 0 || regle) && (
+              <Depliant titre="Pourquoi">
                 <ul className={styles.raisons}>
                   {r.raisons.map((raison) => (
                     <li key={raison}>{raison}</li>
                   ))}
+                  {regle && <li>{regle}</li>}
                 </ul>
-              </Panneau>
+              </Depliant>
             )}
             {r.recup_active_conseillee && (
               <Link to="/marine/assistant" className={styles.lien}>
@@ -140,18 +138,17 @@ export function AujourdhuiPapier() {
             <div className={styles.assiette}>
               <Assiette points={v.points} libelle={`${v.points} points`} />
               <p className={styles.texte}>
-                <strong>{v.points}</strong> point{Math.abs(v.points) > 1 ? 's' : ''} sur 4
+                <strong>{nombre(v.points)}</strong> point{Math.abs(v.points) > 1 ? 's' : ''} sur 4
               </p>
             </div>
-            {v.details.length > 0 && (
-              <Panneau id="vie-ecart" titre="Le détail des points" resume={v.details[0]}>
-                <ul className={styles.raisons}>
-                  {v.details.map((d) => (
-                    <li key={d}>{d}</li>
-                  ))}
-                </ul>
-              </Panneau>
-            )}
+            <Depliant titre="Les points">
+              <p className={styles.texte}>{v.phrase}</p>
+              <ul className={styles.raisons}>
+                {v.details.map((d, i) => (
+                  <li key={`${i}-${d}`}>{d}</li>
+                ))}
+              </ul>
+            </Depliant>
             <button type="button" className={styles.bouton} onClick={() => void ecart()} disabled={enCours}>
               J’ai pris mon écart aujourd’hui
             </button>
@@ -198,14 +195,12 @@ export function AujourdhuiPapier() {
                 </button>
               </form>
               {erreurNuit && <p className={styles.erreur}>{erreurNuit}</p>}
-              <p className={styles.texte}>
+              <Link to="/vie-courante/sommeil" className={styles.lien}>
                 {s.moyenne_h !== null && s.moyenne_h !== undefined
                   ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
-                  : 'Pas encore de nuit notée cette semaine.'}{' '}
-                <Link to="/vie-courante/sommeil" className={styles.lien}>
-                  La tendance →
-                </Link>
-              </p>
+                  : 'Pas encore de nuit cette semaine'}{' '}
+                →
+              </Link>
             </div>
             <SemaineDeNuits instant={e.instant} />
           </motion.section>
@@ -219,13 +214,6 @@ export function AujourdhuiPapier() {
               Poids du corps
             </h3>
             <p className={styles.poids}>{p ? kg(p.kg, 1) : '—'}</p>
-            <p className={styles.texte}>
-              {p
-                ? p.a_jour
-                  ? 'Moyenne des pesées des trois dernières semaines.'
-                  : 'Dernière pesée de plus de trois semaines : non mise à jour.'
-                : 'Le 1RM et les charges en ont besoin : une pesée par semaine, le lundi matin à jeun.'}
-            </p>
             <form className={styles.champ} onSubmit={enregistrerPoids}>
               <label>
                 <span className="sr-only">Poids du jour en kg</span>
@@ -243,6 +231,20 @@ export function AujourdhuiPapier() {
               </button>
             </form>
             {erreurPoids && <p className={styles.erreur}>{erreurPoids}</p>}
+            {p?.a_jour ? (
+              <Depliant titre="Le calcul">
+                <p className={styles.texte}>
+                  La moyenne de tes pesées des trois dernières semaines&nbsp;: une pesée isolée ne change pas
+                  tes charges.
+                </p>
+              </Depliant>
+            ) : (
+              <p className={styles.texte}>
+                {p
+                  ? 'Dernière pesée il y a plus de trois semaines.'
+                  : 'Une pesée par semaine, le lundi à jeun : tes max et tes charges en dépendent.'}
+              </p>
+            )}
           </motion.section>
         </div>
       </div>

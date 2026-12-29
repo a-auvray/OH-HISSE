@@ -2,15 +2,23 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import type { ObjectifLu } from '../../../api/types'
 import { CibleRevueCourte } from '../../../espaces/objectifs/CibleRevue'
-import { DepartObjectif } from '../../../espaces/objectifs/DepartObjectif'
+import { Explications } from '../../../espaces/objectifs/Explications'
+import { compteARebours, resteAFaire } from '../../../espaces/objectifs/reste'
 import { chargeSansUnite, dateCourte, dateLongue, nombre } from '../../../commun/format'
-import { echeance, useObjectifs } from '../../../espaces/objectifs/useObjectifs'
+import { useObjectifs } from '../../../espaces/objectifs/useObjectifs'
 import { Drisse } from './Drisse'
 import { FormulaireObjectif } from './FormulaireObjectif'
 import styles from './Objectifs.module.css'
 
 const EXPO = [0.16, 1, 0.3, 1] as const
+
+/** La réponse de la page, en une phrase. */
+function manque(o: ObjectifLu): string {
+  const reste = resteAFaire(o)
+  return typeof reste === 'number' ? `Il te manque ${nombre(reste)} kg` : (reste ?? 'Pas encore estimé')
+}
 
 /**
  * Les objectifs, version Papier : chacun est une drisse qu'on hisse vers sa
@@ -33,7 +41,6 @@ export function ObjectifsPapier() {
   return (
     <div className={styles.page}>
       <div className={styles.barre}>
-        <p>Un cap structure les blocs qui y mènent ; sa progression suit ton 1RM estimé.</p>
         <button type="button" className={styles.bouton} onClick={() => setFormulaireOuvert((v) => !v)}>
           {formulaireOuvert ? 'Fermer' : '+ Nouvel objectif'}
         </button>
@@ -81,28 +88,22 @@ export function ObjectifsPapier() {
               <Drisse objectif={principal} grande rang={0} />
             </div>
             <div className={styles.fiche}>
-              <p className={styles.etiquette}>
-                Objectif principal · {principal.type === 'competition' ? 'compétition' : 'max'}
+              <p className={styles.geant}>
+                <strong>{compteARebours(principal.jours_restants)}</strong>
               </p>
+              <p className={styles.manque}>{manque(principal)}</p>
               <h2 className={styles.titre}>{principal.titre}</h2>
-              <dl className={styles.faits}>
-                <div>
-                  <dt>Mouvement</dt>
-                  <dd>{principal.exercice}</dd>
-                </div>
+              <p className={styles.quand}>
+                {principal.type === 'competition' ? 'Compétition' : 'Max'} en{' '}
+                {principal.exercice.toLowerCase()}, {dateLongue(principal.date_cible)}.
+              </p>
+              <Explications objectif={principal} className={styles.explications}>
                 <div>
                   <dt>Cible</dt>
                   <dd>
                     {principal.charge_externe
                       ? `${nombre(principal.valeur_cible_kg)} kg à la barre`
                       : `+${nombre(principal.valeur_cible_kg)} kg de lest`}
-                  </dd>
-                </div>
-                <DepartObjectif objectif={principal} />
-                <div>
-                  <dt>Échéance</dt>
-                  <dd>
-                    {dateLongue(principal.date_cible)} · <strong>{echeance(principal.jours_restants)}</strong>
                   </dd>
                 </div>
                 <div>
@@ -113,9 +114,9 @@ export function ObjectifsPapier() {
                       : 'pas encore estimé : il faut une pesée et une série avec RPE'}
                   </dd>
                 </div>
-              </dl>
+              </Explications>
               <div className={styles.blocs}>
-                <span className={styles.etiquette}>Blocs</span>
+                <span className={styles.quand}>Programme</span>
                 {principal.blocs.length ? (
                   principal.blocs.map((b) => (
                     <Link key={b.id} to="/objectifs/blocs" className={styles.puce}>
@@ -131,14 +132,14 @@ export function ObjectifsPapier() {
               <div className={styles.actions}>
                 <button
                   type="button"
-                  className={styles.plein}
+                  className={styles.bouton}
                   onClick={() => void changerStatut(principal, 'atteint')}
                 >
                   Marquer atteint
                 </button>
                 <button
                   type="button"
-                  className={styles.bouton}
+                  className={styles.discret}
                   onClick={() => void changerStatut(principal, 'abandonne')}
                 >
                   Abandonner

@@ -5,6 +5,7 @@ import { useLocation } from 'react-router'
 import { api } from '../../api/client'
 import { messageErreur, type Sortie, type Spot } from '../../api/types'
 import { couleurRessenti, nombre } from '../../commun/format'
+import { Depliant } from '../../commun/Depliant'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import {
   depuisSortie,
@@ -68,7 +69,10 @@ export function IconeMode({ type, taille = 28 }: { type: TypeSortie; taille?: nu
   )
 }
 
-/** Carnet commun aux trois modes (note 04). */
+const RELEVE =
+  'Eau, air, vent, vagues et marée sont relevés automatiquement à l’heure de la sortie (jusqu’à deux jours en arrière).'
+
+/** Carnet commun aux trois modes (note 04) : une sortie, une ligne ; on la touche pour ses conditions. */
 export function Carnet({ spots }: { spots: Spot[] }) {
   const [sorties, recharger] = useDonnees(
     async () => exiger(await api.GET('/api/marine/sorties'), (e) => messageErreur(e)),
@@ -98,10 +102,11 @@ export function Carnet({ spots }: { spots: Spot[] }) {
   return (
     <div className={styles.carnet}>
       <div className={styles.entete}>
-        <p className={styles.intro}>
-          Chaque sortie garde la trace des conditions à son heure : eau, air, vent, vagues et marée sont
-          relevés automatiquement (jusqu’à deux jours en arrière).
-        </p>
+        {sorties.etat === 'pret' && sorties.valeur.length > 0 && (
+          <h2 className={styles.bilan}>
+            {sorties.valeur.length === 1 ? '1 sortie' : `${sorties.valeur.length} sorties`}
+          </h2>
+        )}
         {!edition && (
           <button type="button" className={styles.principal} onClick={ouvrir}>
             + Noter une sortie
@@ -131,7 +136,10 @@ export function Carnet({ spots }: { spots: Spot[] }) {
 
       {sorties.etat === 'erreur' && <p className={styles.erreur}>{sorties.message}</p>}
       {sorties.etat === 'pret' && sorties.valeur.length === 0 && !edition && (
-        <p className={styles.vide}>Aucune sortie notée pour l’instant.</p>
+        <div>
+          <p className={styles.vide}>Aucune sortie notée pour l’instant.</p>
+          <p className={styles.intro}>{RELEVE}</p>
+        </div>
       )}
 
       {sorties.etat === 'pret' && sorties.valeur.length > 0 && (
@@ -145,60 +153,83 @@ export function Carnet({ spots }: { spots: Spot[] }) {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.05, ease: [0.16, 1, 0.3, 1], duration: 0.6 }}
             >
-              <span className={styles.icone}>
-                <IconeMode type={s.type} />
-                {s.tempete && (
-                  <span
-                    className={styles.orage}
-                    title="Essuyer une tempête !"
-                    aria-label="Essuyer une tempête !"
-                  >
-                    ⚡
+              <Depliant
+                className={styles.ligne}
+                // La dernière sortie se lit d'emblée, les autres quand on les touche.
+                ouvert={i === 0}
+                titre={
+                  <>
+                    <span className={styles.icone}>
+                      <IconeMode type={s.type} />
+                      {s.tempete && (
+                        <span
+                          className={styles.orage}
+                          title="Essuyer une tempête !"
+                          role="img"
+                          aria-label="Essuyer une tempête !"
+                        >
+                          ⚡
+                        </span>
+                      )}
+                    </span>
+                    <span className={styles.corps}>
+                      <h3>
+                        {MODES.find((m) => m.id === s.type)?.libelle} · {s.duree_min} min
+                        {s.spot && <span> à {s.spot}</span>}
+                      </h3>
+                      <span className={styles.quand}>{DATE.format(new Date(s.debut))}</span>
+                    </span>
+                  </>
+                }
+                apercu={
+                  <span className={styles.cote}>
+                    {s.danger && <Pastille niveau={s.danger} taille={12} />}
+                    {s.ressenti && (
+                      <span className={styles.ressenti} data-couleur={couleurRessenti(s.ressenti)}>
+                        {s.ressenti}/10
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-              <div className={styles.corps}>
-                <p className={styles.quand}>{DATE.format(new Date(s.debut))}</p>
-                <h3>
-                  {MODES.find((m) => m.id === s.type)?.libelle} · {s.duree_min} min
-                  {s.spot && <span> à {s.spot}</span>}
-                </h3>
-                <ul className={styles.mesures}>
-                  {s.eau_c !== null && s.eau_c !== undefined && (
-                    <li>Eau {nombre(Math.round(s.eau_c * 10) / 10)} °C</li>
-                  )}
-                  {s.air_c !== null && s.air_c !== undefined && <li>Air {nombre(Math.round(s.air_c))} °C</li>}
-                  {s.vent_kmh !== null && s.vent_kmh !== undefined && (
-                    <li>Vent {nombre(Math.round(s.vent_kmh))} km/h</li>
-                  )}
-                  {s.vagues_m !== null && s.vagues_m !== undefined && <li>Vagues {nombre(s.vagues_m)} m</li>}
-                  {s.hauteur_eau_m !== null && s.hauteur_eau_m !== undefined && (
-                    <li>Marée {nombre(s.hauteur_eau_m)} m</li>
-                  )}
-                  {s.distance_m && <li>{nombre(s.distance_m)} m nagés</li>}
-                  {s.profondeur_max_m && <li>{nombre(s.profondeur_max_m)} m de fond</li>}
-                  {s.visibilite_m !== null && s.visibilite_m !== undefined && (
-                    <li>Visibilité {nombre(s.visibilite_m)} m</li>
-                  )}
-                </ul>
-                {s.conditions_relevees && <p className={styles.releve}>Conditions relevées par Open-Meteo</p>}
-                {s.note && <p className={styles.note}>« {s.note} »</p>}
-              </div>
-              <div className={styles.cote}>
-                {s.danger && <Pastille niveau={s.danger} taille={12} />}
-                {s.ressenti && (
-                  <span className={styles.ressenti} data-couleur={couleurRessenti(s.ressenti)}>
-                    {s.ressenti}/10
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className={styles.discret}
-                  onClick={() => setEdition({ id: s.id, formulaire: depuisSortie(s) })}
-                >
-                  Modifier
-                </button>
-              </div>
+                }
+              >
+                <div className={styles.dessous}>
+                  {s.note && <p className={styles.note}>« {s.note} »</p>}
+                  <ul className={styles.mesures}>
+                    {s.eau_c !== null && s.eau_c !== undefined && (
+                      <li>Eau {nombre(Math.round(s.eau_c * 10) / 10)} °C</li>
+                    )}
+                    {s.air_c !== null && s.air_c !== undefined && (
+                      <li>Air {nombre(Math.round(s.air_c))} °C</li>
+                    )}
+                    {s.vent_kmh !== null && s.vent_kmh !== undefined && (
+                      <li>Vent {nombre(Math.round(s.vent_kmh))} km/h</li>
+                    )}
+                    {s.vagues_m !== null && s.vagues_m !== undefined && (
+                      <li>Vagues {nombre(s.vagues_m)} m</li>
+                    )}
+                    {s.hauteur_eau_m !== null && s.hauteur_eau_m !== undefined && (
+                      <li>Marée {nombre(s.hauteur_eau_m)} m</li>
+                    )}
+                    {s.distance_m && <li>{nombre(s.distance_m)} m nagés</li>}
+                    {s.profondeur_max_m && <li>{nombre(s.profondeur_max_m)} m de fond</li>}
+                    {s.visibilite_m !== null && s.visibilite_m !== undefined && (
+                      <li>Visibilité {nombre(s.visibilite_m)} m</li>
+                    )}
+                  </ul>
+                  <div className={styles.suite}>
+                    <button
+                      type="button"
+                      className={styles.discret}
+                      onClick={() => setEdition({ id: s.id, formulaire: depuisSortie(s) })}
+                    >
+                      Modifier
+                    </button>
+                    {s.conditions_relevees && (
+                      <span className={styles.releve}>Conditions relevées par Open-Meteo</span>
+                    )}
+                  </div>
+                </div>
+              </Depliant>
             </motion.li>
           ))}
         </ol>
@@ -367,6 +398,7 @@ function Formulaire({ spots, identifiant, initial, fermer, apresEnregistrement }
         onToggle={(e) => setConditionsManuelles(e.currentTarget.open)}
       >
         <summary>Saisir moi-même les conditions</summary>
+        <p className={styles.releve}>Sinon : {RELEVE.charAt(0).toLowerCase() + RELEVE.slice(1)}</p>
         <div className={styles.grille}>
           <label>
             <span>Eau (°C)</span>

@@ -1,8 +1,10 @@
 /*
- * L'analyse du Large, à l'échelle de la coque : à gauche ce qu'on lit, à
- * droite la corde, en bas les autres grandeurs peintes sur le minium.
+ * L'analyse du Large, à l'échelle de la coque : à droite la question, sa réponse et la corde ; à gauche ce
+ * que lit le fil à plomb ; en bas les autres grandeurs peintes sur le minium.
  */
 .page {
+  --t-petit: max(15px, calc(20 * var(--u)));
+  --t-reponse: max(24px, calc(44 * var(--u)));
   --clair: var(--blanc-voile);
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / calc(414 * var(--u)) minmax(0, 1fr);
@@ -63,60 +65,72 @@
 
 .choix {
   display: flex;
-  gap: calc(4 * var(--u));
+  gap: calc(8 * var(--u));
+  margin-right: calc(-12 * var(--u));
 }
 
-.choix button,
-.pourquoi {
+/* Discrets : on change d'exercice ou de période de temps en temps, on lit la réponse à chaque fois. */
+.choix button {
+  position: relative;
   min-height: max(36px, calc(44 * var(--u)));
-  padding: 0 calc(17 * var(--u));
+  padding: 0 calc(12 * var(--u));
   border: 0;
-  border-radius: 8px;
   background: none;
-  color: var(--clair);
-  font: 560 max(14px, calc(18.5 * var(--u))) / 1 var(--police-texte);
+  color: var(--brume);
+  font: 500 var(--t-petit) / 1 var(--police-texte);
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    scale 0.35s var(--glisse);
+  transition: color 0.2s;
 }
 
-.choix button:hover,
-.pourquoi:hover {
-  background: rgb(246 242 231 / 0.13);
+.choix button::after {
+  content: '';
+  position: absolute;
+  inset: auto calc(12 * var(--u)) 4px;
+  height: 2px;
+  background: currentcolor;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.35s var(--glisse);
 }
 
-.choix button:active,
-.pourquoi:active,
-.rail button:active {
-  scale: 0.97;
+.choix button:hover {
+  color: var(--clair);
 }
 
 .choix button[aria-checked='true'] {
-  background: var(--blanc-voile);
-  color: var(--encre-nuit);
+  color: var(--clair);
   font-weight: 640;
+}
+
+.choix button[aria-checked='true']::after {
+  transform: none;
+}
+
+.rail button:active {
+  scale: 0.97;
 }
 
 /* ---------- ce qu'on lit ---------- */
 .lecture {
   grid-area: lecture;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: calc(12 * var(--u));
   min-height: 0;
-  padding-top: calc(10 * var(--u));
+  padding: calc(10 * var(--u)) 6px 0 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  font-size: var(--t-petit);
 }
 
 .quand,
 .quoi {
-  font-size: max(16px, calc(25 * var(--u)));
+  font-size: max(18px, calc(28 * var(--u)));
   font-weight: 560;
   letter-spacing: -0.01em;
   line-height: 1.22;
+}
+
+.page .quoi {
+  margin-bottom: calc(18 * var(--u));
 }
 
 .geant {
@@ -150,40 +164,9 @@
 
 .details {
   display: grid;
-  gap: 0.32em;
+  gap: 0.35em;
   color: var(--brume);
-  font-size: max(15px, calc(18 * var(--u)));
   line-height: 1.32;
-}
-
-.page .details {
-  margin-top: calc(12 * var(--u));
-}
-
-.chiffres {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: space-between;
-  gap: calc(14 * var(--u));
-  border-top: 1px solid rgb(246 242 231 / 0.2);
-}
-
-.page .chiffres {
-  padding-top: calc(14 * var(--u));
-}
-
-.chiffres dt,
-.date {
-  font-size: max(15px, calc(16 * var(--u)));
-  color: var(--brume);
-  white-space: nowrap;
-}
-
-.chiffres dd:not(.date) {
-  font: 800 max(21px, calc(36 * var(--u))) / 1.12 var(--police-grande);
-  font-stretch: 80%;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
 }
 
 /* ---------- la corde ---------- */
@@ -197,14 +180,14 @@
   padding-top: calc(10 * var(--u));
 }
 
-/* La question, puis sur la même ligne ce qui est mesuré, le type de séance comparé et la remarque. */
+/* La question, sa réponse en grand, puis le type de séance comparé et la remarque sur une même ligne. */
 .question {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
   align-items: center;
   gap: calc(8 * var(--u)) calc(22 * var(--u));
-  min-height: calc(84 * var(--u));
+  min-height: calc(112 * var(--u));
 }
 
 .question > div {
@@ -212,24 +195,28 @@
 }
 
 .question > div > p:first-child {
-  order: -1;
   flex: 1 0 100%;
-  font-size: max(16px, calc(23 * var(--u)));
+  color: var(--brume);
+  font-size: max(18px, calc(28 * var(--u)));
   text-wrap: balance;
   font-weight: 560;
   letter-spacing: -0.01em;
   line-height: 1.22;
 }
 
-.mesure,
-.question > div > p:not(:first-child) {
+.question [data-reponse] {
+  flex: 1 0 100%;
+  font: 800 var(--t-reponse) / 1.02 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+  word-spacing: 0.05em;
+}
+
+.question [data-remarque] {
+  flex: 0 1 auto;
   color: var(--brume);
   font-size: var(--t-petit);
   line-height: 1.3;
-}
-
-.question > div > p:not(:first-child) {
-  flex: 0 1 auto;
 }
 
 /* Le type de séance est sa plaque : tracée, et peinte quand c'est elle qu'on compare. */
@@ -349,17 +336,44 @@
 
 .reglages {
   margin-top: calc(-7 * var(--u));
-  display: flex;
-  align-items: flex-start;
-  gap: calc(16 * var(--u));
 }
 
+/* Le calcul s'ouvre à côté de la courbe ; son titre se touche comme un dépliant. */
 .pourquoi {
-  background: rgb(246 242 231 / 0.13);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--clair);
+  font: 600 var(--t-petit) / 1.2 var(--police-texte);
+  cursor: pointer;
 }
 
-.pourquoi:hover {
-  background: rgb(246 242 231 / 0.22);
+.pourquoi::before {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  border: solid currentcolor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.pourquoi[aria-expanded='true']::before {
+  transform: rotate(-135deg);
+}
+
+.pourquoi span {
+  text-decoration: underline 1px;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+  text-underline-offset: 4px;
+}
+
+.pourquoi:hover span {
+  text-decoration-color: currentcolor;
 }
 
 .dessin {
@@ -512,14 +526,14 @@
 }
 
 .nomMetrique {
-  font-size: max(15px, calc(16.5 * var(--u)));
+  font-size: max(15px, calc(17 * var(--u)));
   font-weight: 560;
   white-space: nowrap;
 }
 
 .rail b {
   grid-row: 2;
-  font: 800 max(22px, calc(38 * var(--u))) / 1 var(--police-grande);
+  font: 800 max(21px, calc(36 * var(--u))) / 1 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.01em;
 }
@@ -582,4 +596,101 @@
 :global(html[data-animations='immobile']) .page * {
   animation: none;
   transition: none;
+}
+
+/* ---------- écran étroit : la réponse, la courbe, puis la lecture ; la page défile ---------- */
+@media (max-width: 899px) {
+  .page,
+  .page[data-explique] {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    padding-bottom: 80px;
+  }
+
+  .page > * {
+    flex: none;
+  }
+
+  .tete {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+  }
+
+  .exercice {
+    font-size: 40px;
+  }
+
+  .choix {
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+
+  .choix button {
+    padding: 0;
+  }
+
+  .choix button::after {
+    inset-inline: 0;
+  }
+
+  .trace {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 0;
+  }
+
+  .question {
+    min-height: 0;
+  }
+
+  .dessin {
+    height: 340px;
+  }
+
+  .lecture {
+    order: 1;
+    overflow: visible;
+  }
+
+  .geant {
+    --lettre: 84px;
+    height: auto;
+  }
+
+  .panneau {
+    order: 2;
+    margin: 0;
+  }
+
+  .rail {
+    order: 3;
+    grid-template-columns: 1fr 1fr;
+    height: auto;
+  }
+
+  .page .rail {
+    margin: 0;
+  }
+
+  .rail::before {
+    display: none;
+  }
+
+  .rail button {
+    min-height: 66px;
+  }
+
+  .rail button[aria-pressed='true'] {
+    background: var(--blanc-voile);
+  }
+
+  .miniature {
+    width: 60px;
+    height: 26px;
+  }
 }

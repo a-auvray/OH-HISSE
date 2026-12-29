@@ -5,50 +5,43 @@
 }
 
 .page h1 {
+  margin: 0;
   font-size: 2.6rem;
 }
 
-.explication {
-  margin-top: var(--espace-2);
-  max-width: 62ch;
-  color: var(--texte-doux);
+.regle p,
+.detail p {
+  max-width: 70ch;
+  margin: 0 0 var(--espace-2);
 }
 
+/* Pas de carte : une colonne par mouvement, l'espace les sépare. */
 .liste {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  gap: var(--espace-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--espace-8) clamp(32px, 4vw, 72px);
   align-items: start;
 }
 
-.valeur {
-  margin: var(--espace-3) 0;
-  font-size: 3.4rem;
+.plaque {
+  min-width: 0;
+  padding-top: var(--espace-3);
+  border-top: 3px solid var(--accent);
 }
 
-.faits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-3) var(--espace-6);
-}
-
-.faits dt {
-  font-size: 0.8rem;
-  color: var(--texte-doux);
-}
-
-.faits dd {
+.plaque h2 {
   margin: 0;
-  font-weight: 600;
+  font-size: 1.3rem;
 }
 
-.aucun {
-  margin-top: var(--espace-3);
+.valeur {
+  margin: var(--espace-2) 0;
+  color: var(--accent-clair);
+  font: 400 clamp(2.6rem, 4.6vw, 4.4rem) / 1 var(--police-espace);
 }
 
-.detail {
-  margin-top: var(--espace-3);
-  font-size: 0.92rem;
+.quand {
+  margin: 0 0 var(--espace-2);
   color: var(--texte-doux);
 }
 
@@ -58,9 +51,8 @@
 
 .precedents {
   width: 100%;
-  margin-top: var(--espace-4);
+  margin-top: var(--espace-3);
   border-collapse: collapse;
-  font-size: 0.9rem;
 }
 
 .precedents caption {
@@ -86,13 +78,17 @@
  * coulé dedans ; sans max, le poids est seulement tracé.
  * ======================================================================== */
 :global(html[data-theme='large']) .page {
-  gap: calc(44 * var(--u));
+  --t-petit: max(15px, calc(16.5 * var(--u)));
+  --t-texte: max(16px, calc(19 * var(--u)));
+  gap: calc(40 * var(--u));
 }
 :global(html[data-theme='large']) .page header {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: first baseline;
+  justify-content: space-between;
   gap: calc(20 * var(--u)) calc(64 * var(--u));
+  font-size: var(--t-texte);
 }
 :global(html[data-theme='large']) .page h1 {
   margin: 0;
@@ -101,8 +97,7 @@
   letter-spacing: -0.012em;
   text-transform: none;
 }
-:global(html[data-theme='large']) .page .explication {
-  margin: 0;
+:global(html[data-theme='large']) .page .regle p {
   color: var(--brume);
   font-size: var(--t-petit);
   line-height: 1.45;
@@ -135,9 +130,6 @@
   --balancier: calc(52 * var(--u));
   padding: 0;
   border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
   font-size: var(--t-texte);
 }
 
@@ -195,26 +187,21 @@
   letter-spacing: 0;
   text-transform: none;
 }
-:global(html[data-theme='large']) .page .aucun {
-  margin: calc(14 * var(--u)) 0 0;
+:global(html[data-theme='large']) .page .quand {
+  margin: calc(6 * var(--u)) 0;
   color: var(--brume);
 }
-:global(html[data-theme='large']) .page .detail {
-  margin: calc(26 * var(--u)) 0 0;
-  color: var(--brume);
-  font-size: var(--t-petit);
-  line-height: 1.45;
-}
-:global(html[data-theme='large']) .page .detail strong {
-  display: block;
-  margin: 0.12em 0 0.16em;
+:global(html[data-theme='large']) .page .valeur {
+  margin: calc(8 * var(--u)) 0 calc(4 * var(--u));
   color: var(--texte);
-  font: 800 max(40px, calc(84 * var(--u))) / 0.95 var(--police-grande);
+  font: 800 max(40px, calc(92 * var(--u))) / 0.95 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.012em;
 }
-:global(html[data-theme='large']) .page .detail + .detail strong {
-  font-size: max(28px, calc(48 * var(--u)));
+:global(html[data-theme='large']) .page .detail p {
+  color: var(--brume);
+  font-size: var(--t-petit);
+  line-height: 1.45;
 }
 :global(html[data-theme='large']) .page .detail :global(.etiquette-methode) {
   padding: 0.15em 0.6em;
@@ -225,30 +212,15 @@
 }
 
 /* Le nombre est coulé dans la fonte : ici, il reste pour les lecteurs d'écran. */
-:global(html[data-theme='large']) .page .valeur {
+:global(html[data-theme='large']) .page .plaque[data-grave='oui'] .valeur {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
 }
-:global(html[data-theme='large']) .page .plaque[data-grave='oui'] .detail strong {
-  font-size: max(24px, calc(38 * var(--u)));
-}
-:global(html[data-theme='large']) .page .faits {
-  margin-top: calc(14 * var(--u));
-  gap: calc(14 * var(--u)) calc(38 * var(--u));
-}
-:global(html[data-theme='large']) .page .faits dt {
-  color: var(--brume);
-  font-size: var(--t-petit);
-}
-:global(html[data-theme='large']) .page .faits dd {
-  color: var(--texte);
-  font-weight: 620;
-}
 :global(html[data-theme='large']) .page .precedents {
-  margin-top: calc(28 * var(--u));
   font-size: var(--t-petit);
 }
 
@@ -293,4 +265,13 @@
   .plaque
   .poids {
   animation: none;
+}
+
+/* Un téléphone : l'unité du Large y serait minuscule, elle repart de la largeur. */
+@media (width <= 760px) {
+  :global(html[data-theme='large']) .page {
+    --u: clamp(0.6px, calc(100vw / 760), 1px);
+    --t-chiffre: max(28px, calc(54 * var(--u)));
+    --t-titre: calc(92 * var(--u));
+  }
 }

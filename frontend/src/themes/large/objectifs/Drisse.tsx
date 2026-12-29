@@ -87,9 +87,7 @@ export function Drisse({
             {survolee
               ? majuscule(phrase(survolee))
               : `${faites} ${faites > 1 ? 'séances faites' : 'séance faite'} sur ${comptees.length}${
-                  prochaine
-                    ? `, prochaine ${prochaine.date ? `${dateLongue(prochaine.date)} : ` : ': '}${prochaine.titre}`
-                    : ''
+                  prochaine ? `, prochaine : ${prochaine.titre}` : ''
                 }`}
           </span>
         )}

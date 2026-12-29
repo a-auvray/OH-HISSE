@@ -116,7 +116,7 @@
 }
 
 .consigne small {
-  font-size: var(--t-petit);
+  font-size: max(15px, var(--t-petit));
   font-weight: 540;
 }
 
@@ -231,4 +231,11 @@
 }
 :global(html[data-animations='immobile']) .poignee svg {
   transition: none;
+}
+
+/* Écran étroit : la corde passerait sur les séries. On les coche, comme avec Espace sur un clavier. */
+@media (max-width: 899px) {
+  .greement {
+    display: none;
+  }
 }

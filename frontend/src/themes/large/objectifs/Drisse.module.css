@@ -25,7 +25,7 @@
 
 .programmes a {
   color: inherit;
-  font: 700 max(17px, calc(26 * var(--u))) / 1.15 var(--police-grande);
+  font: 700 max(19px, calc(28 * var(--u))) / 1.15 var(--police-grande);
   font-stretch: 84%;
   text-decoration: none;
   pointer-events: auto;
@@ -164,4 +164,19 @@
 :global(html[data-animations='sobre']) .drisse * {
   animation: none;
   transition: none;
+}
+
+/* Un téléphone : le programme et son compte ; ses séances sont à un toucher, dans Blocs. */
+@media (width <= 760px) {
+  .drisse,
+  .programmes {
+    position: static;
+    max-width: none;
+  }
+
+  .cordage,
+  .aujourdhui,
+  .pavillons {
+    display: none;
+  }
 }

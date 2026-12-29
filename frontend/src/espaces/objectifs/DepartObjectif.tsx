@@ -5,6 +5,7 @@ import type { ObjectifLu } from '../../api/types'
 import { charge } from '../../commun/format'
 import { CalculMax } from './CalculMax'
 import { CibleRevue } from './CibleRevue'
+import { departDe } from './reste'
 import { OBJECTIFS_MODIFIES } from './useObjectifs'
 
 /**
@@ -13,10 +14,26 @@ import { OBJECTIFS_MODIFIES } from './useObjectifs'
  * Avec lui, la cible revue par tes séances, quand il y en a une.
  */
 export function DepartObjectif({ objectif }: { objectif: ObjectifLu }) {
+  return (
+    <>
+      <CibleRevue objectif={objectif} />
+      <div>
+        <dt>Départ</dt>
+        <dd>
+          <Depart objectif={objectif} />
+          <CalculMax objectif={objectif} />
+        </dd>
+      </div>
+    </>
+  )
+}
+
+/** Le chiffre du départ, et de quoi le corriger sur place. */
+export function Depart({ objectif }: { objectif: ObjectifLu }) {
   const [edition, setEdition] = useState(false)
   const [valeur, setValeur] = useState('')
   const saisi = objectif.depart_kg != null
-  const depart = objectif.depart_kg ?? objectif.progression?.depart_kg ?? null
+  const depart = departDe(objectif)
 
   async function enregistrer(evenement: FormEvent) {
     evenement.preventDefault()
@@ -30,46 +47,37 @@ export function DepartObjectif({ objectif }: { objectif: ObjectifLu }) {
     window.dispatchEvent(new Event(OBJECTIFS_MODIFIES))
   }
 
+  if (edition)
+    return (
+      <form onSubmit={enregistrer} className="depart-objectif">
+        <input
+          aria-label={`Mon max actuel (${objectif.charge_externe ? 'kg à la barre' : 'kg de lest'})`}
+          inputMode="decimal"
+          autoFocus
+          value={valeur}
+          onChange={(e) => setValeur(e.target.value)}
+        />
+        <button type="submit">OK</button>
+      </form>
+    )
   return (
     <>
-      <CibleRevue objectif={objectif} />
-      <div>
-        <dt>Départ</dt>
-        <dd>
-          {edition ? (
-            <form onSubmit={enregistrer} className="depart-objectif">
-              <input
-                aria-label={`Mon max actuel (${objectif.charge_externe ? 'kg à la barre' : 'kg de lest'})`}
-                inputMode="decimal"
-                autoFocus
-                value={valeur}
-                onChange={(e) => setValeur(e.target.value)}
-              />
-              <button type="submit">OK</button>
-            </form>
-          ) : (
-            <>
-              {objectif.progression?.depart_a_preciser
-                ? 'à indiquer : l’estimation dépasse déjà ta cible'
-                : depart === null
-                  ? 'à indiquer'
-                  : charge(depart, objectif.charge_externe)}
-              {depart !== null && !saisi && !objectif.progression?.depart_a_preciser && ' (estimé)'}{' '}
-              <button
-                type="button"
-                className="lien-depart"
-                onClick={() => {
-                  setValeur(objectif.depart_kg == null ? '' : String(objectif.depart_kg))
-                  setEdition(true)
-                }}
-              >
-                {saisi ? 'modifier' : 'indiquer mon max'}
-              </button>
-            </>
-          )}
-          <CalculMax objectif={objectif} />
-        </dd>
-      </div>
+      {objectif.progression?.depart_a_preciser
+        ? 'à indiquer : l’estimation dépasse déjà ta cible'
+        : depart === null
+          ? 'à indiquer'
+          : charge(depart, objectif.charge_externe)}
+      {depart !== null && !saisi && !objectif.progression?.depart_a_preciser && ' (estimé)'}{' '}
+      <button
+        type="button"
+        className="lien-depart"
+        onClick={() => {
+          setValeur(objectif.depart_kg == null ? '' : String(objectif.depart_kg))
+          setEdition(true)
+        }}
+      >
+        {saisi ? 'modifier' : 'indiquer mon max'}
+      </button>
     </>
   )
 }

@@ -3,7 +3,8 @@ import { use, useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { components } from '../../api/schema'
 import { messageErreur } from '../../api/types'
-import { charge, chargeSansUnite, dateLongue, nombre } from '../../commun/format'
+import { Depliant } from '../../commun/Depliant'
+import { charge, chargeSansUnite, dateCourte, dateLongue, nombre } from '../../commun/format'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import { ContexteTheme } from '../../themes/contexte'
 import { Fonte, FonteTracee } from '../../themes/large/pieces/Fonte'
@@ -15,6 +16,7 @@ import styles from './MaxReels.module.css'
 type MaxReel = components['schemas']['MaxReel']
 type ChargeSoulevee = components['schemas']['ChargeSoulevee']
 
+const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1)
 const programme = (c: ChargeSoulevee) => c.bloc ?? 'Hors programme'
 const rpe = (c: ChargeSoulevee) => (c.rpe === null ? '' : ` à RPE ${nombre(c.rpe)}`)
 
@@ -29,15 +31,17 @@ export function MaxReels() {
     <section className={styles.page} aria-label="Mes max réels">
       <header>
         <h1 className={ui.titre}>Mes max réels</h1>
-        <p className={styles.explication}>
-          Seulement ce que tu as vraiment soulevé, sur une seule répétition. Les max estimés, eux, sont dans
-          l’onglet Analyse du Streetlifting.
-        </p>
-        <p className={styles.explication}>
-          « Série classique » veut dire répétitions enchaînées. Un <strong>cluster</strong> a des petites
-          pauses entre les répétitions : à charge égale, c’est plus facile. Il est donc montré à part, avec
-          son étiquette, et ne compte ni comme max réel, ni dans le max estimé.
-        </p>
+        <Depliant titre="Ce qui compte comme un max" className={styles.regle}>
+          <p>
+            Seulement ce que tu as vraiment soulevé, sur une seule répétition. Les max estimés, eux, sont dans
+            l’onglet Analyse du Streetlifting.
+          </p>
+          <p>
+            « Série classique » veut dire répétitions enchaînées. Un <strong>cluster</strong> a des petites
+            pauses entre les répétitions : à charge égale, c’est plus facile. Il est donc montré à part, avec
+            son étiquette, et ne compte ni comme max réel, ni dans le max estimé.
+          </p>
+        </Depliant>
       </header>
 
       {mouvements.etat === 'chargement' && <p role="status">Lecture de tes séances…</p>}
@@ -47,7 +51,7 @@ export function MaxReels() {
         </p>
       )}
       {mouvements.etat === 'pret' && mouvements.valeur.length === 0 && (
-        <p className={styles.explication}>Aucune séance enregistrée pour l’instant.</p>
+        <p className={styles.quand}>Aucune séance enregistrée pour l’instant.</p>
       )}
       {mouvements.etat === 'pret' && mouvements.valeur.length > 0 && (
         <div className={styles.liste}>
@@ -74,85 +78,98 @@ function Poids({ mouvement: m }: { mouvement: MaxReel }) {
   )
 }
 
+/** Ce qu'on trouvera dessous, dit par son titre : « Ressenti, programme et cluster ». */
+function titreDuDetail(m: MaxReel): string {
+  const vu = m.actuel ?? m.plus_lourde
+  const mots = [
+    vu && vu.rpe !== null && 'ressenti',
+    vu && 'programme',
+    m.actuel && m.plus_lourde && 'série la plus lourde',
+    m.plus_lourde_coupee && (m.plus_lourde_coupee.methode ?? 'série coupée').replaceAll('_', '-'),
+    m.precedents.length > 0 && 'max précédents',
+  ].filter((x) => !!x) as string[]
+  const phrase = mots.length < 2 ? (mots[0] ?? '') : `${mots.slice(0, -1).join(', ')} et ${mots.at(-1)}`
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1)
+}
+
+/** Un mouvement : sa fonte, un seul chiffre et sa date. Tout le reste est sous son dépli. */
 function Mouvement({ mouvement: m }: { mouvement: MaxReel }) {
   const large = use(ContexteTheme)?.id === 'large'
   const gain = large ? maxBattu(m) : undefined
+  const vu = m.actuel ?? m.plus_lourde
+  const detail = titreDuDetail(m)
   return (
-    <article
-      className={`${ui.carte} ${styles.plaque}`}
-      data-grave={m.actuel ? 'oui' : 'non'}
-      aria-label={m.exercice}
-    >
+    <article className={styles.plaque} data-grave={m.actuel ? 'oui' : 'non'} aria-label={m.exercice}>
       {large && <Poids mouvement={m} />}
-      <h2 className={ui.etiquette}>{m.exercice}</h2>
+      <h2>{m.exercice}</h2>
       {gain !== undefined && (
         <p className={styles.battu}>{gain === null ? 'Ton premier max' : `Battu de ${nombre(gain)} kg`}</p>
       )}
-      {m.actuel ? (
-        <>
-          <p className={`${ui.chiffre} ${styles.valeur}`}>{charge(m.actuel.charge_kg, m.charge_externe)}</p>
-          <dl className={styles.faits}>
-            <div>
-              <dt>Date</dt>
-              <dd>{dateLongue(m.actuel.date)}</dd>
-            </div>
-            <div>
-              <dt>Programme</dt>
-              <dd>{programme(m.actuel)}</dd>
-            </div>
-            {m.actuel.rpe !== null && (
-              <div>
-                <dt>Ressenti</dt>
-                <dd>RPE {nombre(m.actuel.rpe)}</dd>
-              </div>
-            )}
-          </dl>
-        </>
-      ) : (
-        <p className={styles.aucun}>Pas encore de max réel : aucune répétition unique enregistrée.</p>
-      )}
-
-      {m.plus_lourde && (
-        <p className={styles.detail}>
-          {m.actuel ? 'Plus lourd, mais en série classique' : 'Le plus lourd en série classique'} :{' '}
-          <strong>
-            {charge(m.plus_lourde.charge_kg, m.charge_externe)} × {m.plus_lourde.reps}
-          </strong>
-          {rpe(m.plus_lourde)}, {dateLongue(m.plus_lourde.date)}. {programme(m.plus_lourde)}.
+      {vu && (
+        <p className={styles.valeur}>
+          {charge(vu.charge_kg, m.charge_externe)}
+          {!m.actuel && ` × ${vu.reps}`}
         </p>
       )}
+      <p className={styles.quand}>
+        {m.actuel ? (
+          majuscule(dateLongue(m.actuel.date))
+        ) : (
+          <>Pas encore de max{m.plus_lourde && `. Ton plus lourd, le ${dateCourte(m.plus_lourde.date)}`}</>
+        )}
+      </p>
 
-      {m.plus_lourde_coupee && (
-        <p className={styles.detail}>
-          <EtiquetteMethode methode={m.plus_lourde_coupee.methode} />{' '}
-          <strong>
-            {charge(m.plus_lourde_coupee.charge_kg, m.charge_externe)} × {m.plus_lourde_coupee.reps}
-          </strong>
-          {rpe(m.plus_lourde_coupee)}, {dateLongue(m.plus_lourde_coupee.date)}.{' '}
-          {programme(m.plus_lourde_coupee)}. Plus lourd, mais les répétitions n’ont pas été enchaînées.
-        </p>
-      )}
-
-      {m.precedents.length > 0 && (
-        <table className={styles.precedents}>
-          <caption>Max précédents</caption>
-          <thead>
-            <tr>
-              <th scope="col">Charge</th>
-              <th scope="col">Date</th>
-              <th scope="col">Programme</th>
-            </tr>
-          </thead>
-          <tbody>
-            {m.precedents.map((p) => (
-              <tr key={p.seance_id}>
-                <td>{charge(p.charge_kg, m.charge_externe)}</td>
-                <td>{dateLongue(p.date)}</td>
-                <td>{programme(p)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {detail && (
+        <Depliant titre={detail} className={styles.detail}>
+          {vu && (
+            <p>
+              {[vu.rpe !== null && `RPE ${nombre(vu.rpe)}`, vu.bloc ?? 'hors programme']
+                .filter(Boolean)
+                .join(', ')}
+              .{!m.actuel && ' En série classique. Aucune répétition unique enregistrée.'}
+            </p>
+          )}
+          {m.actuel && m.plus_lourde && (
+            <p>
+              Plus lourd, mais en série classique :{' '}
+              <strong>
+                {charge(m.plus_lourde.charge_kg, m.charge_externe)} × {m.plus_lourde.reps}
+              </strong>
+              {rpe(m.plus_lourde)}, {dateLongue(m.plus_lourde.date)}. {programme(m.plus_lourde)}.
+            </p>
+          )}
+          {m.plus_lourde_coupee && (
+            <p>
+              <EtiquetteMethode methode={m.plus_lourde_coupee.methode} />{' '}
+              <strong>
+                {charge(m.plus_lourde_coupee.charge_kg, m.charge_externe)} × {m.plus_lourde_coupee.reps}
+              </strong>
+              {rpe(m.plus_lourde_coupee)}, {dateLongue(m.plus_lourde_coupee.date)}.{' '}
+              {programme(m.plus_lourde_coupee)}. Plus lourd, mais les répétitions n’ont pas été enchaînées.
+            </p>
+          )}
+          {m.precedents.length > 0 && (
+            <table className={styles.precedents}>
+              <caption>Max précédents</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Charge</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Programme</th>
+                </tr>
+              </thead>
+              <tbody>
+                {m.precedents.map((p) => (
+                  <tr key={p.seance_id}>
+                    <td>{charge(p.charge_kg, m.charge_externe)}</td>
+                    <td>{dateLongue(p.date)}</td>
+                    <td>{programme(p)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Depliant>
       )}
     </article>
   )

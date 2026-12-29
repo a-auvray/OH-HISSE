@@ -183,7 +183,7 @@
 .ligne {
   display: flex;
   flex-wrap: wrap;
-  align-items: start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--espace-2) var(--espace-6);
   padding-top: var(--espace-4);
@@ -194,14 +194,10 @@
   flex: 1 1 240px;
 }
 
-.ligne p {
-  margin-top: var(--espace-1);
-  font-size: 0.88rem;
-}
-
 .interrupteur {
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  min-height: 40px;
   gap: var(--espace-2);
   font-weight: 600;
   cursor: pointer;
@@ -230,14 +226,24 @@
   opacity: 0.5;
 }
 
-.apercu summary {
-  cursor: pointer;
-  color: var(--texte-doux);
+/* Ce que chaque rappel dit, et quand il se tait. */
+.explications {
+  display: grid;
+  gap: var(--espace-3);
+  margin: 0;
+}
+
+.explications dt {
+  font-weight: 600;
+}
+
+.explications dd {
+  margin: 0;
 }
 
 .apercu ul {
   list-style: none;
-  margin: var(--espace-3) 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   gap: var(--espace-3);
@@ -306,11 +312,6 @@
   border-top-color: rgb(246 242 231 / 0.14);
 }
 
-:global(html[data-theme='large']) .ligne p {
-  margin: 0 0 0 36px;
-  font-size: var(--t-petit);
-}
-
 :global(html[data-theme='large']) .ligne > span:first-child {
   font-weight: 560;
 }
@@ -345,13 +346,6 @@
 
 :global(html[data-theme='large']) .heures option {
   background: var(--surface-haute);
-}
-
-:global(html[data-theme='large']) .apercu summary {
-  min-height: 40px;
-  color: inherit;
-  font-weight: 560;
-  line-height: 40px;
 }
 
 :global(html[data-theme='large']) .apercu li {

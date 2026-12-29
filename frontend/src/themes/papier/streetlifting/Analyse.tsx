@@ -1,3 +1,4 @@
+import { Depliant } from '../../../commun/Depliant'
 import { chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
 import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
@@ -26,14 +27,14 @@ function Miniature({ points }: { points: readonly { valeur: number }[] }) {
 }
 
 /**
- * L'analyse en une seule grande planche, avec le rail des autres grandeurs à
- * côté : beaucoup de graphiques à portée de clic, sans jamais un tableau de bord.
+ * L'analyse en une seule grande planche : la question, sa réponse, la courbe, et le calcul du max dessous. À côté,
+ * le max en grand et le rail des autres grandeurs, sans jamais un tableau de bord.
  */
 export function AnalysePapier() {
   const a = useAnalyse()
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
   const { definition, points, externe, unite } = a
-  const progression = a.premier && a.dernier ? a.dernier.valeur - a.premier.valeur : null
+  const vide = a.evolution.etat === 'pret' && points.length === 0
 
   return (
     <section className={styles.page}>
@@ -67,45 +68,40 @@ export function AnalysePapier() {
         </div>
       </header>
 
-      <ExplicationMax exerciceId={a.exerciceId} />
-      <dl className={styles.chiffres}>
-        <div>
-          <dt>Max estimé</dt>
-          <dd>{a.dernier ? `${chargeSansUnite(a.dernier.valeur, externe)} kg` : '—'}</dd>
-          <dd className={styles.detail}>
-            {a.dernier ? `le ${dateCourte(a.dernier.date)}` : 'pas encore estimé'}
-          </dd>
-        </div>
-        <div>
-          <dt>Record</dt>
-          <dd>{a.meilleur ? `${chargeSansUnite(a.meilleur.valeur, externe)} kg` : '—'}</dd>
-          <dd className={styles.detail}>{a.meilleur ? `le ${dateCourte(a.meilleur.date)}` : ''}</dd>
-        </div>
-        <div>
-          <dt>Progression</dt>
-          <dd>{progression === null ? '—' : `${progression >= 0 ? '+' : ''}${nombre(progression)} kg`}</dd>
-          <dd className={styles.detail}>{a.premier ? `depuis le ${dateCourte(a.premier.date)}` : ''}</dd>
-        </div>
-      </dl>
-
       <div className={styles.corps}>
-        <ul className={styles.rail} aria-label="Grandeurs">
-          {a.parMetrique.map((m) => (
-            <li key={m.id}>
-              <button
-                type="button"
-                aria-pressed={m.id === a.metrique}
-                onClick={() => a.choisirMetrique(m.id)}
-              >
-                <span className={styles.nomMetrique}>{m.libelle}</span>
-                <Miniature points={m.points} />
-                <span className={styles.derniere}>
-                  {m.points.length > 0 ? nombre(m.points.at(-1)?.valeur ?? 0) : '—'}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div>
+          <dl className={styles.max}>
+            <dt>Max estimé</dt>
+            <dd>{a.dernier ? `${chargeSansUnite(a.dernier.valeur, externe)} kg` : '—'}</dd>
+            <dd className={styles.detail}>
+              {a.dernier ? `le ${dateCourte(a.dernier.date)}` : 'pas encore estimé'}
+            </dd>
+          </dl>
+          <ul className={styles.rail} aria-label="Grandeurs">
+            {a.parMetrique.map((m) => {
+              const fin = m.id === 'e1rm_lest_kg' ? a.dernier : m.points.at(-1)
+              return (
+                <li key={m.id}>
+                  <button
+                    type="button"
+                    aria-pressed={m.id === a.metrique}
+                    onClick={() => a.choisirMetrique(m.id)}
+                  >
+                    <span className={styles.nomMetrique}>{m.libelle}</span>
+                    <Miniature points={m.points} />
+                    <span className={styles.derniere}>
+                      {fin
+                        ? m.unite === 'kg de lest'
+                          ? chargeSansUnite(fin.valeur, externe)
+                          : nombre(fin.valeur)
+                        : '—'}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
 
         <figure className={styles.planche}>
           <figcaption>
@@ -113,7 +109,7 @@ export function AnalysePapier() {
           </figcaption>
           <LectureGraphique analyse={a} />
           {a.evolution.etat === 'erreur' && <p className={styles.vide}>{a.evolution.message}</p>}
-          {a.evolution.etat === 'pret' && points.length === 0 && <p className={styles.vide}>{a.vide}</p>}
+          {vide && <p className={styles.vide}>{a.vide}</p>}
           <div ref={cadre}>
             {points.length > 0 && largeur > 0 && (
               <Planche
@@ -127,6 +123,14 @@ export function AnalysePapier() {
               />
             )}
           </div>
+          {a.metrique === 'e1rm_lest_kg' &&
+            (vide ? (
+              <ExplicationMax exerciceId={a.exerciceId} />
+            ) : (
+              <Depliant titre="D’où vient ce max ?">
+                <ExplicationMax exerciceId={a.exerciceId} deplie />
+              </Depliant>
+            ))}
         </figure>
       </div>
     </section>

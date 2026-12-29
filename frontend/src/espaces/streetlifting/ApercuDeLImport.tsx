@@ -1,4 +1,5 @@
 import type { ApercuDUnBloc, ApercuImport } from '../../api/types'
+import { Depliant } from '../../commun/Depliant'
 import { dateCourte, nombre } from '../../commun/format'
 import styles from './Blocs.module.css'
 import { SEANCES_VISIBLES, TYPES_BLOC } from './chronologie'
@@ -185,8 +186,7 @@ function UnBloc({
       )}
       <Problemes problemes={lu.erreurs} />
       <Avertissements liste={lu.avertissements} />
-      <details open={apercu.blocs.length === 1 || undefined}>
-        <summary className={styles.voirSeances}>Voir les séances</summary>
+      <Depliant titre="Les séances" apercu={bloc.seances.length} ouvert={apercu.blocs.length === 1}>
         <ol className={styles.modeles} data-long={bloc.seances.length > SEANCES_VISIBLES || undefined}>
           {bloc.seances.map((s, i) => (
             <li key={i}>
@@ -211,7 +211,7 @@ function UnBloc({
             </li>
           ))}
         </ol>
-      </details>
+      </Depliant>
     </article>
   )
 }

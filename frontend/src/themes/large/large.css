@@ -142,3 +142,20 @@ html[data-animations='immobile'] canvas[data-monde] {
     0 0 0.7em rgb(var(--contre) / 0.82),
     0 0 0.22em rgb(var(--contre) / 0.68);
 }
+
+/* Le code d'une page qui tarde : le mot n'apparaît qu'après une seconde, un chargement ordinaire ne clignote pas. */
+.large-attente {
+  position: absolute;
+  top: calc(130 * var(--u));
+  left: var(--marge);
+  margin: 0;
+  font: 800 var(--t-titre) / 0.9 var(--police-grande);
+  font-stretch: 80%;
+  animation: large-attendre 0.3s 1s backwards;
+}
+
+@keyframes large-attendre {
+  from {
+    opacity: 0;
+  }
+}

@@ -12,8 +12,7 @@ export function Calcul({ calcul, force }: { calcul: MonCalcul; force: number | n
   const comptes = calcul.mouvements.filter((m) => m.compte)
 
   return (
-    <section className={styles.carte} aria-label="Mon calcul">
-      <h2>Mon calcul de force</h2>
+    <section className={styles.dedans} aria-label="Mon calcul">
       {calcul.mouvements.length === 0 && (
         <p className={styles.doux}>
           Rien à compter cette saison : il faut une série de traction lestée, de dips lestés, de développé

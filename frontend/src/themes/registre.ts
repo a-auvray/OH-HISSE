@@ -12,7 +12,7 @@ export const THEMES: readonly MetaTheme[] = [
     description:
       'Ta côte, peinte à l’heure et au ciel du moment. On voyage d’un espace à l’autre : nuages, fond de mer, large, navire.',
     apercu: ['#0d3a5c', '#ffb48c', '#f6f2e7', '#ffc46b'],
-    charger: () => import('./large'),
+    charger: () => import('./large').then((m) => m.pret.then(() => m)),
     vuesPropres: true,
   },
   {

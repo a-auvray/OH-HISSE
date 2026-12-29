@@ -6,7 +6,7 @@ import { api, ECRITURE } from '../api/client'
 import { rendre } from '../test/rendu'
 import { ContexteTheme, type ContexteThemeValeur } from '../themes/contexte'
 import { Annonce } from './Annonce'
-import { type Succes, trier } from './outils'
+import { ranger, type Succes, trier } from './outils'
 import { PageSucces } from './PageSucces'
 
 const succes = (champs: Partial<Succes>): Succes => ({
@@ -82,6 +82,7 @@ function simuler(liste: Succes[]) {
 const SOIXANTE = succes({
   id: 'sl_traction_60',
   nom: 'Soixante au crochet',
+  description: 'Une traction réussie avec 60 kg de lest.',
   rarete: 'mythique',
   marque: '+60',
   valeur: 38,
@@ -110,17 +111,62 @@ describe('la vitrine', () => {
     ])
   })
 
-  it('donne la rareté en toutes lettres, la progression et le compte, et filtre par catégorie', async () => {
+  it('met à part ce qui est presque obtenu, une seule marche par échelle', () => {
+    const barre = (kg: number) =>
+      succes({ id: `barre-${kg}`, categorie: 'vie_courante', valeur: 77, seuil: kg })
+    const loin = succes({ id: 'loin', valeur: 1, seuil: 100 })
+    const masque = succes({ id: 'masque', nom: '???' })
+
+    const { presque, obtenus, autres } = ranger([barre(90), masque, loin, barre(80), SOIXANTE, GAGNE])
+    expect(presque.map((s) => s.id)).toEqual(['barre-80', 'sl_traction_60'])
+    expect(obtenus.map((s) => s.id)).toEqual(['sl_premiere'])
+    expect(autres.map((s) => s.id)).toEqual(['barre-90', 'loin', 'masque'])
+  })
+
+  it('ne montre que les noms, et lit la médaille touchée dans une seule fiche', async () => {
+    simuler([GAGNE, SOIXANTE, succes({ id: 'cache', nom: '???', description: '' })])
+    rendre(<PageSucces />)
+
+    // D'abord la plus proche du but, avec tout ce qu'il faut pour y aller.
+    const fiche = await screen.findByRole('region', { name: 'La médaille choisie' })
+    expect(within(fiche).getByRole('heading', { name: 'Soixante au crochet' })).toBeInTheDocument()
+    expect(fiche).toHaveTextContent('38 / 60')
+    expect(fiche).toHaveTextContent('Mythique')
+    expect(screen.queryByText('Enregistrer une première séance.')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /^Première séance/ }))
+    expect(fiche).toHaveTextContent('Enregistrer une première séance.')
+    expect(fiche).toHaveTextContent(/Commun, obtenu le 07\/12\/2026/)
+    expect(fiche).not.toHaveTextContent('38 / 60')
+
+    await userEvent.click(screen.getByRole('button', { name: /^\?\?\?/ }))
+    expect(fiche).toHaveTextContent('Succès caché : à découvrir.')
+  })
+
+  it('se lit au clavier et aux lecteurs d’écran', async () => {
+    simuler([GAGNE, SOIXANTE])
+    rendre(<PageSucces />)
+
+    const gagne = await screen.findByRole('button', { name: 'Première séance , obtenu' })
+    expect(screen.getByRole('button', { name: 'Soixante au crochet , 38 sur 60' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
+    act(() => gagne.focus())
+    expect(gagne).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('region', { name: 'La médaille choisie' })).toHaveTextContent('Commun')
+  })
+
+  it('donne le compte et filtre par catégorie, la fiche avec', async () => {
     simuler([GAGNE, SOIXANTE, succes({ id: 'ma', nom: 'Premier bain', categorie: 'marine' })])
     rendre(<PageSucces />)
 
     expect(await screen.findByText('1 sur 3')).toBeInTheDocument()
-    expect(screen.getByText('Mythique')).toBeInTheDocument()
-    expect(screen.getByText('38 / 60')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Marine' }))
+    expect(screen.getByRole('button', { name: /^Premier bain/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Premier bain' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Soixante au crochet' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Soixante au crochet')).not.toBeInTheDocument()
   })
 })
 
@@ -130,13 +176,21 @@ describe('niveau et rangs', () => {
     rendre(<PageSucces />)
 
     expect(await screen.findByText(/encore 128 pour le niveau 5/)).toBeInTheDocument()
-    expect(screen.getByText('Encore 20 kg pour Avancé.')).toBeInTheDocument()
-    expect(screen.getByText(/Avancé à 0,5 × 80 kg = 40 kg/)).toBeInTheDocument()
-    expect(screen.getByText('Pas encore mesuré')).toBeInTheDocument()
+    expect(screen.getByText('encore 20 kg')).toBeInTheDocument()
+    expect(screen.getByText('À mesurer')).toBeInTheDocument()
+
+    // Le calcul est replié, entier : le rang visé, d'où vient la charge, et ce qu'il manque.
+    const calcul = screen.getByText(/Avancé à 0,5 × 80 kg = 40 kg/)
+    expect(calcul).toHaveTextContent('Ton mieux : 20 kg. Il manque 20 kg')
+    expect(calcul).not.toBeVisible()
+    await userEvent.click(screen.getByText('Le calcul'))
+    expect(calcul).toBeVisible()
+    expect(screen.getByText('Une série lourde et une pesée suffisent.')).toBeVisible()
 
     await userEvent.click(screen.getByRole('button', { name: 'Marine' }))
     expect(screen.queryByText(/pour le niveau/)).not.toBeInTheDocument()
-    expect(screen.queryByText('Encore 20 kg pour Avancé.')).not.toBeInTheDocument()
+    expect(screen.queryByText('encore 20 kg')).not.toBeInTheDocument()
+    expect(screen.queryByText('Le calcul')).not.toBeInTheDocument()
   })
 })
 

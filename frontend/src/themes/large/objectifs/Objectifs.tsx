@@ -5,21 +5,16 @@ import { type Exercice, messageErreur, type ObjectifLu } from '../../../api/type
 import { charge, dateLongue, nombre } from '../../../commun/format'
 import { exiger, useDonnees } from '../../../commun/useDonnees'
 import { CibleRevueCourte } from '../../../espaces/objectifs/CibleRevue'
-import { DepartObjectif } from '../../../espaces/objectifs/DepartObjectif'
 import { FormulaireObjectif, type ObjectifEnCours } from '../../../espaces/objectifs/EspaceObjectifs'
+import { Explications } from '../../../espaces/objectifs/Explications'
+import { compteARebours, resteAFaire } from '../../../espaces/objectifs/reste'
 import { STATUTS, useObjectifs } from '../../../espaces/objectifs/useObjectifs'
-import { resteAFaire } from '../lecture'
 import { Compteur } from '../pieces/Compteur'
 import { Drisse } from './Drisse'
 import { niveauActuel, reperes } from './geometrie'
 import styles from './Objectifs.module.css'
 import { Sonde } from './Sonde'
 import { useEcran } from './useEcran'
-
-/** Le temps qui reste, en grand : « J−9 », « Jour J », « J+3 ». */
-function compteARebours(jours: number): string {
-  return jours === 0 ? 'Jour J' : jours > 0 ? `J−${jours}` : `J+${-jours}`
-}
 
 /** Plus le mot est long, plus il est petit : il garde sa place à gauche de la corde. */
 const longueur = (mot: string) => (mot.length < 5 ? undefined : mot.length < 7 ? 'moyen' : 'long')
@@ -151,7 +146,7 @@ export function ObjectifsLarge() {
                 )}
                 <button
                   type="button"
-                  className={objectif === principal ? styles.principal : styles.bouton}
+                  className={styles.bouton}
                   onClick={() => {
                     // Il reste à l'écran : on le voit remonter, au lieu de passer au suivant.
                     setChoisi(objectif.id)
@@ -163,7 +158,7 @@ export function ObjectifsLarge() {
                 </button>
                 <button
                   type="button"
-                  className={styles.bouton}
+                  className={styles.discret}
                   onClick={() => void changerStatut(objectif, 'abandonne')}
                 >
                   Abandonner
@@ -289,10 +284,10 @@ function UnObjectif({
         </p>
       </div>
 
-      <dl className={styles.faits}>
-        {enCours ? (
-          <DepartObjectif objectif={o} />
-        ) : (
+      {enCours ? (
+        <Explications objectif={o} className={styles.faits} />
+      ) : (
+        <dl className={styles.faits}>
           <div>
             <dt>Dernier max estimé</dt>
             <dd>
@@ -300,14 +295,8 @@ function UnObjectif({
               <CibleRevueCourte objectif={o} />
             </dd>
           </div>
-        )}
-        {enCours && o.progression && (
-          <div>
-            <dt>Chemin fait depuis ton départ</dt>
-            <dd>{Math.round(o.progression.pourcentage)} %</dd>
-          </div>
-        )}
-      </dl>
+        </dl>
+      )}
       {children}
     </section>
   )

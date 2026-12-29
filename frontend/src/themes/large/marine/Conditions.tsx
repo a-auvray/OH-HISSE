@@ -1,5 +1,5 @@
 import { AnimatePresence, useIsPresent } from 'motion/react'
-import { type ReactNode, useEffect, useMemo, useRef, useState, type WheelEvent } from 'react'
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState, type WheelEvent } from 'react'
 import { Link } from 'react-router'
 
 import type { Conditions, Niveau } from '../../../api/types'
@@ -283,16 +283,19 @@ function Instruments({
   const ciel = lireCodeMeteo(l.ciel)
   return (
     <section className={styles.instruments} aria-label="Instruments" data-encre="clair">
-      <Instrument nom="Hauteur d’eau" valeur={l.hauteur} ecrire={dixieme} unite="m">
-        {l.tendance && <span>{TENDANCE[l.tendance]}</span>}
-        {l.distance !== null && (
-          <span>
-            {l.distance < 1
-              ? 'L’eau au pied de la digue'
-              : `≈ ${nombre(Math.round(l.distance / 10) * 10)} m de sable`}
-          </span>
-        )}
-      </Instrument>
+      <Instrument
+        nom="Hauteur d’eau"
+        valeur={l.hauteur}
+        ecrire={dixieme}
+        unite="m"
+        note={l.tendance && TENDANCE[l.tendance]}
+        complement={
+          l.distance !== null &&
+          (l.distance < 1
+            ? 'L’eau au pied de la digue'
+            : `≈ ${nombre(Math.round(l.distance / 10) * 10)} m de sable`)
+        }
+      />
 
       <Instrument
         nom={l.ventDe === null ? 'Vent' : `Vent de ${pointCardinal(l.ventDe)}`}
@@ -300,88 +303,134 @@ function Instruments({
         ecrire={entier}
         unite="km/h"
         marque={<RoseDesVents de={l.ventDe} kmh={l.vent} />}
-      >
-        {l.rafales !== null && <span>Rafales {entier(l.rafales)}&nbsp;km/h</span>}
-        {l.vent !== null && <span>Force {beaufort(l.vent)}</span>}
-      </Instrument>
+        note={l.rafales !== null && <>Rafales {entier(l.rafales)}&nbsp;km/h</>}
+        complement={l.vent !== null && `Force ${beaufort(l.vent)}`}
+      />
 
-      <Instrument nom="Eau" valeur={l.eau} ecrire={dixieme} unite="°">
-        <span>
-          {l.air === null ? 'Air inconnu' : `Air ${entier(l.air)}°`}
-          {l.ressenti !== null && `, ressenti ${entier(l.ressenti)}°`}
-        </span>
-        {l.eau !== null && (
-          <span>{l.eau < 15 ? 'Sous 15° : entre lentement' : 'Au-dessus du seuil de choc'}</span>
-        )}
-      </Instrument>
+      {/* La consigne d'eau froide est une donnée de sécurité : elle ne se replie jamais. */}
+      <Instrument
+        nom="Eau"
+        valeur={l.eau}
+        ecrire={dixieme}
+        unite="°"
+        note={l.eau !== null && (l.eau < 15 ? 'Sous 15° : entre lentement' : 'Au-dessus du seuil de choc')}
+        complement={
+          l.air === null
+            ? 'Air inconnu'
+            : `Air ${entier(l.air)}°${l.ressenti === null ? '' : `, ressenti ${entier(l.ressenti)}°`}`
+        }
+      />
 
-      <Instrument nom="Vagues" valeur={l.vagues} ecrire={dixieme} unite="m">
-        {l.periode !== null && <span>Période {entier(l.periode)}&nbsp;s</span>}
-        {l.houle !== null && (
-          <span>
-            Houle {dixieme(l.houle)}&nbsp;m <Fleche degres={l.vaguesDe} taille={17} />
-          </span>
-        )}
-      </Instrument>
+      <Instrument
+        nom="Vagues"
+        valeur={l.vagues}
+        ecrire={dixieme}
+        unite="m"
+        note={l.periode !== null && <>Période {entier(l.periode)}&nbsp;s</>}
+        complement={
+          l.houle !== null && (
+            <>
+              Houle {dixieme(l.houle)}&nbsp;m <Fleche degres={l.vaguesDe} taille={17} />
+            </>
+          )
+        }
+      />
 
-      <Instrument nom="Courant" valeur={l.courant} ecrire={dixieme} unite="km/h">
-        {l.courantVers !== null && (
-          <span>
-            Vers {pointCardinal(l.courantVers)}{' '}
-            <Fleche degres={l.courantVers} provenance={false} taille={17} />
-          </span>
-        )}
-      </Instrument>
+      <Instrument
+        nom="Courant"
+        valeur={l.courant}
+        ecrire={dixieme}
+        unite="km/h"
+        note={
+          l.courantVers !== null && (
+            <>
+              Vers {pointCardinal(l.courantVers)}{' '}
+              <Fleche degres={l.courantVers} provenance={false} taille={17} />
+            </>
+          )
+        }
+      />
 
-      <article className={styles.instrument}>
-        <h3>{ciel.libelle}</h3>
-        <p className={styles.valeur}>
-          <IconeMeteo code={l.ciel} taille={54} />
-        </p>
-        <p className={styles.notes}>
-          {l.nuages !== null && <span>{entier(l.nuages)}&nbsp;% de nuages</span>}
-          {bascule !== undefined && (
-            <span>
+      <Instrument
+        nom={ciel.libelle}
+        image={<IconeMeteo code={l.ciel} taille={54} />}
+        note={
+          bascule !== undefined && (
+            <>
               {l.nuit ? 'Jour' : 'Nuit'} à {ecrireHeure(bascule)}
-            </span>
-          )}
-        </p>
-      </article>
+            </>
+          )
+        }
+        complement={l.nuages !== null && <>{entier(l.nuages)}&nbsp;% de nuages</>}
+      />
     </section>
   )
 }
 
+/**
+ * Un grand chiffre, son nom, une ligne. Le complément se déplie quand on touche le nom : sa place est déjà
+ * comptée sous la ligne, rien ne bouge autour.
+ */
 function Instrument({
   nom,
-  valeur,
-  ecrire,
-  unite,
+  valeur = null,
+  ecrire = entier,
+  unite = '',
   marque,
-  children,
+  image,
+  note,
+  complement,
 }: {
   nom: string
-  valeur: number | null
-  ecrire: (v: number) => string
-  unite: string
+  valeur?: number | null
+  ecrire?: (v: number) => string
+  unite?: string
   marque?: ReactNode
-  children?: ReactNode
+  /** Un dessin à la place du chiffre : le ciel. */
+  image?: ReactNode
+  note?: ReactNode
+  complement?: ReactNode
 }) {
+  const [deplie, setDeplie] = useState(false)
+  const id = useId()
   return (
     <article className={styles.instrument} data-marque={marque ? true : undefined}>
       {marque}
-      <h3>{nom}</h3>
-      <p className={styles.valeur}>
-        {valeur === null ? (
-          '—'
+      <h3>
+        {complement ? (
+          <button
+            type="button"
+            className={styles.nom}
+            aria-expanded={deplie}
+            aria-controls={id}
+            onClick={() => setDeplie(!deplie)}
+          >
+            {nom}
+          </button>
         ) : (
-          <>
-            <Compteur valeur={valeur} ecrire={ecrire} duree={450} />
-            {unite === '°' ? '' : '\u00a0'}
-            {unite}
-          </>
+          nom
         )}
+      </h3>
+      <p className={styles.valeur}>
+        {image ??
+          (valeur === null ? (
+            '—'
+          ) : (
+            <>
+              <Compteur valeur={valeur} ecrire={ecrire} duree={450} />
+              {unite === '°' ? '' : '\u00a0'}
+              {unite}
+            </>
+          ))}
       </p>
-      <p className={styles.notes}>{children}</p>
+      <div className={styles.notes}>
+        {note && <p>{note}</p>}
+        {complement && (
+          <p id={id} className={styles.complement} hidden={!deplie}>
+            {complement}
+          </p>
+        )}
+      </div>
     </article>
   )
 }
