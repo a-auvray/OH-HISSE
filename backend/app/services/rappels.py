@@ -78,7 +78,7 @@ def _section_seance(session: Session, utilisateur: Utilisateur, faits: Faits, jo
         moteur.FaitsSeance(
             nom=seance.nom or "à faire",
             exercices=tuple(
-                moteur.Exercice(p.exercice, p.series, p.reps, p.lest_kg, p.charge_externe)
+                moteur.Exercice(p.exercice, p.series, p.reps, p.lest_kg, p.charge_externe, p.duree_s)
                 for p in seance.propositions
             ),
             alertes=tuple(seance.forme.consignes) if seance.forme else (),

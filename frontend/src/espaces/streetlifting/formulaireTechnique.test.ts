@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { SeanceDuJour, SeanceEcrite, SeanceLue } from '../../api/types'
 import { dAvant, derniereFois } from './dernieres'
-import { depuisSeance, depuisSeanceDuJour, versEcriture } from './formulaire'
+import { attendueDe, garder, oublier, relire } from './brouillon'
+import { depuisSeance, depuisSeanceDuJour, estUnTopSet, topSetEtBackoffs, versEcriture } from './formulaire'
 import { changerMethode, noterMenton } from './gestes'
 
 const P = { exercice_id: 1, exercice: 'Tractions', rpe_cible: 8, lest_kg: 15, justifications: [] }
@@ -115,6 +116,29 @@ describe('Changer de méthode et noter le menton', () => {
     ])
   })
 
+  it('en sortir ramène aux répétitions, et quitter « pause » enlève la pause', () => {
+    const tenu = changerMethode(groupe(), 'maintien')
+    expect(tenu.pause).toBeNull()
+    const revenu = changerMethode(tenu, null)
+    expect(revenu.series.filter((s) => s.typeSerie !== 'montee').every((s) => s.duree === undefined)).toBe(
+      true,
+    )
+    const f = { ...depuisSeanceDuJour(SEANCE), groupes: [revenu] }
+    expect(ecrite(versEcriture(f)).series!.every((s) => s.pause_s == null && s.duree_s == null)).toBe(true)
+  })
+
+  it('une série lourde et des légères se montent derrière l’échauffement', () => {
+    const avec = depuisSeanceDuJour(SEANCE).groupes.find((g) =>
+      g.series.some((s) => s.typeSerie === 'montee'),
+    )!
+    const montees = avec.series.filter((s) => s.typeSerie === 'montee')
+    const series = topSetEtBackoffs(avec.series, false, 75)
+    expect(series.slice(0, montees.length)).toEqual(montees)
+    expect(series[montees.length]!.typeSerie).toBe('travail')
+    expect(series.slice(montees.length + 1).every((s) => s.typeSerie === 'backoff')).toBe(true)
+    expect(estUnTopSet(series)).toBe(true)
+  })
+
   it('note une série ou toutes, et le même mot efface', () => {
     const g = groupe()
     const toutes = noterMenton(g, null, 'oui')
@@ -141,4 +165,16 @@ it('la dernière fois d’un maintien est un maintien, celle du travail du trava
   expect(fois()?.groupe.methode).toBe('pause')
   expect(fois('maintien')?.groupe.methode).toBe('maintien')
   expect(derniereFois(avant, 'volume', () => 'principal', 2)).toBeNull() // un échauffement seul
+})
+
+it('le brouillon revient pour la même séance, pas pour une autre', () => {
+  const formulaire = depuisSeanceDuJour(SEANCE)
+  garder({ formulaire, traces: new Set(), vises: {} })
+  expect(relire(null)?.formulaire.groupes).toHaveLength(formulaire.groupes.length)
+  expect(relire(attendueDe({ seanceDuJour: SEANCE }))).not.toBeNull()
+  expect(
+    relire(attendueDe({ seanceDuJour: { ...SEANCE, bloc: { ...SEANCE.bloc!, rang_modele: 1 } } })),
+  ).toBeNull()
+  oublier()
+  expect(relire(null)).toBeNull()
 })

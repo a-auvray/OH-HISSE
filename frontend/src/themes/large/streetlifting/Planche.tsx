@@ -101,6 +101,7 @@ export function Planche(props: Props) {
             { but: long('Objectif 45,5 kg'), conseil: long('Objectif conseillé 45,5 kg') },
             petit,
             u,
+            trace.corde,
           )
         : null
     const obstacles: Boite[] = [

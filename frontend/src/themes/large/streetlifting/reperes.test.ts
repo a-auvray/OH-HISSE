@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import type { ObjectifLu, PointEvolution } from '../../../api/types'
 import { entreDeux, repartir } from './souplesse'
-import { etiqueterDates, etiqueterValeurs, objectifDe, reperesDe, seTouchent, tracer } from './reperes'
+import {
+  etiqueterDates,
+  etiqueterValeurs,
+  objectifDe,
+  placerCaps,
+  reperesDe,
+  seTouchent,
+  tracer,
+} from './reperes'
 
 const cadre = { largeur: 1300, hauteur: 480, u: 1 }
 const seance = (date: string, e1rm: number | null) =>
@@ -109,6 +117,25 @@ describe('Repères de la planche', () => {
         .toSorted((a, b) => a - b)
       dates.slice(1).forEach((x, i) => expect(x - dates[i]!).toBeGreaterThan(50))
     }
+  })
+})
+
+describe('Le cap et l’objectif conseillé', () => {
+  it('se lisent hors de la corde et des lignes de cap, même quand elles sont raides', () => {
+    // Le cas vu en 1366×650 : la ligne du cap monte d'un coup juste au-dessus du dernier point.
+    const corde = Array.from({ length: 30 }, (_, i) => [700 + i * 4, 501] as [number, number])
+    const { boites } = placerCaps(
+      [816, 500],
+      [926, 320],
+      [926, 500],
+      { but: 130, conseil: 220 },
+      15,
+      0.69,
+      corde,
+    )
+    const conseil = boites[1]!
+    expect(corde.some(([x, y]) => x > conseil.x && y > conseil.y && y < conseil.y + conseil.h)).toBe(false)
+    expect(conseil.y).toBeGreaterThan(501) // au-dessus, la ligne du cap la barrerait
   })
 })
 

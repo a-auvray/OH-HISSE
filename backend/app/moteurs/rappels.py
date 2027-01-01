@@ -210,6 +210,7 @@ class Exercice:
     reps: int
     charge_kg: float | None
     charge_externe: bool = False
+    duree_s: int | None = None  # un maintien : des secondes, pas des répétitions
 
 
 @dataclass(frozen=True)
@@ -264,7 +265,10 @@ def texte_saisie(manque: Sequence[Mesure]) -> Section:
 
 
 def texte_seance(f: FaitsSeance, jour: dt.date) -> Section:
-    lignes = [f"{e.nom} : {e.series} × {e.reps} {_charge(e)}" for e in f.exercices]
+    lignes = [
+        f"{e.nom} : {e.series} × {f'{e.duree_s} s' if e.duree_s else e.reps} {_charge(e)}"
+        for e in f.exercices
+    ]
     if f.dernier_jour is not None:
         fin = f"{JOURS[f.dernier_jour.weekday()]} {f.dernier_jour.day}"
         lignes.append("Dernier jour pour la faire" if f.dernier_jour == jour else f"À faire d'ici {fin}")

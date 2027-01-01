@@ -1,5 +1,5 @@
 /** La phrase, en morceaux : ce qu'on écrit, à quelle taille, et ce qui tient dans la largeur. Sans React. */
-import { RPE_POSSIBLES } from '../../../../espaces/streetlifting/formulaire'
+import { DUREE_MAX, RPE_POSSIBLES } from '../../../../espaces/streetlifting/formulaire'
 import { toiser } from '../../pieces/rouleau'
 import { type Etat, type Exo, lire, type Lu, type Nombre, quantite } from './ecriture'
 import { autour, DITES, nomCourt, nomDuModule, pluriel, rangDe, signer } from './mots'
@@ -157,6 +157,7 @@ export function graduations(nombre: Nombre, valeur: number | null, charge = 23):
   const v = valeur ?? 0
   if (nombre === 'effort') return [...RPE_POSSIBLES]
   if (nombre === 'series') return suite(v > 10 ? 20 : 10, 1)
-  if (nombre === 'reps' || nombre === 'duree') return suite(20, v > 16 ? Math.min(81, v - 12) : 1)
+  if (nombre === 'reps' || nombre === 'duree')
+    return suite(20, v > 16 ? Math.min((nombre === 'duree' ? DUREE_MAX : 100) - 19, v - 12) : 1)
   return suite(charge, v > 45 ? Math.round((v - 27.5) / 5) * 5 : 0, 2.5)
 }

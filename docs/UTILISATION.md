@@ -27,8 +27,8 @@ ouvre l'application dans ton navigateur habituel. Pour changer de port, définis
 porte le temps écoulé depuis le début du démarrage : `[ 0.49 s] Base a jour…`, `[ 1.00 s] Pret.`. Si un lancement te
 paraît lent, c'est là qu'on voit quelle étape pèse.
 
-**Raccourci sur le Bureau** : `outils\creer-raccourci.ps1` crée « Oh Hisse » sur ton Bureau, avec l'icône (la croix
-des quatre espaces autour d'un « ! »). `Oh Hisse.exe` cherche `lancer.bat` à côté de lui, puis dans le dossier du projet,
+**Raccourci sur le Bureau** : `outils\creer-raccourci.ps1` crée « Oh Hisse » sur ton Bureau, avec l'icône (l'étrave
+du navire au soleil couchant). `Oh Hisse.exe` cherche `lancer.bat` à côté de lui, puis dans le dossier du projet,
 mémorisé au moment où le programme a été construit : un raccourci ou une copie fonctionnent donc de n'importe où. Si tu
 déplaces le dossier du projet, reconstruis-le. Il n'est pas signé : au premier lancement, Windows peut afficher
 « Windows a protégé votre ordinateur » ; clique sur « Informations complémentaires » puis « Exécuter quand même ».
@@ -68,7 +68,7 @@ cd backend
 uv run python scripts/creer_compte.py
 ```
 
-Puis, dans **Streetlifting → Blocs**, importe un bloc (exemples : `docs/exemples/`).
+Puis, dans **Objectifs → Blocs**, importe un bloc (exemples : `docs/exemples/`).
 Le bloc se **colle directement** (Ctrl+V dans la zone, ou bouton « Coller ») : un aperçu montre ce qui a été compris et ce
 qui a été deviné, puis « Importer » enregistre. Le texte n'a pas besoin d'être exact. Les `objectifs` du
 bloc, un par mouvement, sont créés dans **Objectifs** et rattachés, ou retrouvés s'ils existent déjà.
@@ -118,11 +118,12 @@ Tous ces champs sont facultatifs : tes anciens programmes s'importent comme avan
      max ; « limite » y sert, mais ne fait pas un record.
    - **Échauffement** : ces séries sont notées à part.
    - **Analyse**, sur une traction, compare tes maintiens en pronation et en supination, et suit ton menton.
+   - Une séance commencée est gardée, dans les deux styles : tu peux changer de page et revenir la finir.
 3. Le **calendrier**, premier onglet de Streetlifting, montre la séance suivante, **Analyse** trace tes progrès.
 4. Une séance déjà notée se corrige depuis le calendrier.
 5. **Colorier une période** (en haut du calendrier) : glisse du premier au dernier jour, ou touche le premier puis le dernier, et écris pourquoi (« Pologne : pas de salle »). Les séances de ces jours ne bougent pas. Pour la modifier ou l'effacer, clique son nom.
-5. Une séance prévue se **décale** : glisse-la vers un autre jour, ou ouvre-la et choisis une date. Tu peux aussi l'abandonner, et annuler. Une séance manquée reste affichée « à rattraper » jusqu'à ta décision.
-6. Survole une séance (ou va dessus au clavier) pour la **modifier**, la **déplacer** ou la **supprimer**. Une séance
+6. Une séance prévue se **décale** : glisse-la vers un autre jour, ou ouvre-la et choisis une date. Tu peux aussi l'abandonner, et annuler. Une séance manquée reste affichée « à rattraper » jusqu'à ta décision.
+7. Survole une séance (ou va dessus au clavier) pour la **modifier**, la **déplacer** ou la **supprimer**. Une séance
    supprimée se récupère avec « Annuler », ou plus tard dans la liste des supprimées du mois.
 
 ## Vie courante

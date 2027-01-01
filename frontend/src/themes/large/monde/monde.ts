@@ -96,7 +96,6 @@ const ENTREE = 2500
 /** Au repos, l'encre se vérifie de temps en temps : les nuages avancent. */
 const ENCRE_REPOS = 4000
 
-/** De quoi peindre une vue : là où est la caméra, ou là où elle va. */
 /** Ce que le filtre retire de lumière en haut, en bas et au milieu, de 0 à 1. */
 const FILTRES_BAS: Filtre[] = Array.from({ length: 17 }, (_, i) => [0, i * 0.05, 0])
 /** Du plus léger au plus fort. Le haut n'est jamais plus clair que le milieu : un dégradé, pas une bande. */
@@ -137,8 +136,7 @@ const INSTANT_FIGE = 63
 const ecrit = (el: Element): boolean =>
   [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && !!n.nodeValue?.trim())
 
-/** Contraste de l'encre claire, puis de l'encre sombre. */
-
+/** De quoi peindre une vue : là où est la caméra, ou là où elle va. */
 interface Vue {
   x: number
   y: number

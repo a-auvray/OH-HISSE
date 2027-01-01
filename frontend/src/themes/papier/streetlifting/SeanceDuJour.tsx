@@ -8,6 +8,7 @@ import { EtiquetteMethode } from '../../../espaces/streetlifting/EtiquetteMethod
 import { enSeries } from '../../../espaces/streetlifting/execution'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { RaisonsDeCharge } from '../../../espaces/streetlifting/SeanceDuJourRaisons'
+import { TYPES_SEANCE } from '../../../espaces/streetlifting/types'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Compteur } from '../Compteur'
 import styles from './SeanceDuJour.module.css'
@@ -52,7 +53,10 @@ export function SeanceDuJourPapier() {
     <section className={styles.page}>
       <header className={styles.entete}>
         <p className={styles.bloc}>
-          <span className={styles.type}>{TYPES_BLOC[bloc.type]}</span> {bloc.nom}
+          <span className={styles.type}>
+            {seance.type_seance ? TYPES_SEANCE[seance.type_seance] : TYPES_BLOC[bloc.type]}
+          </span>{' '}
+          {bloc.nom}
         </p>
         <div
           className={styles.avancement}

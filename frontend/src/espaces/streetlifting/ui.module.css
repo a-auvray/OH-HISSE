@@ -27,6 +27,7 @@
   font-weight: 400;
   text-transform: uppercase;
   line-height: 0.9;
+  padding-top: 0.14em; /* l'accent de « SÉANCE » */
   color: var(--texte);
 }
 
@@ -55,6 +56,10 @@
 
 .bouton:hover:not(:disabled) {
   border-color: var(--accent);
+}
+
+/* Un choix déjà fait garde son fond plein sous la souris : sinon son mot s'y perd. */
+.bouton:hover:not(:disabled, [aria-pressed='true']) {
   background: color-mix(in oklab, var(--accent) 10%, transparent);
 }
 

@@ -30,7 +30,7 @@ Le détail est dans le [cahier des charges](docs/cahier-des-charges/00%20-%20Som
 
 | Couche | Choix |
 |---|---|
-| Frontend | React 19, TypeScript 7 (strict), Vite 8, Motion, visx, MapLibre GL, CSS Modules |
+| Frontend | React 19, TypeScript 7 (strict), Vite 8, Motion, MapLibre GL, CSS Modules |
 | Backend | Python 3.14, FastAPI, SQLModel, Alembic |
 | Base | SQLite en local, PostgreSQL en production |
 | Données externes | Open-Meteo (météo et marine, sans clé), OpenFreeMap (fond de carte), Litto3D® du Shom (relief de l'estran, « Shom - ROLNHDF, 2022 ») |

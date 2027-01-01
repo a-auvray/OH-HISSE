@@ -215,8 +215,8 @@ export function AccueilPapier() {
           </div>
           <p className={styles.note}>{nomEtJour(seance) ?? 'Importe un bloc pour recevoir ta séance'}</p>
           <ul className={styles.exercices}>
-            {(seance?.propositions ?? []).slice(0, 3).map((p) => (
-              <li key={p.exercice_id}>
+            {(seance?.propositions ?? []).slice(0, 3).map((p, i) => (
+              <li key={`${p.exercice_id}-${i}`}>
                 <span>{p.exercice}</span>
                 <b>
                   {enSeries(p, '×')}

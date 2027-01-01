@@ -342,16 +342,6 @@ html[data-theme='large'] [data-panneau] [aria-pressed='true'] [data-scene] + spa
   color: #2c4551;
 }
 
-/* L'étoile du favori, sur la ligne : une vraie cible, à part du choix. */
-html[data-theme='large']
-  [data-panneau]
-  > ul
-  > li
-  > [aria-pressed='true']:first-child
-  + button[aria-pressed='true'] {
-  color: #a35a00;
-}
-
 html[data-theme='large'] [data-panneau] > h2,
 html[data-theme='large'] [data-panneau] > ul,
 html[data-theme='large'] [data-panneau] > [role='alert'] {

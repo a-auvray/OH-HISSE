@@ -12,7 +12,13 @@ import {
 } from '../../../../espaces/streetlifting/formulaire'
 import { changerExercice } from '../../../../espaces/streetlifting/gestes'
 import type { EtatSaisie } from '../../../../espaces/streetlifting/useSaisie'
-import { estCorrigee, garder, garderCorrection, oublier, oublierCorrection } from './brouillon'
+import {
+  estCorrigee,
+  garder,
+  garderCorrection,
+  oublier,
+  oublierCorrection,
+} from '../../../../espaces/streetlifting/brouillon'
 import {
   comprendre,
   confirmer,
@@ -364,10 +370,13 @@ export function useEcriture({
   }
   /** Le chrono s'arrête : ses secondes sont faites. L'effort est la question d'après. */
   function chronometrer(cle: string, secondes: number) {
-    if (!actif?.groupe || !ou) return
+    // L'exercice qui a lancé le chrono, pas forcément celui qu'on regarde maintenant.
+    const exo = exos.find((x) => x.groupe?.series.some((s) => s.cle === cle))
+    if (!exo?.groupe) return
     setFrappe(null)
-    appliquer(poser(etat, actif, 'duree', String(secondes), cle, poidsKg))
-    viser({ ...ou, champ: 'effort', entree: 'effort', serie: actif.groupe.series.length > 1 ? cle : null })
+    appliquer(poser(etat, exo, 'duree', String(secondes), cle, poidsKg))
+    const seule = exo.groupe.series.length === 1
+    viser({ exo: exo.cle, champ: 'effort', entree: 'effort', serie: seule ? null : cle })
   }
 
   /** « Oui » : tout ce qui est tracé est fait. */

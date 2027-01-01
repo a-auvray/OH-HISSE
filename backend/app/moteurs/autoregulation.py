@@ -113,6 +113,11 @@ class ExercicePrevu:
     methode: str | None = None
 
 
+CHARGE_A_CHOISIR = (
+    "Aucune séance notée en effort (RPE) : choisis la charge, l'appli prendra le relais ensuite"
+)
+
+
 @dataclass(frozen=True)
 class Performance:
     """Ce qui a été réalisé sur cet exercice lors d'une séance passée."""
@@ -124,6 +129,12 @@ class Performance:
     @property
     def charge_max_totale(self) -> float:
         return self.poids_du_corps_kg + max(s.lest_kg for s in self.series)
+
+    @property
+    def charge_acquise(self) -> float:
+        """La plus lourde dont les répétitions sont passées en entier ; 0 si aucune."""
+        passees = [s.lest_kg for s in self.series if s.menton != "non"]
+        return self.poids_du_corps_kg + max(passees) if passees else 0.0
 
     @property
     def reps_max(self) -> int:
@@ -383,9 +394,7 @@ def proposer(
         raisons.append("Bloc de décharge : un tiers de séries en moins")
 
     if not historique:
-        raisons.append(
-            "Aucune séance notée en effort (RPE) : choisis la charge, l'appli prendra le relais ensuite"
-        )
+        raisons.append(CHARGE_A_CHOISIR)
         return Proposition(prevu.exercice, series, prevu.reps, rpe_cible, None, tuple(raisons))
 
     echecs_consecutifs = 0
@@ -428,7 +437,9 @@ def proposer(
             bloquee = derniere.a_echoue or derniere.menton_rate
             plafond = precedent if bloquee else precedent * (1 + regles.variation_max)
             # Une décharge doit vraiment alléger : le garde-fou ne la retient pas.
-            plancher = 0.0 if type_bloc == "deload" else precedent * (1 - regles.variation_max)
+            # Une charge où le menton n'est pas passé n'est pas acquise : elle ne la retient pas non plus.
+            acquise = derniere.charge_acquise
+            plancher = 0.0 if type_bloc == "deload" else acquise * (1 - regles.variation_max)
             if not plancher <= total <= plafond:
                 total = min(max(total, plancher), plafond)
                 raisons.append(

@@ -21,7 +21,8 @@ def a_moi[T: SQLModel](
     meme_supprimee: bool = False,
 ) -> T:
     """`meme_supprimee` : seulement pour rétablir une séance supprimée ; ailleurs, elle n'existe plus."""
-    ligne = session.get(modele, identifiant)
+    # Hors des numéros que la base sait stocker : rien ne peut s'y trouver.
+    ligne = session.get(modele, identifiant) if 0 < identifiant < 2**31 else None
     if ligne is None or getattr(ligne, "utilisateur_id", None) != utilisateur.id:
         raise INTROUVABLE
     if getattr(ligne, "supprimee_le", None) is not None and not meme_supprimee:

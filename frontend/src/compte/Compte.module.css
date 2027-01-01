@@ -460,3 +460,19 @@
     gap: 28px;
   }
 }
+
+/* Papier : le bouton « Choisir un fichier » est celui de l'appli, pas celui du navigateur. */
+:global(html[data-theme='papier']) ::file-selector-button {
+  margin-right: 12px;
+  padding: 10px 18px;
+  border: 1px solid var(--filet);
+  border-radius: var(--rayon-petit);
+  background: var(--surface-haute);
+  color: var(--texte);
+  font: 600 0.9rem/1.2 var(--police-texte);
+  cursor: pointer;
+}
+
+:global(html[data-theme='papier']) ::file-selector-button:hover {
+  border-color: var(--accent);
+}

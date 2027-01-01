@@ -308,7 +308,7 @@ function GroupeExercice({
                       inputMode="decimal"
                       aria-label={`${externe ? 'Charge' : 'Lest'}, série ${i + 1}`}
                       placeholder="0"
-                      value={ligne.lest}
+                      value={ligne.lest.replace('.', ',')}
                       onChange={(e) => saisir(ligne.cle, 'lest', e.target.value)}
                     />
                   </PasAPas>

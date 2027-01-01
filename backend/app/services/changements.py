@@ -180,9 +180,10 @@ def _contenu(
             ).model_dump(mode="json")
         )
     if not any(e.echauffement for e in voulu.exercices):
-        # La montée en charge écrite dans le programme reste, pour les mouvements qu'on garde.
+        # L'échauffement du programme reste, sauf celui d'un mouvement travaillé qu'on vient de retirer.
         gardes = {ligne["exercice"] for ligne in lignes}
-        montee = [m for m in modele.exercices if m.echauffement and m.exercice in gardes]
+        retires = {m.exercice for m in modele.exercices if not m.echauffement} - gardes
+        montee = [m for m in modele.exercices if m.echauffement and m.exercice not in retires]
         lignes = [m.model_dump(mode="json") for m in montee] + lignes
     # L'isolation garde les rappels du programme (répétitions, pause, repos), et son échauffement reste.
     ecrits = {r.exercice: r for r in modele.renfo if not r.echauffement}

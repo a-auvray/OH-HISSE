@@ -247,6 +247,10 @@ function Chiffre({
           e.currentTarget.select()
           viser()
         }}
+        // Déjà au clavier : le navigateur poserait un curseur dans le nombre, et « 6 » tapé sur 5 donnerait 56.
+        onMouseDown={(e) => {
+          if (document.activeElement === e.currentTarget) e.preventDefault()
+        }}
         onClick={(e) => e.currentTarget.select()}
         onBlur={() => ici && frappe !== null && ecriture.finirFrappe()}
         onKeyDown={(e) => {

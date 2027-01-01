@@ -135,6 +135,11 @@ class SerieLue(SerieEcrite):
     id: int
     ordre: int
 
+    @model_validator(mode="after")
+    def _maintien_en_secondes(self) -> Self:
+        """Ce qui est en base se relit toujours, même un maintien dont les secondes manquent."""
+        return self
+
 
 class Record(BaseModel):
     """1RM estimé d'un exercice sur une séance."""

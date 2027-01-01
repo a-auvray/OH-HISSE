@@ -76,7 +76,7 @@ polices des espaces ne se chargent plus qu'avec leur thème).
 ## Créer un thème
 
 1. Créer `themes/<id>/index.ts` qui exporte un `Theme` par défaut : `Accueil`,
-   `Espaces` (les quatre), `Scene`, et si besoin `liberer`.
+   `Espaces` (les quatre), `Coque` (le cadre des pages hors espace : compte, succès, rappels), `Scene`, et si besoin `liberer`.
 2. Y importer ses polices et ses styles, rattachés à `[data-theme='<id>']`.
 3. Ajouter une ligne dans `registre.ts` (nom, description, couleurs d'aperçu).
 4. `contrat.test.ts` vérifie que rien ne manque ; `npm run budget` que le poids

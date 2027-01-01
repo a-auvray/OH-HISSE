@@ -101,6 +101,18 @@ describe('Écrire une séance', () => {
     expect(manqueDe(vide, [premier(vide)])).toMatchObject({ nombre: 'duree', serie: null })
   })
 
+  it('l’échauffement ne compte ni dans les séries ni dans les kilos', () => {
+    let e = confirmer(force(), premier(force()), 'lest', null)
+    for (const n of ['series', 'reps', 'effort'] as const) e = confirmer(e, premier(e), n, null)
+    const avant = compter(e, [premier(e)], 75)
+    expect(avant.series).toBeGreaterThan(0)
+    const g = e.formulaire.groupes[0]!
+    const montee = { ...g.series[0]!, cle: 'echauffement', typeSerie: 'montee' as const }
+    const f = { ...e.formulaire, groupes: [{ ...g, series: [montee, ...g.series] }] }
+    const avec = { ...e, formulaire: f }
+    expect(compter(avec, [premier(avec)], 75)).toEqual(avant)
+  })
+
   it('sans dernière fois, ne devine rien', () => {
     const { etat } = proposer(VIDE, 'force', 1, null)
     for (const n of ['lest', 'series', 'reps', 'effort'] as const) expect(lu(etat, n).texte).toBe('?')

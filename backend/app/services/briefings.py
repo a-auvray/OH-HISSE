@@ -142,7 +142,7 @@ def hebdomadaire(session: Session, utilisateur: Utilisateur, decalage: int = 0) 
         FaitsSemaine(
             lundi=lundi,
             seances=len(seances),
-            series=sum(len(s.series) for s in seances),
+            series=sum(x.type_serie != "montee" for s in seances for x in s.series),
             tonnage_kg=tonnage,
             sorties=len(sorties),
             minutes_en_mer=sum(s.duree_min for s in sorties),

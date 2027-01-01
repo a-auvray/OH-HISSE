@@ -77,7 +77,12 @@ describe('Objectifs, thème Papier', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mettre en avant' }))
     await waitFor(() => expect(appels.some((a) => a.methode === 'PUT')).toBe(true))
 
+    // Un premier appui demande, et « Garder » ne touche à rien.
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Garder' }))
+    expect(appels.some((a) => a.methode === 'DELETE')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }))
     await waitFor(() => expect(appels.some((a) => a.methode === 'DELETE')).toBe(true))
   })
 

@@ -1,24 +1,34 @@
 import { motion } from 'motion/react'
-import { useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 
 import type { Exercice, SeanceLue } from '../../api/types'
 import { chargeSansUnite, couleurRessenti, dateLongue, kg, nombre } from '../../commun/format'
+import { attendueDe, garder, oublier, relire } from './brouillon'
 import { ChoixProgramme, SeanceReconnue } from './ChoixProgramme'
-import { estCommencee } from './formulaire'
+import { estCommencee, estTenue, formulaireVierge } from './formulaire'
 import { LIBELLES_MODULES } from './modules'
 import { SEANCE_DU_JOUR } from './onglets'
 import { SectionModule } from './SectionModule'
 import styles from './Saisie.module.css'
 import ui from './ui.module.css'
-import { ligneRenfo, useSaisie } from './useSaisie'
+import { type ArriveeSaisie, ligneRenfo, useSaisie } from './useSaisie'
 
 /** Saisie (ou modification) d'une séance en trois modules facultatifs : Force, Volume, Poids de corps. */
 export function Saisie() {
-  const saisie = useSaisie()
+  const arrivee = useLocation().state as ArriveeSaisie
+  const neuve = !useParams().id
+  // Une séance commencée se retrouve, même après être allé voir une autre page.
+  const [repris] = useState(() => (neuve ? relire(attendueDe(arrivee)) : null))
+  const saisie = useSaisie({ reprendre: () => repris?.formulaire ?? null })
   const { id, exercices, catalogue, formulaire, problemes, enCours, bilan, presents, groupesDe, changer } =
     saisie
   const [confirmerSuppression, setConfirmerSuppression] = useState(false)
+  useEffect(() => {
+    if (!neuve || !formulaire) return
+    if (!bilan && estCommencee(formulaire)) garder({ formulaire, traces: new Set(), vises: {} })
+    else oublier()
+  }, [neuve, formulaire, bilan])
 
   if (bilan) return <Bilan seance={bilan} exercices={exercices.etat === 'pret' ? exercices.valeur : []} />
   if (exercices.etat === 'erreur') return <p className={ui.erreur}>{exercices.message}</p>
@@ -35,7 +45,6 @@ export function Saisie() {
     <form
       className={styles.saisie}
       data-vide={presents.length === 0 || undefined}
-      // Rien n'est gardé si l'on part : Le large ne quitte pas au clavier une séance commencée.
       data-saisie={estCommencee(formulaire) || undefined}
       onSubmit={(e) => {
         e.preventDefault()
@@ -162,13 +171,14 @@ export function Saisie() {
           <ul className={styles.resume}>
             {presents.map((module) => {
               const groupes = groupesDe(module)
-              const isolation = module === 'volume' ? formulaire.renfo : []
-              const series =
-                groupes.reduce((n, g) => n + g.series.length, 0) + isolation.reduce((n, r) => n + r.series, 0)
-              const reps = groupes.reduce(
-                (n, g) => n + g.series.reduce((m, ligne) => m + (Number(ligne.reps) || 0), 0),
-                0,
+              // L'échauffement ne compte pas, comme partout ailleurs.
+              const faites = groupes.flatMap((g) =>
+                g.series.filter((s) => s.typeSerie !== 'montee').map((s) => ({ g, s })),
               )
+              const isolation = module === 'volume' ? formulaire.renfo : []
+              const series = faites.length + isolation.reduce((n, r) => n + r.series, 0)
+              // Un maintien compte pour une série, sans répétition.
+              const reps = faites.reduce((n, { g, s }) => n + (estTenue(g, s) ? 0 : Number(s.reps) || 0), 0)
               return (
                 <li key={module} data-module={module}>
                   <strong>{LIBELLES_MODULES[module].nom}</strong>
@@ -192,6 +202,15 @@ export function Saisie() {
           {enCours ? 'Enregistrement…' : 'Valider la séance'}
         </button>
 
+        {neuve && estCommencee(formulaire) && (
+          <button
+            type="button"
+            className={ui.discret}
+            onClick={() => saisie.setFormulaire(formulaireVierge())}
+          >
+            Tout effacer
+          </button>
+        )}
         {id &&
           (confirmerSuppression ? (
             <button

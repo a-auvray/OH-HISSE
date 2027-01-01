@@ -85,9 +85,18 @@ export function useObjectifs() {
     recharger()
   }
 
-  async function supprimer(o: ObjectifLu) {
-    await api.DELETE('/api/objectifs/{objectif_id}', { params: { path: { objectif_id: o.id } } })
+  /** Renvoie un message d'erreur à afficher, ou null si l'objectif est supprimé. */
+  async function supprimer(o: ObjectifLu): Promise<string | null> {
+    try {
+      const { error } = await api.DELETE('/api/objectifs/{objectif_id}', {
+        params: { path: { objectif_id: o.id } },
+      })
+      if (error) return messageErreur(error, 'Suppression impossible.')
+    } catch {
+      return 'Impossible de joindre l’application. Réessaie.'
+    }
     recharger()
+    return null
   }
 
   return {

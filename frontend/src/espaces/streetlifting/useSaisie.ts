@@ -55,7 +55,8 @@ export const ligneRenfo = (exerciceId: number, series = 3): LigneRenfo => ({
  */
 export function useSaisie({ reprendre, poidsALaDate = false }: OptionsSaisie = {}) {
   const { id } = useParams()
-  const arrivee = useLocation().state as ArriveeSaisie
+  const { state, pathname } = useLocation()
+  const arrivee = state as ArriveeSaisie
   const naviguer = useNavigate()
   const [exercices] = useDonnees(chargerExercices, [])
   const [formulaire, setFormulaire] = useState<Formulaire | null>(() => {
@@ -169,6 +170,8 @@ export function useSaisie({ reprendre, poidsALaDate = false }: OptionsSaisie = {
         : await api.POST('/api/streetlifting/seances', { body: corps })
       if (reponse.data) {
         setBilan(reponse.data)
+        // La séance confiée par l'autre page est écrite : recharger la page ne doit pas la reproposer.
+        if (arrivee) void naviguer(pathname, { replace: true, state: null })
         return true
       }
       setProblemes([messageErreur(reponse.error, 'Enregistrement impossible.')])

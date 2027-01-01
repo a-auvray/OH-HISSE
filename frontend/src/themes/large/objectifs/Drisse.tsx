@@ -9,7 +9,7 @@ import { Corde } from '../pieces/Corde'
 import { Plaque } from '../pieces/Plaque'
 import { Fanal } from '../streetlifting/calendrier/Fanal'
 import styles from './Drisse.module.css'
-import { drisse, type Ecran, type PavillonPose, poserSeances } from './geometrie'
+import { drisse, type Ecran, lampe, type PavillonPose, poserSeances } from './geometrie'
 
 const ETATS = { faite: 'faite', prevue: 'prévue', retard: 'à rattraper', abandonnee: 'abandonnée' } as const
 
@@ -95,6 +95,8 @@ export function Drisse({
       {xAujourdhui !== null && (
         <p
           className={styles.aujourdhui}
+          // L'échéance est là : le mot passe à gauche de la lampe, qui le rendrait illisible.
+          data-pres={(enCours && lampe(ecran)[0] - xAujourdhui < 110 * ecran.u) || undefined}
           style={{ transform: `translate(${xAujourdhui}px, ${y(xAujourdhui)}px)` }}
         >
           <Fanal />

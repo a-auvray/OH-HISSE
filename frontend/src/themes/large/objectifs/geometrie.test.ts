@@ -68,6 +68,16 @@ describe('plaques', () => {
     expect(p[1]!.y - p[0]!.y).toBeLessThan(30)
   })
 
+  it('ne fait pas monter un texte dans la rangée du haut', () => {
+    const p = plaques(
+      [35, 35.1, 37.3, 40].map((valeur) => ({ valeur, quoi: `${valeur}` })),
+      45,
+      CADRE,
+    )
+    expect(p[0]!.yTexte).toBeGreaterThanOrEqual(CADRE.haut)
+    expect(p.every((x, i) => i === 0 || x.yTexte - p[i - 1]!.yTexte >= CADRE.ecart)).toBe(true)
+  })
+
   it('met plus bas que la lampe ce qui dépasse la cible', () => {
     expect(plaques([{ valeur: 47, quoi: 'a' }], 45, CADRE)[0]!.y).toBeGreaterThan(700)
   })

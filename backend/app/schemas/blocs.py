@@ -144,7 +144,12 @@ class BlocImporte(BaseModel):
     type: TypeBloc
     cycles: int = Field(ge=1, le=52)
     seances: list[SeanceDuProgramme] = Field(min_length=1, max_length=SEANCES_MAX)
-    debut: dt.date | None = Field(default=None, description="Par défaut : aujourd'hui")
+    debut: dt.date | None = Field(
+        default=None,
+        ge=dt.date(2000, 1, 1),
+        le=dt.date(2100, 12, 31),
+        description="Par défaut : aujourd'hui",
+    )
     objectifs: list[ObjectifDuBloc] = Field(
         default_factory=list,
         max_length=10,

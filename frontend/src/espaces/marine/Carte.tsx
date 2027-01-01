@@ -375,7 +375,8 @@ export function Carte({ spots }: { spots: Spot[] }) {
           </p>
           {trait && (
             <p className={styles.note}>
-              Trait clair : le bord de l’eau à {nombre(trait.hauteur_m)} m · relief Litto3D® (Shom)
+              {clair ? 'Trait foncé' : 'Trait clair'} : le bord de l’eau à {nombre(trait.hauteur_m)} m ·
+              relief Litto3D® (Shom)
             </p>
           )}
         </div>

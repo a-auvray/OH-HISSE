@@ -275,12 +275,6 @@
   font-family: var(--police-chiffres);
 }
 
-.coche {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--teinte-module);
-}
-
 .series tr[data-backoff] td,
 .series tr[data-montee] td {
   opacity: 0.72;
@@ -465,11 +459,12 @@
 
 /* Avec la prise et le back-off, la ligne compte huit colonnes : les nombres gardent la place de se lire. */
 .series td input:not([type='checkbox']) {
-  min-width: 4.2rem;
+  min-width: 3.6rem;
   padding-inline: 8px;
 }
 
 .series td select {
-  min-width: 4.4rem;
-  padding-inline: 6px;
+  field-sizing: content; /* « Échauffement » en entier, sans élargir « — » */
+  min-width: 3.4rem;
+  padding-inline: 4px;
 }

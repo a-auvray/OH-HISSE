@@ -108,7 +108,7 @@ def _enregistrer(
     session: SessionDep,
     meteo: OpenMeteo,
 ) -> SortieLue:
-    spot = a_moi(session, Spot, donnees.spot_id, utilisateur) if donnees.spot_id else None
+    spot = a_moi(session, Spot, donnees.spot_id, utilisateur) if donnees.spot_id is not None else None
     for champ, valeur in donnees.model_dump().items():
         setattr(sortie, champ, valeur)
     sortie.conditions_relevees = False

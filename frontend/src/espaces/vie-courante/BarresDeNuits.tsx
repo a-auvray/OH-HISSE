@@ -24,7 +24,6 @@ interface Props {
 
 /** Un jour écrit sous la barre : tous sur une semaine, un sur deux sur quatorze jours, un sur trois sur un mois. */
 function etiquetteDuJour(jour: string, rang: number, total: number): string {
-  if (total <= 7) return JOUR_COURT.format(depuisIso(jour))
   const pas = total <= 14 ? 2 : 3
   return (total - 1 - rang) % pas === 0 ? JOUR_SERRE.format(depuisIso(jour)) : ''
 }
@@ -94,7 +93,14 @@ export function BarresDeNuits({ jours, nuits, ouvertes, onBasculer }: Props) {
                 <span className={styles.vide} title="Pas notée" />
               )}
               <span className={styles.jour} aria-hidden="true">
-                {etiquetteDuJour(jour, i, jours.length)}
+                {jours.length > 7 ? (
+                  etiquetteDuJour(jour, i, jours.length)
+                ) : (
+                  <>
+                    <span data-long>{JOUR_COURT.format(depuisIso(jour))}</span>
+                    <span data-serre>{JOUR_SERRE.format(depuisIso(jour))}</span>
+                  </>
+                )}
               </span>
             </div>
           )

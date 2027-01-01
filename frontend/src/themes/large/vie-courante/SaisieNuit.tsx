@@ -23,14 +23,18 @@ const lire = (texte: string): number | null => {
  */
 export function SaisieNuit({
   derniere,
+  qualiteNotee = null,
   noter,
 }: {
   derniere: number | null
+  qualiteNotee?: number | null
   /** Enregistre ; rend un message d'erreur, ou null. */
   noter: (heures: string, qualite: number | null) => Promise<string | null>
 }) {
   const [heures, setHeures] = useState<string | null>(null)
-  const [qualite, setQualite] = useState<number | null>(null)
+  /** Absent tant qu'on n'y a pas touché : la qualité déjà notée reste. */
+  const [choisie, setQualite] = useState<number | null>()
+  const qualite = choisie === undefined ? qualiteNotee : choisie
   const [erreur, setErreur] = useState<string | null>(null)
   const texte = heures ?? (derniere === null ? '' : nombre(derniere))
   const valeur = lire(texte)

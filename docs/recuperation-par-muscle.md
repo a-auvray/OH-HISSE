@@ -238,7 +238,7 @@ Sur les fonctions pures de `moteurs/fatigue.py` (nouveau) et `recuperation.py` :
 - **Renfo** : une section « Renfo » sous les exercices principaux : liste à cocher (curl, extension triceps, élévations latérales et frontales, squat) avec un compteur de séries.
 - **Impact par muscle** : sous le récapitulatif de la séance, barres horizontales par muscle (part affichée et dose) ; sur le tableau de bord, liste des muscles avec leur temps restant et la raison (« dos : 5 × 5 en supination, hier »).
 - `formulaire.ts` et `Saisie.tsx` : tests Vitest existants à adapter ; nouveaux tests sur `versEcriture` (prise/back-off) et sur `depuisSeance` (regroupement).
-- Les variantes d'espace (`frontend/src/variantes/`) ne sont **pas touchées**.
+- Les variantes d'espace, retirées depuis, n'ont pas été touchées.
 
 ## 9. Limites et calibrage à prévoir avec tes données
 

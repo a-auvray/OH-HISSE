@@ -34,7 +34,8 @@ export function AujourdhuiPapier() {
   const [enCours, setEnCours] = useState(false)
 
   const [heures, setHeures] = useState<string | null>(null)
-  const [qualite, setQualite] = useState<number | null>(null)
+  /** Absent tant qu'on n'y a pas touché : la qualité déjà notée reste. */
+  const [choisie, setQualite] = useState<number | null>()
   const [erreurNuit, setErreurNuit] = useState<string | null>(null)
   const [poids, setPoids] = useState('')
   const [erreurPoids, setErreurPoids] = useState<string | null>(null)
@@ -43,13 +44,14 @@ export function AujourdhuiPapier() {
   if (etat.etat === 'erreur') return <p className={styles.erreur}>{etat.message}</p>
   const e = etat.valeur
   const r = e.recuperation
+  const qualite = choisie === undefined ? (e.sommeil.derniere_nuit_qualite ?? null) : choisie
   const v = e.cheat_meal
   const s = e.sommeil
   const p = e.poids
   const bilan = bilanMuscles(r)
   const regle = bilan ? regleMuscles(bilan) : ''
   const nuit =
-    heures ?? (s.derniere_nuit_h === null || s.derniere_nuit_h === undefined ? '' : String(s.derniere_nuit_h))
+    heures ?? (s.derniere_nuit_h === null || s.derniere_nuit_h === undefined ? '' : nombre(s.derniere_nuit_h))
 
   async function ecart() {
     setEnCours(true)
