@@ -80,6 +80,23 @@ button {
   margin-block: var(--espace-3);
 }
 
+/* Prise, pause, repos : ce que le programme demande pour chaque exercice. */
+.consignes-de-serie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--texte-doux);
+  font-size: 0.95rem;
+}
+
+.consignes-de-serie b {
+  color: var(--texte);
+  font-weight: 700;
+}
+
 .explication-max {
   max-width: 70ch;
   margin: 0;

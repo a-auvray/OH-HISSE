@@ -67,6 +67,7 @@ class SerieFaite:
     echec: bool = False
     type_serie: str = "travail"
     methode: str | None = None
+    menton: str | None = None
     reps_prevues: int | None = None
     rpe_cible: float | None = None
 
@@ -148,8 +149,10 @@ def _estimation(serie: SerieFaite, poids_kg: float) -> float | None:
     lourd = serie.echec or (serie.rpe is not None and serie.rpe >= RPE_MIN_ESTIMATION)
     if serie.type_serie != "travail" or not lourd or serie.reps > REPS_MAX_ESTIMATION:
         return None
+    if serie.menton == "limite":
+        return None  # compté dans le max estimé, jamais comme un record
     return rpe.e1rm_total(
-        rpe.Serie(serie.reps, serie.lest_kg, serie.rpe, serie.echec, serie.methode),
+        rpe.Serie(serie.reps, serie.lest_kg, serie.rpe, serie.echec, serie.methode, serie.menton),
         poids_kg,
         serie.slug,
     )
@@ -159,9 +162,11 @@ def force_prouvee(serie: SerieFaite, poids_kg: float | None) -> float | None:
     """Ce que la série prouve, en charge ajoutée ou à la barre : ce qui a réellement été soulevé.
 
     Un max estimé ne valide ni palier, ni rang, ni classement : il faut avoir fait la répétition. Un cluster
-    en prouve une ; une négative, freinée à la descente, n'en prouve aucune.
+    en prouve une ; une négative, un maintien, une demi-traction ou un menton qui ne passe pas franchement la
+    barre n'en prouvent aucune.
     """
-    return serie.lest_kg if serie.reps >= 1 and serie.methode != "negative" else None
+    faite = rpe.Serie(serie.reps, serie.lest_kg, serie.rpe, serie.echec, serie.methode, serie.menton)
+    return serie.lest_kg if rpe.complete(faite) and serie.menton != "limite" else None
 
 
 def records(seances: tuple[SeanceFaite, ...]) -> list[tuple[dt.date, str]]:

@@ -7,6 +7,9 @@ import { useDonnees } from '../../../commun/useDonnees'
 import type { Point } from '../../../espaces/streetlifting/chronologie'
 import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
 import { LectureGraphique } from '../../../espaces/streetlifting/LectureGraphique'
+import { SuiviTechnique } from '../../../espaces/streetlifting/SuiviTechnique'
+import { titreTechnique } from '../../../espaces/streetlifting/technique'
+import { useTechnique } from '../../../espaces/streetlifting/useTechnique'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
 import { Corde } from '../pieces/Corde'
 import { Pochoir } from '../pieces/Pochoir'
@@ -65,14 +68,16 @@ export function AnalyseLarge() {
       ].join(', ')
     : ''
 
-  const [explique, setExplique] = useState(false)
+  const suivi = useTechnique(a.exerciceId)
+  const [explique, setExplique] = useState<'max' | 'technique' | null>(null)
+  const basculer = (quoi: 'max' | 'technique') => setExplique((o) => (o === quoi ? null : quoi))
   const panneau = useId()
   const vide = evolution.etat === 'pret' && points.length === 0
   const nom = a.exercices.etat === 'pret' ? a.exercices.valeur.find((e) => e.id === a.exerciceId)?.nom : null
-  const ouvert = explique && estimation && !vide
+  const ouvert = explique === 'technique' ? (suivi ? explique : null) : estimation && !vide ? explique : null
 
   return (
-    <section className={styles.page} data-explique={ouvert || undefined}>
+    <section className={styles.page} data-explique={ouvert ? '' : undefined}>
       <header className={styles.tete}>
         <h2 className={styles.exercice} key={nom ?? ''}>
           <Pochoir texte={nom ?? ' '} approche={0.008} />
@@ -139,11 +144,22 @@ export function AnalyseLarge() {
           <button
             type="button"
             className={styles.pourquoi}
-            aria-expanded={ouvert}
+            aria-expanded={ouvert === 'max'}
             aria-controls={panneau}
-            onClick={() => setExplique((o) => !o)}
+            onClick={() => basculer('max')}
           >
-            <span>{ouvert ? 'Fermer le calcul' : 'D’où vient ce max ?'}</span>
+            <span>{ouvert === 'max' ? 'Fermer le calcul' : 'D’où vient ce max ?'}</span>
+          </button>
+        )}
+        {suivi && (
+          <button
+            type="button"
+            className={styles.pourquoi}
+            aria-expanded={ouvert === 'technique'}
+            aria-controls={panneau}
+            onClick={() => basculer('technique')}
+          >
+            <span>{ouvert === 'technique' ? 'Fermer' : titreTechnique(suivi)}</span>
           </button>
         )}
       </div>
@@ -197,8 +213,17 @@ export function AnalyseLarge() {
       </figure>
 
       {ouvert && (
-        <aside className={styles.panneau} id={panneau} aria-label="D’où vient ton max estimé">
-          <ExplicationMax exerciceId={a.exerciceId} deplie />
+        <aside
+          key={ouvert}
+          className={styles.panneau}
+          id={panneau}
+          aria-label={ouvert === 'max' || !suivi ? 'D’où vient ton max estimé' : titreTechnique(suivi)}
+        >
+          {ouvert === 'max' ? (
+            <ExplicationMax exerciceId={a.exerciceId} deplie />
+          ) : (
+            <SuiviTechnique suivi={suivi} />
+          )}
         </aside>
       )}
 

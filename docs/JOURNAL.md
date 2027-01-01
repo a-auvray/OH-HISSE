@@ -1162,3 +1162,24 @@ Ces pages restent faites pour un écran d'ordinateur : sous 1100 px de large, el
 ### Reste à faire
 - Ne garder que deux thèmes, Le large et Papier.
 - Chercher les derniers ralentissements, puis tout vérifier.
+
+---
+
+## 01/01/2027 — Exécution des séries : prise, maintien, pauses, menton, échauffement
+
+**Branche :** `feat/maintien-menton-prise`
+
+### Ce qui a été fait
+- Prise, pause, repos et durée par ligne de programme, de l'import jusqu'au message pour l'IA.
+- Méthodes « maintien » et « partielle_haute », hors du max et des records.
+- Menton noté série par série, suivi dans Analyse avec l'historique des maintiens par prise.
+- Échauffement dans toutes les séances. Trois mouvements d'isolation en plus.
+
+### Choix techniques
+- **Migration `c9f3a7d5b208`** : colonnes facultatives et trois exercices ajoutés. Vérifiée sur une copie de la vraie base : chaque ligne relue à l'identique.
+- **Un maintien s'écrit en secondes, avec zéro répétition** : il ne peut entrer dans aucun calcul de kilos ou de max par mégarde.
+- **Deux prises ne se comparent qu'à charge égale** : 19 s à +15 kg et 25 s au poids du corps ne disent rien l'une de l'autre.
+- **Une série « pause » compte dans le max estimé** (choix de l'utilisateur) : le max affiché peut légèrement bouger.
+
+### Ce qui a bloqué / Solutions trouvées
+- Le chrono et les repères recouvraient les séries dans la Saisie du style Le large dès six exercices : ils forment maintenant une colonne quand la place manque.

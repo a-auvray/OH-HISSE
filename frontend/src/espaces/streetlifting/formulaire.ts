@@ -9,9 +9,13 @@ export interface Prevu {
   reps: number
   lest: number | null
   rpe: number
+  /** Maintien : les secondes à tenir. */
+  duree?: number | null
 }
 
 export type Prise = NonNullable<SerieEcrite['prise']>
+/** Tractions : le menton passe-t-il la barre ? */
+export type Menton = NonNullable<SerieEcrite['menton']>
 export type TypeSerie = SerieEcrite['type_serie']
 /** Ce qui change la nature d'une série ; null : série normale. */
 export type Methode = NonNullable<SerieEcrite['methode']>
@@ -28,7 +32,10 @@ export interface LigneSerie {
   prise: Prise | null // tractions seulement
   /** Cluster à prises mêlées : une par répétition (`prise` est alors null). Absent : `prise` vaut pour toutes. */
   prises?: (Prise | null)[] | null
-  typeSerie: TypeSerie // « backoff » et « montee » (échauffement d'un test) : jamais dans le 1RM ni l'auto-régulation
+  /** Maintien : les secondes tenues, à la place des répétitions (voir `estTenue`). */
+  duree?: string | undefined
+  menton?: Menton | null
+  typeSerie: TypeSerie // « backoff » et « montee » (échauffement) : jamais dans le 1RM ni l'auto-régulation
   prevu: Prevu | null
 }
 
@@ -47,7 +54,21 @@ export interface Groupe {
   module?: Module | null
   /** Cluster, échelle… : vaut pour toutes les séries de travail de l'exercice. */
   methode?: Methode | null
+  /** Secondes de pause tenues à chaque répétition des séries de travail. */
+  pause?: number | null
+  /** Secondes de repos demandées par le programme : un rappel, rien n'en est enregistré. */
+  repos?: number | null
 }
+
+/** Un maintien se compte en secondes. Un échauffement ne l'est que s'il a été prévu ainsi. */
+export const estTenue = (
+  groupe: Pick<Groupe, 'methode'>,
+  s: Pick<LigneSerie, 'typeSerie' | 'duree'>,
+): boolean => (s.typeSerie === 'montee' ? s.duree !== undefined : groupe.methode === 'maintien')
+
+/** Le menton se juge sur une traction entière : ni tenue, ni demi, ni descente seule, ni échauffement. */
+export const porteUnMenton = (groupe: Pick<Groupe, 'methode'>, s: LigneSerie): boolean =>
+  s.typeSerie !== 'montee' && !['maintien', 'partielle_haute', 'negative'].includes(groupe.methode ?? '')
 
 export interface Formulaire {
   date: string
@@ -89,6 +110,7 @@ export function ligneVide(depuis?: LigneSerie): LigneSerie {
     echec: false,
     prise: depuis?.prise ?? null, // la prise de la série précédente, sauf si on la change
     prises: depuis?.prises ?? null,
+    duree: depuis?.duree,
     typeSerie: 'travail',
     prevu: depuis?.prevu ?? null,
   }
@@ -113,33 +135,55 @@ export function formulaireVierge(exerciceId?: number): Formulaire {
 const versRenfo = (renfo: SeanceDuJour['renfo']): LigneRenfo[] =>
   (renfo ?? []).map((r) => ({ cle: nouvelleCle(), exercice_id: r.exercice_id, series: r.series }))
 
-/** Où ranger une ligne d'une séance de test : le single se tente, le reste est une séance ordinaire. */
-const moduleDuTest = (reps: number): Module => (reps === 1 ? 'test' : reps > 5 ? 'volume' : 'force')
+/**
+ * Où ranger une ligne d'une séance de test : le single se tente, le reste est une séance ordinaire. Un maintien
+ * ou une demi-traction ne se tente pas : ils ne disent rien du max.
+ */
+const moduleDuTest = (reps: number, methode: Methode | null | undefined): Module =>
+  methode === 'maintien' || methode === 'partielle_haute'
+    ? 'force'
+    : reps === 1
+      ? 'test'
+      : reps > 5
+        ? 'volume'
+        : 'force'
+
+type Palier = NonNullable<SeanceDuJour['echauffement']>[number]
+const lignesDuPalier = (p: Palier): LigneSerie[] =>
+  Array.from({ length: p.series }, () => ({
+    ...ligneVide(),
+    reps: p.methode === 'maintien' ? '0' : String(p.reps ?? ''),
+    lest: p.charge_kg == null ? '' : String(p.charge_kg),
+    prise: p.prise ?? null,
+    duree: p.methode === 'maintien' ? String(p.duree_s ?? '') : undefined,
+    typeSerie: 'montee' as const,
+  }))
 
 /**
- * Range la montée en charge d'un test avec sa tentative. Une seule tentative est pré-remplie : la suivante
- * dépend de la première, et une charge jamais tentée ne doit pas s'enregistrer comme faite.
+ * Range l'échauffement avec son exercice : devant la tentative d'un test, sinon devant ses premières séries.
+ * Un échauffement sur un autre exercice ouvre la séance ; l'isolation légère se fait, mais ne se note pas. Une
+ * seule tentative est pré-remplie : la suivante dépend de la première, et une charge jamais tentée ne doit pas
+ * s'enregistrer comme faite.
  */
-function avecMontee(groupes: Groupe[], paliers: SeanceDuJour['echauffement']): Groupe[] {
-  const ranges: Groupe[] = []
-  for (const groupe of groupes) {
-    const test = groupe.module === 'test'
-    if (test && ranges.some((g) => g.module === 'test' && g.exercice_id === groupe.exercice_id)) continue
-    const montee = test
-      ? (paliers ?? [])
-          .filter((p) => p.exercice_id === groupe.exercice_id)
-          .flatMap((p) =>
-            Array.from({ length: p.series }, () => ({
-              ...ligneVide(),
-              reps: String(p.reps),
-              lest: p.charge_kg == null ? '' : String(p.charge_kg),
-              typeSerie: 'montee' as const,
-            })),
-          )
-      : []
-    ranges.push(test ? { ...groupe, series: [...montee, ...groupe.series.slice(0, 1)] } : groupe)
+function avecMontee(groupes: Groupe[], echauffement: SeanceDuJour['echauffement']): Groupe[] {
+  const gardes = groupes.flatMap((g, i) => {
+    if (g.module !== 'test') return [g]
+    const deja = groupes.slice(0, i).some((x) => x.module === 'test' && x.exercice_id === g.exercice_id)
+    return deja ? [] : [{ ...g, series: g.series.slice(0, 1) }]
+  })
+  const paliers = new Map<number, LigneSerie[]>()
+  for (const p of echauffement ?? []) {
+    if (p.renfo) continue
+    paliers.set(p.exercice_id, [...(paliers.get(p.exercice_id) ?? []), ...lignesDuPalier(p)])
   }
-  return ranges
+  const avant: Groupe[] = []
+  for (const [exercice_id, lignes] of paliers) {
+    const siens = gardes.filter((g) => g.exercice_id === exercice_id)
+    const hote = siens.find((g) => g.module === 'test') ?? siens[0]
+    if (hote) hote.series = [...lignes, ...hote.series]
+    else avant.push({ cle: nouvelleCle(), exercice_id, series: lignes })
+  }
+  return [...avant, ...gardes]
 }
 
 /** Pré-remplit avec la séance proposée : le prévu reste affiché à côté du réalisé. */
@@ -154,14 +198,22 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
     renfo: versRenfo(seance.renfo),
     groupes: avecMontee(
       seance.propositions.map((p) => {
-        const prevu: Prevu = { reps: p.reps, lest: p.lest_kg ?? null, rpe: p.rpe_cible }
+        const tenue = p.methode === 'maintien'
+        const prevu: Prevu = {
+          reps: p.reps,
+          lest: p.lest_kg ?? null,
+          rpe: p.rpe_cible,
+          ...(tenue ? { duree: p.duree_s ?? null } : {}),
+        }
         return {
           cle: nouvelleCle(),
           exercice_id: p.exercice_id,
           methode: p.methode ?? null,
+          pause: p.pause_s ?? null,
+          repos: p.repos_s ?? null,
           module:
             (p.type_seance ?? seance.type_seance) === 'test'
-              ? moduleDuTest(p.reps)
+              ? moduleDuTest(p.reps, p.methode)
               : (p.type_bloc ?? seance.bloc?.type) === 'volume'
                 ? ('volume' as const)
                 : ('force' as const),
@@ -171,7 +223,8 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
             lest: p.lest_kg === null || p.lest_kg === undefined ? '' : String(p.lest_kg),
             rpe: '',
             echec: false,
-            prise: null,
+            prise: p.prise ?? null,
+            duree: tenue ? String(p.duree_s ?? '') : undefined,
             typeSerie: 'travail' as const,
             prevu,
           })),
@@ -194,13 +247,25 @@ export function depuisPrevue(prevue: SeancePrevue): Formulaire {
       prevue.exercices.map((e) => ({
         cle: nouvelleCle(),
         exercice_id: e.exercice_id,
-        module: prevue.type_seance === 'test' ? moduleDuTest(e.reps) : prevue.type_seance,
+        module: prevue.type_seance === 'test' ? moduleDuTest(e.reps, e.methode) : prevue.type_seance,
         methode: e.methode ?? null,
+        pause: e.pause_s ?? null,
+        repos: e.repos_s ?? null,
         series: Array.from({ length: e.series }, () => ({
           ...ligneVide(),
           reps: String(e.reps),
           lest: e.charge_kg == null ? '' : String(e.charge_kg),
-          prevu: e.rpe_cible == null ? null : { reps: e.reps, lest: e.charge_kg ?? null, rpe: e.rpe_cible },
+          prise: e.prise ?? null,
+          duree: e.methode === 'maintien' ? String(e.duree_s ?? '') : undefined,
+          prevu:
+            e.rpe_cible == null && !e.duree_s
+              ? null
+              : {
+                  reps: e.reps,
+                  lest: e.charge_kg ?? null,
+                  rpe: e.rpe_cible ?? 0,
+                  ...(e.methode === 'maintien' ? { duree: e.duree_s ?? null } : {}),
+                },
         })),
       })),
       prevue.echauffement,
@@ -221,22 +286,43 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
       echec: s.echec ?? false,
       prise: s.prise ?? null,
       prises: s.prises ?? null,
+      duree: s.methode === 'maintien' ? String(s.duree_s ?? '') : undefined,
+      menton: s.menton ?? null,
       typeSerie: s.type_serie ?? 'travail',
       prevu:
-        s.reps_prevues !== null && s.reps_prevues !== undefined
-          ? { reps: s.reps_prevues, lest: s.lest_prevu_kg ?? null, rpe: s.rpe_cible ?? 0 }
-          : null,
+        s.duree_prevue_s != null
+          ? { reps: 1, lest: s.lest_prevu_kg ?? null, rpe: s.rpe_cible ?? 0, duree: s.duree_prevue_s }
+          : s.reps_prevues !== null && s.reps_prevues !== undefined
+            ? { reps: s.reps_prevues, lest: s.lest_prevu_kg ?? null, rpe: s.rpe_cible ?? 0 }
+            : null,
     }
     const module = s.module ?? null
-    // Un back-off n'a pas de méthode : il reste avec l'exercice qui le précède.
-    const methode = s.methode ?? null
-    const meme =
-      dernier &&
-      dernier.exercice_id === s.exercice_id &&
-      (dernier.module ?? null) === module &&
-      (ligne.typeSerie === 'backoff' || (dernier.methode ?? null) === methode)
-    if (meme) dernier.series.push(ligne)
-    else groupes.push({ cle: nouvelleCle(), exercice_id: s.exercice_id, module, methode, series: [ligne] })
+    const montee = ligne.typeSerie === 'montee'
+    // Un échauffement peut être tenu sans que l'exercice le soit : il le dit par ses secondes.
+    const methode = montee ? null : (s.methode ?? null)
+    const pause = montee ? null : (s.pause_s ?? null)
+    const suite =
+      dernier && dernier.exercice_id === s.exercice_id && (dernier.module ?? null) === module ? dernier : null
+    // L'échauffement ouvre l'exercice : ce sont les premières séries de travail qui disent comment il se fait.
+    if (suite && !montee && suite.series.every((x) => x.typeSerie === 'montee')) {
+      Object.assign(suite, { methode, pause })
+      suite.series.push(ligne)
+    } else if (
+      suite &&
+      // Un back-off n'a pas de méthode : il reste avec l'exercice qui le précède.
+      (ligne.typeSerie === 'backoff' ||
+        ((suite.methode ?? null) === methode && (suite.pause ?? null) === pause))
+    )
+      suite.series.push(ligne)
+    else
+      groupes.push({
+        cle: nouvelleCle(),
+        exercice_id: s.exercice_id,
+        module,
+        methode,
+        pause,
+        series: [ligne],
+      })
   }
   return {
     date: seance.date,
@@ -255,6 +341,9 @@ export function depuisSeance(seance: SeanceLue): Formulaire {
   }
 }
 
+/** Le plus long maintien que le serveur accepte, en secondes. */
+export const DUREE_MAX = 600
+
 const decimal = (texte: string) => Number(texte.replace(',', '.'))
 
 /** Formulaire → corps de la requête. Renvoie la liste des problèmes s'il n'est pas complet. */
@@ -264,9 +353,14 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
   formulaire.groupes.forEach((groupe, g) => {
     groupe.series.forEach((ligne, i) => {
       const position = `Exercice ${g + 1}, série ${i + 1}`
-      const reps = Number(ligne.reps)
+      const tenue = estTenue(groupe, ligne)
+      const reps = tenue ? 0 : Number(ligne.reps)
+      const duree = tenue && ligne.duree ? Number(ligne.duree) : null
       const lest = ligne.lest.trim() === '' ? 0 : decimal(ligne.lest)
-      if (ligne.reps.trim() === '' || !Number.isInteger(reps) || reps < 0) {
+      if (tenue) {
+        if (duree === null || !Number.isInteger(duree) || duree < 1 || duree > DUREE_MAX)
+          problemes.push(`${position} : secondes tenues manquantes.`)
+      } else if (ligne.reps.trim() === '' || !Number.isInteger(reps) || reps < 0) {
         problemes.push(`${position} : nombre de répétitions manquant.`)
       }
       if (Number.isNaN(lest) || lest < 0) problemes.push(`${position} : lest invalide.`)
@@ -281,11 +375,17 @@ export function versEcriture(formulaire: Formulaire): SeanceEcrite | string[] {
         prise: ecrite.prise,
         ...(parRep && ecrite.prises ? { prises: ecrite.prises } : {}),
         type_serie: ligne.typeSerie,
-        reps_prevues: ligne.prevu?.reps ?? null,
+        reps_prevues: tenue ? null : (ligne.prevu?.reps ?? null),
         lest_prevu_kg: ligne.prevu?.lest ?? null,
         rpe_cible: ligne.prevu?.rpe || null,
         ...(groupe.module ? { module: groupe.module } : {}),
-        ...(groupe.methode && ligne.typeSerie === 'travail' ? { methode: groupe.methode } : {}),
+        ...(tenue
+          ? { methode: 'maintien' as const, duree_s: duree, duree_prevue_s: ligne.prevu?.duree ?? null }
+          : groupe.methode && ligne.typeSerie === 'travail'
+            ? { methode: groupe.methode }
+            : {}),
+        ...(groupe.pause && ligne.typeSerie === 'travail' ? { pause_s: groupe.pause } : {}),
+        ...(ligne.menton && porteUnMenton(groupe, ligne) ? { menton: ligne.menton } : {}),
       })
     })
   })

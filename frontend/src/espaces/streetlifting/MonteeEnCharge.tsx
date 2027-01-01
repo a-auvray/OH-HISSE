@@ -1,20 +1,22 @@
 import type { SeanceDuJour } from '../../api/types'
-import { charge } from '../../commun/format'
+import { echauffementParExercice } from './execution'
 
-/** La montée en charge d'un test 1RM : un échauffement, présenté à part de la tentative. */
-export function MonteeEnCharge({ paliers }: { paliers: SeanceDuJour['echauffement'] }) {
+/** L'échauffement d'une séance, à part du travail. Pour un test, c'est la montée en charge avant la tentative. */
+export function MonteeEnCharge({
+  paliers,
+  test = false,
+}: {
+  paliers: SeanceDuJour['echauffement']
+  test?: boolean
+}) {
   if (!paliers?.length) return null
   return (
     <p className="montee-prevue">
-      <strong>Échauffement, montée en charge :</strong>{' '}
-      {paliers
-        .map(
-          (p) =>
-            `${p.series > 1 ? `${p.series} × ` : ''}${p.reps} × ` +
-            (p.charge_kg == null ? 'au ressenti' : charge(p.charge_kg, p.charge_externe)),
-        )
+      <strong>{test ? 'Échauffement, montée en charge :' : 'Échauffement :'}</strong>{' '}
+      {echauffementParExercice(paliers)
+        .map((e) => `${e.nom} ${e.series.join(' ; ')}`)
         .join(' · ')}
-      . Ne compte pas dans ton max. Ensuite, la tentative.
+      . Ne compte ni dans ton max ni dans ton volume.{test && ' Ensuite, la tentative.'}
     </p>
   )
 }

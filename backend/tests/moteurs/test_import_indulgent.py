@@ -245,10 +245,10 @@ def test_un_exercice_inconnu_est_ecarte_et_l_isolation_comptee_en_series() -> No
     assert resultat.bloc is not None
     assert [s["nom"] for s in resultat.bloc["seances"]] == ["A"]
     assert [e["exercice"] for e in resultat.bloc["seances"][0]["exercices"]] == ["traction"]
-    assert resultat.bloc["seances"][0]["renfo"] == [{"exercice": "curl", "series": 3}]
+    assert resultat.bloc["seances"][0]["renfo"] == [{"exercice": "curl", "series": 3, "reps": 10}]
     texte_des_avertissements = " ".join(resultat.avertissements)
     assert "« Rowing » inconnu" in texte_des_avertissements
-    assert "seul le nombre de séries est retenu" in texte_des_avertissements
+    assert "Curl" not in texte_des_avertissements.split("Connus")[0]
     assert "B : aucun exercice utilisable" in texte_des_avertissements
 
 

@@ -191,7 +191,8 @@ def test_l_isolation_se_programme_en_nombre_de_series(connecte: TestClient) -> N
     )
     assert reponse.status_code == 201
     [seance] = reponse.json()["seances"]
-    assert (seance["exercices"], seance["renfo"]) == ([], [{"exercice": "curl", "series": 3}])
+    assert seance["exercices"] == []
+    assert [(r["exercice"], r["series"], r["reps"]) for r in seance["renfo"]] == [("curl", 3, 10)]
     du_jour = connecte.get("/api/streetlifting/seance-du-jour").json()
     assert [(r["exercice"], r["series"]) for r in du_jour["renfo"]] == [("Curl", 3)]
 

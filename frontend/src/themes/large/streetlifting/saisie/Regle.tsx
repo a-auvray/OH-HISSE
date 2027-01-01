@@ -10,6 +10,7 @@ const ELAN = 170
 const LARGEURS: Record<Nombre, [number, number]> = {
   lest: [44, 77],
   reps: [44, 84],
+  duree: [44, 84],
   series: [48, 104],
   effort: [48, 104],
 }
@@ -42,7 +43,11 @@ export function Regle({
   const liste = useMemo(() => {
     const avant = gelees.current
     const dedans =
-      avant.length > 0 && valeur !== null && valeur >= (avant[0] ?? 0) && valeur <= (avant.at(-1) ?? 0)
+      avant.length > 0 &&
+      avant.length <= place &&
+      valeur !== null &&
+      valeur >= (avant[0] ?? 0) &&
+      valeur <= (avant.at(-1) ?? 0)
     if (!dedans) gelees.current = graduations(nombre, valeur, Math.min(23, place)).slice(0, place)
     return gelees.current
   }, [nombre, valeur, place])

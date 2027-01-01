@@ -1,18 +1,46 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 
 import { dateCourte } from '../../../../commun/format'
 import type { Catalogue } from '../../../../espaces/streetlifting/catalogue'
+import { Chrono } from '../../../../espaces/streetlifting/Chrono'
 import { derniereFois, dernierRenfo } from '../../../../espaces/streetlifting/dernieres'
-import { estUnTopSet, type LigneSerie } from '../../../../espaces/streetlifting/formulaire'
-import { changerSerie } from '../../../../espaces/streetlifting/gestes'
-import { aUnePrise } from '../../../../espaces/streetlifting/modules'
-import { ecrire, type Exo, modifier, uneDeMoins, unePuisLegeres, unPalier } from './ecriture'
+import { consignesEnMots } from '../../../../espaces/streetlifting/execution'
+import { estUnTopSet, type LigneSerie, porteUnMenton } from '../../../../espaces/streetlifting/formulaire'
+import {
+  changerMethode,
+  changerSerie,
+  changerType,
+  noterMenton,
+} from '../../../../espaces/streetlifting/gestes'
+import { aUnePrise, horsDuMax, MENTONS } from '../../../../espaces/streetlifting/modules'
+import { ecrire, type Exo, modifier, serieAuChrono, uneDeMoins, unePuisLegeres, unPalier } from './ecriture'
 import { autour, direGroupe, DITES, majuscule, pluriel, rangDe, signer } from './mots'
 import styles from './Saisie.module.css'
 import type { Ecriture } from './useEcriture'
 
-/** À côté de la phrase : ce qui était prévu, la dernière fois, et les gestes rares. */
-export function Cote({
+/** À côté de la phrase : ce qui était prévu, la dernière fois, le chrono d'un maintien, et les gestes rares. */
+export function Cote(props: { exo: Exo; ecriture: Ecriture; catalogue: Catalogue; poidsKg: number | null }) {
+  const { exo, ecriture } = props
+  const tenue = serieAuChrono(ecriture.etat, exo, ecriture.ou?.serie ?? null)
+  // Une fois lancé, le chrono garde sa série : la regarder ou en ouvrir une autre ne l'arrête pas.
+  const auChrono = useRef<string | null>(null)
+  return (
+    <div className={styles.cote}>
+      {tenue && (
+        <Chrono
+          nom={rangDe(exo.groupe!, tenue.cle)}
+          vise={tenue.prevu?.duree}
+          className={styles.chrono}
+          partir={() => (auChrono.current = tenue.cle)}
+          noter={(s) => ecriture.chronometrer(auChrono.current ?? tenue.cle, s)}
+        />
+      )}
+      <Gestes {...props} />
+    </div>
+  )
+}
+
+function Gestes({
   exo,
   ecriture,
   catalogue,
@@ -40,36 +68,58 @@ export function Cote({
   if (!groupe) {
     const fois = dernierRenfo(avant, exo.exercice.id)
     return (
-      <div className={styles.cote}>
+      <>
         {fois && (
           <p>
             Le {dateCourte(fois.date)} : <b>{pluriel(fois.series, 'série')}</b>
           </p>
         )}
         <div className={styles.gestes}>{geste('Enlever', () => ecriture.retirer(exo))}</div>
-      </div>
+      </>
     )
   }
 
   const avecPrise = aUnePrise(exo.exercice.slug)
   const serie = groupe.series.find((s) => s.cle === ou.serie)
+  const jugees = avecPrise ? (serie ? [serie] : groupe.series).filter((s) => porteUnMenton(groupe, s)) : []
+  const menton = jugees.length > 0 && (
+    <div className={styles.gestes} role="group" aria-label="Le menton passe-t-il la barre ?">
+      <span aria-hidden="true">Menton{serie || jugees.length < 2 ? '' : ', partout'} :</span>
+      {MENTONS.map((m) => (
+        <span key={m.valeur}>
+          {geste(
+            m.nom,
+            () => appliquer(modifier(etat, exo, (g) => noterMenton(g, serie?.cle ?? null, m.valeur))),
+            jugees.every((s) => s.menton === m.valeur),
+          )}
+        </span>
+      ))}
+    </div>
+  )
   if (serie) {
     const changer = (modif: Partial<LigneSerie>) =>
       appliquer(modifier(etat, exo, (g) => changerSerie(g, serie.cle, modif)))
-    const aPart = exo.module === 'test' ? 'montee' : 'backoff'
+    const type = (nom: string, voulu: 'montee' | 'backoff') =>
+      geste(
+        nom,
+        () =>
+          appliquer(
+            modifier(etat, exo, (g) =>
+              changerType(g, serie.cle, serie.typeSerie === voulu ? 'travail' : voulu),
+            ),
+          ),
+        serie.typeSerie === voulu,
+      )
     return (
-      <div className={styles.cote}>
+      <>
         <p>
           <b>{majuscule(rangDe(groupe, serie.cle))}</b> sur {groupe.series.length}
         </p>
+        {menton}
         <div className={styles.gestes}>
           {geste('Échec', () => changer({ echec: !serie.echec }), serie.echec)}
-          {exo.module !== 'poids_de_corps' &&
-            geste(
-              aPart === 'montee' ? 'Échauffement' : 'Légère, hors max',
-              () => changer({ typeSerie: serie.typeSerie === aPart ? 'travail' : aPart }),
-              serie.typeSerie === aPart,
-            )}
+          {type('Échauffement', 'montee')}
+          {exo.module !== 'poids_de_corps' && exo.module !== 'test' && type('Légère, hors max', 'backoff')}
           {avecPrise && geste('Prise', () => ecriture.ouvrir('prise'))}
           {groupe.series.length > 1 &&
             geste('Enlever cette série', () => {
@@ -78,58 +128,70 @@ export function Cote({
             })}
           {geste('Toutes les séries', () => ecriture.viser({ ...ou, serie: null }))}
         </div>
-      </div>
+      </>
     )
   }
 
-  const fois = derniereFois(avant, exo.module, catalogue.categorie, exo.exercice.id)
+  const fois = derniereFois(avant, exo.module, catalogue.categorie, exo.exercice.id, groupe.methode)
   const travail = groupe.series.filter((s) => s.typeSerie === 'travail')
   const prevu = travail.find((s) => s.prevu)?.prevu
   const methode = fois?.groupe.methode
   const { montees } = autour(groupe)
   const topSet = estUnTopSet(groupe.series)
   const legereVide = groupe.series.some((s) => s.typeSerie === 'backoff' && s.lest === '')
+  const rappels = consignesEnMots({
+    prise: travail[0]?.prise ?? null,
+    pause_s: groupe.pause ?? null,
+    repos_s: groupe.repos ?? null,
+  })
   return (
-    <div className={styles.cote}>
+    <>
       {prevu && (
         <p>
           Prévu :{' '}
           <b>
             {prevu.lest !== null && `${signer(ecrire(prevu.lest), exo.exercice)} kg, `}
-            {travail.length} fois {prevu.reps}
+            {travail.length} fois {prevu.duree ? `${prevu.duree} s` : prevu.reps}
             {prevu.rpe ? `, effort ${ecrire(prevu.rpe)}` : ''}
           </b>
         </p>
       )}
+      {rappels.length > 0 && <p>{majuscule(rappels.join(', '))}</p>}
       {fois && (
         <p>
           Le {dateCourte(fois.date)} : <b>{direGroupe(fois.groupe, exo.exercice, exo.module)}</b>
         </p>
       )}
-      {groupe.methode && <p>{DITES[groupe.methode].compte} Ne compte pas dans ton max.</p>}
+      {groupe.methode && (
+        <p>
+          {DITES[groupe.methode].compte}
+          {horsDuMax(groupe.methode) && ' Ne compte pas dans ton max.'}
+        </p>
+      )}
       {topSet && legereVide && !exo.exercice.charge_externe && poidsKg === null && (
         <p>La charge des légères est à dire : ton poids n’est pas connu.</p>
       )}
+      {menton}
       <div className={styles.gestes}>
         {avecPrise && geste('Prise', () => ecriture.ouvrir('prise'))}
         {exo.module !== 'test' &&
           methode &&
           methode !== groupe.methode &&
           geste(majuscule(DITES[methode].dite), () =>
-            appliquer(modifier(etat, exo, (g) => ({ ...g, methode }))),
+            appliquer(modifier(etat, exo, (g) => changerMethode(g, methode))),
           )}
         {exo.module !== 'test' && geste('Méthode', () => ecriture.ouvrir('methode'))}
         {exo.module === 'force' &&
           !topSet &&
           geste('1 lourde, 3 légères', () => appliquer(unePuisLegeres(etat, exo, poidsKg)))}
-        {exo.module === 'test' &&
-          geste('Ajouter une montée', () => {
-            const palier = unPalier(etat, exo)
-            appliquer(palier.etat)
-            ecriture.viser({ ...ou, champ: 'lest', serie: palier.serie, entree: 'lest' })
-          })}
+        {geste(exo.module === 'test' ? 'Ajouter une montée' : 'Échauffement', () => {
+          const palier = unPalier(etat, exo)
+          appliquer(palier.etat)
+          const champ = exo.module === 'poids_de_corps' ? 'reps' : 'lest'
+          ecriture.viser({ ...ou, champ, serie: palier.serie, entree: champ })
+        })}
         {montees > 0 &&
-          geste('Sans montée', () =>
+          geste(exo.module === 'test' ? 'Sans montée' : 'Sans échauffement', () =>
             appliquer(
               modifier(etat, exo, (g) => ({
                 ...g,
@@ -139,6 +201,6 @@ export function Cote({
           )}
         {geste('Enlever', () => ecriture.retirer(exo))}
       </div>
-    </div>
+    </>
   )
 }

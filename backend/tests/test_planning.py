@@ -82,6 +82,10 @@ def test_le_planning_donne_titre_type_et_charge(connecte: TestClient) -> None:
         "charge_kg": 30,
         "charge_ecrite_kg": None,
         "methode": None,
+        "prise": None,
+        "duree_s": None,
+        "pause_s": None,
+        "repos_s": None,
     }
 
 
@@ -189,10 +193,10 @@ def test_un_test_fait_la_tentative_compte_la_montee_non(connecte: TestClient) ->
     assert [r["e1rm_lest_kg"] for r in lue["records"]] == [47.5]
 
 
-def test_une_montee_en_charge_n_existe_que_dans_un_test(connecte: TestClient) -> None:
+def test_un_echauffement_se_note_dans_toutes_les_seances(connecte: TestClient) -> None:
     serie = {"exercice_id": TRACTION, "reps": 3, "lest_kg": 30, "type_serie": "montee", "module": "force"}
 
     assert (
         connecte.post("/api/streetlifting/seances", json={"date": dans(0), "series": [serie]}).status_code
-        == 422
+        == 201
     )

@@ -49,7 +49,7 @@ def _marquer_a_recalculer(session: SessionSql, _contexte: Any) -> None:
 
 
 # À augmenter quand les statistiques calculées changent : les suivis gardés sont alors refaits.
-VERSION_CALCUL = 6
+VERSION_CALCUL = 7
 
 
 def version_catalogue() -> int:
@@ -74,12 +74,15 @@ def _seances(session: Session, utilisateur: Utilisateur) -> tuple[moteur.SeanceF
                 echec=s.echec,
                 type_serie=s.type_serie,
                 methode=s.methode,
+                menton=s.menton,
                 reps_prevues=s.reps_prevues,
                 rpe_cible=s.rpe_cible,
             )
             for s in seance.series
             # Un exercice personnel peut porter n'importe quel nom : seuls les communs comptent.
-            if s.exercice_id in exercices and exercices[s.exercice_id].utilisateur_id is None
+            if s.exercice_id in exercices
+            and exercices[s.exercice_id].utilisateur_id is None
+            and not streetlifting.simple_echauffement(s)
         )
         faites.append(moteur.SeanceFaite(seance.date, series, du_jour.kg if du_jour else None))
     return tuple(faites)

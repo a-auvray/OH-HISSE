@@ -5,7 +5,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
-from app.moteurs.seances import Methode, NatureSerie, TypeSeance
+from app.moteurs.seances import Menton, Methode, NatureSerie, Prise, TypeSeance
 from app.schemas.commun import champs_facultatifs
 
 
@@ -18,7 +18,10 @@ def _demi_point(rpe: float | None) -> float | None:
 Rpe = Annotated[float, Field(ge=6, le=10), AfterValidator(_demi_point)]
 
 
-Prise = Literal["supination", "pronation", "neutre"]
+# Un maintien, une pause et un repos : des secondes entières, dans des bornes larges.
+Duree = Annotated[int, Field(ge=1, le=600)]
+Pause = Annotated[int, Field(ge=0, le=60)]
+Repos = Annotated[int, Field(ge=0, le=1800)]
 TypeSerie = Literal["travail", "backoff", "montee"]
 Categorie = Literal["principal", "renfo", "poids_de_corps"]
 Module = Literal["test", "force", "volume", "poids_de_corps"]
@@ -36,7 +39,7 @@ class ExerciceLu(BaseModel):
 
 
 class SerieEcrite(BaseModel):
-    model_config = champs_facultatifs("prises")
+    model_config = champs_facultatifs("prises", "duree_s", "duree_prevue_s", "pause_s", "menton")
 
     exercice_id: int
     reps: int = Field(ge=0, le=100)
@@ -50,14 +53,23 @@ class SerieEcrite(BaseModel):
     type_serie: TypeSerie = "travail"
     module: Module | None = None  # module de saisie ; vide : séance libre ou antérieure
     methode: Methode | None = None  # cluster, échelle… ; vide : série normale
+    duree_s: Duree | None = Field(default=None, description="Maintien : les secondes tenues")
+    duree_prevue_s: Duree | None = None
+    pause_s: Pause | None = Field(default=None, description="Pause tenue à chaque répétition, en secondes")
+    menton: Menton | None = Field(default=None, description="Tractions : le menton passe-t-il la barre ?")
     reps_prevues: int | None = Field(default=None, ge=0, le=100)
     lest_prevu_kg: float | None = Field(default=None, ge=0, le=600)
     rpe_cible: Rpe | None = None
 
     @model_validator(mode="after")
-    def _montee_d_un_test(self) -> Self:
-        if self.type_serie == "montee" and self.module != "test":
-            raise ValueError("Une montée en charge n'existe que dans un test 1RM.")
+    def _maintien_en_secondes(self) -> Self:
+        """Un maintien se compte en secondes, tout le reste en répétitions : jamais les deux."""
+        if self.methode == "maintien":
+            if self.duree_s is None:
+                raise ValueError("Un maintien se note en secondes tenues.")
+            self.reps, self.reps_prevues = 0, None
+        else:
+            self.duree_s = self.duree_prevue_s = None
         return self
 
     @model_validator(mode="after")
@@ -205,6 +217,36 @@ class PointEvolution(BaseModel):
     charge_externe: bool = False
     # Une séance peut mêler un cluster et du volume : chaque nature a sa charge et son RPE.
     natures: list[PointNature] = []
+
+
+class MaintienFait(BaseModel):
+    """Un maintien chronométré : pour comparer les prises entre elles, à charge lisible."""
+
+    model_config = champs_facultatifs("duree_prevue_s")
+
+    seance_id: int
+    date: dt.date
+    duree_s: int
+    duree_prevue_s: int | None = None
+    lest_kg: float
+    prise: Prise | None
+    rpe: float | None
+
+
+class MentonDeSeance(BaseModel):
+    """Le passage du menton sur les séries d'une séance où il a été noté."""
+
+    seance_id: int
+    date: dt.date
+    oui: int
+    limite: int
+    non: int
+    charge_passee_kg: float | None  # la plus lourde où le menton est passé franchement
+
+
+class SuiviTechnique(BaseModel):
+    maintiens: list[MaintienFait]  # du plus ancien au plus récent
+    mentons: list[MentonDeSeance]
 
 
 class ChargeFaite(BaseModel):

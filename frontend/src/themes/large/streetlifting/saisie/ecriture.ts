@@ -9,6 +9,8 @@ import { cranSuivant } from '../../../../espaces/streetlifting/crans'
 import type { DerniereFois, DernierRenfo } from '../../../../espaces/streetlifting/dernieres'
 import {
   ajusterBackoffs,
+  DUREE_MAX,
+  estTenue,
   type Formulaire,
   type Groupe,
   groupeNeuf,
@@ -24,13 +26,13 @@ import {
 import { ajouterSerie, retirerSerie } from '../../../../espaces/streetlifting/gestes'
 import { kilosHisses } from '../../../../espaces/streetlifting/kilos'
 
-/** Les nombres d'une phrase. */
-export type Nombre = 'lest' | 'series' | 'reps' | 'effort'
+/** Les nombres d'une phrase. Un maintien dit ses secondes (`duree`) à la place de ses répétitions. */
+export type Nombre = 'lest' | 'series' | 'reps' | 'duree' | 'effort'
 export const SERIES_MAX = 20
 
 export interface Etat {
   formulaire: Formulaire
-  /** Ce qui est proposé et pas encore confirmé : `série:reps`, `série:lest`, `exercice:series`. */
+  /** Ce qui est proposé et pas encore confirmé : `série:reps` (ou ses secondes), `série:lest`, `exercice:series`. */
   traces: ReadonlySet<string>
   /** L'effort proposé pour une série : il ne s'enregistre que confirmé. */
   vises: Readonly<Record<string, string>>
@@ -47,6 +49,8 @@ export interface Exo {
 
 const INCONNU: Exercice = { id: 0, slug: '', nom: 'Exercice', categorie: 'principal', charge_externe: false }
 const cle = (de: string, champ: string) => `${de}:${champ}`
+/** Répétitions ou secondes, c'est la même question : elles partagent le même tracé. */
+const traceDe = (nombre: Nombre) => (nombre === 'duree' ? 'reps' : nombre)
 /** Le nombre de séries n'est pas connu : ni dernière fois, ni programme. */
 const SANS = 'sans'
 
@@ -72,8 +76,8 @@ export function exosDe(formulaire: Formulaire, catalogue: Catalogue): Exo[] {
 /** Les nombres d'une phrase, dans l'ordre où on les dit. */
 export function nombresDe(exo: Exo, serie: string | null): Nombre[] {
   if (exo.renfo) return ['series']
-  const tous: Nombre[] =
-    exo.module === 'test' ? ['lest', 'reps', 'effort'] : ['lest', 'series', 'reps', 'effort']
+  const fois = quantite(exo, serie)
+  const tous: Nombre[] = exo.module === 'test' ? ['lest', fois, 'effort'] : ['lest', 'series', fois, 'effort']
   return tous.filter((n) => !(n === 'series' && serie) && !(n === 'lest' && exo.module === 'poids_de_corps'))
 }
 
@@ -88,9 +92,19 @@ const auPoids = (exo: Exo) => exo.module === 'poids_de_corps'
 const chiffre = (texte: string) => Number(texte.replace(',', '.'))
 export const ecrire = (n: number) => String(n).replace('.', ',')
 
-/** Une série est peinte quand ses répétitions et sa charge sont connues et confirmées. */
+/** Ce que compte la phrase : des répétitions, ou les secondes d'un maintien. */
+export function quantite(exo: Exo, serie: string | null): 'reps' | 'duree' {
+  const s = exo.groupe && ciblesDe(exo.groupe, serie)[0]
+  return s && estTenue(exo.groupe!, s) ? 'duree' : 'reps'
+}
+/** Les répétitions d'une série, ou ses secondes si elle est tenue. */
+export const compteDe = (groupe: Groupe, s: LigneSerie): string =>
+  estTenue(groupe, s) ? (s.duree ?? '') : s.reps
+const valeurDe = (s: LigneSerie, nombre: 'lest' | 'reps' | 'duree'): string => s[nombre] ?? ''
+
+/** Une série est peinte quand ses répétitions (ou ses secondes) et sa charge sont connues et confirmées. */
 export const seriePeinte = (etat: Etat, exo: Exo, s: LigneSerie): boolean =>
-  s.reps !== '' &&
+  compteDe(exo.groupe!, s) !== '' &&
   !etat.traces.has(cle(s.cle, 'reps')) &&
   (auPoids(exo) || (s.lest !== '' && !etat.traces.has(cle(s.cle, 'lest'))))
 
@@ -114,7 +128,8 @@ export function lire(etat: Etat, exo: Exo, nombre: Nombre, serie: string | null)
   }
   if (!exo.groupe) return RIEN
   const cibles = ciblesDe(exo.groupe, serie)
-  const dit = (s: LigneSerie) => (nombre === 'effort' ? s.rpe || (etat.vises[s.cle] ?? '') : s[nombre])
+  const dit = (s: LigneSerie) =>
+    nombre === 'effort' ? s.rpe || (etat.vises[s.cle] ?? '') : valeurDe(s, nombre)
   const valeurs = cibles
     .map(dit)
     .filter((v) => v !== '')
@@ -127,7 +142,9 @@ export function lire(etat: Etat, exo: Exo, nombre: Nombre, serie: string | null)
     texte: bas === haut ? ecrire(bas) : `${ecrire(bas)} à ${ecrire(haut)}`,
     valeur: bas,
     peint: cibles.every((s) =>
-      nombre === 'effort' ? s.rpe !== '' : s[nombre] !== '' && !etat.traces.has(cle(s.cle, nombre)),
+      nombre === 'effort'
+        ? s.rpe !== ''
+        : valeurDe(s, nombre) !== '' && !etat.traces.has(cle(s.cle, traceDe(nombre))),
     ),
   }
 }
@@ -139,6 +156,7 @@ const FRAPPES: Record<Nombre, RegExp> = {
   lest: /^\d{0,3}([.,]\d{0,2})?$/,
   series: /^\d{0,2}$/,
   reps: /^\d{0,3}$/,
+  duree: /^\d{0,3}$/,
   effort: /^(\d|10|\d[.,]5?)?$/,
 }
 export const frappable = (nombre: Nombre, texte: string) => FRAPPES[nombre].test(texte)
@@ -150,6 +168,7 @@ export function comprendre(nombre: Nombre, texte: string): string | null {
   if (nombre === 'effort') return RPE_POSSIBLES.includes(n) ? String(n) : null
   if (nombre === 'series') return n >= 1 ? String(Math.min(SERIES_MAX, n)) : null
   if (nombre === 'reps') return n <= 100 ? String(n) : null
+  if (nombre === 'duree') return n >= 1 && n <= DUREE_MAX ? String(n) : null
   return n <= 600 ? String(n) : null
 }
 
@@ -244,7 +263,7 @@ export function poser(
     ...apres,
     traces: sansTraces(
       apres.traces,
-      [...cibles].map((c) => cle(c, nombre)),
+      [...cibles].map((c) => cle(c, traceDe(nombre))),
     ),
   }
 }
@@ -262,7 +281,7 @@ export function confirmer(etat: Etat, exo: Exo, nombre: Nombre, serie: string | 
       ...etat,
       traces: sansTraces(
         etat.traces,
-        cibles.filter((s) => s[nombre] !== '').map((s) => cle(s.cle, nombre)),
+        cibles.filter((s) => valeurDe(s, nombre) !== '').map((s) => cle(s.cle, traceDe(nombre))),
       ),
     }
   const vises = new Map(cibles.filter((s) => s.rpe === '').map((s) => [s.cle, etat.vises[s.cle]]))
@@ -287,7 +306,7 @@ export function cran(
   if (!exo.groupe) return etat
   const champ = nombre === 'effort' ? 'rpe' : nombre
   return ciblesDe(exo.groupe, serie).reduce((e, s) => {
-    const dit = nombre === 'effort' ? s.rpe || (etat.vises[s.cle] ?? '') : s[nombre]
+    const dit = nombre === 'effort' ? s.rpe || (etat.vises[s.cle] ?? '') : valeurDe(s, nombre)
     const prevu = nombre === 'effort' ? s.prevu?.rpe : s.prevu?.[nombre]
     const suivante = cranSuivant(champ, dit, sens, prevu) ?? dit
     const ici = { ...exo, groupe: e.formulaire.groupes.find((g) => g.cle === exo.cle) ?? exo.groupe }
@@ -308,7 +327,14 @@ export function uneDePlus(etat: Etat, exo: Exo): Etat {
 export const uneDeMoins = (etat: Etat, exo: Exo, serie: string): Etat =>
   modifier(etat, exo, (g) => (g.series.length > 1 ? retirerSerie(g, serie) : g))
 
-/** Un palier de montée en charge avant la tentative d'un test. Sa charge reste à dire. */
+/** La série dont le chrono note les secondes : celle qu'on a choisie, sinon la première qui reste à faire. */
+export function serieAuChrono(etat: Etat, exo: Exo, serie: string | null): LigneSerie | null {
+  if (!exo.groupe) return null
+  const tenues = ciblesDe(exo.groupe, serie).filter((s) => estTenue(exo.groupe!, s))
+  return tenues.find((s) => !seriePeinte(etat, exo, s)) ?? tenues.at(-1) ?? null
+}
+
+/** Un échauffement avant les séries de travail, ou un palier avant la tentative d'un test. Sa charge reste à dire. */
 export function unPalier(etat: Etat, exo: Exo): { etat: Etat; serie: string } {
   const palier: LigneSerie = { ...ligneVide(), lest: '', typeSerie: 'montee' }
   return {
@@ -385,7 +411,8 @@ export function peindreHissees(etat: Etat, seance: SeanceDuJour, hissees: Readon
     pris.add(groupe.cle)
     ciblesDe(groupe, null).forEach((s, rang) => {
       if (hissees.has(`${i}-${p.exercice_id}-${rang}`))
-        for (const c of ['reps', 'lest']) if (s[c as 'reps' | 'lest'] !== '') traces.delete(cle(s.cle, c))
+        for (const c of ['reps', 'lest'] as const)
+          if ((c === 'lest' ? s.lest : compteDe(groupe, s)) !== '') traces.delete(cle(s.cle, c))
     })
   })
   return { ...etat, traces }
@@ -449,7 +476,7 @@ export const entame = (etat: Etat, exo: Exo): boolean =>
         (s) =>
           s.rpe !== '' ||
           s.echec ||
-          (s.reps !== '' && !etat.traces.has(cle(s.cle, 'reps'))) ||
+          (compteDe(exo.groupe!, s) !== '' && !etat.traces.has(cle(s.cle, 'reps'))) ||
           (!auPoids(exo) && s.lest !== '' && !etat.traces.has(cle(s.cle, 'lest'))),
       )
 
@@ -473,7 +500,8 @@ export function compter(etat: Etat, exos: readonly Exo[], poidsKg: number | null
     }
     for (const s of exo.groupe!.series) {
       if (!seriePeinte(etat, exo, s)) continue
-      const reps = Number(s.reps)
+      // Un maintien compte pour une série, sans répétition ni kilo hissé, comme sur le serveur.
+      const reps = estTenue(exo.groupe!, s) ? 0 : Number(s.reps)
       const charge = s.lest === '' ? 0 : chiffre(s.lest)
       const kilos = kilosHisses(reps, charge, exo.exercice, poidsKg)
       total.series += 1
@@ -499,13 +527,17 @@ export function manqueDe(etat: Etat, exos: readonly Exo[]): Manque | null {
       continue
     }
     const series = exo.groupe!.series
-    for (const nombre of ['lest', 'reps'] as const) {
-      if (nombre === 'lest' && auPoids(exo)) continue
-      const vides = series.filter((s) => s[nombre] === '')
-      const premiere = vides[0]
+    for (const quoi of ['lest', 'fois'] as const) {
+      if (quoi === 'lest' && auPoids(exo)) continue
+      const vide = (s: LigneSerie) => (quoi === 'lest' ? s.lest : compteDe(exo.groupe!, s)) === ''
+      const premiere = series.find(vide)
       if (!premiere) continue
-      const toutes = ciblesDe(exo.groupe!, null).every((s) => s[nombre] === '')
-      return { exo, nombre, serie: toutes && premiere.typeSerie === 'travail' ? null : premiere.cle }
+      const toutes = ciblesDe(exo.groupe!, null).every(vide)
+      return {
+        exo,
+        nombre: quoi === 'lest' ? 'lest' : quantite(exo, premiere.cle),
+        serie: toutes && premiere.typeSerie === 'travail' ? null : premiere.cle,
+      }
     }
   }
   return null

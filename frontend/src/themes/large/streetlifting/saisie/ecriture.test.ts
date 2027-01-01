@@ -21,11 +21,13 @@ import {
   lire,
   manqueDe,
   type Nombre,
+  nombresDe,
   peindreHissees,
   poser,
   proposer,
   proposerRenfo,
   resteDe,
+  serieAuChrono,
   toutTracer,
   unePuisLegeres,
 } from './ecriture'
@@ -65,6 +67,38 @@ describe('Écrire une séance', () => {
     expect(etat.formulaire.groupes[0]!.series.map((s) => s.rpe)).toEqual(['', ''])
     expect(compter(etat, exosDe(etat.formulaire, catalogue), 75).series).toBe(0)
     expect(resteDe(etat, [premier(etat)])).toHaveLength(1)
+  })
+
+  it('un maintien se dit en secondes : proposé, puis peint par le chrono, série après série', () => {
+    const maintien = {
+      exercice_id: 1,
+      exercice: 'traction',
+      series: 2,
+      reps: 1,
+      methode: 'maintien' as const,
+      duree_s: 20,
+      rpe_cible: 8,
+      lest_kg: 15,
+      justifications: [],
+    }
+    const e = toutTracer(
+      depuisSeanceDuJour({ nom: 'A', bloc: null, poids: null, propositions: [maintien] } as SeanceDuJour),
+    )
+    const exo = premier(e)
+    expect(nombresDe(exo, null)).toEqual(['lest', 'series', 'duree', 'effort'])
+    expect(lu(e, 'duree')).toEqual({ texte: '20', valeur: 20, peint: false })
+
+    const une = serieAuChrono(e, exo, null)!
+    const apres = poser(confirmer(e, exo, 'lest', null), exo, 'duree', '17', une.cle, 75)
+    expect(lu(apres, 'duree').texte).toBe('17 à 20')
+    expect(serieAuChrono(apres, premier(apres), null)?.cle).not.toBe(une.cle)
+    // Une série, sans répétition ni kilo hissé.
+    const fait = poser(apres, premier(apres), 'effort', '9', null, 75)
+    expect(compter(fait, [premier(fait)], 75)).toEqual({ series: 2, reps: 0, kilos: 0, sansPoids: false })
+    expect(comprendre('duree', '0')).toBeNull()
+    expect(comprendre('duree', '601')).toBeNull()
+    const vide = poser(fait, premier(fait), 'duree', '', null, 75)
+    expect(manqueDe(vide, [premier(vide)])).toMatchObject({ nombre: 'duree', serie: null })
   })
 
   it('sans dernière fois, ne devine rien', () => {

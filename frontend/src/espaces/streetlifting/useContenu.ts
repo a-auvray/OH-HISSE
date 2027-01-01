@@ -3,6 +3,8 @@ import { type FormEvent, useState } from 'react'
 import type { ContenuVoulu, Exercice, SeancePrevue } from '../../api/types'
 import { dateCourte } from '../../commun/format'
 import { changerSeance } from './changements'
+import { DUREE_MAX } from './formulaire'
+import { aUnePrise } from './modules'
 
 export interface LigneEcrite {
   cle: number
@@ -13,6 +15,12 @@ export interface LigneEcrite {
   charge: string
   rpe_cible: number | null
   methode: SeancePrevue['exercices'][number]['methode']
+  /** La prise, la pause et le repos du programme : ils suivent la ligne sans s'y écrire. */
+  prise: SeancePrevue['exercices'][number]['prise']
+  pause_s: number | null
+  repos_s: number | null
+  /** Un maintien s'écrit en secondes, à la place des répétitions. */
+  duree: string
 }
 
 export interface RenfoEcrit {
@@ -54,6 +62,10 @@ export function useContenu({
       charge: e.charge_kg == null ? '' : String(e.charge_kg).replace('.', ','),
       rpe_cible: e.rpe_cible,
       methode: e.methode ?? null,
+      prise: e.prise ?? null,
+      pause_s: e.pause_s ?? null,
+      repos_s: e.repos_s ?? null,
+      duree: e.duree_s ? String(e.duree_s) : '',
     })),
   )
   const [renfo, setRenfo] = useState<RenfoEcrit[]>(() =>
@@ -74,10 +86,13 @@ export function useContenu({
     if (lignes.length + renfo.length === 0) return 'Garde au moins un exercice, ou supprime la séance.'
     const ecrites = []
     for (const l of lignes) {
-      const [series, reps, charge] = [entier(l.series, 20), entier(l.reps, 100), kilos(l.charge)]
+      const tenue = l.methode === 'maintien'
+      const [series, reps, charge] = [entier(l.series, 20), tenue ? 1 : entier(l.reps, 100), kilos(l.charge)]
+      const duree = tenue && l.duree.trim() ? entier(l.duree, DUREE_MAX) : undefined
       const nom = exercices.find((e) => e.id === l.exercice_id)?.nom ?? 'Cet exercice'
       if (series === null) return `${nom} : de 1 à 20 séries.`
       if (reps === null) return `${nom} : de 1 à 100 répétitions.`
+      if (duree === null) return `${nom} : de 1 à ${DUREE_MAX} secondes.`
       if (charge === undefined) return `${nom} : une charge de 0 à 600 kg.`
       ecrites.push({
         exercice_id: l.exercice_id,
@@ -86,6 +101,11 @@ export function useContenu({
         charge_kg: charge,
         rpe_cible: l.rpe_cible,
         methode: l.methode ?? null,
+        // Une prise ne se demande que sur une traction : elle ne suit pas vers un autre exercice.
+        prise: aUnePrise(exercices.find((e) => e.id === l.exercice_id)?.slug) ? (l.prise ?? null) : null,
+        pause_s: l.pause_s,
+        repos_s: l.repos_s,
+        duree_s: duree ?? null,
       })
     }
     const renforts = []
@@ -136,6 +156,10 @@ export function useContenu({
           charge: '',
           rpe_cible: null,
           methode: null,
+          prise: null,
+          pause_s: null,
+          repos_s: null,
+          duree: '',
         },
       ]),
     ajouterRenfo: () =>

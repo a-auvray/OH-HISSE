@@ -364,7 +364,7 @@ def test_la_migration_garde_les_series_existantes(tmp_path: Path) -> None:
         "principal",
         0,
     )
-    assert connexion.execute("SELECT count(*) FROM exercice WHERE utilisateur_id IS NULL").fetchone() == (15,)
+    assert connexion.execute("SELECT count(*) FROM exercice WHERE utilisateur_id IS NULL").fetchone() == (18,)
     assert connexion.execute("SELECT nom FROM exercice WHERE slug = 'traction'").fetchone() == (
         "Traction lestée",
     )

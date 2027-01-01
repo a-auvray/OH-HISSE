@@ -103,8 +103,8 @@ describe('Calendrier', () => {
 
     expect(lignes[0]).toHaveTextContent('3 × +30 kgRPE 10échecpronation · pronation · supination')
     expect(lignes[1]).toHaveTextContent('pronation · pronation · pronation')
-    // Une série normale garde son affichage.
-    expect(lignes[2]).not.toHaveTextContent('neutre')
+    // Une série normale dit sa prise une fois.
+    expect(lignes[2]).toHaveTextContent('prise neutre')
   })
 
   it('ouvre une séance prévue et permet de la faire, rattachée à son bloc', async () => {
@@ -152,7 +152,7 @@ describe('Calendrier', () => {
     const panneau = screen.getByRole('dialog', { name: 'Séance prévue : Test 1RM Traction' })
     expect(within(panneau).getByRole('heading')).toHaveTextContent('Test 1RM Traction')
     expect(panneau).toHaveTextContent('Test 1RM · Pic avant max')
-    expect(panneau).toHaveTextContent('Échauffement, montée en charge : 3 × +30 kg · 1 × +45 kg')
+    expect(panneau).toHaveTextContent('Échauffement, montée en charge : T 3 reps à +30 kg ; 1 rep à +45 kg')
     expect(within(panneau).getAllByRole('listitem')).toHaveLength(1)
     expect(within(panneau).getByRole('listitem')).toHaveTextContent('1 × 1 · +47,5 kg')
   })

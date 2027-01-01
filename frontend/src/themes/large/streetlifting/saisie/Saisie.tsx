@@ -19,7 +19,7 @@ import { dejaEcrite, type Etat, type Exo, lire, peindreHissees, toutTracer } fro
 import { Ecrit } from './Ecrit'
 import { Enleve } from './Enleve'
 import { Listes } from './Listes'
-import { COLONNES, corpsDeLaPhrase, morceauxDe, type Taille, unite } from './miseEnPage'
+import { COLONNE, COLONNES, corpsDeLaPhrase, hautDe, morceauxDe, type Taille, unite } from './miseEnPage'
 import { nomDuModule, TEINTES } from './mots'
 import { PhraseActive, PhraseAuRepos } from './Phrase'
 import { Regle } from './Regle'
@@ -293,25 +293,25 @@ function Phrases({
   const avant = exos.slice(0, rang)
   const apres = exos.slice(rang + 1)
   const serie = ou?.serie ?? null
-  const { grand, petit } = corpsDeLaPhrase(
-    taille,
-    u,
-    morceauxDe(etat, actif, true, serie),
-    actif,
-    avant.length,
-    apres.length,
-  )
+  const lignes = morceauxDe(etat, actif, true, serie)
+  const corpsPour = (place?: number) =>
+    corpsDeLaPhrase(taille, u, lignes, actif, avant.length, apres.length, place)
+  const libre = corpsPour()
+  const [colonne, droite] = useColonne(libre.grand * lignes.reduce((h, l) => h + hautDe(l), 0), u)
+  // À l'étroit, les repères et les séries prennent toute la hauteur, à droite : le reste s'arrête avant.
+  const place = colonne ? taille.large - COLONNE * u : taille.large
+  const { grand, petit } = colonne ? corpsPour(place) : libre
   const deux = exos.length > COLONNES
   const auRepos = (liste: Exo[]) =>
     liste.length > 0 && (
-      <div className={styles.lignes} data-deux={deux || undefined}>
+      <div className={styles.lignes} data-deux={deux || undefined} style={{ maxWidth: place }}>
         {liste.map((exo) => (
           <PhraseAuRepos
             key={exo.cle}
             etat={etat}
             exo={exo}
             corps={petit}
-            large={deux ? taille.large / 2 - 30 * u : taille.large}
+            large={deux ? place / 2 - 30 * u : place}
             reprendre={(champ) =>
               ecriture.viser({ ...prendre(etat, exo), ...(champ && { champ, entree: champ }) })
             }
@@ -325,9 +325,9 @@ function Phrases({
   const cle = `${actif.cle}-${nombre}-${serie ?? ''}`
   if (nombre && neuf.cle !== cle) setNeuf({ cle, aDire: !lu?.peint })
   return (
-    <div className={styles.phrases}>
+    <div className={styles.phrases} data-liste={!nombre || undefined}>
       {auRepos(avant)}
-      <div className={styles.active}>
+      <div className={styles.active} style={{ paddingRight: taille.large - place || undefined }}>
         <PhraseActive
           key={actif.cle}
           exo={actif}
@@ -335,15 +335,17 @@ function Phrases({
           corps={grand}
           valider={() => void ecriture.valider()}
         />
-        <Cote exo={actif} ecriture={ecriture} catalogue={catalogue} poidsKg={poidsKg} />
-        <Series exo={actif} ecriture={ecriture} />
+        <div className={styles.droite} ref={droite}>
+          <Cote exo={actif} ecriture={ecriture} catalogue={catalogue} poidsKg={poidsKg} />
+          <Series exo={actif} ecriture={ecriture} />
+        </div>
         {nombre ? (
           <Regle
             key={cle}
             nombre={nombre}
             valeur={lu?.valeur ?? null}
             u={u}
-            large={taille.large}
+            large={place}
             mettre={ecriture.mettre}
             suivre={neuf.cle === cle && neuf.aDire ? () => ecriture.suivre(1) : null}
           />
@@ -355,6 +357,35 @@ function Phrases({
       <Puis ecriture={ecriture} modules={catalogue.disponibles} />
     </div>
   )
+}
+
+/**
+ * Les repères et les séries tiennent-ils à droite de la phrase ? Sinon ils forment une colonne, qui déborde vers
+ * le haut ou le bas sans sortir de la page. Leur hauteur ne dépend pas de ce choix : il ne peut pas osciller.
+ */
+function useColonne(phrase: number, u: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [contenu, setContenu] = useState(0)
+  const colonne = contenu > phrase
+  // À chaque rendu : un repère de plus ou de moins change la hauteur. Elle n'est gardée que si elle a bougé.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const el = ref.current
+    const active = el?.parentElement
+    const page = active?.parentElement
+    if (!el || !active || !page) return
+    const haut = [...el.children].reduce((h, c) => h + (c as HTMLElement).offsetHeight, 0) + 16 * u
+    if (Math.abs(haut - contenu) > 1) setContenu(haut)
+    if (!colonne) {
+      el.style.top = el.style.height = ''
+      return
+    }
+    const puis = page.lastElementChild as HTMLElement
+    const bas = puis.offsetTop - active.offsetTop - haut
+    el.style.top = `${Math.round(Math.max(-active.offsetTop, Math.min(0, bas)))}px`
+    el.style.height = `${Math.round(haut)}px`
+  })
+  return [colonne, ref] as const
 }
 
 /** Ce qu'on peut faire ensuite : tracé, un appui le peint. */

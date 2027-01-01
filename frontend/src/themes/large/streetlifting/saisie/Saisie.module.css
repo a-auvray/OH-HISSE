@@ -222,6 +222,7 @@
 
 /* ---------- les phrases ---------- */
 .phrases {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -356,10 +357,25 @@
 }
 
 /* ---------- à droite : le repère, les gestes, les séries ---------- */
-.cote {
+.droite {
   position: absolute;
+  z-index: 1;
   top: 0;
   right: 0;
+  bottom: calc(max(50px, 74 * var(--u)) + 34 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.droite > * {
+  flex: none;
+  pointer-events: auto;
+}
+
+.cote {
   width: calc(660 * var(--u));
 }
 
@@ -373,6 +389,35 @@
   font-weight: 620;
 }
 
+/* Le chrono d'un maintien : on le touche accroché à la barre, il est donc grand. */
+.page .chrono {
+  min-width: calc(230 * var(--u));
+  margin: 0 0 calc(10 * var(--u));
+  padding: calc(12 * var(--u)) calc(24 * var(--u));
+  border: 2px solid var(--blanc-voile);
+  border-radius: 6px;
+  color: var(--blanc-voile);
+  font: 700 max(18px, calc(30 * var(--u))) / 1.1 var(--police-texte);
+  font-variant-numeric: tabular-nums;
+}
+
+.page .chrono[data-chrono='marche'],
+.page .chrono:hover {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+.page .chrono[data-tenu] {
+  border-color: var(--fanal);
+  background: var(--fanal);
+  color: var(--encre-nuit);
+}
+
+.gestes > span:first-child:not([class]) {
+  padding-block: 0.42em;
+  color: var(--brume);
+}
+
 .gestes {
   display: flex;
   flex-wrap: wrap;
@@ -380,16 +425,13 @@
 }
 
 .series {
-  position: absolute;
-  right: 0;
-  bottom: calc(max(50px, 74 * var(--u)) + 34 * var(--u));
   display: flex;
   justify-content: flex-end;
 }
 
 .page .serie {
   position: relative;
-  flex: 0 1 calc(150 * var(--u));
+  flex: 0 1 calc(160 * var(--u));
   min-width: 0;
   padding: calc(8 * var(--u)) 0 calc(6 * var(--u)) calc(16 * var(--u));
   border-left: 2px solid var(--trait);
@@ -586,6 +628,11 @@
   align-items: center;
   gap: calc(34 * var(--u));
   height: max(44px, calc(70 * var(--u)));
+}
+
+/* Une liste ouverte pousse la suite vers le bas : on choisit d'abord. */
+.phrases[data-liste] .puis {
+  visibility: hidden;
 }
 
 .puis > span {

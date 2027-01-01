@@ -15,6 +15,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.moteurs.seances import TRACTIONS
+
 FICHIER_REGLES = Path(__file__).parent / "regles" / "import_bloc.toml"
 
 
@@ -190,8 +192,68 @@ def _rpe(valeur: object, lieu: str, resultat: Resultat) -> float | None:
     return float(corrige)
 
 
+def _secondes(valeur: object) -> int | None:
+    """Une durée en secondes : 20, « 20 s », « 2 min », « 2 min 30 », « 2-3 min » (la plus courte)."""
+    if isinstance(valeur, str):
+        texte = sans_accents(valeur.replace("’", "'").replace("′", "'"))
+        if m := re.search(
+            r"(\d+(?:[.,]\d+)?)\s*(?:(?:-|a)\s*\d+(?:[.,]\d+)?\s*)?(?:min\w*|mn|m\b|')\s*(\d+)?", texte
+        ):
+            return round(float(m[1].replace(",", ".")) * 60) + int(m[2] or 0)
+    nombres = _nombres(valeur)
+    return round(nombres[0]) if nombres else None
+
+
+def _duree(
+    champs: dict[str, Any], champ: str, quoi: str, haut: int, lieu: str, resultat: Resultat, bas: int = 0
+) -> int | None:
+    brut = champs.get(champ)
+    if brut is None or brut == "" or isinstance(brut, bool):
+        return None
+    lue = _secondes(brut)
+    if lue is None:
+        resultat.avertissements.append(f"{lieu} : {quoi} « {brut} » illisible, laissé libre.")
+        return None
+    return _borner(lue, bas, haut, f"{quoi} (en secondes)", lieu, resultat)
+
+
+def _prise(texte: str) -> str | None:
+    """La prise nommée dans un texte : « supination », « chin-up », « prise neutre »."""
+    mots = re.split(r"[^a-z]+", sans_accents(texte))
+    colle = "".join(mots)
+    prises: dict[str, list[str]] = regles_import()["prises"]
+    return next((p for p, noms in prises.items() if any(n in mots or n == colle for n in noms)), None)
+
+
+def _sans_prise(texte: str) -> str:
+    """« Traction prise neutre » sans sa prise : le mouvement seul."""
+    connues = {n for noms in regles_import()["prises"].values() for n in noms} | {"prise", "en", "grip"}
+    return " ".join(m for m in re.split(r"[^a-z0-9]+", sans_accents(texte)) if m not in connues)
+
+
+def _tenue_dans_les_reps(champs: dict[str, Any]) -> None:
+    """« 3×20 s » ou « 20 s » à la place des répétitions : un maintien de vingt secondes."""
+    for champ in ("series", "reps"):
+        brut = champs.get(champ)
+        if not isinstance(brut, str):
+            continue
+        if m := re.search(
+            r"(?:(\d+)\s*[x×*]\s*)?(\d+)\s*(?:s|sec|secondes?)\b", sans_accents(brut.replace("×", "x"))
+        ):
+            champs.setdefault("duree_s", int(m[2]))
+            champs[champ] = None
+            if m[1]:
+                champs["series"] = int(m[1])
+
+
+def _vrai(valeur: object) -> bool:
+    return valeur is True or (
+        isinstance(valeur, str) and sans_accents(valeur).strip() in ("oui", "true", "vrai")
+    )
+
+
 def _exercice(
-    brut: object, lieu: str, connus: list[ExerciceConnu], resultat: Resultat
+    brut: object, lieu: str, connus: list[ExerciceConnu], resultat: Resultat, echauffement: bool = False
 ) -> dict[str, Any] | None:
     if isinstance(brut, str):
         # « Traction 5x3 » écrit en une ligne.
@@ -202,15 +264,31 @@ def _exercice(
         return None
     champs = _champs(
         brut,
-        ("exercice", "series", "reps", "rpe_cible", "charge_kg", "methode", "echauffement"),
+        (
+            "exercice",
+            "series",
+            "reps",
+            "rpe_cible",
+            "charge_kg",
+            "methode",
+            "echauffement",
+            "prise",
+            "duree_s",
+            "pause_s",
+            "repos_s",
+        ),
         lieu,
         resultat,
     )
+    if echauffement:
+        champs["echauffement"] = True
     nom = _texte(champs.get("exercice"))
     if not nom:
         resultat.avertissements.append(f"{lieu} : exercice sans nom, ignoré.")
         return None
     exercice = trouver_exercice(nom, connus)
+    if exercice is None and _prise(nom):
+        exercice = trouver_exercice(_sans_prise(nom), connus)
     if exercice is None:
         noms = ", ".join(e.nom for e in connus)
         resultat.avertissements.append(f"{lieu} : « {nom} » inconnu, ignoré. Connus : {noms}.")
@@ -220,6 +298,11 @@ def _exercice(
         return _renfo(champs, exercice, lieu, resultat)
     if exercice.categorie != "poids_de_corps" and POIDS_DE_CORPS.search(sans_accents(nom)):
         resultat.avertissements.append(f"{lieu} : pas de version au poids du corps, charge à choisir.")
+    methode = _methode_et_duree(champs, lieu, resultat)
+    if methode == "maintien":
+        if any(n > 1 for n in _nombres(champs.get("reps"))):
+            resultat.avertissements.append(f"{lieu} : maintien, compté en secondes et non en répétitions.")
+        champs["reps"] = 1
     series, reps = _series_et_reps(champs, lieu, resultat)
     propre: dict[str, Any] = {"exercice": exercice.slug, "series": series, "reps": reps}
     rpe = _rpe(champs.get("rpe_cible"), lieu, resultat)
@@ -228,27 +311,79 @@ def _exercice(
     charges = _nombres(champs.get("charge_kg"))
     if charges and 0 <= charges[0] <= 600:
         propre["charge_kg"] = charges[0]
-    if champs.get("echauffement") is True:
+    if _vrai(champs.get("echauffement")):
         propre["echauffement"] = True
-    if ecrite := _texte(champs.get("methode")):
-        if methode := _methode(ecrite):
-            propre["methode"] = methode
-        else:
-            resultat.avertissements.append(f"{lieu} : méthode « {ecrite} » inconnue, série normale.")
+    if methode:
+        propre["methode"] = methode
+    for champ in ("duree_s", "pause_s", "repos_s"):
+        if champs.get(champ) is not None:
+            propre[champ] = champs[champ]
+    ecrite = _texte(champs.get("prise"))
+    prise = _prise(ecrite) if ecrite else None
+    if ecrite and prise is None:
+        resultat.avertissements.append(
+            f"{lieu} : prise « {ecrite} » inconnue, laissée libre (pronation, supination ou neutre)."
+        )
+    if exercice.slug in TRACTIONS:
+        if prise := prise or _prise(nom):
+            propre["prise"] = prise
+    elif prise:
+        resultat.avertissements.append(f"{lieu} : la prise ne se précise que pour les tractions, ignorée.")
     return propre
 
 
+def _methode_et_duree(champs: dict[str, Any], lieu: str, resultat: Resultat) -> str | None:
+    """La méthode de la ligne. Remplace aussi, dans `champs`, durée, pause et repos par des secondes."""
+    limites = regles_import()["limites"]
+    ecrite = _texte(champs.get("methode"))
+    methode = _methode(ecrite) if ecrite else None
+    if ecrite and methode is None:
+        resultat.avertissements.append(f"{lieu} : méthode « {ecrite} » inconnue, série normale.")
+    if methode in (None, "maintien"):
+        _tenue_dans_les_reps(champs)
+    a_pause = champs.get("pause_s") is True
+    duree = _duree(champs, "duree_s", "maintien", limites["duree_s"], lieu, resultat, bas=1)
+    pause = _duree(champs, "pause_s", "pause", limites["pause_s"], lieu, resultat)
+    champs["repos_s"] = _duree(champs, "repos_s", "repos", limites["repos_s"], lieu, resultat)
+    champs["pause_s"] = pause
+    if methode is None:
+        # Des secondes à tenir font un maintien ; une pause à chaque répétition, une série à pause.
+        methode = "maintien" if duree else "pause" if pause or a_pause else None
+    if methode == "maintien" and duree is None:
+        resultat.avertissements.append(
+            f"{lieu} : maintien sans durée (« duree_s »), à noter pendant la séance."
+        )
+    if methode != "maintien" and duree is not None:
+        resultat.avertissements.append(f"{lieu} : durée ignorée, elle ne sert qu'aux maintiens.")
+        duree = None
+    champs["duree_s"] = duree
+    return methode
+
+
 def _renfo(champs: dict[str, Any], exercice: ExerciceConnu, lieu: str, resultat: Resultat) -> dict[str, Any]:
-    """L'isolation se compte en séries, comme dans la saisie : le reste est annoncé, puis laissé."""
-    # Les répétitions absentes ne manquent pas ici : on n'en retient de toute façon pas.
-    series, _ = _series_et_reps({"reps": 1, **champs}, lieu, resultat)
+    """L'isolation se compte en séries, comme dans la saisie. Répétitions, pause et repos : un rappel."""
+    limites = regles_import()["limites"]
+    # Les répétitions absentes ne manquent pas ici : elles ne servent pas au calcul.
+    ecrites = bool(_nombres(champs.get("reps"))) or bool(
+        re.search(r"\d\s*[x×*]\s*\d", str(champs.get("series")))
+    )
+    series, reps = _series_et_reps({"reps": 1, **champs}, lieu, resultat)
     if isinstance(series, list):
         series = series[0]
         resultat.avertissements.append(f"{lieu} : plage de séries, {series} retenues.")
-    en_trop = any(champs.get(c) is not None for c in ("reps", "rpe_cible", "charge_kg", "methode"))
-    if en_trop or re.search(r"\d\s*[x×*]\s*\d", str(champs.get("series"))):
-        resultat.avertissements.append(f"{lieu} : isolation, seul le nombre de séries est retenu.")
-    return {"exercice": exercice.slug, "series": series}
+    if any(champs.get(c) is not None for c in ("rpe_cible", "charge_kg", "methode", "prise", "duree_s")):
+        resultat.avertissements.append(
+            f"{lieu} : isolation, seuls les séries, les répétitions, la pause et le repos sont retenus."
+        )
+    propre: dict[str, Any] = {"exercice": exercice.slug, "series": series}
+    if ecrites:
+        propre["reps"] = reps
+    for champ, quoi in (("pause_s", "pause"), ("repos_s", "repos")):
+        if (lue := _duree(champs, champ, quoi, limites[champ], lieu, resultat)) is not None:
+            propre[champ] = lue
+    if _vrai(champs.get("echauffement")):
+        propre["echauffement"] = True
+    return propre
 
 
 def _methode(texte: str) -> str | None:
@@ -274,16 +409,34 @@ def _seances(brut: object, connus: list[ExerciceConnu], resultat: Resultat) -> l
             continue
         champs = _champs(
             seance,
-            ("nom", "exercices", "renfo", "date_seance", "date_fin", "type_seance", "consigne"),
+            (
+                "nom",
+                "exercices",
+                "renfo",
+                "date_seance",
+                "date_fin",
+                "type_seance",
+                "consigne",
+                "echauffement",
+            ),
             nom_defaut,
             resultat,
         )
         nom = _texte(champs.get("nom")) or nom_defaut
         lignes = _en_liste(champs.get("exercices")) + _en_liste(champs.get("renfo"))
+        # « echauffement » peut aussi être une liste, à part des exercices.
+        echauffement = champs.get("echauffement")
+        a_part = len(echauffement) if isinstance(echauffement, list) else 0
+        if isinstance(echauffement, list):
+            lignes = echauffement + lignes
+        elif echauffement is not None:
+            resultat.avertissements.append(
+                f"{nom} : échauffement écrit en texte, ignoré. Mets-le dans la consigne, ou en liste."
+            )
         lues = [
             e
             for i, ligne in enumerate(lignes)
-            if (e := _exercice(ligne, f"{nom}, ligne {i + 1}", connus, resultat)) is not None
+            if (e := _exercice(ligne, f"{nom}, ligne {i + 1}", connus, resultat, i < a_part)) is not None
         ]
         isolation = {e.slug for e in connus if e.categorie == "renfo"}
         propres = [e for e in lues if e["exercice"] not in isolation]

@@ -202,8 +202,29 @@ describe('Séance du jour, thème Le large', () => {
       ],
       renfo: [{ exercice_id: 9, exercice: 'Curl', series: 3 }],
     })
-    expect(screen.getByText(/montée en charge/)).toBeInTheDocument()
+    expect(screen.getByText('Échauffement :').parentElement).toHaveTextContent(
+      'Traction 5 reps au poids du corps. Ne compte ni dans ton max ni dans ton volume.',
+    )
     expect(screen.getByText(/Curl, 3 séries/)).toBeInTheDocument()
+  })
+
+  it('dit la prise, la pause, le repos et les secondes à tenir', async () => {
+    await ouvrir({
+      ...SEANCE,
+      propositions: [
+        {
+          ...SEANCE.propositions[0]!,
+          series: 2,
+          reps: 1,
+          methode: 'maintien',
+          duree_s: 17,
+          prise: 'supination',
+          repos_s: 240,
+        },
+      ],
+    })
+    expect(screen.getByLabelText('Comment le faire')).toHaveTextContent('prise supinationrepos 4 min')
+    expect(screen.getByRole('button', { name: /série 1 : 17 s à tenir/ })).toBeInTheDocument()
   })
 
   it('sans bloc, propose d’en importer un ou de saisir', async () => {

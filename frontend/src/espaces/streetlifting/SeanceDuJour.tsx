@@ -2,6 +2,9 @@ import { motion } from 'motion/react'
 import { Link, useNavigate } from 'react-router'
 
 import { chargeSansUnite, kg, nombre } from '../../commun/format'
+import { Consignes } from './Consignes'
+import { enSeries } from './execution'
+import { EtiquetteMethode } from './EtiquetteMethode'
 import { PeseeRapide } from './PeseeRapide'
 import styles from './SeanceDuJour.module.css'
 import ui from './ui.module.css'
@@ -101,7 +104,7 @@ export function SeanceDuJour() {
         </div>
       )}
 
-      <MonteeEnCharge paliers={seance.echauffement} />
+      <MonteeEnCharge paliers={seance.echauffement} test={seance.type_seance === 'test'} />
 
       <ol className={styles.exercices}>
         {seance.propositions.map((p, i) => (
@@ -113,10 +116,13 @@ export function SeanceDuJour() {
             transition={{ duration: 0.6, delay: 0.1 + i * 0.08, ease: [0.16, 1, 0.3, 1] }}
           >
             <div className={styles.programme}>
-              <h2 className={ui.titre}>{p.exercice}</h2>
+              <h2 className={ui.titre}>
+                {p.exercice} <EtiquetteMethode methode={p.methode} />
+              </h2>
               <p className={styles.format}>
-                {p.series} × {p.reps} <span>· RPE {nombre(p.rpe_cible)}</span>
+                {enSeries(p)} <span>· RPE {nombre(p.rpe_cible)}</span>
               </p>
+              <Consignes ligne={p} />
             </div>
             <div className={styles.charge}>
               {p.lest_kg === null ? (

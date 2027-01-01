@@ -18,6 +18,7 @@ export type SeanceSupprimee = Schemas['SeanceSupprimee']
 export type TypeSeance = NonNullable<SeanceLue['type_seance']>
 export type Proposition = Schemas['Proposition']
 export type PointEvolution = Schemas['PointEvolution']
+export type SuiviTechnique = Schemas['SuiviTechnique']
 export type BlocLu = Schemas['BlocLu']
 export type ApercuImport = Schemas['ApercuImport']
 export type ApercuDUnBloc = Schemas['ApercuDUnBloc']

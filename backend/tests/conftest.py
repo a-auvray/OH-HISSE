@@ -33,6 +33,9 @@ EXERCICES_DE_BASE = [
     ("muscle-up-pdc", "Muscle-up poids de corps", "poids_de_corps", False),
     ("pompes", "Pompes", "poids_de_corps", False),
     ("squat-pdc", "Squat poids de corps", "poids_de_corps", False),
+    ("curl-marteau", "Curl marteau", "renfo", True),
+    ("rowing-elastique", "Rowing élastique", "renfo", True),
+    ("scap-pulls", "Scap pulls", "renfo", True),
 ]
 TRACTION, DIPS, MUSCLE_UP, DEVELOPPE_COUCHE, SOULEVE_DE_TERRE, CURL = 1, 2, 3, 4, 5, 6
 TRACTION_PDC, POMPES = 11, 14

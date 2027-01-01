@@ -43,6 +43,7 @@ def _lignes_de_titre(exercices: list[ExerciceDuProgramme], noms: dict[str, str])
             charge=e.charge_kg,
             methode=e.methode,
             montee=e.echauffement,
+            duree_s=e.duree_s,
         )
         for e in exercices
     ]
@@ -55,7 +56,7 @@ def modifier(modele: SeanceDuProgramme, contenu: dict[str, Any], noms: dict[str,
     """
     voulue = SeanceDuProgramme.model_validate({"nom": modele.nom, **contenu})
     avant, apres = _lignes_de_titre(modele.exercices, noms), _lignes_de_titre(voulue.exercices, noms)
-    renfo = [noms.get(r.exercice, r.exercice) for r in voulue.renfo]
+    renfo = [noms.get(r.exercice, r.exercice) for r in voulue.renfo if not r.echauffement]
     # Le type annoncé par le programme tient tant que le travail reste du même genre.
     type_seance = modele.type_seance
     if type_seance == "test":
@@ -102,7 +103,7 @@ def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProg
     resume = titres.resumer(
         _lignes_de_titre(exercices, noms),
         type_impose=type_seance,
-        renfo=[noms.get(r.exercice, r.exercice) for r in modele.renfo],
+        renfo=[noms.get(r.exercice, r.exercice) for r in modele.renfo if not r.echauffement],
     )
     date = modele.date or lue.date
     return modele.model_copy(

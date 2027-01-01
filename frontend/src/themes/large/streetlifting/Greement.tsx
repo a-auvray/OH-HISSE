@@ -59,7 +59,7 @@ export function Greement({
   corps: number | null
   /** La plus grosse charge de la séance : elle donne l'échelle de la fonte. */
   maximum: number
-  series: readonly { cle: string; reps: number; type: TypeSeance | null | undefined }[]
+  series: readonly { cle: string; dit: string; type: TypeSeance | null | undefined }[]
   /** Les séries faites, par leur clé : une plaque chacune, amarrée sous le poids. */
   faites: ReadonlySet<string>
   hisser: () => void
@@ -266,7 +266,7 @@ export function Greement({
               >
                 <i className={styles.maillon} />
                 <span>
-                  <Pochoir texte={String(s.reps)} couleur="var(--encre-nuit)" muet />
+                  <Pochoir texte={s.dit} couleur="var(--encre-nuit)" muet />
                 </span>
               </div>
             ))}

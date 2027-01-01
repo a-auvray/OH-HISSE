@@ -279,7 +279,7 @@
 .souffle {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 3px);
+  top: calc(100% + 3px);
   padding: 1px 10px 3px;
   border-radius: 6px;
   background: var(--blanc-voile);

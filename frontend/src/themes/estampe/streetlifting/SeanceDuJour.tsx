@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router'
 
 import { charge, kg, nombre } from '../../../commun/format'
 import { cransDuBloc, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
+import { enSeries } from '../../../espaces/streetlifting/execution'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
 import { Panneau } from '../../Panneau'
@@ -112,7 +113,7 @@ export function SeanceDuJourEstampe() {
             <div className={styles.programme}>
               <h3>{p.exercice}</h3>
               <p>
-                {p.series} × {p.reps} · RPE {nombre(p.rpe_cible)}
+                {enSeries(p)} · RPE {nombre(p.rpe_cible)}
               </p>
               <ul className={styles.cases} aria-label={`${p.series} séries à faire`}>
                 {Array.from({ length: p.series }, (_, s) => (

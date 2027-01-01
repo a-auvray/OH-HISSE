@@ -30,6 +30,7 @@ from app.moteurs.rpe import (
     arrondir,
     arrondir_dessous,
     arrondir_dessus,
+    complete,
     e1rm_seance,
     pourcentage_1rm,
 )
@@ -142,6 +143,11 @@ class Performance:
     def a_echoue(self) -> bool:
         return any(s.echec for s in self.series)
 
+    @property
+    def menton_rate(self) -> bool:
+        """Le menton n'est pas passé au moins une fois : on n'alourdit pas avant qu'il passe."""
+        return any(s.menton == "non" for s in self.series)
+
 
 @dataclass(frozen=True)
 class Forme:
@@ -193,6 +199,8 @@ METHODES_ENCHAINEES = frozenset({None, "pause", "tempo"})
 
 
 def _prouve(serie: Serie, reps: int) -> bool:
+    if serie.menton == "non":
+        return False
     if serie.methode in METHODES_ENCHAINEES:
         return serie.reps >= reps
     return serie.methode == "cluster" and reps == 1 and serie.reps >= 1
@@ -235,8 +243,8 @@ def _recentes(historique: list[Performance], jour: date | None, regles: Regles) 
 
 
 def _plus_lourde(performances: list[Performance]) -> tuple[Performance, Serie] | None:
-    """La charge totale la plus lourde vraiment soulevée (une négative ne compte pas)."""
-    faites = [(p, s) for p in performances for s in p.series if s.reps >= 1 and s.methode != "negative"]
+    """La charge totale la plus lourde vraiment soulevée (ni négative, ni demi-traction, ni maintien)."""
+    faites = [(p, s) for p in performances for s in p.series if complete(s)]
     return max(faites, key=lambda f: f[0].poids_du_corps_kg + f[1].lest_kg, default=None)
 
 
@@ -261,6 +269,8 @@ def _sans_max(
         if effort is None:
             return total, f"{meme} que la dernière fois : elle n'a pas été notée en effort (RPE)"
         note = f"(effort {rpe_txt(round(effort, 1))}/10, {rpe_txt(rpe_cible)} visé)"
+        if derniere.menton_rate:
+            return total, f"{meme} : la dernière fois, le menton n'est pas toujours passé"
         if effort < rpe_cible - regles.tolerance_rpe:
             return total + pas, f"{kg(pas)} de plus : la dernière fois était facile {note}"
         if effort > rpe_cible + regles.tolerance_rpe:
@@ -415,7 +425,8 @@ def proposer(
         if derniere is not None:
             # Garde-fou, par rapport à la charge la plus lourde de la dernière séance de ce format.
             precedent = derniere.charge_max_totale
-            plafond = precedent if derniere.a_echoue else precedent * (1 + regles.variation_max)
+            bloquee = derniere.a_echoue or derniere.menton_rate
+            plafond = precedent if bloquee else precedent * (1 + regles.variation_max)
             # Une décharge doit vraiment alléger : le garde-fou ne la retient pas.
             plancher = 0.0 if type_bloc == "deload" else precedent * (1 - regles.variation_max)
             if not plancher <= total <= plafond:

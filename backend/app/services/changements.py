@@ -20,7 +20,9 @@ from app.schemas.blocs import (
     ChangementFait,
     ContenuVoulu,
     ExerciceDuProgramme,
+    RenfoDuProgramme,
     SeanceDuProgramme,
+    execution,
 )
 from app.services import streetlifting, suivi, vie_courante
 from app.services.suivi import Suivi
@@ -44,11 +46,13 @@ def _dose(modele: SeanceDuProgramme, date: dt.date, type_bloc: str) -> SeanceDos
                 e.rpe_cible if e.echauffement else e.rpe_cible or regles.rpe_par_defaut(type_bloc, e.reps),  # type: ignore[arg-type]
                 lest_kg=e.charge_kg,
                 montee=e.echauffement,
+                prise=e.prise,
+                duree_s=e.duree_s if e.methode == "maintien" else None,
             )
             for e in modele.exercices
             for _ in range(e.series_min)
         ),
-        tuple(RenfoDose(r.exercice, r.series) for r in modele.renfo),
+        tuple(RenfoDose(r.exercice, r.series) for r in modele.renfo if not r.echauffement),
     )
 
 
@@ -165,6 +169,7 @@ def _contenu(
         )
         lignes.append(
             ExerciceDuProgramme(
+                **execution(e),
                 exercice=slug,
                 series=avant.series if avant else e.series,
                 reps=e.reps,
@@ -179,7 +184,13 @@ def _contenu(
         gardes = {ligne["exercice"] for ligne in lignes}
         montee = [m for m in modele.exercices if m.echauffement and m.exercice in gardes]
         lignes = [m.model_dump(mode="json") for m in montee] + lignes
-    renfo = [{"exercice": catalogue[r.exercice_id].slug, "series": r.series} for r in voulu.renfo]
+    # L'isolation garde les rappels du programme (répétitions, pause, repos), et son échauffement reste.
+    ecrits = {r.exercice: r for r in modele.renfo if not r.echauffement}
+    renfo = [r.model_dump(mode="json") for r in modele.renfo if r.echauffement]
+    for voulue in voulu.renfo:
+        slug = catalogue[voulue.exercice_id].slug
+        ecrite = ecrits.get(slug) or RenfoDuProgramme(exercice=slug, series=voulue.series)
+        renfo.append(ecrite.model_copy(update={"series": voulue.series}).model_dump(mode="json"))
     return {"exercices": lignes, "renfo": renfo}
 
 

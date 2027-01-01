@@ -383,6 +383,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/streetlifting/technique/{exercice_id}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Technique */
+    get: operations['technique_api_streetlifting_technique__exercice_id__get']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/streetlifting/evolution/{exercice_id}': {
     parameters: {
       query?: never
@@ -1671,7 +1688,18 @@ export interface components {
       date: string
       /** Methode */
       methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
     }
     /** ChargeSoulevee */
@@ -1689,7 +1717,18 @@ export interface components {
       date: string
       /** Methode */
       methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
       /** Seance Id */
       seance_id: number
@@ -1850,6 +1889,26 @@ export interface components {
     /** ExerciceDuProgramme */
     ExerciceDuProgramme: {
       /**
+       * Prise
+       * @description Tractions : pronation, supination ou neutre
+       */
+      prise?: ('supination' | 'pronation' | 'neutre') | null
+      /**
+       * Duree S
+       * @description Maintien : les secondes à tenir, avec la méthode « maintien »
+       */
+      duree_s?: number | null
+      /**
+       * Pause S
+       * @description Secondes de pause tenues à chaque répétition (en haut, ou en bas au dips)
+       */
+      pause_s?: number | null
+      /**
+       * Repos S
+       * @description Secondes de repos entre deux séries
+       */
+      repos_s?: number | null
+      /**
        * Exercice
        * @description Identifiant de l'exercice : traction, dips, muscle-up…
        */
@@ -1870,11 +1929,22 @@ export interface components {
        * @description cluster, echelle, degressive… sinon vide
        */
       methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
       /**
        * Echauffement
-       * @description Test 1RM : palier de la montée en charge, pas la tentative
+       * @description Échauffement : montré avant la séance, hors du max et du volume
        */
       echauffement?: boolean
     }
@@ -1902,9 +1972,40 @@ export interface components {
     }
     /** ExercicePrevuLu */
     ExercicePrevuLu: {
+      /**
+       * Prise
+       * @description Tractions : pronation, supination ou neutre
+       */
+      prise?: ('supination' | 'pronation' | 'neutre') | null
+      /**
+       * Duree S
+       * @description Maintien : les secondes à tenir, avec la méthode « maintien »
+       */
+      duree_s?: number | null
+      /**
+       * Pause S
+       * @description Secondes de pause tenues à chaque répétition (en haut, ou en bas au dips)
+       */
+      pause_s?: number | null
+      /**
+       * Repos S
+       * @description Secondes de repos entre deux séries
+       */
+      repos_s?: number | null
       /** Methode */
       methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
       /** Charge Ecrite Kg */
       charge_ecrite_kg?: number | null
@@ -2137,6 +2238,26 @@ export interface components {
      * @description Un exercice d'une séance prévue, tel qu'on veut le faire ce jour-là.
      */
     LigneVoulue: {
+      /**
+       * Prise
+       * @description Tractions : pronation, supination ou neutre
+       */
+      prise?: ('supination' | 'pronation' | 'neutre') | null
+      /**
+       * Duree S
+       * @description Maintien : les secondes à tenir, avec la méthode « maintien »
+       */
+      duree_s?: number | null
+      /**
+       * Pause S
+       * @description Secondes de pause tenues à chaque répétition (en haut, ou en bas au dips)
+       */
+      pause_s?: number | null
+      /**
+       * Repos S
+       * @description Secondes de repos entre deux séries
+       */
+      repos_s?: number | null
       /** Exercice Id */
       exercice_id: number
       /** Series */
@@ -2152,10 +2273,44 @@ export interface components {
       rpe_cible?: number | null
       /** Methode */
       methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
       /** Echauffement */
       echauffement?: boolean
+    }
+    /**
+     * MaintienFait
+     * @description Un maintien chronométré : pour comparer les prises entre elles, à charge lisible.
+     */
+    MaintienFait: {
+      /** Seance Id */
+      seance_id: number
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /** Duree S */
+      duree_s: number
+      /** Duree Prevue S */
+      duree_prevue_s?: number | null
+      /** Lest Kg */
+      lest_kg: number
+      /** Prise */
+      prise: ('supination' | 'pronation' | 'neutre') | null
+      /** Rpe */
+      rpe: number | null
     }
     /** Maree */
     Maree: {
@@ -2181,7 +2336,18 @@ export interface components {
     MaxExplique: {
       /** Reel Methode */
       reel_methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
       reel_coupee?: components['schemas']['ChargeFaite'] | null
       /**
@@ -2245,6 +2411,27 @@ export interface components {
       precedents: components['schemas']['ChargeSoulevee'][]
       plus_lourde: components['schemas']['ChargeSoulevee'] | null
       plus_lourde_coupee?: components['schemas']['ChargeSoulevee'] | null
+    }
+    /**
+     * MentonDeSeance
+     * @description Le passage du menton sur les séries d'une séance où il a été noté.
+     */
+    MentonDeSeance: {
+      /** Seance Id */
+      seance_id: number
+      /**
+       * Date
+       * Format: date
+       */
+      date: string
+      /** Oui */
+      oui: number
+      /** Limite */
+      limite: number
+      /** Non */
+      non: number
+      /** Charge Passee Kg */
+      charge_passee_kg: number | null
     }
     /** MesureMax */
     MesureMax: {
@@ -2472,9 +2659,29 @@ export interface components {
     }
     /**
      * PalierPrevu
-     * @description Un palier de la montée en charge d'un test : un échauffement, à part de la tentative.
+     * @description Un échauffement, à part du travail : le palier d'une montée en charge, ou du renfo léger.
      */
     PalierPrevu: {
+      /**
+       * Prise
+       * @description Tractions : pronation, supination ou neutre
+       */
+      prise?: ('supination' | 'pronation' | 'neutre') | null
+      /**
+       * Duree S
+       * @description Maintien : les secondes à tenir, avec la méthode « maintien »
+       */
+      duree_s?: number | null
+      /**
+       * Pause S
+       * @description Secondes de pause tenues à chaque répétition (en haut, ou en bas au dips)
+       */
+      pause_s?: number | null
+      /**
+       * Repos S
+       * @description Secondes de repos entre deux séries
+       */
+      repos_s?: number | null
       /** Exercice Id */
       exercice_id: number
       /** Exercice */
@@ -2482,7 +2689,24 @@ export interface components {
       /** Series */
       series: number
       /** Reps */
-      reps: number
+      reps: number | null
+      /** Methode */
+      methode?:
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
+        | null
+      /** Renfo */
+      renfo?: boolean
       /** Charge Kg */
       charge_kg: number | null
       /** Charge Externe */
@@ -2627,7 +2851,7 @@ export interface components {
        * Nature
        * @enum {string}
        */
-      nature: 'test' | 'force' | 'volume' | 'poids_de_corps' | 'cluster'
+      nature: 'test' | 'force' | 'volume' | 'poids_de_corps' | 'cluster' | 'maintien' | 'partielle_haute'
       /** Format */
       format: string
       /** Charge Max Kg */
@@ -2703,6 +2927,26 @@ export interface components {
     }
     /** Proposition */
     Proposition: {
+      /**
+       * Prise
+       * @description Tractions : pronation, supination ou neutre
+       */
+      prise?: ('supination' | 'pronation' | 'neutre') | null
+      /**
+       * Duree S
+       * @description Maintien : les secondes à tenir, avec la méthode « maintien »
+       */
+      duree_s?: number | null
+      /**
+       * Pause S
+       * @description Secondes de pause tenues à chaque répétition (en haut, ou en bas au dips)
+       */
+      pause_s?: number | null
+      /**
+       * Repos S
+       * @description Secondes de repos entre deux séries
+       */
+      repos_s?: number | null
       /** Exercice Id */
       exercice_id: number
       /** Exercice */
@@ -2721,7 +2965,18 @@ export interface components {
       part_poids_du_corps?: number
       /** Methode */
       methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
       /** Charge Ecrite Kg */
       charge_ecrite_kg?: number | null
@@ -2872,7 +3127,7 @@ export interface components {
     }
     /**
      * RenfoDuProgramme
-     * @description Un exercice d'isolation : comme dans la saisie, seul le nombre de séries compte.
+     * @description Un exercice d'isolation : seul le nombre de séries compte, le reste est un rappel pour la séance.
      */
     RenfoDuProgramme: {
       /**
@@ -2882,6 +3137,17 @@ export interface components {
       exercice: string
       /** Series */
       series: number
+      /** Reps */
+      reps?: number | null
+      /** Pause S */
+      pause_s?: number | null
+      /** Repos S */
+      repos_s?: number | null
+      /**
+       * Echauffement
+       * @description Montré avant la séance, pas compté comme du renfo
+       */
+      echauffement?: boolean
     }
     /**
      * RenfoEcrit
@@ -2910,6 +3176,12 @@ export interface components {
       exercice: string
       /** Series */
       series: number
+      /** Reps */
+      reps?: number | null
+      /** Pause S */
+      pause_s?: number | null
+      /** Repos S */
+      repos_s?: number | null
     }
     /** ReportDemande */
     ReportDemande: {
@@ -2961,7 +3233,18 @@ export interface components {
     SansMax: {
       /** Reel Methode */
       reel_methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
       reel_coupee?: components['schemas']['ChargeFaite'] | null
       /** Charge Externe */
@@ -3364,8 +3647,36 @@ export interface components {
       module?: ('test' | 'force' | 'volume' | 'poids_de_corps') | null
       /** Methode */
       methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
+      /**
+       * Duree S
+       * @description Maintien : les secondes tenues
+       */
+      duree_s?: number | null
+      /** Duree Prevue S */
+      duree_prevue_s?: number | null
+      /**
+       * Pause S
+       * @description Pause tenue à chaque répétition, en secondes
+       */
+      pause_s?: number | null
+      /**
+       * Menton
+       * @description Tractions : le menton passe-t-il la barre ?
+       */
+      menton?: ('oui' | 'limite' | 'non') | null
       /** Reps Prevues */
       reps_prevues?: number | null
       /** Lest Prevu Kg */
@@ -3408,8 +3719,36 @@ export interface components {
       module?: ('test' | 'force' | 'volume' | 'poids_de_corps') | null
       /** Methode */
       methode?:
-        | ('cluster' | 'echelle' | 'degressive' | 'rest_pause' | 'myo_reps' | 'pause' | 'tempo' | 'negative')
+        | (
+            | 'cluster'
+            | 'echelle'
+            | 'degressive'
+            | 'rest_pause'
+            | 'myo_reps'
+            | 'pause'
+            | 'tempo'
+            | 'negative'
+            | 'maintien'
+            | 'partielle_haute'
+          )
         | null
+      /**
+       * Duree S
+       * @description Maintien : les secondes tenues
+       */
+      duree_s?: number | null
+      /** Duree Prevue S */
+      duree_prevue_s?: number | null
+      /**
+       * Pause S
+       * @description Pause tenue à chaque répétition, en secondes
+       */
+      pause_s?: number | null
+      /**
+       * Menton
+       * @description Tractions : le menton passe-t-il la barre ?
+       */
+      menton?: ('oui' | 'limite' | 'non') | null
       /** Reps Prevues */
       reps_prevues?: number | null
       /** Lest Prevu Kg */
@@ -3587,6 +3926,13 @@ export interface components {
       valeur?: number | null
       /** Seuil */
       seuil?: number | null
+    }
+    /** SuiviTechnique */
+    SuiviTechnique: {
+      /** Maintiens */
+      maintiens: components['schemas']['MaintienFait'][]
+      /** Mentons */
+      mentons: components['schemas']['MentonDeSeance'][]
     }
     /**
      * TraitDeCote
@@ -4660,6 +5006,37 @@ export interface operations {
         content: {
           'application/json': components['schemas']['HTTPValidationError']
         }
+      }
+    }
+  }
+  technique_api_streetlifting_technique__exercice_id__get: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        exercice_id: number
+      }
+      cookie?: {
+        oh_hisse_session?: string | null
+      }
+    }
+    requestBody?: never
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['SuiviTechnique']
+        }
+      }
+      /** @description Unprocessable Content */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }

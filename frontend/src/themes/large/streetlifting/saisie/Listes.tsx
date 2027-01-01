@@ -7,6 +7,7 @@ import {
   type Prise,
   prisesParRep,
 } from '../../../../espaces/streetlifting/formulaire'
+import { changerMethode } from '../../../../espaces/streetlifting/gestes'
 import { METHODES, PRISES } from '../../../../espaces/streetlifting/modules'
 import { ciblesDe, type Exo, modifier } from './ecriture'
 import { nomCourt } from './mots'
@@ -111,7 +112,7 @@ export function Listes({ exo, ecriture, catalogue }: { exo: Exo; ecriture: Ecrit
           ...METHODES.map((m) => ({ valeur: m.valeur, nom: m.nom, la: m.valeur === groupe.methode })),
         ]}
         choisir={(valeur) => {
-          const e = modifier(etat, exo, (g) => ({ ...g, methode: (valeur || null) as Methode | null }))
+          const e = modifier(etat, exo, (g) => changerMethode(g, (valeur || null) as Methode | null))
           appliquer(e)
           refermer(e)
         }}

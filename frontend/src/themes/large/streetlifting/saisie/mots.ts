@@ -1,8 +1,13 @@
 /** Les mots de la saisie : comment une séance se dit en français. */
 import type { Exercice } from '../../../../api/types'
-import type { Groupe, Methode, Module } from '../../../../espaces/streetlifting/formulaire'
+import {
+  estTenue,
+  type Groupe,
+  type Methode,
+  type Module,
+} from '../../../../espaces/streetlifting/formulaire'
 import { LIBELLES_MODULES } from '../../../../espaces/streetlifting/modules'
-import { ciblesDe, ecrire, type Exo, type Manque, type Nombre, type Reste } from './ecriture'
+import { ciblesDe, compteDe, ecrire, type Exo, type Manque, type Nombre, type Reste } from './ecriture'
 
 export const TEINTES: Record<Module, string> = {
   force: 'var(--pavillon-force)',
@@ -25,6 +30,8 @@ export const DITES: Record<Methode, { dite: string; compte: string }> = {
   rest_pause: { dite: 'en rest-pause', compte: 'Compte toutes les répétitions, mini-séries comprises.' },
   myo_reps: { dite: 'en myo-reps', compte: 'Compte toutes les répétitions, activation comprise.' },
   pause: { dite: 'avec pause', compte: 'Un arrêt marqué à chaque répétition.' },
+  maintien: { dite: 'en maintien', compte: 'Note les secondes tenues, au chrono ou à la main.' },
+  partielle_haute: { dite: 'en demi haute', compte: 'Moitié haute du mouvement seulement.' },
   tempo: { dite: 'en tempo', compte: 'Montée ou descente ralentie.' },
   negative: { dite: 'en négatives', compte: 'Descentes seules, freinées.' },
 }
@@ -53,14 +60,15 @@ export const autour = (groupe: Groupe) => ({
 export function direGroupe(groupe: Groupe, exercice: Exercice, module: Module, effort = true): string {
   const travail = ciblesDe(groupe, null)
   const lest = etendue(travail.map((s) => s.lest))
-  const reps = etendue(travail.map((s) => s.reps))
+  const tenue = travail.some((s) => estTenue(groupe, s))
+  const reps = etendue(travail.map((s) => compteDe(groupe, s)))
   const rpe = etendue(travail.map((s) => s.rpe))
   const { legeres } = autour(groupe)
   const morceaux = [
     module !== 'poids_de_corps' && lest !== null && `${signer(lest, exercice)} kg`,
     module === 'test' && reps === '1'
       ? null
-      : `${travail.length} fois ${reps ?? '?'}${groupe.methode ? ` ${DITES[groupe.methode].dite}` : ''}`,
+      : `${travail.length} fois ${reps ?? '?'}${tenue ? ' s' : ''}${groupe.methode ? ` ${DITES[groupe.methode].dite}` : ''}`,
     effort && rpe !== null && `effort ${rpe}`,
     legeres > 0 && `puis ${legeres} plus légère${legeres > 1 ? 's' : ''}`,
   ]
@@ -71,22 +79,27 @@ const NOMS: Record<Nombre, string> = {
   lest: 'Lest',
   series: 'Séries',
   reps: 'Répétitions',
+  duree: 'Secondes tenues',
   effort: 'Effort sur 10',
 }
 export const nomDuNombre = (nombre: Nombre, exercice: Pick<Exercice, 'charge_externe'>) =>
   nombre === 'lest' && exercice.charge_externe ? 'Charge' : NOMS[nombre]
 
-/** « Montée 2 », « Série 1 » : le rang parmi les siennes. */
+/** Un échauffement ; dans un test, un palier de la montée en charge. */
+const nomDeLaMontee = (groupe: Groupe) => (groupe.module === 'test' ? 'montée' : 'échauffement')
+
+/** « Montée 2 », « échauffement 1 », « série 1 » : le rang parmi les siennes. */
 export function rangDe(groupe: Groupe, serie: string): string {
   const s = groupe.series.find((x) => x.cle === serie)
   const memes = groupe.series.filter((x) => (x.typeSerie === 'montee') === (s?.typeSerie === 'montee'))
-  return `${s?.typeSerie === 'montee' ? 'montée' : 'série'} ${memes.findIndex((x) => x.cle === serie) + 1}`
+  return `${s?.typeSerie === 'montee' ? nomDeLaMontee(groupe) : 'série'} ${memes.findIndex((x) => x.cle === serie) + 1}`
 }
 
 const CE_QUI_MANQUE: Record<Nombre, string> = {
   lest: 'la charge',
   series: 'le nombre de séries',
   reps: 'les répétitions',
+  duree: 'les secondes tenues',
   effort: 'l’effort',
 }
 const deLe = (nom: string) => (/^[aeiouyéèêâîôûh]/i.test(nom) ? `d’${nom}` : `de ${nom}`)

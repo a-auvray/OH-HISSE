@@ -23,8 +23,10 @@ from app.schemas.streetlifting import (
     ChargeFaite,
     ChargeSoulevee,
     ImpactMuscle,
+    MaintienFait,
     MaxExplique,
     MaxReel,
+    MentonDeSeance,
     PointEvolution,
     PointNature,
     Record,
@@ -35,14 +37,16 @@ from app.schemas.streetlifting import (
     SeanceReconnue,
     SerieDuMax,
     SerieLue,
+    SuiviTechnique,
 )
 
 TRAVAIL = "travail"
 BACKOFF = "backoff"
-MONTEE = "montee"  # échauffement d'un test : jamais dans le max
+MONTEE = "montee"  # échauffement : jamais dans le max ni le volume
+MAINTIEN = "maintien"
 MODULE_TEST = "test"
 # Exercices dont la prise (supination, pronation, neutre) a un sens.
-EXERCICES_AVEC_PRISE = frozenset({"traction", "traction-pdc"})
+EXERCICES_AVEC_PRISE = titres.TRACTIONS
 
 
 def exercices_accessibles(session: Session, utilisateur: Utilisateur) -> list[Exercice]:
@@ -77,6 +81,11 @@ def verifier_seance(session: Session, utilisateur: Utilisateur, donnees: SeanceE
         if (serie.prise or serie.prises) and exercice.slug not in EXERCICES_AVEC_PRISE:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, f"La prise ne se précise pas pour « {exercice.nom} »."
+            )
+        if serie.menton and exercice.slug not in EXERCICES_AVEC_PRISE:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"Le passage du menton ne se note pas pour « {exercice.nom} ».",
             )
     for renfo in donnees.renfo:
         exercice = exercices[renfo.exercice_id]
@@ -139,7 +148,12 @@ def verifier_jour_fait(date: dt.date, jour: dt.date) -> None:
 
 
 def serie_moteur(s: Serie) -> rpe.Serie:
-    return rpe.Serie(s.reps, s.lest_kg, s.rpe, s.echec, s.methode)
+    return rpe.Serie(s.reps, s.lest_kg, s.rpe, s.echec, s.methode, s.menton)
+
+
+def simple_echauffement(s: Serie) -> bool:
+    """Un échauffement ordinaire. Le dernier palier d'un test, lui, est une charge vraiment tentée."""
+    return s.type_serie == MONTEE and s.module != MODULE_TEST
 
 
 def _series_moteur(series: list[Serie]) -> list[rpe.Serie]:
@@ -179,6 +193,7 @@ def serie_dosee(serie: Serie, slug: str) -> SerieDosee:
         serie.lest_kg,
         tuple(serie.prises or ()),
         montee=serie.type_serie == MONTEE,
+        duree_s=serie.duree_s,
     )
 
 
@@ -208,6 +223,7 @@ def _ligne_de_titre(serie: Serie, exercice: Exercice) -> titres.Ligne:
         backoff=serie.type_serie == BACKOFF,
         montee=serie.type_serie == MONTEE,
         methode=serie.methode,
+        duree_s=serie.duree_s,
     )
 
 
@@ -303,7 +319,7 @@ def _rpe_moyen(series: list[Serie]) -> float | None:
 
 
 def _charge_max(series: list[Serie]) -> float | None:
-    return max((s.lest_kg for s in series if s.reps >= 1), default=None)
+    return max((s.lest_kg for s in series if s.reps >= 1 or s.methode == MAINTIEN), default=None)
 
 
 def _par_nature(series: list[Serie], exercice: Exercice) -> list[PointNature]:
@@ -347,12 +363,65 @@ def evolution(session: Session, utilisateur: Utilisateur, exercice_id: int) -> l
                 reps=sum(s.reps for s in series),
                 rpe_moyen=_rpe_moyen(series),
                 poids_du_corps_kg=base if base else None,
-                charge_max_kg=_charge_max(series),
+                charge_max_kg=_charge_max([s for s in series if _soulevee(s)]),
                 charge_externe=externe,
                 natures=_par_nature(series, cible),
             )
         )
     return points
+
+
+def dernier_maintien(
+    session: Session, utilisateur: Utilisateur, exercice_id: int, avant: dt.date
+) -> Serie | None:
+    """Le maintien le plus long de la dernière séance qui en contient, jour même exclu."""
+    for seance in reversed(seances(session, utilisateur, fin=avant - dt.timedelta(days=1))):
+        tenus = [s for s in _par_exercice(seance).get(exercice_id, []) if s.methode == MAINTIEN and s.duree_s]
+        if tenus:
+            return max(tenus, key=lambda s: s.duree_s or 0)
+    return None
+
+
+def technique(session: Session, utilisateur: Utilisateur, exercice_id: int) -> SuiviTechnique:
+    """Les maintiens, prise par prise, et le passage du menton, séance après séance.
+
+    Lestées ou au poids du corps, les tractions se lisent ensemble : c'est le même geste.
+    """
+    exercice = session.get(Exercice, exercice_id)
+    vus = {exercice_id}
+    if exercice and exercice.slug in EXERCICES_AVEC_PRISE:
+        tractions = session.exec(select(Exercice).where(col(Exercice.slug).in_(EXERCICES_AVEC_PRISE)))
+        vus |= {e.id for e in tractions if e.id is not None}
+    maintiens, mentons = [], []
+    for seance in seances(session, utilisateur):
+        assert seance.id is not None  # noqa: S101
+        series = [s for s in seance.series if s.exercice_id in vus and s.type_serie != MONTEE]
+        maintiens += [
+            MaintienFait(
+                seance_id=seance.id,
+                date=seance.date,
+                duree_s=s.duree_s,
+                duree_prevue_s=s.duree_prevue_s,
+                lest_kg=s.lest_kg,
+                prise=s.prise,
+                rpe=10.0 if s.echec else s.rpe,
+            )
+            for s in series
+            if s.methode == MAINTIEN and s.duree_s
+        ]
+        notes = [s for s in series if s.menton]
+        if notes:
+            mentons.append(
+                MentonDeSeance(
+                    seance_id=seance.id,
+                    date=seance.date,
+                    oui=sum(s.menton == "oui" for s in notes),
+                    limite=sum(s.menton == "limite" for s in notes),
+                    non=sum(s.menton == "non" for s in notes),
+                    charge_passee_kg=max((s.lest_kg for s in notes if s.menton == "oui"), default=None),
+                )
+            )
+    return SuiviTechnique(maintiens=maintiens, mentons=mentons)
 
 
 def plus_lourdes[C: ChargeFaite](faites: list[C]) -> tuple[C | None, C | None]:
@@ -374,20 +443,21 @@ def plus_lourdes[C: ChargeFaite](faites: list[C]) -> tuple[C | None, C | None]:
 
 
 def _soulevee(serie: Serie) -> bool:
-    """Au moins une répétition montée : une négative ne fait que descendre, elle ne soulève rien."""
-    return serie.reps >= 1 and serie.methode != "negative"
+    """Au moins une répétition entière, faite pour de vrai : ni négative, ni maintien, ni échauffement."""
+    return rpe.complete(serie_moteur(serie)) and not simple_echauffement(serie)
 
 
 def max_reels(session: Session, utilisateur: Utilisateur, blocs: dict[int, str]) -> list[MaxReel]:
     """Les charges vraiment soulevées, par mouvement. Aucun calcul : seul un single fait est un max.
 
     La montée en charge d'un test compte : si la tentative rate, le dernier palier passé est le vrai max.
+    Un menton « limite » ne fait pas un max : on l'attend franchement au-dessus de la barre.
     """
     levees: defaultdict[int, list[ChargeSoulevee]] = defaultdict(list)
     for seance in seances(session, utilisateur):  # de la plus ancienne à la plus récente
         assert seance.id is not None  # noqa: S101
         for serie in seance.series:
-            if _soulevee(serie):
+            if _soulevee(serie) and serie.menton != "limite":
                 levees[serie.exercice_id].append(
                     ChargeSoulevee(
                         charge_kg=serie.lest_kg,

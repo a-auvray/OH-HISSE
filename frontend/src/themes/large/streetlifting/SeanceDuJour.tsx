@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router'
 import type { SeanceDuJour } from '../../../api/types'
 import { aujourdhui, chargeSansUnite, dateLongue, depuisIso, kg, nombre } from '../../../commun/format'
 import { cransDuBloc, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
+import { Consignes } from '../../../espaces/streetlifting/Consignes'
+import { parSerie } from '../../../espaces/streetlifting/execution'
 import { EtiquetteMethode } from '../../../espaces/streetlifting/EtiquetteMethode'
 import { MonteeEnCharge } from '../../../espaces/streetlifting/MonteeEnCharge'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
@@ -184,7 +186,7 @@ function EnSeance({ cle, seance, recharger }: { cle: string; seance: EnBloc; rec
               </Link>
             </div>
           )}
-          <MonteeEnCharge paliers={seance.echauffement} />
+          <MonteeEnCharge paliers={seance.echauffement} test={type === 'test'} />
         </div>
         <ol className={styles.exercices}>
           {propositions.map((p, i) => (
@@ -223,7 +225,7 @@ function EnSeance({ cle, seance, recharger }: { cle: string; seance: EnBloc; rec
           maximum={Math.max(1, ...propositions.map((p) => p.lest_kg ?? 0))}
           series={series.map((s) => ({
             cle: s.cle,
-            reps: s.reps,
+            dit: s.dit,
             type: propositions[s.exercice]?.type_seance ?? type,
           }))}
           faites={hissees}
@@ -297,6 +299,7 @@ function Exercice({
           {p.exercice} <EtiquetteMethode methode={p.methode} />
         </h3>
         <p className={styles.effort}>effort visé {nombre(p.rpe_cible)} sur 10</p>
+        <Consignes ligne={p} />
         <p className={styles.charge}>
           {p.lest_kg === null ? (
             <span className={styles.enMots}>À choisir</span>
@@ -313,7 +316,7 @@ function Exercice({
       <div className={styles.travail}>
         <ul
           className={styles.cases}
-          aria-label={`${p.exercice}, ${p.series} séries de ${p.reps}`}
+          aria-label={`${p.exercice}, ${p.series} séries de ${parSerie(p)}`}
           data-serrees={p.series > CASES_LARGES || undefined}
           style={{ ['--cases' as string]: p.series }}
         >
@@ -328,7 +331,7 @@ function Exercice({
                   data-type={type ?? undefined}
                   data-ici={ici || undefined}
                   aria-pressed={faite}
-                  aria-label={`${p.exercice}, série ${s.rang + 1} : ${s.reps} répétitions`}
+                  aria-label={`${p.exercice}, série ${s.rang + 1} : ${s.tenue ? `${s.dit} à tenir` : `${s.dit} répétitions`}`}
                   // Sans prendre le focus : Espace, ensuite, hisse la série suivante au lieu de défaire celle-ci.
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => basculer(s.cle)}
@@ -337,12 +340,16 @@ function Exercice({
                     {p.series > CASES_LARGES
                       ? s.rang + 1
                       : faite
-                        ? 'Hissée'
+                        ? s.tenue
+                          ? 'Tenue'
+                          : 'Hissée'
                         : ici
-                          ? 'À hisser'
+                          ? s.tenue
+                            ? 'À tenir'
+                            : 'À hisser'
                           : `Série ${s.rang + 1}`}
                   </span>
-                  <b>{s.reps}</b>
+                  <b>{s.dit}</b>
                 </button>
               </li>
             )

@@ -91,7 +91,10 @@ export function EditeurPrevue({
             {choix(l.exercice_id, c.mouvements, (exercice_id) => c.ecrire(l.cle, { exercice_id }))}
             {nombre('Séries', l.series, 20, (series) => c.ecrire(l.cle, { series }))}
             <span aria-hidden="true">×</span>
-            {nombre('Répétitions', l.reps, 100, (reps) => c.ecrire(l.cle, { reps }))}
+            {l.methode === 'maintien'
+              ? nombre('Secondes à tenir', l.duree, 600, (duree) => c.ecrire(l.cle, { duree }))
+              : nombre('Répétitions', l.reps, 100, (reps) => c.ecrire(l.cle, { reps }))}
+            {l.methode === 'maintien' && <span aria-hidden="true">s</span>}
             <label>
               <input
                 className={habit.champ}

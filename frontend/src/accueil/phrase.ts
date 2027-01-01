@@ -1,3 +1,4 @@
+import { enSeries } from '../espaces/streetlifting/execution'
 import { charge as formatCharge, nombre, heuresRestantes } from '../commun/format'
 import type { DonneesBriefing } from './useBriefing'
 
@@ -49,7 +50,7 @@ export function phraseDuJour(donnees: DonneesBriefing | null, maintenant: Date):
       premiere?.lest_kg == null ? '' : ` à ${formatCharge(premiere.lest_kg, premiere.charge_externe)}`
     lignes = [
       `${COMPLEMENT_BLOC[seance.bloc.type]} · séance ${seance.bloc.numero}/${seance.bloc.total}`,
-      premiere ? `${premiere.exercice} ${premiere.series}×${premiere.reps}${charge}` : (seance.nom ?? ''),
+      premiere ? `${premiere.exercice} ${enSeries(premiere, '×')}${charge}` : (seance.nom ?? ''),
     ]
   }
 

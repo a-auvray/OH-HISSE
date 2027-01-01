@@ -2,19 +2,40 @@
 
 import datetime as dt
 import re
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.moteurs.seances import Methode, TypeSeance
+from app.moteurs.seances import Methode, Prise, TypeSeance
 from app.schemas.commun import champs_facultatifs
-from app.schemas.streetlifting import RenfoEcrit, Rpe
+from app.schemas.streetlifting import Duree, Pause, RenfoEcrit, Repos, Rpe
 
 TypeBloc = Literal["force", "volume", "deload", "specifique"]
 
 
-class ExerciceDuProgramme(BaseModel):
-    model_config = champs_facultatifs("charge_kg", "methode", "echauffement")
+class Execution(BaseModel):
+    """Comment faire la ligne : la même chose dans le programme, la séance du jour et le calendrier."""
+
+    model_config = champs_facultatifs("prise", "duree_s", "pause_s", "repos_s")
+
+    prise: Prise | None = Field(default=None, description="Tractions : pronation, supination ou neutre")
+    duree_s: Duree | None = Field(
+        default=None, description="Maintien : les secondes à tenir, avec la méthode « maintien »"
+    )
+    pause_s: Pause | None = Field(
+        default=None, description="Secondes de pause tenues à chaque répétition (en haut, ou en bas au dips)"
+    )
+    repos_s: Repos | None = Field(default=None, description="Secondes de repos entre deux séries")
+
+
+def execution(ligne: Execution) -> dict[str, Any]:
+    return {c: getattr(ligne, c) for c in Execution.model_fields}
+
+
+class ExerciceDuProgramme(Execution):
+    model_config = champs_facultatifs(
+        "charge_kg", "methode", "echauffement", "prise", "duree_s", "pause_s", "repos_s"
+    )
 
     exercice: str = Field(description="Identifiant de l'exercice : traction, dips, muscle-up…")
     # Un nombre fixe, ou une plage [min, max] dans laquelle l'algorithme choisit.
@@ -27,7 +48,7 @@ class ExerciceDuProgramme(BaseModel):
     methode: Methode | None = Field(default=None, description="cluster, echelle, degressive… sinon vide")
 
     echauffement: bool = Field(
-        default=False, description="Test 1RM : palier de la montée en charge, pas la tentative"
+        default=False, description="Échauffement : montré avant la séance, hors du max et du volume"
     )
 
     @field_validator("series", mode="before")
@@ -60,10 +81,16 @@ class ExerciceDuProgramme(BaseModel):
 
 
 class RenfoDuProgramme(BaseModel):
-    """Un exercice d'isolation : comme dans la saisie, seul le nombre de séries compte."""
+    """Un exercice d'isolation : seul le nombre de séries compte, le reste est un rappel pour la séance."""
+
+    model_config = champs_facultatifs("reps", "pause_s", "repos_s", "echauffement")
 
     exercice: str = Field(description="Identifiant de l'exercice : curl, extension-triceps…")
     series: int = Field(ge=1, le=20)
+    reps: int | None = Field(default=None, ge=1, le=100)
+    pause_s: Pause | None = None
+    repos_s: Repos | None = None
+    echauffement: bool = Field(default=False, description="Montré avant la séance, pas compté comme du renfo")
 
 
 class SeanceDuProgramme(BaseModel):
@@ -212,10 +239,12 @@ class BlocsPourIA(BaseModel):
     contenu: str  # le JSON seul
 
 
-class LigneVoulue(BaseModel):
+class LigneVoulue(Execution):
     """Un exercice d'une séance prévue, tel qu'on veut le faire ce jour-là."""
 
-    model_config = champs_facultatifs("rpe_cible", "charge_kg", "methode", "echauffement")
+    model_config = champs_facultatifs(
+        "rpe_cible", "charge_kg", "methode", "echauffement", "prise", "duree_s", "pause_s", "repos_s"
+    )
 
     exercice_id: int
     series: int = Field(ge=1, le=20)
@@ -328,9 +357,18 @@ class BlocLu(BaseModel):
     objectifs_retrouves: list[str] = Field(default_factory=list)
 
 
-class Proposition(BaseModel):
+class Proposition(Execution):
     model_config = champs_facultatifs(
-        "charge_externe", "part_poids_du_corps", "methode", "charge_ecrite_kg", "type_bloc", "type_seance"
+        "charge_externe",
+        "part_poids_du_corps",
+        "methode",
+        "charge_ecrite_kg",
+        "type_bloc",
+        "type_seance",
+        "prise",
+        "duree_s",
+        "pause_s",
+        "repos_s",
     )
 
     exercice_id: int
@@ -371,8 +409,8 @@ class FormeDuJour(BaseModel):
     consignes: list[str]
 
 
-class ExercicePrevuLu(BaseModel):
-    model_config = champs_facultatifs("methode", "charge_ecrite_kg")
+class ExercicePrevuLu(Execution):
+    model_config = champs_facultatifs("methode", "charge_ecrite_kg", "prise", "duree_s", "pause_s", "repos_s")
 
     methode: Methode | None = None
     charge_ecrite_kg: float | None = None  # celle du programme, si l'appli l'a adaptée
@@ -384,18 +422,27 @@ class ExercicePrevuLu(BaseModel):
 
 
 class RenfoPrevu(BaseModel):
-    exercice_id: int
-    exercice: str
-    series: int
-
-
-class PalierPrevu(BaseModel):
-    """Un palier de la montée en charge d'un test : un échauffement, à part de la tentative."""
+    model_config = champs_facultatifs("reps", "pause_s", "repos_s")
 
     exercice_id: int
     exercice: str
     series: int
-    reps: int
+    reps: int | None = None
+    pause_s: int | None = None
+    repos_s: int | None = None
+
+
+class PalierPrevu(Execution):
+    """Un échauffement, à part du travail : le palier d'une montée en charge, ou du renfo léger."""
+
+    model_config = champs_facultatifs("methode", "renfo", "prise", "duree_s", "pause_s", "repos_s")
+
+    exercice_id: int
+    exercice: str
+    series: int
+    reps: int | None  # None : renfo dont le programme ne dit que le nombre de séries
+    methode: Methode | None = None
+    renfo: bool = False  # montré seulement : il ne se note pas série par série
     charge_kg: float | None  # None : au ressenti
     charge_externe: bool
 

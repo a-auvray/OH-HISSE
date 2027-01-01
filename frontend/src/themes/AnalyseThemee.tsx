@@ -2,6 +2,8 @@ import { chargeSansUnite, dateCourte, nombre } from '../commun/format'
 import { useLargeur } from '../commun/useLargeur'
 import { Courbe } from '../espaces/streetlifting/Courbe'
 import { ExplicationMax } from '../espaces/streetlifting/ExplicationMax'
+import { SuiviTechnique } from '../espaces/streetlifting/SuiviTechnique'
+import { useTechnique } from '../espaces/streetlifting/useTechnique'
 import { LectureGraphique } from '../espaces/streetlifting/LectureGraphique'
 import { useAnalyse } from '../espaces/streetlifting/useAnalyse'
 import { Etincelle } from './Etincelle'
@@ -16,6 +18,7 @@ export type StylesAnalyse = Readonly<Record<string, string | undefined>>
  */
 export function AnalyseThemee({ styles }: { styles: StylesAnalyse }) {
   const a = useAnalyse()
+  const suivi = useTechnique(a.exerciceId)
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
   const { definition, points, externe, unite } = a
   const progression = a.premier && a.dernier ? a.dernier.valeur - a.premier.valeur : null
@@ -112,6 +115,7 @@ export function AnalyseThemee({ styles }: { styles: StylesAnalyse }) {
               />
             )}
           </div>
+          <SuiviTechnique suivi={suivi} />
         </figure>
       </div>
     </section>

@@ -114,6 +114,8 @@ def hebdomadaire(session: Session, utilisateur: Utilisateur, decalage: int = 0) 
         pdc = poids.poids_a_la_date(toutes_pesees, s.date)
         corps = pdc.kg if pdc else 0  # le poids du corps ne s'ajoute pas à une charge externe seule
         for x in s.series:
+            if x.type_serie == streetlifting.MONTEE:
+                continue  # un échauffement ne fait pas de volume
             exercice = catalogue[x.exercice_id]
             part = 0 if exercice.charge_externe else streetlifting.part_du_poids_du_corps(exercice.slug)
             tonnage += x.reps * (corps * part + x.lest_kg)

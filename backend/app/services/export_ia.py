@@ -5,6 +5,7 @@ Le JSON se relit tel quel : importé sans changement, tous ses blocs sont reconn
 
 import datetime as dt
 import json
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import Session, col, select
 
 from app import moteurs
-from app.models import Objectif, Periode, Seance, Utilisateur
+from app.models import Objectif, Periode, Seance, Serie, Utilisateur
 from app.moteurs.autoregulation import kg
 from app.schemas.blocs import BlocImporte, BlocsPourIA, SeanceDuProgramme
 from app.services import streetlifting, suivi
@@ -52,18 +53,25 @@ def _sans_vide(valeurs: dict[str, Any]) -> dict[str, Any]:
 
 
 def _fait(seance: Seance, noms: dict[int, str]) -> str:
-    """« Traction lestée 3×3 à 30 kg (cluster), RPE 9 » : ce que l'IA doit savoir de la séance faite."""
-    groupes: dict[tuple[int, int, float, str | None], list[float | None]] = {}
+    """« Traction lestée 3×3 à 30 kg (pronation, cluster), RPE 9, menton 2 oui 1 limite » : ce que l'IA doit
+    savoir de la séance faite. Un maintien s'y lit en secondes : « 1×17 s à 15 kg (pronation, maintien) »."""
+    groupes: dict[tuple[int, str, float, str], list[Serie]] = {}
     for s in seance.series:
         if s.type_serie == streetlifting.TRAVAIL:
-            groupes.setdefault((s.exercice_id, s.reps, s.lest_kg, s.methode), []).append(s.rpe)
+            quoi = f"{s.duree_s} s" if s.methode == streetlifting.MAINTIEN else str(s.reps)
+            pause = f"{s.methode or 'pause'} {s.pause_s} s" if s.pause_s else s.methode
+            details = ", ".join(d for d in (s.prise, pause) if d)
+            groupes.setdefault((s.exercice_id, quoi, s.lest_kg, details), []).append(s)
     morceaux = []
-    for (exercice_id, reps, charge, methode), rpes in groupes.items():
-        notes = [r for r in rpes if r is not None]
+    for (exercice_id, quoi, charge, details), series in groupes.items():
+        notes = [s.rpe for s in series if s.rpe is not None]
+        mentons = Counter(s.menton for s in series if s.menton)
+        menton = " ".join(f"{mentons[m]} {m}" for m in ("oui", "limite", "non") if mentons[m])
         morceaux.append(
-            f"{noms[exercice_id]} {len(rpes)}×{reps} à {kg(charge)}"
-            + (f" ({methode})" if methode else "")
+            f"{noms[exercice_id]} {len(series)}×{quoi} à {kg(charge)}"
+            + (f" ({details})" if details else "")
             + (f", RPE {max(notes):g}" if notes else "")
+            + (f", menton {menton}" if menton else "")
         )
     return " ; ".join(morceaux)
 
@@ -74,7 +82,7 @@ def _seance(lu: Suivi, rang: int, modele: SeanceDuProgramme, noms: dict[int, str
         del brut["consigne"]  # déjà dans le nom : elle en sera relue
     brut["exercices"] = [_sans_vide(e.model_dump(mode="json")) for e in modele.exercices]
     if modele.renfo:
-        brut["renfo"] = [r.model_dump(mode="json") for r in modele.renfo]
+        brut["renfo"] = [_sans_vide(r.model_dump(mode="json")) for r in modele.renfo]
     faites = [s for p, s in sorted(lu.faites.items()) if p % len(lu.modeles) == rang]
     if faites:
         brut["faite_le"] = faites[-1].date.isoformat()

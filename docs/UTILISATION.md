@@ -88,12 +88,36 @@ bloc, un par mouvement, sont créés dans **Objectifs** et rattachés, ou retrou
 - « Revenir à la version d'avant », sur la carte du bloc, annule le dernier remplacement.
 - Deux blocs le même jour donnent une seule séance du jour. Une fois faite, elle compte pour les deux.
 
+### Décrire l'exécution dans le programme
+
+Chaque ligne de `exercices` accepte, en plus de `series`, `reps`, `charge_kg` et `rpe_cible` :
+
+| Champ | Ce qu'on y met | Ce que ça fait |
+| --- | --- | --- |
+| `prise` | `"pronation"`, `"supination"` ou `"neutre"` | affichée en séance, déjà choisie à la saisie |
+| `pause_s` | secondes d'arrêt à chaque répétition | affichée en séance |
+| `repos_s` | secondes de repos entre les séries | affiché en séance |
+| `methode` : `"maintien"` + `duree_s` | secondes à tenir | un chrono à la saisie, hors du max et des records |
+| `methode` : `"partielle_haute"` | demi-tractions hautes | hors du max et des records |
+| `methode` : `"pause"` | répétitions avec un arrêt | compte dans le max |
+| `echauffement` : `true` | série de montée, dans toute séance | ni dans le max ni dans le volume |
+
+Le `renfo` accepte `reps`, `pause_s`, `repos_s` et `echauffement`. Nouveaux mouvements : `curl-marteau`,
+`rowing-elastique`, `scap-pulls`. Exemple complet : `docs/exemples/seances-techniques.json`.
+
+Tous ces champs sont facultatifs : tes anciens programmes s'importent comme avant.
+
 ## Noter une séance
 
 1. **Séance du jour** : le bloc propose la séance suivante, avec les charges calculées à partir de ton 1RM
    estimé (le premier jour, sans historique, tu choisis la charge).
 2. **Commencer la séance** ouvre la saisie préremplie : renseigne le lest, le RPE de chaque série, ajoute
    ou retire des séries, puis **Valider**.
+   - **Maintien** : lance le chrono, arrête-le en lâchant la barre, les secondes se notent. Tu peux aussi les taper.
+   - **Menton** (tractions) : oui, limite ou non, pour une série ou pour toutes. « Non » ne sert pas à estimer ton
+     max ; « limite » y sert, mais ne fait pas un record.
+   - **Échauffement** : ces séries sont notées à part.
+   - **Analyse**, sur une traction, compare tes maintiens en pronation et en supination, et suit ton menton.
 3. Le **calendrier**, premier onglet de Streetlifting, montre la séance suivante, **Analyse** trace tes progrès.
 4. Une séance déjà notée se corrige depuis le calendrier.
 5. **Colorier une période** (en haut du calendrier) : glisse du premier au dernier jour, ou touche le premier puis le dernier, et écris pourquoi (« Pologne : pas de salle »). Les séances de ces jours ne bougent pas. Pour la modifier ou l'effacer, clique son nom.
