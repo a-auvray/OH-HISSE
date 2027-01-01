@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router'
 
 import { kg, nombre } from '../../../commun/format'
 import { cransDuBloc, TYPES_BLOC } from '../../../espaces/streetlifting/chronologie'
+import { Consignes } from '../../../espaces/streetlifting/Consignes'
+import { EtiquetteMethode } from '../../../espaces/streetlifting/EtiquetteMethode'
+import { enSeries } from '../../../espaces/streetlifting/execution'
 import { PeseeRapide } from '../../../espaces/streetlifting/PeseeRapide'
 import { RaisonsDeCharge } from '../../../espaces/streetlifting/SeanceDuJourRaisons'
 import { useSeanceDuJour } from '../../../espaces/streetlifting/useSeanceDuJour'
@@ -111,7 +114,7 @@ export function SeanceDuJourPapier() {
         </aside>
       )}
 
-      <MonteeEnCharge paliers={seance.echauffement} />
+      <MonteeEnCharge paliers={seance.echauffement} test={seance.type_seance === 'test'} />
 
       <ol className={styles.exercices}>
         {seance.propositions.map((p, i) => (
@@ -126,10 +129,13 @@ export function SeanceDuJourPapier() {
               {i + 1}
             </span>
             <div className={styles.programme}>
-              <h3>{p.exercice}</h3>
+              <h3>
+                {p.exercice} <EtiquetteMethode methode={p.methode} />
+              </h3>
               <p>
-                {p.series} × {p.reps} <span>· RPE {nombre(p.rpe_cible)}</span>
+                {enSeries(p)} <span>· RPE {nombre(p.rpe_cible)}</span>
               </p>
+              <Consignes ligne={p} />
               <ul className={styles.cases} aria-label={`${p.series} séries à faire`}>
                 {Array.from({ length: p.series }, (_, s) => (
                   <li key={s} />

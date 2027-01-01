@@ -66,6 +66,8 @@ export const NATURES: Record<Nature, string> = {
   cluster: 'Cluster',
   poids_de_corps: 'Poids du corps',
   test: 'Test 1RM',
+  maintien: 'Maintien',
+  partielle_haute: 'Demi-tractions hautes',
 }
 
 export const PERIODES: { id: Periode; libelle: string }[] = [

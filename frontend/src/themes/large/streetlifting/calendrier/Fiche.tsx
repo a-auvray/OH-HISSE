@@ -12,6 +12,12 @@ import { TYPES_SEANCE } from '../../../../espaces/streetlifting/types'
 import type { Proposition } from '../../../../espaces/streetlifting/useCalendrier'
 import { useDecaler } from '../../../../espaces/streetlifting/useDecaler'
 import { type Brouillon, usePeriode } from '../../../../espaces/streetlifting/usePeriode'
+import {
+  consignesEnMots,
+  direRenfo,
+  echauffementParExercice,
+  enSeries,
+} from '../../../../espaces/streetlifting/execution'
 import { METHODES } from '../../../../espaces/streetlifting/modules'
 import { useTheme } from '../../../contexte'
 import { Marque } from '../../pieces/Marque'
@@ -360,11 +366,8 @@ export function FichePrevue({
               {(prevue.echauffement ?? []).length > 0 && (
                 <p className={styles.montee}>
                   <b>Échauffement</b>{' '}
-                  {(prevue.echauffement ?? [])
-                    .map(
-                      (p) =>
-                        `${p.series > 1 ? `${p.series}×` : ''}${p.reps} ${p.charge_kg == null ? 'au ressenti' : `à ${chargeEnMots(p.charge_kg, p.charge_externe ?? false)}`}`,
-                    )
+                  {echauffementParExercice(prevue.echauffement ?? [])
+                    .map((e) => `${e.nom} ${e.series.join(' ; ')}`)
                     .join(', ')}
                 </p>
               )}
@@ -373,11 +376,12 @@ export function FichePrevue({
                   <li key={i}>
                     <span className={styles.exercice}>{exercice(e.exercice_id)?.nom ?? '?'}</span>
                     <b>
-                      {e.series}×{e.reps} <em>{chargeEnMots(e.charge_kg, externe(e.exercice_id))}</em>
+                      {enSeries(e, '×')} <em>{chargeEnMots(e.charge_kg, externe(e.exercice_id))}</em>
                     </b>
                     <span className={styles.precision}>
                       {[
                         METHODES.find((m) => m.valeur === e.methode)?.nom.toLowerCase(),
+                        ...consignesEnMots(e),
                         e.charge_ecrite_kg != null &&
                           `écrit ${chargeEnMots(e.charge_ecrite_kg, externe(e.exercice_id))}`,
                         e.rpe_cible != null && `effort visé ${nombre(e.rpe_cible)}`,
@@ -392,7 +396,7 @@ export function FichePrevue({
                 <p className={styles.mot}>
                   Renfo :{' '}
                   {(prevue.renfo ?? [])
-                    .map((r) => `${r.exercice.toLowerCase()}, ${r.series} série${r.series > 1 ? 's' : ''}`)
+                    .map((r) => direRenfo({ ...r, exercice: r.exercice.toLowerCase() }))
                     .join(' ; ')}
                 </p>
               )}

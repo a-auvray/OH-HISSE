@@ -1,7 +1,7 @@
 /** La phrase, en morceaux : ce qu'on écrit, à quelle taille, et ce qui tient dans la largeur. Sans React. */
 import { RPE_POSSIBLES } from '../../../../espaces/streetlifting/formulaire'
 import { toiser } from '../../pieces/rouleau'
-import { type Etat, type Exo, lire, type Lu, type Nombre } from './ecriture'
+import { type Etat, type Exo, lire, type Lu, type Nombre, quantite } from './ecriture'
 import { autour, DITES, nomCourt, nomDuModule, pluriel, rangDe, signer } from './mots'
 
 export interface Morceau {
@@ -58,14 +58,20 @@ export function morceauxDe(
   else if (exo.module === 'test')
     bas.push(mots('rang', montees ? `${pluriel(montees, 'montée')} puis` : 'pour'))
   else bas.push(chiffre('series'), mots('fois', 'fois'))
-  bas.push(chiffre('reps', 0.02))
+  const fois = quantite(exo, serie)
   // Au repos, un effort qu'on n'a pas noté ne s'écrit pas, sauf s'il attend encore.
   const effort = chiffre('effort', 0.3)
-  if (actif || effort.lu?.peint || !lire(etat, exo, 'reps', null).peint)
-    bas.push(mots('v1', ','), mots('mot-effort', 'effort'), effort)
+  const avecEffort = actif || effort.lu?.peint || !lire(etat, exo, fois, null).peint
+  // Une virgule colle au nombre ; un mot, non.
+  const colle = avecEffort ? 0.02 : 0.25
+  if (fois === 'duree') bas.push(chiffre('duree', 0.14), mots('s', 's', colle))
+  else bas.push(chiffre('reps', colle))
+  if (avecEffort) bas.push(mots('v1', ','), mots('mot-effort', 'effort'), effort)
   const petit = actif ? 0.32 : 1
   if (groupe.methode && !serie)
     bas.push(mots('methode', DITES[groupe.methode].dite, 0.3, { taille: petit, ouvre: 'methode' }))
+  if (actif && montees && !serie && exo.module !== 'test')
+    bas.push(mots('montees', `après ${pluriel(montees, 'échauffement')}`, 0.3, { taille: petit }))
   if (legeres && !serie)
     bas.push(mots('legeres', `puis ${legeres} plus légère${legeres > 1 ? 's' : ''}`, 0, { taille: petit }))
   return [haut, bas]
@@ -98,7 +104,9 @@ export interface Taille {
 }
 
 /** Ce que prennent les cases des séries, à droite de la phrase. */
-export const largeurDesSeries = (n: number) => Math.min(700, n * 150 + 64)
+export const largeurDesSeries = (n: number) => Math.min(704, n * 160 + 64)
+/** La colonne de droite, quand les repères et les séries ne tiennent pas à côté de la phrase. */
+export const COLONNE = 740
 /** Au-delà, les phrases au repos se rangent sur deux colonnes. */
 export const COLONNES = 6
 
@@ -110,6 +118,8 @@ export function corpsDeLaPhrase(
   exo: Exo,
   avant: number,
   apres: number,
+  /** La largeur laissée par la colonne de droite, s'il y en a une. */
+  place?: number,
 ): { grand: number; petit: number } {
   const n = avant + apres + 1
   const deux = n > COLONNES
@@ -117,11 +127,13 @@ export function corpsDeLaPhrase(
   const rangs = deux ? Math.ceil(avant / 2) + Math.ceil(apres / 2) : avant + apres
   const reste = rangs * (petit + 18 * u) + Math.max(40, 70 * u) + Math.max(50, 74 * u) + 58 * u
   const pas = lignes.reduce((h, l) => h + hautDe(l), 0)
-  const corps = Math.max(104 * u, Math.min((n > 1 ? 280 : 310) * u, (haut - reste) / pas))
-  const places = [
-    Math.min(large - 60 * u, 1130 * u),
-    exo.renfo ? large : large - (largeurDesSeries(exo.groupe!.series.length) + 50) * u,
-  ]
+  const corps = Math.max(86 * u, Math.min((n > 1 ? 280 : 310) * u, (haut - reste) / pas))
+  const places = place
+    ? [place, place]
+    : [
+        Math.min(large - 60 * u, 1130 * u),
+        exo.renfo ? large : large - (largeurDesSeries(exo.groupe!.series.length) + 50) * u,
+      ]
   return { grand: Math.min(...lignes.map((l, i) => resserrer(l, corps, MOT, places[i] ?? large))), petit }
 }
 
@@ -145,6 +157,6 @@ export function graduations(nombre: Nombre, valeur: number | null, charge = 23):
   const v = valeur ?? 0
   if (nombre === 'effort') return [...RPE_POSSIBLES]
   if (nombre === 'series') return suite(v > 10 ? 20 : 10, 1)
-  if (nombre === 'reps') return suite(20, v > 16 ? Math.min(81, v - 12) : 1)
+  if (nombre === 'reps' || nombre === 'duree') return suite(20, v > 16 ? Math.min(81, v - 12) : 1)
   return suite(charge, v > 45 ? Math.round((v - 27.5) / 5) * 5 : 0, 2.5)
 }

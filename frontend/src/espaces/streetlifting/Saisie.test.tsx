@@ -136,8 +136,8 @@ describe('Saisie par modules', () => {
     const test = within(module('Test 1RM'))
 
     expect(test.queryByLabelText('Méthode, exercice 1')).not.toBeInTheDocument()
-    expect(test.getByLabelText('Échauffement, série 1')).toBeChecked()
-    expect(test.getByLabelText('Échauffement, série 4')).not.toBeChecked()
+    expect(test.getByLabelText('Type, série 1')).toHaveDisplayValue('Échauffement')
+    expect(test.getByLabelText('Type, série 4')).toHaveDisplayValue('Tentative')
     await userEvent.type(test.getByLabelText('Lest, série 1'), '30')
     await userEvent.type(test.getByLabelText('Lest, série 4'), '47,5')
     await valider()
@@ -149,6 +149,44 @@ describe('Saisie par modules', () => {
       ['montee', 1, 0, 'test'],
       ['travail', 1, 47.5, 'test'],
     ])
+  })
+
+  it('note un maintien en secondes, et un échauffement hors test', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
+    await userEvent.type(screen.getByLabelText('Répétitions, série 1'), '5')
+    await userEvent.selectOptions(screen.getByLabelText('Type, série 1'), 'Échauffement')
+    await userEvent.selectOptions(screen.getByLabelText('Méthode, exercice 1'), 'maintien')
+    // L'échauffement reste en répétitions, les séries de travail passent en secondes.
+    expect(screen.getByLabelText('Répétitions, série 1')).toHaveValue('5')
+    await userEvent.type(screen.getByLabelText('Secondes tenues, série 2'), '17')
+    expect(screen.queryByRole('group', { name: 'Menton, série 2' })).not.toBeInTheDocument()
+    await valider()
+    expect(envois).toHaveLength(0) // la troisième n'a pas ses secondes
+
+    await userEvent.type(screen.getByLabelText('Secondes tenues, série 3'), '12')
+    await valider()
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series.map((s) => [s.type_serie, s.reps, s.methode, s.duree_s])).toEqual([
+      ['montee', 5, undefined, undefined],
+      ['travail', 0, 'maintien', 17],
+      ['travail', 0, 'maintien', 12],
+    ])
+  })
+
+  it('note le passage du menton d’un geste, et l’efface du même', async () => {
+    await ouvrir()
+    await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
+    await userEvent.type(screen.getByLabelText('Répétitions, série 1'), '1')
+    const menton = (serie: number) => within(screen.getByRole('group', { name: `Menton, série ${serie}` }))
+    await userEvent.click(menton(1).getByRole('button', { name: 'Limite' }))
+    await userEvent.click(menton(2).getByRole('button', { name: 'Non' }))
+    await userEvent.click(menton(3).getByRole('button', { name: 'Oui' }))
+    await userEvent.click(menton(3).getByRole('button', { name: 'Oui' }))
+    expect(menton(1).getByRole('button', { name: 'Limite' })).toHaveAttribute('aria-pressed', 'true')
+    await valider()
+    await waitFor(() => expect(envois).toHaveLength(1))
+    expect(envois[0]?.series.map((s) => s.menton)).toEqual(['limite', 'non', undefined])
   })
 
   it('demande la prise répétition par répétition dans un cluster, et garde la case échec', async () => {
@@ -194,7 +232,7 @@ describe('Saisie par modules', () => {
     await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
     await userEvent.type(screen.getByLabelText('Répétitions, série 1'), '3')
 
-    await userEvent.click(screen.getByLabelText('Back-off, série 3'))
+    await userEvent.selectOptions(screen.getByLabelText('Type, série 3'), 'Back-off')
     await valider()
 
     await waitFor(() => expect(envois).toHaveLength(1))

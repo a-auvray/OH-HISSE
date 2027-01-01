@@ -134,7 +134,7 @@ def _format_maintiens(lignes: Sequence[Ligne]) -> str:
     if not durees:
         return f"{nombre}× maintien"
     bas, haut = min(durees), max(durees)
-    return f"{nombre}×{bas if bas == haut else f'{bas}–{haut}'} s maintien"
+    return f"{nombre}×{bas if bas == haut else f'{bas}–{haut}'}\u00a0s maintien"
 
 
 def format_series(lignes: Sequence[Ligne]) -> str:

@@ -2,7 +2,17 @@
  * Les gestes de la saisie sur les séries d'un exercice, sans React : la page commune et celle du Large font
  * la même chose de la même façon.
  */
-import { ajusterBackoffs, type Groupe, type LigneSerie, ligneVide, recopier } from './formulaire'
+import {
+  ajusterBackoffs,
+  type Groupe,
+  type LigneSerie,
+  ligneVide,
+  type Menton,
+  type Methode,
+  porteUnMenton,
+  recopier,
+  type TypeSerie,
+} from './formulaire'
 import { aUnePrise } from './modules'
 
 /** Écrit une valeur dans une série ; les suivantes pas encore faites la recopient, les back-off se recalculent. */
@@ -36,11 +46,44 @@ export const changerSerie = (groupe: Groupe, cle: string, modif: Partial<LigneSe
   series: groupe.series.map((s) => (s.cle === cle ? { ...s, ...modif } : s)),
 })
 
-/** Une prise n'a de sens que sur les tractions : elle ne suit pas vers un autre exercice. */
+/** Passer à un maintien fait compter en secondes : elles restent à dire, sauf si le programme les donne. */
+export const changerMethode = (groupe: Groupe, methode: Methode | null): Groupe => ({
+  ...groupe,
+  methode,
+  series:
+    methode === 'maintien'
+      ? groupe.series.map((s) =>
+          s.typeSerie === 'montee' ? s : { ...s, duree: s.duree ?? String(s.prevu?.duree ?? '') },
+        )
+      : groupe.series,
+})
+
+/** Travail, plus légère ou échauffement. Une série tenue le reste. */
+export const changerType = (groupe: Groupe, cle: string, typeSerie: TypeSerie): Groupe =>
+  changerSerie(groupe, cle, {
+    typeSerie,
+    ...(groupe.methode === 'maintien' && {
+      duree: groupe.series.find((s) => s.cle === cle)?.duree ?? '',
+    }),
+  })
+
+/** Le passage du menton, pour une série ou pour toutes celles où il se juge. Le même mot l'efface. */
+export function noterMenton(groupe: Groupe, cle: string | null, menton: Menton): Groupe {
+  const visees = groupe.series.filter((s) => porteUnMenton(groupe, s) && (cle === null || s.cle === cle))
+  const deja = visees.every((s) => s.menton === menton)
+  return {
+    ...groupe,
+    series: groupe.series.map((s) => (visees.includes(s) ? { ...s, menton: deja ? null : menton } : s)),
+  }
+}
+
+/** La prise et le menton n'ont de sens que sur les tractions : ils ne suivent pas vers un autre exercice. */
 export function changerExercice(groupe: Groupe, exerciceId: number, slug: string | undefined): Groupe {
   return {
     ...groupe,
     exercice_id: exerciceId,
-    series: aUnePrise(slug) ? groupe.series : groupe.series.map((s) => ({ ...s, prise: null, prises: null })),
+    series: aUnePrise(slug)
+      ? groupe.series
+      : groupe.series.map((s) => ({ ...s, prise: null, prises: null, menton: null })),
   }
 }

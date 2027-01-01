@@ -77,9 +77,52 @@
   font-family: var(--police-chiffres);
 }
 
+/* « Échauffement » et « Supination » s'y lisent en entier. */
+.series td select {
+  max-width: 170px;
+  font-family: inherit;
+}
+
 .aideMethode {
   order: 1;
   flex-basis: 100%;
+}
+
+/* Un maintien : ses secondes, et le chrono juste à côté. */
+.tenue {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tenue button[data-chrono] {
+  padding: 8px 10px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tenue button[data-chrono='marche'] {
+  border-color: currentColor;
+}
+
+.tenue button[data-tenu] {
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+
+.menton {
+  display: flex;
+  gap: 4px;
+}
+
+.menton button {
+  padding: 8px 9px;
+  font-size: 0.85rem;
+}
+
+.menton button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--sur-accent);
 }
 
 .prises {

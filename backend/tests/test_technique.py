@@ -238,8 +238,8 @@ def test_le_titre_dit_les_secondes() -> None:
     def tenu(duree: int | None, series: int = 1) -> Ligne:
         return Ligne("traction", "Traction", 0, series=series, charge=15, methode="maintien", duree_s=duree)
 
-    assert format_series([tenu(20, 2)]) == "2×20 s maintien"
-    assert format_series([tenu(17), tenu(12)]) == "2×12–17 s maintien"
+    assert format_series([tenu(20, 2)]) == "2×20\u00a0s maintien"
+    assert format_series([tenu(17), tenu(12)]) == "2×12–17\u00a0s maintien"
     assert format_series([tenu(None)]) == "1× maintien"
     volume = Ligne("traction", "Traction", 8, series=3, charge=10)
     assert resumer([tenu(20), volume]).type_seance == "volume"
@@ -308,6 +308,22 @@ def test_menton_partielles_et_records(pese: TestClient) -> None:
         (1, 0, 0, 30),
         (0, 1, 1, None),
     ]
+
+
+def test_le_suivi_lit_ensemble_les_tractions_lestees_et_au_poids_du_corps(pese: TestClient) -> None:
+    pdc = next(
+        e["id"] for e in pese.get("/api/streetlifting/exercices").json() if e["slug"] == "traction-pdc"
+    )
+    seance(pese, {"reps": 8, "exercice_id": pdc, "menton": "oui"}, jour=-2)
+    seance(
+        pese,
+        {"reps": 3, "lest_kg": 10, "menton": "non"},
+        {"reps": 1, "lest_kg": 5, "methode": "maintien", "duree_s": 9, "type_serie": "montee"},
+    )
+    for exercice in (TRACTION, pdc):
+        suivi = pese.get(f"/api/streetlifting/technique/{exercice}").json()
+        assert [(m["oui"], m["non"]) for m in suivi["mentons"]] == [(1, 0), (0, 1)]
+        assert suivi["maintiens"] == []  # un maintien d'échauffement ne se compare pas
 
 
 def test_le_menton_ne_se_note_que_sur_une_traction(connecte: TestClient) -> None:

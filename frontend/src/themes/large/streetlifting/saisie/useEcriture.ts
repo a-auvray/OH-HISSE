@@ -362,6 +362,14 @@ export function useEcriture({
     setQuestion(null)
     await saisie.enregistrer(e.formulaire)
   }
+  /** Le chrono s'arrête : ses secondes sont faites. L'effort est la question d'après. */
+  function chronometrer(cle: string, secondes: number) {
+    if (!actif?.groupe || !ou) return
+    setFrappe(null)
+    appliquer(poser(etat, actif, 'duree', String(secondes), cle, poidsKg))
+    viser({ ...ou, champ: 'effort', entree: 'effort', serie: actif.groupe.series.length > 1 ? cle : null })
+  }
+
   /** « Oui » : tout ce qui est tracé est fait. */
   const toutEstFait = () => {
     const e = toutPeindre(etat)
@@ -405,6 +413,7 @@ export function useEcriture({
     poserSeanceDuJour,
     retirer,
     remettre,
+    chronometrer,
     valider,
     toutEstFait,
     seulementLePeint,

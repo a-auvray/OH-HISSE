@@ -383,11 +383,19 @@ def dernier_maintien(
 
 
 def technique(session: Session, utilisateur: Utilisateur, exercice_id: int) -> SuiviTechnique:
-    """Les maintiens, prise par prise, et le passage du menton, séance après séance."""
+    """Les maintiens, prise par prise, et le passage du menton, séance après séance.
+
+    Lestées ou au poids du corps, les tractions se lisent ensemble : c'est le même geste.
+    """
+    exercice = session.get(Exercice, exercice_id)
+    vus = {exercice_id}
+    if exercice and exercice.slug in EXERCICES_AVEC_PRISE:
+        tractions = session.exec(select(Exercice).where(col(Exercice.slug).in_(EXERCICES_AVEC_PRISE)))
+        vus |= {e.id for e in tractions if e.id is not None}
     maintiens, mentons = [], []
     for seance in seances(session, utilisateur):
         assert seance.id is not None  # noqa: S101
-        series = _par_exercice(seance).get(exercice_id, [])
+        series = [s for s in seance.series if s.exercice_id in vus and s.type_serie != MONTEE]
         maintiens += [
             MaintienFait(
                 seance_id=seance.id,

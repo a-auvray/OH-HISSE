@@ -1,10 +1,10 @@
 import { Pochoir } from '../../pieces/Pochoir'
-import { ciblesDe, ecrire, type Etat, type Exo, seriePeinte, uneDePlus } from './ecriture'
+import { ciblesDe, compteDe, ecrire, type Etat, type Exo, seriePeinte, uneDePlus } from './ecriture'
 import { largeurDesSeries } from './miseEnPage'
 import { rangDe, signer, TEINTES } from './mots'
 import styles from './Saisie.module.css'
 import type { Ecriture } from './useEcriture'
-import type { LigneSerie } from '../../../../espaces/streetlifting/formulaire'
+import { estTenue, type LigneSerie, porteUnMenton } from '../../../../espaces/streetlifting/formulaire'
 import { PRISES, aUnePrise } from '../../../../espaces/streetlifting/modules'
 
 const virgule = (t: string) => ecrire(Number(t.replace(',', '.')))
@@ -14,7 +14,11 @@ function sous(etat: Etat, exo: Exo, s: LigneSerie, tete: string): { texte: strin
   if (s.echec) return { texte: 'échec', dit: true }
   if (s.lest !== '' && exo.module !== 'poids_de_corps' && (s.typeSerie !== 'travail' || s.lest !== tete))
     return { texte: `${signer(virgule(s.lest), exo.exercice)} kg`, dit: seriePeinte(etat, exo, s) }
-  if (s.typeSerie !== 'travail') return { texte: s.typeSerie === 'montee' ? 'montée' : 'légère', dit: false }
+  if (s.typeSerie !== 'travail')
+    return {
+      texte: s.typeSerie === 'backoff' ? 'légère' : exo.module === 'test' ? 'montée' : 'échauffement',
+      dit: false,
+    }
   if (s.rpe) return { texte: `effort ${virgule(s.rpe)}`, dit: true }
   const vise = etat.vises[s.cle]
   return { texte: vise ? `effort ${virgule(vise)}` : 'effort ?', dit: false }
@@ -39,29 +43,32 @@ export function Series({ exo, ecriture }: { exo: Exo; ecriture: Ecriture }) {
       role="group"
       aria-label="Séries, une à une"
       data-dense={n > 12 ? 'fort' : n > 6 ? '' : undefined}
-      style={{ width: `calc(${n > 6 ? 700 : largeurDesSeries(n)} * var(--u))` }}
+      style={{ width: `calc(${n > 6 ? 704 : largeurDesSeries(n)} * var(--u))` }}
     >
       {groupe.series.map((s) => {
         const peinte = seriePeinte(etat, exo, s)
         const la = ou?.serie === s.cle
         const { texte, dit } = sous(etat, exo, s, tete)
         const prise = avecPrise ? prisesDe(s) : ''
+        const tenue = estTenue(groupe, s)
+        const compte = compteDe(groupe, s)
+        const menton = s.menton && porteUnMenton(groupe, s) ? `menton ${s.menton}` : ''
         return (
           <button
             key={s.cle}
             type="button"
             className={styles.serie}
             aria-pressed={la}
-            aria-label={`${rangDe(groupe, s.cle)} : ${s.reps || '?'} répétitions, ${texte}${prise && `, ${prise}`}${peinte ? '' : ', proposée'}`}
+            aria-label={`${rangDe(groupe, s.cle)} : ${compte || '?'} ${tenue ? 'secondes' : 'répétitions'}, ${texte}${prise && `, ${prise}`}${menton && `, ${menton}`}${peinte ? '' : ', proposée'}`}
             onClick={(e) => {
               if (!ou) return
-              const champ = (e.target as HTMLElement).closest('small') ? 'effort' : 'reps'
+              const champ = (e.target as HTMLElement).closest('small') ? 'effort' : tenue ? 'duree' : 'reps'
               if (la) ecriture.viser({ ...ou, serie: null })
               else ecriture.viser({ ...ou, serie: s.cle, champ, entree: champ })
             }}
           >
             <Pochoir
-              texte={s.reps || '?'}
+              texte={compte ? `${compte}${tenue ? 's' : ''}` : '?'}
               peint={peinte}
               couleur={TEINTES[exo.module]}
               contour="var(--blanc-voile)"
@@ -69,6 +76,7 @@ export function Series({ exo, ecriture }: { exo: Exo; ecriture: Ecriture }) {
             />
             <small data-dit={dit || undefined}>{texte}</small>
             {prise && n <= 6 && <small data-dit>{prise}</small>}
+            {menton && n <= 6 && <small data-dit>{n > 4 ? s.menton : menton}</small>}
           </button>
         )
       })}

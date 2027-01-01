@@ -3,6 +3,9 @@ import { chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
 import { useLargeur } from '../../../commun/useLargeur'
 import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
 import { LectureGraphique } from '../../../espaces/streetlifting/LectureGraphique'
+import { SuiviTechnique } from '../../../espaces/streetlifting/SuiviTechnique'
+import { titreTechnique } from '../../../espaces/streetlifting/technique'
+import { useTechnique } from '../../../espaces/streetlifting/useTechnique'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
 import { echelle } from '../courbe'
 import styles from './Analyse.module.css'
@@ -32,6 +35,7 @@ function Miniature({ points }: { points: readonly { valeur: number }[] }) {
  */
 export function AnalysePapier() {
   const a = useAnalyse()
+  const suivi = useTechnique(a.exerciceId)
   const [cadre, largeur] = useLargeur<HTMLDivElement>()
   const { definition, points, externe, unite } = a
   const vide = a.evolution.etat === 'pret' && points.length === 0
@@ -131,6 +135,11 @@ export function AnalysePapier() {
                 <ExplicationMax exerciceId={a.exerciceId} deplie />
               </Depliant>
             ))}
+          {suivi && (
+            <Depliant titre={titreTechnique(suivi)} ouvert>
+              <SuiviTechnique suivi={suivi} />
+            </Depliant>
+          )}
         </figure>
       </div>
     </section>

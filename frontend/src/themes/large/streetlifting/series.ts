@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import type { SeanceDuJour } from '../../../api/types'
 import { aujourdhui } from '../../../commun/format'
+import { parSerie } from '../../../espaces/streetlifting/execution'
 import { kilosHisses } from '../../../espaces/streetlifting/kilos'
 
 /** Une série de la séance, dans l'ordre où on la fait. */
@@ -10,7 +11,10 @@ export interface Serie {
   /** Rang de l'exercice dans la séance, et de la série dans l'exercice. */
   exercice: number
   rang: number
-  reps: number
+  /** Ce qu'elle demande : « 5 » répétitions, ou « 17 s » à tenir. */
+  dit: string
+  /** Un maintien ne fait rien monter et redescendre : il compte pour zéro kilo hissé. */
+  tenue: boolean
   /** Ce qu'elle fait hisser en tout, avec la part du poids du corps soulevée ; null si une charge est inconnue. */
   kg: number | null
 }
@@ -18,12 +22,14 @@ export interface Serie {
 /** La séance, série par série. Une charge ou un poids inconnu reste inconnu : rien n'est inventé. */
 export function seriesDe({ propositions, poids }: Pick<SeanceDuJour, 'propositions' | 'poids'>): Serie[] {
   return propositions.flatMap((p, exercice) => {
-    const kg = kilosHisses(p.reps, p.lest_kg, p, poids?.kg)
+    const tenue = p.methode === 'maintien'
+    const kg = tenue ? 0 : kilosHisses(p.reps, p.lest_kg, p, poids?.kg)
     return Array.from({ length: p.series }, (_, rang) => ({
       cle: `${exercice}-${p.exercice_id}-${rang}`,
       exercice,
       rang,
-      reps: p.reps,
+      dit: parSerie(p),
+      tenue,
       kg,
     }))
   })

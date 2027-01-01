@@ -1,3 +1,4 @@
+import { enSeries } from '../../espaces/streetlifting/execution'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
@@ -218,7 +219,7 @@ export function AccueilPapier() {
               <li key={p.exercice_id}>
                 <span>{p.exercice}</span>
                 <b>
-                  {p.series}×{p.reps}
+                  {enSeries(p, '×')}
                   {p.lest_kg == null ? '' : ` @ ${charge(p.lest_kg, p.charge_externe)}`}
                 </b>
               </li>

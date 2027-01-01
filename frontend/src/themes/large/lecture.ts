@@ -1,3 +1,4 @@
+import { enSeries } from '../../espaces/streetlifting/execution'
 import { resteAFaire } from '../../espaces/objectifs/reste'
 import type { ObjectifLu, Proposition, SeanceEnRetard } from '../../api/types'
 import { charge, chargeSansUnite, dateLongue, nombre } from '../../commun/format'
@@ -67,7 +68,7 @@ export function lignesDeSeance(propositions: readonly Proposition[], nom?: strin
   const montrees = propositions.length > LIGNES_MAX ? LIGNES_MAX - 1 : propositions.length
   const lignes: LigneDeTitre[] = propositions.slice(0, montrees).map((p, i) => ({
     cle: `${p.exercice_id}-${i}`,
-    mots: `${nomCourt(p.exercice)} ${p.series}×${p.reps}`,
+    mots: `${nomCourt(p.exercice)} ${enSeries(p, '×')}`,
     charge:
       p.lest_kg === null
         ? 'à choisir'

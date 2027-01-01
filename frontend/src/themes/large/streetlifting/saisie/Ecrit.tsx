@@ -34,14 +34,14 @@ export function Ecrit({
   const exos = exosDe(etat.formulaire, catalogue)
   const compte = compter(etat, exos, poidsKg)
   const impact = [...(seance.impact ?? [])].sort((a, b) => b.series_equivalentes - a.series_equivalentes)
-  const corps = Math.max(22, Math.min(76, 330 / Math.max(1, exos.length)) * u)
+  const corps = Math.max(22, Math.min(76, 250 / Math.max(1, exos.length)) * u)
   return (
     <section className={styles.ecrit}>
       <h2
         // Le clavier vient sur le titre : une Entrée de trop ne quitte pas ce qu'on vient d'apprendre.
         ref={titre}
         tabIndex={-1}
-        style={{ fontSize: `${(Math.min(230, 300 - exos.length * 24) * u).toFixed(1)}px` }}
+        style={{ fontSize: `${(Math.max(72, Math.min(230, 300 - exos.length * 39)) * u).toFixed(1)}px` }}
       >
         <Pochoir texte="C’est écrit." />
       </h2>

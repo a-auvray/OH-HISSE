@@ -8,6 +8,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Programme et séance : prise, pause et repos se donnent ligne par ligne, s'affichent dans la séance du jour et pré-remplissent la saisie.
+- Maintien chronométré : méthode « maintien » avec ses secondes prévues et tenues, un chrono dans la saisie, et un historique qui compare pronation et supination. Hors du max et des records.
+- Demi-tractions hautes : méthode « partielle_haute », hors du max et des records.
+- Menton à la barre, sur chaque série de traction : oui, limite ou non. « Non » ne compte pas dans le max estimé, « limite » compte mais ne fait pas un record. Suivi dans Analyse.
+- Isolation : curl marteau, rowing élastique et scap pulls, avec leurs autres noms.
+- Échauffement dans toutes les séances, plus seulement les tests : ni dans le max, ni dans le volume. Exemple : `docs/exemples/seances-techniques.json`.
 - Calendrier : modifie, déplace ou supprime une séance directement sur sa case, à la souris ou au clavier (Suppr). Une séance supprimée se récupère tout de suite (« Annuler ») ou plus tard, dans la liste « supprimées » du mois.
 - Le large : choisis le ciel du décor (en direct, grand beau, coucher de soleil, tempête, nuit étoilée, brume du matin). La tempête a sa propre mer, sa pluie et ses éclairs. Le soleil et la lune suivent leurs vraies heures.
 - Le large : depuis un espace, tire la page pour revenir à l'accueil.
@@ -49,6 +55,8 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Exercices au poids du corps (pompes, tractions, dips, muscle-up, squat), noms explicites (« Traction lestée »…) et module de saisie sur chaque série ; l'import de bloc distingue lest et poids du corps.
 
 ### Modifié
+- Une série « pause » compte maintenant dans le max estimé. « isométrie » désigne un maintien, plus une pause.
+- Le large, Saisie : avec beaucoup d'exercices, les repères et les séries forment une colonne à droite, sans chevauchement.
 - Import par collage : tout le texte est lu, même en plusieurs morceaux, entre crochets, cité ou échappé. Avant, un second bloc collé à la suite était perdu sans message.
 - Analyse : une courbe ne relie plus que des séances du même type (force, volume, cluster, poids du corps, test), au choix. Tonnage, séries et répétitions deviennent des barres par semaine ou par mois. Chaque graphique affiche la question à laquelle il répond.
 - Streetlifting s'ouvre sur le calendrier ; la séance du jour garde son onglet, et l'accueil y mène directement.

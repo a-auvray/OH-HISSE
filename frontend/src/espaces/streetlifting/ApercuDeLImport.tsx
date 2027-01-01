@@ -3,6 +3,7 @@ import { Depliant } from '../../commun/Depliant'
 import { dateCourte, nombre } from '../../commun/format'
 import styles from './Blocs.module.css'
 import { SEANCES_VISIBLES, TYPES_BLOC } from './chronologie'
+import { consignesEnMots, parSerie } from './execution'
 import { METHODES } from './modules'
 import { Point } from './Point'
 import ui from './ui.module.css'
@@ -203,9 +204,15 @@ function UnBloc({
                     const series = Array.isArray(e.series) ? `${e.series[0]}–${e.series[1]}` : e.series
                     const rpe = e.rpe_cible != null ? ` RPE ${nombre(e.rpe_cible)}` : ''
                     const methode = METHODES.find((m) => m.valeur === e.methode)?.nom.toLowerCase()
-                    return `${nomDe(e.exercice)} ${series}×${e.reps}${methode ? ` ${methode}` : ''}${rpe}`
+                    const comment = [e.echauffement && 'échauffement', methode, ...consignesEnMots(e)].filter(
+                      Boolean,
+                    )
+                    return `${nomDe(e.exercice)} ${series}×${parSerie(e)}${comment.length ? ` (${comment.join(', ')})` : ''}${rpe}`
                   }),
-                  ...(s.renfo ?? []).map((r) => `${nomDe(r.exercice)} ${r.series} séries`),
+                  ...(s.renfo ?? []).map(
+                    (r) =>
+                      `${nomDe(r.exercice)} ${r.series} séries${r.reps ? ` de ${r.reps}` : ''}${r.echauffement ? ' (échauffement)' : ''}`,
+                  ),
                 ].join(' · ')}
               </span>
             </li>

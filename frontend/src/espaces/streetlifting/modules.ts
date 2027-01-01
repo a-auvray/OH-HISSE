@@ -1,4 +1,4 @@
-import type { Module, Prise } from './formulaire'
+import type { Menton, Module, Prise } from './formulaire'
 
 export const LIBELLES_MODULES: Record<Module, { nom: string; aide: string }> = {
   force: { nom: 'Force', aide: 'Lourd, sur un exercice principal' },
@@ -13,6 +13,13 @@ export const PRISES: readonly { valeur: Prise; nom: string; court: string }[] = 
   { valeur: 'neutre', nom: 'Neutre', court: 'N' },
 ]
 
+/** Le passage du menton : « non » ne sert pas au max estimé, « limite » y compte mais ne fait pas un record. */
+export const MENTONS: readonly { valeur: Menton; nom: string }[] = [
+  { valeur: 'oui', nom: 'Oui' },
+  { valeur: 'limite', nom: 'Limite' },
+  { valeur: 'non', nom: 'Non' },
+]
+
 /** La prise ne se choisit que sur les tractions (lestées ou au poids de corps). */
 export const aUnePrise = (slug: string | undefined) => slug === 'traction' || slug === 'traction-pdc'
 
@@ -24,6 +31,15 @@ export const METHODES = [
   { valeur: 'rest_pause', nom: 'Rest-pause', aide: 'Reps = total, mini-séries comprises.' },
   { valeur: 'myo_reps', nom: 'Myo-reps', aide: 'Reps = total, activation comprise.' },
   { valeur: 'pause', nom: 'Pause', aide: 'Arrêt marqué à chaque répétition.' },
+  { valeur: 'maintien', nom: 'Maintien', aide: 'Note les secondes tenues, au chrono ou à la main.' },
+  {
+    valeur: 'partielle_haute',
+    nom: 'Demi-tractions hautes',
+    aide: 'Moitié haute du mouvement seulement.',
+  },
   { valeur: 'tempo', nom: 'Tempo', aide: 'Montée ou descente ralentie.' },
   { valeur: 'negative', nom: 'Négatives', aide: 'Descentes seules, freinées.' },
 ] as const
+
+/** Une pause rend la série plus dure, pas moins vraie : elle compte dans le max. Les autres méthodes, non. */
+export const horsDuMax = (methode: string | null | undefined): boolean => !!methode && methode !== 'pause'

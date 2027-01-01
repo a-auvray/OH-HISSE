@@ -6,6 +6,7 @@ import {
   natureDuGroupe,
   prisesDuCluster,
 } from '../../../../espaces/streetlifting/detailDeSeance'
+import { enSeries, enTemps } from '../../../../espaces/streetlifting/execution'
 import { METHODES } from '../../../../espaces/streetlifting/modules'
 
 type Serie = SeanceLue['series'][number]
@@ -31,10 +32,21 @@ export function chargeEnMots(valeur: number | null | undefined, externe: boolean
   return valeur === 0 ? 'sans lest' : `+${kg(valeur)}`
 }
 
+const A_COMPARER = [
+  'reps',
+  'duree_s',
+  'duree_prevue_s',
+  'lest_kg',
+  'echec',
+  'methode',
+  'prise',
+  'pause_s',
+  'menton',
+  'reps_prevues',
+  'lest_prevu_kg',
+] as const
 const memesValeurs = (a: Serie, b: Serie) =>
-  (['reps', 'lest_kg', 'echec', 'methode', 'prise', 'reps_prevues', 'lest_prevu_kg'] as const).every(
-    (k) => (a[k] ?? null) === (b[k] ?? null),
-  ) && String(a.prises) === String(b.prises)
+  A_COMPARER.every((k) => (a[k] ?? null) === (b[k] ?? null)) && String(a.prises) === String(b.prises)
 
 /** « effort 8 », ou chaque série quand elles diffèrent : « effort 7,5 · 8 · 8 ». */
 function effort(series: readonly Serie[]): string | null {
@@ -46,10 +58,12 @@ function effort(series: readonly Serie[]): string | null {
 }
 
 function prevu(s: Serie, externe: boolean): string | null {
-  if (s.reps_prevues == null) return null
-  if (s.reps_prevues === s.reps && s.lest_prevu_kg === s.lest_kg) return 'comme prévu'
+  const tenue = s.methode === 'maintien'
+  const voulu = tenue ? s.duree_prevue_s : s.reps_prevues
+  if (voulu == null) return null
+  if (voulu === (tenue ? s.duree_s : s.reps) && s.lest_prevu_kg === s.lest_kg) return 'comme prévu'
   const poids = s.lest_prevu_kg == null ? '?' : chargeEnMots(s.lest_prevu_kg, externe)
-  return `prévu ${s.reps_prevues} × ${poids}`
+  return tenue ? `prévu ${voulu} s ${poids}` : `prévu ${voulu} × ${poids}`
 }
 
 export function lotsDe(series: readonly Serie[], externe: (id: number) => boolean): Lot[] {
@@ -70,12 +84,14 @@ export function lotsDe(series: readonly Serie[], externe: (id: number) => boolea
         exercice_id: g.exercice_id,
         nomme: i === 0 && lots.at(-1)?.exercice_id !== g.exercice_id,
         nature: i === 0 ? natureDuGroupe(g) : null,
-        fois: `${paquet.length}×${s.reps}`,
+        fois: enSeries({ ...s, series: paquet.length }, '×'),
         kg: s.lest_kg,
         echec: s.echec,
         details: [
           METHODES.find((m) => m.valeur === s.methode)?.nom.toLowerCase(),
           seule ?? s.prise,
+          s.pause_s ? `pause ${enTemps(s.pause_s)}` : null,
+          s.menton && `menton ${s.menton}`,
           effort(paquet),
           prevu(s, externe(g.exercice_id)),
         ].filter((x): x is string => !!x),

@@ -213,7 +213,7 @@ function Chiffre({
     if (ou && !ici)
       ecriture.viser({ ...ou, champ: nombre, ...(ou.serie && nombre !== 'series' && { entree: nombre }) })
   }
-  const unite = nombre === 'lest' ? ' kg' : ''
+  const unite = nombre === 'lest' ? ' kg' : nombre === 'duree' ? ' secondes' : ''
   return (
     <span className={styles.chiffre}>
       <Pochoir

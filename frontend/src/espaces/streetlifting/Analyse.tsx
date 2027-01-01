@@ -6,11 +6,14 @@ import { LectureGraphique } from './LectureGraphique'
 import { METRIQUES } from './metriques'
 import ui from './ui.module.css'
 import { ExplicationMax } from './ExplicationMax'
+import { SuiviTechnique } from './SuiviTechnique'
 import { useAnalyse } from './useAnalyse'
+import { useTechnique } from './useTechnique'
 
 /** Graphiques d'évolution par exercice (note 03). */
 export function Analyse() {
   const analyse = useAnalyse()
+  const suivi = useTechnique(analyse.exerciceId)
   const {
     exercices,
     exerciceId,
@@ -55,6 +58,7 @@ export function Analyse() {
       </div>
 
       <ExplicationMax exerciceId={exerciceId} />
+      <SuiviTechnique suivi={suivi} />
       <div className={styles.tuiles}>
         <Tuile
           titre="Max estimé"

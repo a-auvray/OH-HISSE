@@ -3,22 +3,36 @@ import { useState } from 'react'
 
 import type { Exercice } from '../../api/types'
 import { charge, nombre } from '../../commun/format'
+import { Chrono } from './Chrono'
 import { cranSuivant } from './crans'
+import { consignesEnMots } from './execution'
 import {
   changerPriseDeRep,
+  estTenue,
   estUnTopSet,
   type Groupe,
   type LigneRenfo,
   type LigneSerie,
   type Methode,
   type Module,
+  porteUnMenton,
   type Prise,
   prisesParRep,
   RPE_POSSIBLES,
   topSetEtBackoffs,
+  type TypeSerie,
 } from './formulaire'
-import { ajouterSerie, changerExercice, changerSerie, retirerSerie, saisirDansSerie } from './gestes'
-import { aUnePrise, LIBELLES_MODULES, METHODES, PRISES } from './modules'
+import {
+  ajouterSerie,
+  changerExercice,
+  changerMethode,
+  changerSerie,
+  changerType,
+  noterMenton,
+  retirerSerie,
+  saisirDansSerie,
+} from './gestes'
+import { aUnePrise, horsDuMax, LIBELLES_MODULES, MENTONS, METHODES, PRISES } from './modules'
 import { PasAPas } from './PasAPas'
 import styles from './Saisie.module.css'
 import ui from './ui.module.css'
@@ -107,12 +121,21 @@ function GroupeExercice({
   const auPoidsDeCorps = module === 'poids_de_corps'
   const avecPrise = aUnePrise(exercice?.slug)
   const enTest = module === 'test'
-  const avecBackoff = !auPoidsDeCorps
-  // La case du milieu : back-off d'ordinaire, montée en charge dans un test.
-  const aPart = enTest ? ('montee' as const) : ('backoff' as const)
-  const nomAPart = enTest ? 'Échauffement' : 'Back-off'
+  const avecMenton = avecPrise && groupe.series.some((s) => porteUnMenton(groupe, s))
+  // Un échauffement se note dans toutes les séances ; une série plus légère, seulement après du lourd.
+  const types: (readonly [TypeSerie, string])[] = [
+    ['travail', enTest ? 'Tentative' : 'Travail'],
+    ...(enTest || auPoidsDeCorps ? [] : [['backoff', 'Back-off'] as const]),
+    ['montee', 'Échauffement'],
+  ]
   const travail = groupe.series.filter((s) => s.typeSerie !== 'montee')
+  const tenues = groupe.series.filter((s) => estTenue(groupe, s)).length
   const prevu = groupe.series.find((s) => s.prevu)?.prevu
+  const rappels = consignesEnMots({
+    prise: travail[0]?.prise ?? null,
+    pause_s: groupe.pause ?? null,
+    repos_s: groupe.repos ?? null,
+  })
   const numero = rang(groupe.cle)
 
   const changerLigne = (cle: string, modif: Partial<LigneSerie>) =>
@@ -168,10 +191,7 @@ function GroupeExercice({
             aria-label={`Méthode, exercice ${numero}`}
             value={groupe.methode ?? ''}
             onChange={(e) =>
-              changerGroupe(groupe.cle, (g) => ({
-                ...g,
-                methode: (e.target.value || null) as Methode | null,
-              }))
+              changerGroupe(groupe.cle, (g) => changerMethode(g, (e.target.value || null) as Methode | null))
             }
           >
             <option value="">Séries normales</option>
@@ -184,13 +204,18 @@ function GroupeExercice({
         )}
         {prevu && (
           <p className={styles.prevu}>
-            Prévu : {travail.length} × {prevu.reps} · RPE {nombre(prevu.rpe)} ·{' '}
-            {prevu.lest === null ? 'charge à choisir' : charge(prevu.lest, externe)}
+            {[
+              `Prévu : ${travail.length} × ${prevu.duree ? `${prevu.duree} s` : prevu.reps}`,
+              ...(prevu.rpe ? [`RPE ${nombre(prevu.rpe)}`] : []),
+              prevu.lest === null ? 'charge à choisir' : charge(prevu.lest, externe),
+              ...rappels,
+            ].join(' · ')}
           </p>
         )}
         {groupe.methode && (
           <p className={`${styles.prevu} ${styles.aideMethode}`}>
-            {METHODES.find((m) => m.valeur === groupe.methode)?.aide} Ne compte pas dans le max estimé.
+            {METHODES.find((m) => m.valeur === groupe.methode)?.aide}
+            {horsDuMax(groupe.methode) && ' Ne compte pas dans le max estimé.'}
             {avecPrise &&
               groupe.methode === 'cluster' &&
               ' Prise : un bouton par répétition (P pronation, S supination, N neutre), appuie pour changer.'}
@@ -205,11 +230,18 @@ function GroupeExercice({
         <thead>
           <tr>
             <th scope="col">#</th>
-            <th scope="col">Reps</th>
+            <th scope="col">
+              {tenues === 0 ? 'Reps' : tenues === groupe.series.length ? 'Secondes' : 'Reps ou s'}
+            </th>
             {!auPoidsDeCorps && <th scope="col">{externe ? 'Charge (kg)' : 'Lest (kg)'}</th>}
             <th scope="col">RPE</th>
             {avecPrise && <th scope="col">Prise</th>}
-            {avecBackoff && <th scope="col">{nomAPart}</th>}
+            {avecMenton && (
+              <th scope="col" title="Le menton passe-t-il la barre ?">
+                Menton
+              </th>
+            )}
+            <th scope="col">Type</th>
             <th scope="col">Échec</th>
             <th scope="col">
               <span className="sr-only">Actions</span>
@@ -226,19 +258,43 @@ function GroupeExercice({
             >
               <td className={styles.numero}>{i + 1}</td>
               <td>
-                <PasAPas
-                  nom={`Répétitions, série ${i + 1}`}
-                  cran={(sens) => cranSuivant('reps', ligne.reps, sens, ligne.prevu?.reps)}
-                  changer={(valeur) => saisir(ligne.cle, 'reps', valeur)}
-                >
-                  <input
-                    className={ui.champ}
-                    inputMode="numeric"
-                    aria-label={`Répétitions, série ${i + 1}`}
-                    value={ligne.reps}
-                    onChange={(e) => saisir(ligne.cle, 'reps', e.target.value)}
-                  />
-                </PasAPas>
+                {estTenue(groupe, ligne) ? (
+                  <span className={styles.tenue}>
+                    <PasAPas
+                      nom={`Secondes tenues, série ${i + 1}`}
+                      cran={(sens) => cranSuivant('duree', ligne.duree ?? '', sens, ligne.prevu?.duree)}
+                      changer={(duree) => changerLigne(ligne.cle, { duree })}
+                    >
+                      <input
+                        className={ui.champ}
+                        inputMode="numeric"
+                        aria-label={`Secondes tenues, série ${i + 1}`}
+                        value={ligne.duree ?? ''}
+                        onChange={(e) => changerLigne(ligne.cle, { duree: e.target.value })}
+                      />
+                    </PasAPas>
+                    <Chrono
+                      nom={`série ${i + 1}`}
+                      vise={ligne.prevu?.duree}
+                      className={ui.bouton}
+                      noter={(s) => changerLigne(ligne.cle, { duree: String(s) })}
+                    />
+                  </span>
+                ) : (
+                  <PasAPas
+                    nom={`Répétitions, série ${i + 1}`}
+                    cran={(sens) => cranSuivant('reps', ligne.reps, sens, ligne.prevu?.reps)}
+                    changer={(valeur) => saisir(ligne.cle, 'reps', valeur)}
+                  >
+                    <input
+                      className={ui.champ}
+                      inputMode="numeric"
+                      aria-label={`Répétitions, série ${i + 1}`}
+                      value={ligne.reps}
+                      onChange={(e) => saisir(ligne.cle, 'reps', e.target.value)}
+                    />
+                  </PasAPas>
+                )}
               </td>
               {!auPoidsDeCorps && (
                 <td>
@@ -313,19 +369,43 @@ function GroupeExercice({
                   </td>
                 )
               )}
-              {avecBackoff && (
+              {avecMenton && (
                 <td>
-                  <input
-                    type="checkbox"
-                    className={styles.coche}
-                    aria-label={`${nomAPart}, série ${i + 1}`}
-                    checked={ligne.typeSerie === aPart}
-                    onChange={(e) =>
-                      changerLigne(ligne.cle, { typeSerie: e.target.checked ? aPart : 'travail' })
-                    }
-                  />
+                  {porteUnMenton(groupe, ligne) && (
+                    <span className={styles.menton} role="group" aria-label={`Menton, série ${i + 1}`}>
+                      {MENTONS.map((m) => (
+                        <button
+                          key={m.valeur}
+                          type="button"
+                          className={ui.bouton}
+                          aria-pressed={ligne.menton === m.valeur}
+                          onClick={() =>
+                            changerGroupe(groupe.cle, (g) => noterMenton(g, ligne.cle, m.valeur))
+                          }
+                        >
+                          {m.nom}
+                        </button>
+                      ))}
+                    </span>
+                  )}
                 </td>
               )}
+              <td>
+                <select
+                  className={ui.champ}
+                  aria-label={`Type, série ${i + 1}`}
+                  value={ligne.typeSerie}
+                  onChange={(e) =>
+                    changerGroupe(groupe.cle, (g) => changerType(g, ligne.cle, e.target.value as TypeSerie))
+                  }
+                >
+                  {types.map(([valeur, mot]) => (
+                    <option key={valeur} value={valeur}>
+                      {mot}
+                    </option>
+                  ))}
+                </select>
+              </td>
               <td>
                 <input
                   type="checkbox"

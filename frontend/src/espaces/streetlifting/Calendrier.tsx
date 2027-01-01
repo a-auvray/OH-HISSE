@@ -23,6 +23,8 @@ import { groupesDeSeries, natureDuGroupe, prisesDuCluster, titreDe } from './det
 import { EditeurPrevue } from './EditeurPrevue'
 import { ListePeriodes } from './ListePeriodes'
 import { MonteeEnCharge } from './MonteeEnCharge'
+import { METHODES } from './modules'
+import { consignesEnMots, direRenfo, enSeries, parSerie } from './execution'
 import { PanneauPeriode } from './PanneauPeriode'
 import { periodesDuJour, periodesEntre } from './periodes'
 import { rubansDeLaSemaine } from './rubans'
@@ -574,16 +576,25 @@ function Detail({
               {g.series.map((s) => (
                 <li key={s.id} data-echec={s.echec || undefined}>
                   <span>
-                    {s.reps} × {charge(s.lest_kg ?? 0, externe(g.exercice_id))}
+                    {s.methode === 'maintien' ? parSerie(s) : `${s.reps} ×`}{' '}
+                    {charge(s.lest_kg ?? 0, externe(g.exercice_id))}
                   </span>
                   <span>{s.rpe ? `RPE ${nombre(s.rpe)}` : '—'}</span>
                   {s.echec && <span className={styles.echec}>échec</span>}
                   {prisesDuCluster(s) && (
                     <span className={styles.prises}>{prisesDuCluster(s)?.join(' · ')}</span>
                   )}
-                  {s.reps_prevues !== null && s.reps_prevues !== undefined && (
+                  {(consignesEnMots(s).length > 0 || s.menton) && (
+                    <span className={styles.prises}>
+                      {[
+                        ...(prisesDuCluster(s) ? [] : consignesEnMots(s)),
+                        ...(s.menton ? [`menton ${s.menton}`] : []),
+                      ].join(' · ')}
+                    </span>
+                  )}
+                  {(s.duree_prevue_s ?? s.reps_prevues) != null && (
                     <span className={styles.prevu}>
-                      prévu {s.reps_prevues} ×{' '}
+                      prévu {s.duree_prevue_s ? `${s.duree_prevue_s} s` : `${s.reps_prevues} ×`}{' '}
                       {s.lest_prevu_kg === null ? '?' : charge(s.lest_prevu_kg ?? 0, externe(g.exercice_id))}
                     </span>
                   )}
@@ -695,13 +706,17 @@ function DetailPrevue({
                 {raison}
               </p>
             ))}
-            <MonteeEnCharge paliers={prevue.echauffement} />
+            <MonteeEnCharge paliers={prevue.echauffement} test={prevue.type_seance === 'test'} />
             <ul className={styles.programme}>
               {prevue.exercices.map((e, i) => (
                 <li key={i}>
                   <span className={ui.etiquette}>{exercice(e.exercice_id)?.nom}</span>
                   <span>
-                    {e.series} × {e.reps}
+                    {enSeries(e)}
+                    {[METHODES.find((m) => m.valeur === e.methode)?.nom.toLowerCase(), ...consignesEnMots(e)]
+                      .filter(Boolean)
+                      .map((mot) => ` · ${mot}`)
+                      .join('')}
                     {e.charge_kg != null &&
                       ` · ${charge(e.charge_kg, exercice(e.exercice_id)?.charge_externe)}`}
                     {e.rpe_cible != null && ` · RPE ${nombre(e.rpe_cible)}`}
@@ -717,7 +732,7 @@ function DetailPrevue({
               {(prevue.renfo ?? []).map((r) => (
                 <li key={r.exercice_id}>
                   <span className={ui.etiquette}>{r.exercice}</span>
-                  <span>{r.series} séries</span>
+                  <span>{direRenfo(r).slice(r.exercice.length + 2)}</span>
                 </li>
               ))}
             </ul>

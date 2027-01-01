@@ -1,0 +1,91 @@
+.suivi {
+  display: grid;
+  gap: 28px;
+  max-width: 76ch;
+}
+
+.suivi h3,
+.suivi h4,
+.suivi p {
+  margin: 0;
+}
+
+.suivi h3 {
+  font-size: 1.15rem;
+}
+
+.suivi p {
+  margin-top: 4px;
+  font-size: 1.05rem;
+}
+
+.suivi h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.suivi h4::first-letter {
+  text-transform: uppercase;
+}
+
+.suivi ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+}
+
+.suivi li {
+  display: grid;
+  grid-template-columns: 4.6em minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+}
+
+.suivi li > span:first-child {
+  color: var(--texte-doux);
+}
+
+.suivi li b {
+  grid-column: 2;
+  font-weight: 600;
+}
+
+/* Deux prises côte à côte, à la même échelle : la plus longue barre se voit. */
+.prises {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px 28px;
+  margin-top: 14px;
+}
+
+.prises li > i {
+  height: 8px;
+  min-width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: currentColor;
+}
+
+.cases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Plein : il passe. À moitié : limite. Vide : il ne passe pas. Le texte à côté dit la même chose. */
+.cases i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+}
+
+.cases i[data-quoi='oui'] {
+  background: currentColor;
+}
+
+.cases i[data-quoi='limite'] {
+  background: linear-gradient(to top, currentColor 50%, transparent 50%);
+}
