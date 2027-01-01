@@ -34,9 +34,11 @@ describe('Analyse, thème Papier', () => {
   it('résume le 1RM, le meilleur et la progression', async () => {
     rendre(<AnalysePapier />)
 
-    // Le dernier 1RM est aussi le meilleur : le chiffre apparaît deux fois.
-    expect(await screen.findAllByText('+41,5 kg', { selector: 'dd' })).toHaveLength(2)
-    expect(screen.getByText('+6 kg', { selector: 'dd' })).toBeInTheDocument()
+    // Le dernier 1RM est aussi le meilleur : le chiffre une fois, la phrase dit le reste.
+    expect(await screen.findAllByText('+41,5 kg', { selector: 'dd' })).toHaveLength(1)
+    expect(document.querySelector('[data-reponse]')).toHaveTextContent(
+      'Oui, +6 kg depuis le 4 nov. C’est ton record.',
+    )
   })
 
   it('écrit le 1RM d’un exercice à charge externe sans « + » ni lest, la progression gardant son signe', async () => {
@@ -49,8 +51,8 @@ describe('Analyse, thème Papier', () => {
     })
     rendre(<AnalysePapier />)
 
-    expect(await screen.findAllByText('126,5 kg', { selector: 'dd' })).toHaveLength(2)
-    expect(screen.getByText('+6,5 kg', { selector: 'dd' })).toBeInTheDocument()
+    expect(await screen.findAllByText('126,5 kg', { selector: 'dd' })).toHaveLength(1)
+    expect(document.querySelector('[data-reponse]')).toHaveTextContent('Oui, +6,5 kg depuis le 4 nov.')
     expect(screen.getByText(/1RM estimé · kg à la barre/)).toBeInTheDocument()
     expect(screen.queryByText(/lest/)).not.toBeInTheDocument()
   })

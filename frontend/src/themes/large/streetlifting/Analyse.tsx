@@ -120,7 +120,11 @@ export function AnalyseLarge() {
           <p className={styles.quoi}>{lecture?.quoi ?? ''}</p>
         </div>
         {lecture && lecture.details.length > 0 && (
-          <Depliant titre={lu?.genre === 'objectif' ? 'L’objectif' : a.periode === 'seance' ? 'La séance' : 'Le détail'}>
+          <Depliant
+            titre={
+              lu?.genre === 'objectif' ? 'L’objectif' : a.periode === 'seance' ? 'La séance' : 'Le détail'
+            }
+          >
             <ul className={styles.details}>
               {lecture.details.map((d) => (
                 <li key={d}>{d}</li>

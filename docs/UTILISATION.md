@@ -98,6 +98,8 @@ bloc, un par mouvement, sont créés dans **Objectifs** et rattachés, ou retrou
 4. Une séance déjà notée se corrige depuis le calendrier.
 5. **Colorier une période** (en haut du calendrier) : glisse du premier au dernier jour, ou touche le premier puis le dernier, et écris pourquoi (« Pologne : pas de salle »). Les séances de ces jours ne bougent pas. Pour la modifier ou l'effacer, clique son nom.
 5. Une séance prévue se **décale** : glisse-la vers un autre jour, ou ouvre-la et choisis une date. Tu peux aussi l'abandonner, et annuler. Une séance manquée reste affichée « à rattraper » jusqu'à ta décision.
+6. Survole une séance (ou va dessus au clavier) pour la **modifier**, la **déplacer** ou la **supprimer**. Une séance
+   supprimée se récupère avec « Annuler », ou plus tard dans la liste des supprimées du mois.
 
 ## Vie courante
 
@@ -113,10 +115,12 @@ Si le service ne répond pas, les dernières données en cache sont affichées e
 
 « Le large » est le thème par défaut : ta côte, à l'heure et à la météo du moment. Sur l'accueil, la molette fait défiler
 la journée (le ciel, la marée et le danger suivent), et on voyage d'un espace à l'autre en tirant le paysage, avec les
-flèches du clavier ou d'un clic. Échap ramène à l'accueil.
+flèches du clavier ou d'un clic. Échap, ou tirer la page, ramène à l'accueil.
 
 Le bouton en bas à droite de l'écran ouvre les réglages : le thème (Papier, Estampe, Matière et Classique sont toujours
-là) et le niveau d'animation. Ton choix est mémorisé.
+là), le niveau d'animation et, pour Le large, le ciel du décor : en direct, grand beau, coucher de soleil, tempête, nuit
+étoilée ou brume du matin. Ton choix est mémorisé. Le ciel choisi ne change que le décor : les conditions en mer restent
+les vraies.
 
 ## Mon compte
 

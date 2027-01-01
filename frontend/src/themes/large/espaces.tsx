@@ -28,5 +28,7 @@ export const EspaceVieCouranteLarge = () => <EspaceVieCouranteCommun Coque={Coqu
 const vuesMarine = { Conditions: ConditionsLarge }
 export const EspaceMarineLarge = () => <EspaceMarineCommun Coque={Coque} vues={vuesMarine} />
 const vuesObjectifs = { Objectifs: ObjectifsLarge }
+// Dans ce morceau exprès : il se charge avec les espaces, jamais au départ.
+// oxlint-disable-next-line react/only-export-components
 export { lireDAvance } from './avance'
 export const EspaceObjectifsLarge = () => <EspaceObjectifsCommun Coque={Coque} vues={vuesObjectifs} />

@@ -18,7 +18,9 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: max(300px, calc(386 * var(--u))) minmax(0, 1fr) calc(262 * var(--u)) calc(530 * var(--u));
+  grid-template-columns: max(300px, calc(386 * var(--u))) minmax(0, 1fr) calc(262 * var(--u)) calc(
+      530 * var(--u)
+    );
   grid-template-rows: minmax(min-content, 1fr) repeat(4, auto);
   gap: calc(14 * var(--u)) calc(50 * var(--u));
   height: 100%;

@@ -24,7 +24,6 @@ export interface Etat {
   /** Le soleil ou la lune à l'écran : position, rayon (0 : derrière soi). */
   astre: [number, number, number]
   miroitement: number
-  anneau: number
   navire: Quatre
   bouee: Quatre
   danger: Couleur
@@ -47,7 +46,7 @@ export interface Etat {
   /** L'ombre des textes sur le monde ; null : la lumière nue, celle qu'on mesure. */
   ombres: Ombres | null
   /** La tempête seulement : azimut, graine, trait et lueur de la foudre ; œil, rafale, phare, houle ; et les vagues. */
-  tempete: { foudre: Quatre; mer: Quatre; houle: Float32Array } | null
+  tempete: { foudre: Quatre; mer: Quatre; flotte: Quatre; houle: Float32Array } | null
 }
 
 /** Les luminances peintes à l'écran, en petit : de quoi choisir l'encre d'un texte. */
@@ -373,7 +372,7 @@ export class Peintre {
     gl.uniform3f(u('uNd'), ...e.filtre)
     gl.uniform4f(u('uCam'), ...e.camera, 0)
     gl.uniform4f(u('uA'), l.nuit, e.couverture, e.vagues, e.phase)
-    gl.uniform4f(u('uLune'), l.rayon, l.lune ? 1 : 0, e.miroitement, e.anneau)
+    gl.uniform3f(u('uLune'), l.rayon, l.lune ? 1 : 0, e.miroitement)
     gl.uniform3f(u('uAs'), ...e.astre)
     gl.uniform3fv(u('uC'), l.couleurs.flat())
     gl.uniform3fv(u('uS'), l.direction)
@@ -410,6 +409,7 @@ export class Peintre {
     if (e.tempete) {
       gl.uniform4fv(u('uFo'), e.tempete.foudre)
       gl.uniform4fv(u('uHo'), e.tempete.mer)
+      gl.uniform4fv(u('uGe'), e.tempete.flotte)
       gl.uniform4fv(u('uOn'), e.tempete.houle)
     }
   }

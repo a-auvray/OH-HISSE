@@ -8,12 +8,12 @@ precision highp float;
 #endif
 uniform vec2 uR,uP;
 uniform float uT,uYl,uVoile;uniform vec3 uNd;
-uniform vec4 uCam,uA,uShip,uBuoy,uHero,uHp,uGoal,uLune;
+uniform vec4 uCam,uA,uShip,uBuoy,uHero,uHp,uGoal;uniform vec3 uLune;
 uniform vec3 uS,uSc,uC[8],uDg,uInk,uAs,uMa;
 uniform vec4 uMt,uPav; // pluie, neige, brume, éclair ; pavillon du grand mât
 uniform vec4 uMain,uSi[24],uRo[4],uBu[3];uniform float uVa[4];uniform ivec3 uNb; // la main, et ce qu'elle laisse (main.ts)
 uniform vec3 uBal;uniform vec4 uNu;uniform float uNe; // balancements ; lune sous le voile : place, rayon, force, éclat
-uniform vec4 uOm[12];uniform float uOf[12];uniform int uNo; // l'ombre des textes (ombres.ts)
+uniform vec4 uOm[20];uniform float uOf[20];uniform int uNo; // l'ombre des textes (ombres.ts)
 uniform sampler2D uN,uX,uPe;
 out vec4 o;
 #define F .83
@@ -27,7 +27,7 @@ out vec4 o;
 #define cT uC[7]
 #ifdef TEMPETE
 uniform vec4 uFo,uHo; // la foudre : azimut, graine, force du trait, lueur ; la mer : œil, rafale, angle du phare, houle
-uniform vec4 uOn[4]; // les quatre houles : vecteur d'onde, phase, hauteur
+uniform vec4 uOn[9],uGe; // les lames : trois phases, une hauteur ; ce qui flotte : distance du navire, de la bouée, gerbe à l'étrave
 #define FL (vec3(.56,.70,1.)*uFo.w)
 #else
 #define FL vec3(0)
@@ -120,15 +120,6 @@ void astre(vec2 p,vec3 lu,inout vec3 c,float voile){ // en coordonnées d'écran
     c+=uSc*(m*(1.9-.5*q*q)+exp(-max(q-1.,0.)*.9)*.55+exp(-max(q-1.,0.)*.22)*.10)*voile;
   }
 }
-void anneau(vec2 p,inout vec3 c){
-  if(uAs.z<=0.)return;
-  vec2 l=(p-uAs.xy)/uAs.z;
-  float q=length(l),px=1.4/uR.y/uAs.z,a=fract(atan(l.x,l.y)/6.2832);
-  float r=abs(q-1.62),e=smoothstep(.034+px,.034-px,r),v=uLune.w;
-  float on=step(a,v);
-  c+=vec3(1.,.93,.78)*(e*(on*.85+.12)+on*exp(-r*7.)*.10)*smoothstep(0.,.3,v);
-  float b=v*6.2832;c+=vec3(1.,.9,.7)*smoothstep(.10,.06,length(l-vec2(sin(b),cos(b))*1.62))*smoothstep(0.,.3,v);
-}
 // --- trois-mâts : q en hauteurs de coque, étrave à droite, flottaison y=0
 float sdB(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 float sdL(vec2 p,vec2 a,vec2 b){vec2 u=p-a,v=b-a;return length(u-v*clamp(dot(u,v)/dot(v,v),0.,1.));}
@@ -168,7 +159,7 @@ vec4 navire(vec2 q,float px,float net){ // net : 0 au loin (gréement, sabords),
   float a=smoothstep(px,-px,dc*.86);
   float nuit=uHp.w;
   vec3 c=vec3(0);
-  vec3 amb=cM*.55+cH*.35+cL*.12+FL*.55;
+  vec3 amb=cM*.55+cH*.35+cL*.12+FL*.16; // sous l'éclair, une silhouette
   if(a>0.){
     float bl=smoothstep(.082+px,.082-px,q.y);
     float li=smoothstep(.009+px,.009-px,abs(q.y-.098));
@@ -302,7 +293,7 @@ vec4 navire(vec2 q,float px,float net){ // net : 0 au loin (gréement, sabords),
     float sx=clamp(uS.x*2.4,-1.,1.);
     float contre=max(0.,dot(normalize(vec2(uS.x,uS.z)),vec2(-.55,.83)));
     vec3 tb=cM*.36+cH*.50+cL*.30,tr=cG*(.30+contre*.8);
-    vec3 fn=nuit*vec3(.105,.088,.062)+FL*.42;
+    vec3 fn=nuit*vec3(.105,.088,.062)+FL*.14;
     // une voile gonflée : un bord prend la lumière, le creux la garde, les laizes la strient
     float nx=clamp(xs/wl,-1.,1.);
     float ecl=.60+.34*nx*sx+.24*fv-.26*nx*nx;
@@ -405,34 +396,25 @@ vec4 bouee(vec2 q,float px){
 #endif
 }
 #ifdef TEMPETE
-// la distance à l'œil d'un point posé sur l'eau à la hauteur y de l'écran
-float auPied(float y){return 1.55/max(.004,sin(-uCam.y-atan(y*F)));}
+// Ce qui flotte dans la tempête ; la mer le pose entre ses lames (gros_temps). Pas de reflet sur une eau hachée.
+vec4 laBouee(vec2 q){return uBuoy.w>.01?bouee((q-uBuoy.xy)/uBuoy.z,1.3/uR.y/uBuoy.z)*vec4(1,1,1,uBuoy.w):vec4(0);}
+vec4 leNavire(vec2 q){
+#ifdef NAVIRE
+  if(q.x>uShip.x+uShip.z*2.6)return vec4(0);
+  // il tourne autour de son milieu : tangage
+  vec2 z=(q-uShip.xy)/uShip.z,m=vec2(-2.5,.2);float t=-uBal.y*(1.-uShip.w),ct=cos(t),st=sin(t);
+  z=m+mat2(ct,-st,st,ct)*(z-m);
+  return navire(z,1.3/uR.y/uShip.z,uShip.w);
+#else
+  return vec4(0);
 #endif
+}
+#else
 // Le navire et la bouée, ou leur reflet : un seul calcul par pixel, selon qu'on est au-dessus de leur
 // flottaison ou dessous. n : la pente de l'eau ici ; s : ce que l'eau profonde laisse voir du reflet.
 void poser(vec2 q,vec2 n,float s,float loin,inout vec3 c){
 #if defined(NAVIRE)||defined(BOUEE)
   float ond=.0025*sin(q.x*40.+uT*1.3)+.002*sin(q.x*90.-uT);
-#ifdef TEMPETE
-  // plus de reflet sur une mer hachée : une lame plus proche que la coque passe devant
-  if(uBuoy.w>.01){
-    vec4 b=bouee((q-uBuoy.xy)/uBuoy.z,1.3/uR.y/uBuoy.z);float d=auPied(uBuoy.y);
-    c=mix(c,b.rgb,b.a*uBuoy.w*smoothstep(d*.80,d*.93,loin));
-  }
-  if(q.x<uShip.x+uShip.z*2.){
-    vec2 z=(q-uShip.xy)/uShip.z;
-    z=vec2(z.x,z.y+uBal.z)+(z.yx+vec2(0.,2.6))*vec2(-uBal.y,uBal.y)*(1.-uShip.w);
-    vec4 b=navire(z,1.3/uR.y/uShip.z,uShip.w);float d=auPied(uShip.y),de=smoothstep(d*.80,d*.93,loin);
-    c=mix(c,b.rgb,b.a*max(uShip.w,de*smoothstep(-.34,-.10,z.y))); // la mer lave le bas de la coque
-    if(uShip.w<.5&&z.y<1.4&&z.y>-.5){ // la mer se brise contre lui : une gerbe à l'étrave, l'écume le long du bord
-      float e=texture(uN,vec2(z.x*.34+uT*.05,z.y*.5-uT*.09)).r*.6+texture(uN,vec2(z.x*1.1+uT*.11,z.y*1.4-uT*.21)).a*.4;
-      float bo=smoothstep(-5.7,-5.2,z.x)*smoothstep(.75,.2,z.x),ge=exp(-pow((z.x-.18)*1.5,2.))*(.55+.45*sin(uT*1.05));
-      float ec=smoothstep(.40,.72,e+(.05+.10*bo+.75*ge)-abs(z.y-.02)*mix(2.6,.95,ge))*max(bo,ge);
-      c=mix(c,cL*.85+cH*.45+vec3(.02,.026,.034)*uHp.w+FL*.45,ec*de*.85);
-    }
-  }
-  return;
-#endif
   if(uBuoy.w>.01){
     float db=uBuoy.y-q.y;bool sous=db>0.;
     vec2 k=sous?vec2(q.x+n.x*(.03+.16*db),uBuoy.y+db+n.y*(.03+.9*db)):q;
@@ -448,10 +430,9 @@ void poser(vec2 q,vec2 n,float s,float loin,inout vec3 c){
     vec4 b=navire(z,(sous?.004+dz*.06:1.3/uR.y)/uShip.z,uShip.w);
     c=mix(c,b.rgb*(sous?.8:1.),b.a*(sous?.72*exp(-dz*2.4/max(uShip.z*3.,.2))*s:1.));
   }
-#else
-  
 #endif
 }
+#endif
 vec3 voiles(vec2 a,vec3 c){
 #ifdef DETAILS
  // trois voiliers sur l'horizon, qui font route
@@ -792,8 +773,7 @@ void main(){
     float haut=smoothstep(.46,.54,uP.y),su=1.;vec2 pn=vec2(0);
 #ifdef TEMPETE
     if(haut<.5){
-      float loin;c=gros_temps(d,q,yh,loin);
-      if(uP.y<.6)poser(q,pn,su,loin,c);
+      float loin;c=gros_temps(d,q,yh,lu,loin);
       c+=faisceau(d,loin);
     }
 #ifdef HAUT
@@ -809,7 +789,6 @@ void main(){
       astre(q,lu,c,(1.-n.a*.8)*smoothstep(.5,0.,uNu.w));
       c=mix(c,n.rgb,n.a);
       if(haut>.5)c=cimes(d,c);
-      if(uLune.w>.01)anneau(q,c);
 #ifndef TEMPETE
       if(haut<.5){
         float az=atan(d.x,d.z),hc=cote(az);

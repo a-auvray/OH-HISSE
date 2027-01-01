@@ -57,8 +57,8 @@ const TEMPETES = table([
   [6.4, '#060a16 #111a2c #202d3c #a9c0e8 #3f5068 #0a101c #081a22 #02050a', 0.26],
   [8.0, '#141a30 #2c2f48 #5e5266 #e0a0a0 #6a6078 #141a2c #0d2630 #070a12', 0.42],
   [9.0, '#262e42 #4c4c62 #927a78 #ffb48c #9a8a90 #202636 #12333c #0c131a', 0.7],
-  [10.8, '#2a3942 #4a5d64 #76888a #ffe9c4 #87979a #1d2a32 #0f3b42 #121e26', 0.72],
-  [13, '#2c3c46 #4e626a #74878a #fff2d2 #8c9ea0 #1e2b33 #0e3d44 #14222a', 0.8],
+  [10.8, '#17252d #364a55 #668084 #fdf3de #8ca2a5 #0f1a20 #0b3b44 #0e181f', 0.92],
+  [13, '#16242c #344a54 #62808a #f4fff9 #8fa8ae #0d171d #0a3d46 #0d1920', 1],
   [15.3, '#2b3742 #545c62 #8c8474 #ffdc9c #a09684 #202932 #10383e #141d24', 0.82],
   [16.5, '#252640 #4b3f58 #a0684e #ff8f3e #8e6670 #1d1c30 #122c38 #0c0f18', 0.95],
   [17.15, '#1a1c3c #3a2f52 #8c5048 #ff6e2c #775066 #151529 #0f2433 #09080f', 0.95],
@@ -208,6 +208,8 @@ export function momentDuJour(
 /** La lumière de la tempête au même moment ; `degage` : 1 au-dessus des nuages, où le ciel reste celui de l'heure. */
 export function lumiereDeTempete({ reference, hausse }: Instant, degage = 0): Lumiere {
   const l = lumiere(reference, hausse, TEMPETES)
+  // La lune se tient un peu plus bas que par temps clair : dans la déchirure, sous les textes du haut.
+  if (l.lune) l.direction = [l.direction[0], 0.05 + l.direction[1] * 0.8, l.direction[2]]
   if (degage <= 0) return l
   // Là-haut le bleu est profond, même à midi : on lit les pages à l'encre claire, et la foudre se voit.
   const claire = ternir(lumiere(reference, hausse), 0.16)

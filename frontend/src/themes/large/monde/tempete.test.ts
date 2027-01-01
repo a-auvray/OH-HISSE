@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { dessin, paliers } from './dessins'
 import { Orage, REPIT } from './foudre'
-import { hauteurDEau, houleA } from './houle'
+import { hauteurDEau, houleA, LAMES } from './houle'
 import { Ombres, OMBRES_MAX, rangees, regrouper, type Zone } from './ombres'
 
 /** Un hasard qui se répète d'un test à l'autre. */
@@ -60,13 +60,15 @@ describe('la houle', () => {
       bas = Math.min(bas, y)
     }
     expect(haut - bas).toBeGreaterThan(2.5)
-    expect(haut - bas).toBeLessThan(6)
+    expect(haut - bas).toBeLessThan(9)
     expect(Math.abs(somme / 6000)).toBeLessThan(0.35)
   })
 
   it('se calme en sobre', () => {
-    expect(Math.abs(hauteurDEau(houleA(7, 0.5), 0, 50))).toBeCloseTo(
-      Math.abs(hauteurDEau(houleA(7), 0, 50)) / 2,
+    // Autour de son niveau moyen, la lame est deux fois moins haute.
+    const [, niveau] = LAMES[0]!
+    expect(hauteurDEau(houleA(7, 0.5), 0, 50) - niveau).toBeCloseTo(
+      (hauteurDEau(houleA(7), 0, 50) - niveau) / 2,
     )
   })
 })

@@ -12,15 +12,20 @@ export interface Zone {
   droite: number
   bas: number
   sens: 1 | -1
+  /** Une ombre plus légère, pour les très grandes lettres ; 1 si rien n'est dit. */
+  force?: number
 }
 
 /** Autant de zones que le dessin en sait tenir, celles qui s'effacent comprises. */
-export const OMBRES_MAX = 12
+export const OMBRES_MAX = 20
+/** Autant de groupes de textes, d'ordinaire ; la tempête, où chaque texte a son ombre, en demande plus. */
+const GROUPES = 6
 /** Plus près que cela, deux textes partagent la même ombre. */
 const VOISINS = 30
 
 const seTouchent = (a: Zone, b: Zone, ecart: number): boolean =>
   a.sens === b.sens &&
+  a.force === b.force &&
   a.gauche - ecart < b.droite &&
   b.gauche - ecart < a.droite &&
   a.haut - ecart < b.bas &&
@@ -51,10 +56,11 @@ const unir = (a: Zone, b: Zone): Zone => ({
   droite: Math.max(a.droite, b.droite),
   bas: Math.max(a.bas, b.bas),
   sens: a.sens,
+  force: a.force,
 })
 
 /** Rassemble les textes voisins, jusqu'à tenir dans `max` zones. */
-export function regrouper(zones: readonly Zone[], max = OMBRES_MAX / 2): Zone[] {
+export function regrouper(zones: readonly Zone[], max = GROUPES): Zone[] {
   let groupes = [...zones]
   for (let ecart = VOISINS; ; ecart *= 1.6) {
     for (let i = 0; i < groupes.length; i++)
@@ -86,6 +92,7 @@ interface Ombre {
 
 const memes = (a: Zone, b: Zone): boolean =>
   a.sens === b.sens &&
+  a.force === b.force &&
   Math.abs(a.gauche - b.gauche) +
     Math.abs(a.haut - b.haut) +
     Math.abs(a.droite - b.droite) +
@@ -99,9 +106,9 @@ export class Ombres {
   readonly forces = new Float32Array(OMBRES_MAX)
   nombre = 0
 
-  vouloir(zones: readonly Zone[]): void {
+  vouloir(zones: readonly Zone[], max = GROUPES): void {
     for (const o of this.liste) o.cible = 0
-    for (const zone of regrouper(zones)) {
+    for (const zone of regrouper(zones, max)) {
       const deja = this.liste.find((o) => memes(o.zone, zone))
       if (deja) Object.assign(deja, { zone, cible: 1 })
       else this.liste.push({ zone, force: 0, cible: 1 })
@@ -126,7 +133,7 @@ export class Ombres {
         ],
         i * 4,
       )
-      this.forces[i] = force * presence * z.sens
+      this.forces[i] = force * presence * z.sens * (z.force ?? 1)
     })
   }
 }

@@ -19,126 +19,170 @@ vec2 eclair(vec2 a,float px){
   return vec2(t,l*smoothstep(-.01,.02,y))*smoothstep(h+.018,h-.075,y); // il sort du nuage, sans arête
 }
 // Le plafond. fin : 1 pour le ciel qu'on regarde, 0 pour son reflet dans l'eau.
+// La trouée : où le soleil ou la lune déchire les nuages ; toute la lumière du tableau vient de là.
+vec2 trouee(){return vec2(clamp(atan(uS.x,uS.z),-.60,.60),clamp(uS.y,.115,.30));}
 vec3 plafond_bas(vec3 d,float fin){
   float e=max(d.y,0.),az=atan(d.x,d.z);
-  vec2 u=d.xz/(e+.15)*.135,v=vec2(uT*.0085,-uT*.0036);
+  vec2 u=d.xz/(e+.15)*.135,v=vec2(uT*.0085,-uT*.0036),g=vec2(az,e)-trouee();
   float a=textureLod(uN,u*.36+v*.55,0.).r,b=texture(uN,u*.92+v+a*.35).r,n=a*.55+b*.45;
   // le ventre des nuages : des rouleaux, éclairés du côté de la trouée
-  vec2 g=vec2(az-uS.x*.0-clamp(atan(uS.x,uS.z),-.62,.62),e-.235);
   vec2 so=normalize(vec2(-g.x,.35))*.045;
   float n2=texture(uN,(u+so)*.36+v*.55).r*.55+texture(uN,(u+so)*.92+v+a*.35).r*.45;
   float c=0.;if(fin>0.){c=texture(uN,u*2.6+v*1.9+b*.30).r*.7+texture(uN,u*6.3+v*3.1+b*.4).r*.3;n+=(c-.5)*.26;}
-  float l=clamp((n2-n)*5.2+.36+(c-.5)*.55,0.,1.);
-  vec3 k=mix(cS,cL,l*l*(3.-2.*l)*.85);
-  k*=.62+.62*smoothstep(.80,.25,n);
-  // la trouée et ses bords d'argent ; dessous, la lumière tombe en rais
-  float ou=exp(-dot(g*vec2(2.5,8.5),g*vec2(2.5,8.5)));
-  float tr=smoothstep(.50,.98,ou*.95+(.52-n)*1.5);
-  k+=cG*ou*(.10+.55*l*l);
+  float l=clamp((n2-n)*6.4+.34+(c-.5)*.7,0.,1.);
+  float pres=exp(-dot(g*vec2(1.5,3.4),g*vec2(1.5,3.4))); // la part de lumière qui arrive jusqu'ici
+  vec3 k=mix(cS,cL,l*l*(3.-2.*l)*(.20+.78*pres));
+  k*=.42+.72*smoothstep(.80,.25,n);
+  // la trouée, déchirée, et ses bords d'argent
+  vec2 h=g*vec2(3.1,11.);float ou=exp(-dot(h,h)),tr=fin>0.?smoothstep(.48,.92,ou*.95+(.52-n)*2.6):ou*.7; // dans l'eau, une lueur sans bord
+  k+=cG*(pres*(.04+.34*l*l)+ou*.10);
+  k+=cG*smoothstep(.0,.5,tr)*smoothstep(1.,.5,tr)*.42*fin;
   // en plein midi la trouée serait un trou blanc : son éclat est retenu, sa matière reste
-  float eg=min(1.,.36/max(dot(cG,vec3(.2126,.7152,.0722)),.01));
-  k=mix(k,(cG*(.62+.5*ou)+cH*.45)*eg*(.62+.62*l),tr);
-  if(fin>0.&&g.y<.03){
-    float r=textureLod(uN,vec2(g.x/(.42-g.y*1.25)*.62,.41+uT*.0016),1.).r;
-    k+=cG*smoothstep(.40,.78,r)*exp(-g.x*g.x*5.)*smoothstep(.03,-.05,g.y)*smoothstep(-.30,-.06,g.y)*.30;
-  }
-  // au loin, des rideaux de pluie descendent jusqu'à l'eau
-  float p=textureLod(uN,vec2(az*.62+e*.55+uT*.0035,.19),0.).r*.7+textureLod(uN,vec2(az*2.3+e*.8+uT*.006,.57),0.).r*.3;
-  float ho=exp(-e*8.5);
-  k=mix(k,cH*(.55+.75*smoothstep(.68,.34,p))+cG*ou*.2,ho*.92);
+  float eg=min(1.,.62/max(dot(cG,vec3(.2126,.7152,.0722)),.01));
+  k=mix(k,(cG*(.62+1.25*ou)+cH*.2)*eg*(.45+1.1*mix(.5,c,fin)),tr);
+  // au loin, des rideaux de pluie descendent jusqu'à l'eau ; sous la trouée, ils prennent la lumière
+  float x=az+e*.42,p=textureLod(uN,vec2(x*.62+uT*.0035,.19),0.).r*.7+textureLod(uN,vec2(x*2.3+uT*.006,.57),0.).r*.3;
+  float ho=exp(-e*9.5),ri=exp(-g.x*g.x*7.);
+  k=mix(k,cH*(.42+.70*smoothstep(.68,.34,p)),ho*.88);
+  if(fin>0.){
+    float r=textureLod(uN,vec2((g.x+e*.42)/(.40-g.y*1.1)*.60,.41+uT*.0016),1.).r;
+    k+=cG*ri*smoothstep(.03,-.05,g.y)*(.07+.62*smoothstep(.42,.74,r))*eg;
+  }else k+=cG*ri*ho*.22;
   // la foudre s'allume dans l'épaisseur : le relief du nuage se voit en transparence
   vec2 f=vec2(az-uFo.x,e-.30)*vec2(1.25,2.6);
-  float lu=exp(-dot(f,f)*2.6);
-  k+=FL*(lu*(.06+1.05*smoothstep(.72,.30,n)*(.4+.6*l))+.055*(.4+l));
-  return k;
+  return k+FL*(exp(-dot(f,f)*2.6)*(.06+1.05*smoothstep(.72,.30,n)*(.4+.6*l))+.055*(.4+l));
 }
-float relief(vec2 p){
-  float h=0.;
-  for(int i=0;i<4;i++)h+=uOn[i].w*(exp(sin(dot(uOn[i].xy,p)+uOn[i].z)-1.)-.466);
-  return h;
+// --- la mer : des lames en plans, de la plus proche à la plus lointaine (houle.ts : mêmes nombres, même profil)
+const vec3 LA[9]=vec3[](vec3(6.5,.72,13.),vec3(11.,.70,19.),vec3(20.,.55,27.),vec3(37.,.10,37.),vec3(62.,0.,56.),vec3(105.,0.,78.),vec3(180.,0.,104.),vec3(330.,0.,150.),vec3(640.,0.,190.));
+float cime(float p){float s=sin((p-.5*(1.-cos(p)))*.5);return 1.25-2.*sqrt(s*s+.012);}
+float profil(int k,float s){
+  float w=6.28319/LA[k].z;vec4 h=uOn[k];
+  return LA[k].y+h.w*(cime(w*s+h.x)+.34*cime(w*s*2.6247+h.y)+.30*cime(w*s*1.7544+h.z));
 }
-vec2 pente(vec2 p){
-  vec2 g=vec2(0);
-  for(int i=0;i<4;i++){float t=dot(uOn[i].xy,p)+uOn[i].z;g+=uOn[i].w*exp(sin(t)-1.)*cos(t)*uOn[i].xy;}
-  return g;
+vec3 retenir(vec3 c,float m){float l=dot(c,vec3(.2126,.7152,.0722));return l<.13?c:c*(.13+m*(1.-exp((.13-l)/m)))/l;}
+float vers(float az){float a=(az-trouee().x)*1.5;return exp(-a*a);}
+// La dentelle d'écume : des mailles étirées. Rend la distance au bord de la maille (0 : sur le fil).
+float mailles(vec2 u){
+  vec2 i=floor(u),f=fract(u);float a=9.,b=9.;
+  for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){
+    vec2 g=vec2(x,y);float r=h1(i+g);vec2 q=g+vec2(r,fract(r*57.31))-f;float d=dot(q,q);
+    if(d<a){b=a;a=d;}else if(d<b)b=d;
+  }
+  return sqrt(b)-sqrt(a);
 }
-// Le grand jour ne passe pas : une lumière de tempête reste une lumière retenue.
-vec3 retenir(vec3 c){float l=dot(c,vec3(.2126,.7152,.0722));return l<.13?c:c*(.13+.26*(1.-exp((.13-l)/.26)))/l;}
-float bosse(vec2 p,float lod){return (textureLod(uN,p*.0145+vec2(uT*.005,uT*.009),lod).r-.5)*1.5*uHo.w;}
-// La mer démontée et le ciel derrière elle. loin : à quelle distance est l'eau (1e4 : c'est le ciel).
-vec3 gros_temps(vec3 d,vec2 p,float yh,out float loin){
+// Une lame, à v mètres sous sa crête. s : le long de la lame ; pe : sa pente ; hr : sa hauteur ici ; px : un pixel.
+vec3 lame(int k,vec3 d,float s,float v,float az,float pe,float hr,float px,float le,vec2 rem){
+  float A=uOn[k].w,w=6.28319/LA[k].z,fk=float(k),loin=smoothstep(1.,7.,fk),ve=vers(az);
+  float u=v/(A+.35);                          // sous la crête : 0 en haut, 1 et plus au pied
+  // où en est-on du déferlement : la crête la plus proche, et ce qu'elle a laissé derrière elle
+  float ph=w*s+uOn[k].x,id=floor(ph/6.28319+.5),pa=ph-u*.55+(texture(uN,vec2(s*.05/A,u*.21+fk*.3)).r-.5)*2.4,ap=fract(pa/6.28319)*6.28319;
+  float br=smoothstep(.25,.75,h1(vec2(id,fk*7.+1.)))*.75+.25,bp=(smoothstep(.25,.75,h1(vec2(floor(pa/6.28319),fk*7.+1.)))*.75+.25)*smoothstep(0.,.55,ap);
+  float haut=smoothstep(.15,1.05,hr);
+  float eg=2.6/(A+.35);                       // la maille du dessin suit la taille de la lame
+  vec2 m=vec2(s*eg,v*eg-uT*.13*sqrt(eg));      // l'écume glisse sur le dos
+  m.x+=.55*sin(m.y*.9+s*eg*.35)+m.y*.45;
+  vec2 n=(texture(uN,m*vec2(.052,.090)+vec2(uT*.006,-uT*.012)).gb-.5)*1.25+(texture(uN,m*vec2(.17,.27)+vec2(uT*.017,-uT*.02)).gb-.5)*.70+(texture(uN,m*vec2(.55,.8)+vec2(-uT*.04,uT*.03)).gb-.5)*.24;
+  n*=mix(1.,.55,loin);n+=rem;
+  float inc=mix(.62,.26,smoothstep(0.,1.6,u)); // la face se couche vers son pied
+  vec3 N=normalize(vec3(n.x-pe*.55,1.,-inc+n.y)),R=reflect(d,N);R=normalize(vec3(R.x+d.x*1.5,sqrt(R.y*R.y+.016),R.z+d.z*1.5)); // jamais droit au-dessus de nous : le reflet y papillote
+  float fr=.03+.90*pow(1.-clamp(dot(-d,N),.16,1.),3.6);
+  // l'eau : noire au pied, verte là où la lumière traverse la crête
+  vec3 vif=cW*2.6+vec3(.0,.055,.046)*(cL.g+cG.g*.5)*1.4+cG*vec3(.16,.13,.10)*ve+vec3(.02,.05,.07)*uHp.w;
+  float tr=max(exp(-u*3.4)*haut*(.35+.75*ve)*(1.+n.x*.9+n.y*.6),0.);
+  vec3 c=mix(cW*(.50+.5*haut)*(1.-.55*smoothstep(.2,1.5,u)),plafond_bas(R,0.),clamp(fr,0.,.9)*.8);
+  c+=vif*tr*1.5+FL*vec3(.12,.30,.34)*tr;
+  // l'écume : un rouleau épais à la crête, des nappes qui se déchirent, puis des fils
+  float g1=texture(uN,m*vec2(.019,.052)+fk*.17).r,g2=texture(uN,m*vec2(.13,.21)).r;
+  float D=br*haut*exp(-u*(2.6+2.*g2))*1.25;
+  D=max(D,bp*exp(-ap*.62)*exp(-u*.85)*(.28+1.05*smoothstep(.34,.68,g1))*.95);
+  D+=.30*smoothstep(.52,.80,g1)*exp(-u*.6)-.19;
+  D+=le*exp(-u*4.)*.85; // l'eau se brise contre le pied des lettres
+  if(D>.02){
+    vec2 mq=m*vec2(.62,1.12)+(texture(uN,m*.11).gb-.5)*1.7;
+    float f1=mailles(mq),f2=mailles(mq*3.1+7.3),bd=.06+px*eg*.8;
+    // de larges mailles ; là où l'écume est épaisse, de petites bulles seulement
+    float mo=smoothstep(-.02-bd,.10+bd,max(D,.24)-f1*1.15)*(1.-.75*smoothstep(.30,.75,f2)*smoothstep(1.05,.35,D));
+    float vol=.52+.34*g2+.30*smoothstep(.0,.6,D)-.22*clamp(n.y*2.,-1.,1.)-.10*f2;
+    vec3 bl=(cL*.92+cH*.40+cG*.42*ve+vec3(.020,.027,.036)*uHp.w)*vol*mix(1.,.62,smoothstep(.0,1.6,u))+FL*.62*vol;
+    c=mix(c,bl,mo*mix(.96,.62,smoothstep(.1,1.7,u))*smoothstep(.03,.46,D));
+  }
+  return c+(cG*ve*.55+cL*.10+FL*.9)*smoothstep(3.5*px,0.,v)*haut*.8; // le fil de la crête, à contre-jour
+}
+vec3 fondDuCiel(vec3 d,float az,vec2 p,vec3 lu){
+  if(d.y<0.)return retenir(cH*.80+cS*.1,.26);
+  vec3 z=plafond_bas(d,1.);
+  z=retenir(z,.26+.42*smoothstep(.10,.19,d.y)); // là-haut, la trouée peut éclater
+  if(uLune.y>.5&&uAs.z>0.){
+    vec2 l=(p-uAs.xy)/uAs.z;float q=length(l),m=smoothstep(1.03,.97,q);
+    z=z*(1.-m*min(1.,lu.g*1.5))+lu*m*.95+cG*(exp(-max(q-1.,0.)*1.1)*.5+exp(-max(q-1.,0.)*.30)*.28)*(1.-m);
+  }
+  float hc=cote(az),a=smoothstep(hc+.0012,hc-.0004,d.y);
+  z=mix(z,mix(cT,cH,.45),a*.85);
+  z+=vec3(1.,.66,.32)*uHp.w*lampes(az,.13)*smoothstep(.0032,0.,abs(d.y-.0045))*1.1;
+  float la=az+.43;if(abs(la)<.12)z=phare(vec2(la/F,d.y/F-.008),z);
+  vec2 e=eclair(vec2(az,d.y),1.2*F/uR.y);
+  return z+(vec3(.86,.92,1.)*e.x*3.2+vec3(.42,.56,1.)*e.y*.55)*uFo.z;
+}
+// La gerbe que le navire soulève quand il enfourne. b : depuis l'étrave, en hauteurs de coque.
+vec4 gerbe(vec2 b){
+  float g=uGe.z;b.x+=max(b.y,0.)*.34;
+  if(g<.02||abs(b.x)>3.2||b.y<-.5||b.y>3.6)return vec4(0);
+  float an=atan(b.x+.1,b.y+.35),ra=length(b+vec2(.1,.35));
+  float R=g*(1.1+1.5*exp(-pow((an-.45)*1.5,2.))+.8*exp(-pow((an+.75)*1.9,2.)))*(.55+.9*texture(uN,vec2(an*.55+uGe.w,.37)).r);
+  float n=texture(uN,vec2(an*.42+uGe.w,ra*.17-uT*.30)).r*.6+texture(uN,vec2(an*1.9,ra*.62-uT*.85)).a*.4,q=ra/max(R,.01);
+  float a=smoothstep(.40,.72,n+.62*(1.-q))*smoothstep(1.,.7,q);
+  return vec4(retenir((cL*.95+cH*.4+cG*.35*vers(uS.x))*(.62+.6*n)+vec3(.03,.038,.048)*uHp.w+FL*.55,.36),a*.94);
+}
+// La mer démontée et le ciel derrière elle, avec ce qui flotte entre les lames. loin : la distance de ce qu'on voit.
+vec3 gros_temps(vec3 d,vec2 p,float yh,vec3 lu,out float loin){
   loin=1e4;
-  vec3 c=vec3(0);
-  float az=atan(d.x,d.z),px=1.2*F/uR.y,emb=0.,t=1.5,h=1.,y0=0.;bool eau=false;
-  if(d.y<.11){
-    vec3 o=vec3(uP.x*3.,uHo.x,0.);
-    float pas=0.;
-    for(int i=0;i<72;i++){
-      vec3 x=o+d*t;float s=relief(x.xz)+bosse(x.xz,1.);
-      h=x.y-s;
-      if(h<.0025*t){eau=true;y0=s;break;}
-      // l'écume que le vent arrache aux crêtes
-      emb=max(emb,smoothstep(.55,.02,h)*smoothstep(.62,1.35,s)*smoothstep(3.,9.,t)*smoothstep(150.,40.,t));
-      pas=max(h*.60,.016*t);t+=pas;
-      if(t>210.)break;
+  float az=atan(d.x,d.z),te=d.y/length(d.xz),ox=uP.x*3.,re=1.; // re : ce qui reste à voir derrière
+  vec4 na=leNavire(p),bo=laBouee(p);
+#ifdef NAVIRE
+  vec4 ge=gerbe((p-uShip.xy)/uShip.z-vec2(.15,.1+2.6*uBal.y));na=vec4(mix(na.rgb,ge.rgb,ge.a/max(ge.a+na.a*(1.-ge.a),1e-3)),ge.a+na.a*(1.-ge.a));
+#endif
+  vec3 c=vec3(0);vec2 rem=vec2(0),rn=vec2(0);
+  if(uNb.x+uNb.y>0&&d.y<-.012){float t=1.55/-d.y;rem=remous(d.xz*t+vec2(ox,0.),max(-d.y,.03),rn)*smoothstep(60.,20.,t);}
+  for(int k=0;k<9;k++){
+    float r=LA[k].x,A=uOn[k].w,fk=float(k);
+    // ce qui flotte plus près que cette lame passe devant elle
+    float wn=smoothstep(r*1.08,r,uGe.x)*na.a,wb=smoothstep(r*1.08,r,uGe.y)*bo.a;
+    c+=re*wn*na.rgb;re*=1.-wn;na.a*=1.-wn/max(na.a,1e-3);
+    c+=re*wb*bo.rgb;re*=1.-wb;bo.a*=1.-wb/max(bo.a,1e-3);
+    float s=az*r+ox,Y=uHo.x+r*te,px=r*F*1.25/uR.y,y=Y-LA[k].y;
+    if(y>A*2.6)continue;
+    float pl=max(y,0.);pl*=pl;s+=.42*pl/A*smoothstep(6.,1.,fk); // la crête se penche
+    float h=profil(k,s),e=px*3.,pe=(profil(k,s+e)-h)/e;
+    h+=(texture(uN,vec2(s*.21/(A+.3),fk*.13+.02*uT)).a-.5)*.10*A; // un bord rongé, jamais une courbe de règle
+    float v=(h-Y)/sqrt(1.+pe*pe),a=smoothstep(-px,px,v);
+    if(a>0.){
+      float le=0.;
+      if(uHp.y>.003&&k<4){vec2 l=(vec2(p.x,p.y+v/(r*F)+.012)-uHero.xy)/uHero.zw;if(l.x>0.&&l.x<1.&&l.y<1.)le=texture(uX,vec2(l.x,1.-max(l.y,.04))).a*uHp.y*smoothstep(-.05,.02,l.y);}
+      vec3 m=lame(k,d,s,max(v,0.),az,pe,(h-LA[k].y)/A,px,le,rn);
+      if(rem.y>0.)m+=(cH*.42+cL*.16)*(max(rem.x,0.)*.4+rem.y*.12);
+      // la distance se perd dans l'eau pulvérisée, au pied des lames d'abord
+      vec3 br=cH*.80+cS*.10+cG*.14*vers(az)+FL*.07;
+      m=retenir(mix(m,br,min(.9,(1.-exp(-r*.0042))*.8+smoothstep(.4,2.2,v/(A+.3))*.35*smoothstep(1.,5.,fk))),.26);
+      c+=re*a*m;if(a*re>.25)loin=r;
+      re*=1.-a;
     }
-    if(eau){float a=t-pas,b=t;for(int i=0;i<5;i++){float m=(a+b)*.5;vec3 x=o+d*m;if(x.y-relief(x.xz)-bosse(x.xz,1.)<.0025*m)b=m;else a=m;}t=b;y0=o.y+d.y*t;}
-    else if(d.y<-.0015){eau=true;t=max(min(uHo.x/-d.y,900.),t);y0=0.;}
-    if(eau){
-      loin=t;
-      vec2 w=(o+d*t).xz;float fl=smoothstep(10.,120.,t),lo=log2(max(1.,t*.05));
-      vec2 g=pente(w)*smoothstep(230.,90.,t);
-      g+=(vec2(bosse(w+vec2(.5,0),1.),bosse(w+vec2(0,.5),1.))-bosse(w,1.))*2.*smoothstep(200.,60.,t);
-      vec2 n=(texture(uN,w*.043+vec2(uT*.010,uT*.014)).gb-.5)*1.15+(texture(uN,w*.137+vec2(uT*.024,uT*.021)).gb-.5)*.95+(texture(uN,w*.41+vec2(uT*.05,-uT*.036)).gb-.5)*.55;
-      n*=mix(.85,.35,fl);
-      n+=(texture(uN,w*1.7+vec2(uT*.9,-uT*.7)).gb-.5)*uMt.x*.7*(1.-fl);
-      vec2 rem=vec2(0);
-      if(uNb.x+uNb.y>0)rem=remous(w,max(-d.y,.03),n)*smoothstep(60.,20.,t);
-      vec3 N=normalize(vec3(n.x-g.x,1.,n.y-g.y)),R=reflect(d,N);R.y=abs(R.y)+.05;R=normalize(R);
-      float ve=clamp(dot(-d,N),0.,1.),fr=.025+.93*pow(1.-ve,4.6);fr=mix(fr,.55,fl*.7);
-      // l'eau : presque noire dans les creux, verte là où la lumière traverse la crête
-      float cr=smoothstep(-.7,1.5,y0),vers=exp(-pow((az-clamp(atan(uS.x,uS.z),-.62,.62))*1.5,2.));
-      vec3 eau0=cW*(.34+.95*cr);
-      eau0+=(cW*1.4+vec3(.0,.030,.024)*(cG+cL).g)*cr*cr*(.45+1.5*vers)*(1.-fl*.6);
-      eau0+=FL*vec3(.05,.16,.17)*cr;
-      c=mix(eau0,plafond_bas(R,0.),fr);
-      c*=.70+.42*smoothstep(-1.1,.9,y0); // les creux gardent leur ombre
-      // sous la foudre, une traînée d'éclats
-      float ra=(atan(R.x,R.z)-uFo.x);c+=FL*uFo.z*exp(-ra*ra*150.)*smoothstep(.42,.05,R.y)*1.1;
-      // écume : des crêtes qui déferlent, puis des traînées dans le lit du vent
-      vec2 q=vec2(dot(w,vec2(.86,.51)),dot(w,vec2(-.51,.86)));
-      float f1=textureLod(uN,q*vec2(.050,.115)+vec2(uT*.010,0.),lo).r,f2=textureLod(uN,q*vec2(.31,.55)+vec2(uT*.03,uT*.01),lo).a,f3=textureLod(uN,q*vec2(1.1,1.7),lo).a;
-      float ec=f1*.55+f2*.30+f3*.15,dv=smoothstep(.55,1.55,y0-dot(g,vec2(.3,.9))*.55);
-      // près de l'œil, l'écume a ses bulles et ses trous ; au loin, une masse
-      float f4=textureLod(uN,q*vec2(2.9,4.3)+f2*.3,lo).a;ec+=(f4-.5)*.22*(1.-fl);
-      float mo=smoothstep(.61,.80,ec+dv*.20)*(.25+.75*dv);
-      float st=smoothstep(.56,.80,textureLod(uN,q*vec2(.021,.34)+vec2(uT*.006,.3),lo).r)*smoothstep(.42,.62,f2)*.34*(1.-fl);
-      vec3 bl=(cL*.95+cH*.42+cG*.16*vers+vec3(.02,.026,.034)*uHp.w)*(.34+.62*f3+.42*f2-.22*clamp(g.y*1.6,-1.,1.))+FL*.5;
-      c=mix(c,bl,min(1.,mo*1.05+st));
-      if(rem.y>0.)c+=(cH*.42+cL*.16)*(max(rem.x,0.)*.4+rem.y*.12);
-      // la lumière de l'objectif, sous la surface, et l'eau sombre où s'écrit la page
-      float fd=smoothstep(.05,.24,yh-p.y)*uGoal.z*2.3;
-      c=mix(c,(cW*.32+cM*.010)*(1.+n.y*1.1+n.x*.5)+c*.18,fd);
-      vec2 co=p-uGoal.xy+n*.008,gg=(p-uGoal.xy)*vec2(.55,1.)+n*.04;
-      c+=vec3(1.,.60,.22)*uGoal.z*uMa.z*(.94+.06*sin(uT*.8))*(exp(-dot(co,co)*1500.)*5.+exp(-dot(gg,gg)*70.)*1.1+exp(-dot(gg,gg)*13.)*.16);
-      // la distance se perd dans l'eau pulvérisée
-      vec3 br=cH*.80+cS*.10+cG*.12*vers+FL*.07;
-      c=retenir(mix(c,br,(1.-exp(-max(t-6.,0.)*.0115))*.86));
+    // embruns : le vent arrache la crête
+    if(re>.01&&v<0.){
+      float eh=-v/A,ph=(6.28319/LA[k].z)*(s+eh*A*1.1)+uOn[k].x,id=floor(ph/6.28319+.5),q=ph-id*6.28319;
+      float b=texture(uN,vec2(s*.10/A+uT*.21,Y*.30/A)+eh*.12).r*.6+texture(uN,vec2(s*.31/A+uT*.5,Y*.7/A)).a*.4;
+      float em=smoothstep(.35,.8,h1(vec2(id,fk*7.+1.)))*exp(-q*q*2.2-eh*3.2)*smoothstep(.36,.72,b)*.75;
+      c+=re*em*retenir(cL*.8+cH*.5+FL*.4,.26);re*=1.-em;
     }
+    if(re<.004)break;
   }
-  if(!eau){
-    c=retenir(plafond_bas(d,1.));
-    float hc=cote(az),a=smoothstep(hc+.0012,hc-.0004,d.y);
-    c=mix(c,mix(cT,cH,.45),a*.85);
-    c+=vec3(1.,.66,.32)*uHp.w*lampes(az,.13)*smoothstep(.0032,0.,abs(d.y-.0045))*1.1;
-    float la=az+.43;if(abs(la)<.12)c=phare(vec2(la/F,d.y/F-.008),c);
-    vec2 e=eclair(vec2(az,d.y),px);
-    c+=(vec3(.86,.92,1.)*e.x*3.2+vec3(.42,.56,1.)*e.y*.55)*uFo.z;
-  }
-  if(emb>0.){
-    float b=texture(uN,p*vec2(1.5,3.4)+vec2(uT*.30,uT*.05)).r*.6+texture(uN,p*vec2(4.6,8.)+vec2(uT*.62,uT*.13)).a*.4;
-    c=mix(c,cL*.75+cH*.5+FL*.35,emb*smoothstep(.34,.74,b)*.62);
-  }
+  c+=re*na.a*na.rgb;re*=1.-na.a;
+  c+=re*bo.a*bo.rgb;re*=1.-bo.a;
+  if(re>.004)c+=re*fondDuCiel(d,az,p,lu);
+  // la lumière de l'objectif, sous la surface, et l'eau sombre où s'écrit la page
+  float fd=smoothstep(.05,.24,yh-p.y)*uGoal.z*2.3;
+  c=mix(c,c*.42+cW*.10+cM*.005,fd);
+  vec2 co=p-uGoal.xy,gg=co*vec2(.55,1.);
+  c+=vec3(1.,.60,.22)*uGoal.z*uMa.z*(.94+.06*sin(uT*.8))*(exp(-dot(co,co)*1500.)*5.+exp(-dot(gg,gg)*70.)*1.1+exp(-dot(gg,gg)*13.)*.16);
   return c;
 }
 // Le phare d'Ouistreham tourne : un pinceau de lumière dans l'air chargé d'eau, qui balaie la mer et passe sur nous.
@@ -161,8 +205,8 @@ vec3 grains(vec2 p,vec3 c){
   vec2 r=vec2(p.x-p.y*pe,p.y);
   float vo=texture(uN,vec2(r.x*.34+uT*.21,p.y*.10+uT*.36)).r*.6+texture(uN,vec2(r.x*1.5+uT*.52,p.y*.16+uT*.9)).r*.4;
   float fo=smoothstep(.40-.18*ra,.86,vo);
-  vec3 te=cH*.42+cL*.38+cG*.08+vec3(.035,.045,.055)*uHp.w+FL*.22;
-  c=mix(c,te,fo*(.10+.26*ra)*uMt.x);
+  vec3 te=cH*.30+cL*.24+cG*.06+vec3(.035,.045,.055)*uHp.w+FL*.22;
+  c=mix(c,te,fo*(.05+.17*ra)*uMt.x);
   for(int i=0;i<4;i++){
     float f=float(i);vec2 u=vec2(p.x-p.y*(pe+.05*f),p.y)*vec2(26.+f*24.,1.25+f*.75);
     float col=floor(u.x),de=h1(vec2(col,f+3.));

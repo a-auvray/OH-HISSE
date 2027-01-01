@@ -7,7 +7,7 @@ import { phaseDeLaLune } from './astres'
 import { attendrePlanche, passage } from './coque'
 import type { Genre } from './dessins'
 import { AU_PLUS_FORT, FIGEE, type Foudre, Orage, SANS_FOUDRE } from './foudre'
-import { hauteurDEau, houleA } from './houle'
+import { BOUEE, eauALEcran, gerbeA, type Houle, houleA, LAMES, NAVIRE, TITRE } from './houle'
 import {
   borne,
   cielSimple,
@@ -29,8 +29,8 @@ import {
   tempsQuIlFait,
   ternir,
 } from './lumiere'
-import { Ombres, rangees, type Zone } from './ombres'
-import { AU_REPOS, Main, type Milieu, surLEau } from './main'
+import { Ombres, OMBRES_MAX, rangees, type Zone } from './ombres'
+import { AU_REPOS, Main, type Milieu } from './main'
 import { type Carte, type Etat, Peintre, type Quatre } from './peintre'
 
 /*
@@ -230,6 +230,9 @@ class Monde {
   private lampe = 0
   private lampeVue = 0
   private heros: { l: number; b: number; w: number; h: number; cx: number; cy: number } | null = null
+  /** Le mot posé sur l'eau (la dernière ligne du titre), sa place au repos, et combien il trempe. */
+  private pied: { el: HTMLElement; gauche: number; haut: number; large: number } | null = null
+  private trempe = 0
   private lignes: HTMLElement[] = []
   private encreHeros: Couleur = [0.93, 0.9, 0.82]
   private encreVoulue: Couleur = [0.93, 0.9, 0.82]
@@ -368,6 +371,7 @@ class Monde {
     this.peintre?.fermer()
     this.peintre = null
     this.heros = null
+    this.secher()
     this.naissance = 0
     this.leve = 0
     this.main = null
@@ -636,6 +640,7 @@ class Monde {
     const premiere = this.lignes[0]
     if (!premiere || !this.peintre?.pret || enColonne()) {
       this.heros = null
+      this.secher()
       return
     }
     const plan = premiere.closest<HTMLElement>('[data-k]')
@@ -676,6 +681,11 @@ class Monde {
           c.restore()
         })
         this.peintre.ecrire(toile)
+        const der = this.lignes.at(-1)!
+        const el = der.querySelector<HTMLElement>('[data-mots]') ?? der
+        if (el !== this.pied?.el) this.secher()
+        const r = mots.at(-1)!
+        this.pied = { el, gauche: r.left, haut: r.top, large: r.width }
         const cadre = plan?.getBoundingClientRect()
         const [ox, oy] = plan ? getComputedStyle(plan).transformOrigin.split(' ').map(parseFloat) : [0, 0]
         this.heros = {
@@ -691,6 +701,43 @@ class Monde {
     }
     if (plan) plan.style.transform = transform
     this.lignes.forEach((l, i) => (l.style.transform = anciens[i]!))
+  }
+
+  /** Dans la tempête, le pied du titre trempe : les lames plus proches que lui passent devant. Les mots ne bougent pas. */
+  private tremper(): void {
+    const { pied, peinte } = this
+    const mer = peinte?.tempete
+    if (!pied || !peinte) return
+    const la = Math.hypot(peinte.position[0], peinte.position[1])
+    const cible = mer && !this.naissance && this.lieu === 'accueil' ? borne(1 - la * 5) : 0
+    this.trempe = this.fige || !mer ? cible : mix(this.trempe, cible, 0.07)
+    if (this.trempe < 0.01 || !mer) {
+      this.secher(false)
+      return
+    }
+    const W = window.innerWidth
+    const H = window.innerHeight
+    const points = [`${-90}px -200px`]
+    for (let x = -90; x <= pied.large + 104; x += 14) {
+      const px = (pied.gauche + x - W / 2) / H
+      let y = -1
+      for (let lame = 0; lame < TITRE; lame++)
+        y = Math.max(y, eauALEcran(mer.houle, lame, px, peinte, mer.mer[0]))
+      // Jamais plus d'un huitième de la lettre : elle se lit toujours d'un coup d'œil.
+      const bas = Math.max((0.5 - y - peinte.camera[2] * -px) * H - pied.haut + 2, 0)
+      points.push(`${x}px ${mix(bas + 120 * (1 - this.trempe), bas, this.trempe).toFixed(1)}px`)
+    }
+    points.push(`${pied.large + 104}px -200px`)
+    pied.el.style.clipPath = `polygon(${points.join(',')})`
+  }
+
+  /** Le titre est au sec. `oublier` : il n'est plus là du tout. */
+  private secher(oublier = true): void {
+    if (this.pied?.el.style.clipPath) this.pied.el.style.clipPath = ''
+    if (oublier) {
+      this.pied = null
+      this.trempe = 0
+    }
   }
 
   // ---------- encre ----------
@@ -817,7 +864,8 @@ class Monde {
           ])
         : contrastes(cadres[i]!, f)
     // Sous la tempête tout est sombre, et ce qui brille passe : l'encre reste claire, quoi qu'on mesure à cet instant.
-    const gros = this.cielVu === 'tempete' && page.lieu !== 'vie-courante'
+    const orage = this.cielVu === 'tempete'
+    const gros = orage && page.lieu !== 'vie-courante'
     const deLElement = (i: number, f: Filtre): Paire => {
       const [a, b] = lire(i, f)
       return [a, gros ? 0 : b]
@@ -873,6 +921,8 @@ class Monde {
     }
     if (repos && juger(enHaut, this.filtreVoulu, true) > 0.88 && juger(enBas, this.filtreVoulu, true) > 0.88)
       filtre = this.filtreVoulu
+    // La tempête garde tout son contraste : c'est l'ombre des textes, titre compris, qui les tient lisibles.
+    if (gros) filtre = [0, 0, 0]
     this.filtreVoulu = filtre
     const mesures = elements.map((_, i) => (vu(cadres[i]!) ? deLElement(i, filtre) : null))
     /** L'encre de la phrase : celle qui passe partout, ou à défaut celle qui passe le mieux. */
@@ -904,7 +954,7 @@ class Monde {
       // éclat) ; 5,8 parce que les petits textes sont peints d'une encre un peu passée. En tempête, tous les textes : une crête ou un éclair passeront.
       if (lignes[i]!.length === 0 && !enColonne())
         for (const r of textes[i]!) {
-          if (!vu(r) || (!gros && contrastes(r, filtre)[encre === 'clair' ? 0 : 1] >= 5.8)) continue
+          if (!vu(r) || (!orage && contrastes(r, filtre)[encre === 'clair' ? 0 : 1] >= 5.8)) continue
           const { left, right, top, bottom } = r
           zones.push({
             gauche: left,
@@ -914,10 +964,14 @@ class Monde {
             sens: encre === 'clair' ? 1 : -1,
           })
         }
+      // Le ciel de la tempête peut éclater derrière le titre : une ombre légère suffit à d'aussi grandes lettres.
+      if (gros)
+        for (const { left, right, top, bottom } of lignes[i]!)
+          zones.push({ gauche: left, droite: right, haut: top, bas: bottom, sens: 1, force: 0.5 })
       if (lignes[i]!.length > 0)
         this.encreVoulue = encre === 'clair' ? [0.93, 0.9, 0.82] : [0.004, 0.012, 0.022]
     })
-    this.ombres.vouloir(zones)
+    this.ombres.vouloir(zones, orage ? OMBRES_MAX / 2 : undefined)
     document.documentElement.dataset.jour = String(elements[0]?.dataset.encre === 'sombre')
     this.reveiller(false)
   }
@@ -1317,6 +1371,7 @@ class Monde {
     this.peinte = this.vueDuMoment(this.cielVu)
     this.peintre.fondu = !this.fige
     this.peintre.peindre(this.peinte, genreDe(this.cielVu), lisse(0, 1, this.apparu))
+    this.tremper()
   }
 
   /** Ce qu'on voit à cet instant, sous un ciel. */
@@ -1344,35 +1399,38 @@ class Monde {
   }
 
   /**
-   * La mer de la tempête : ses vagues, l'œil qui monte avec elles, le phare, et comment le navire et la bouée
-   * s'y tiennent. `pied` : leur flottaison à l'écran.
+   * La mer de la tempête : ses lames, l'œil qui monte avec elles, le phare, et comment le navire et la bouée
+   * s'y tiennent. `g` : 0 la bouée au loin, 1 la bouée de Marine, dans les creux tout proches.
    */
-  private grosTemps(vue: Vue, camera: Etat['camera'], navire: Quatre, bouee: Quatre) {
+  private grosTemps(vue: Vue, camera: Etat['camera'], navire: Quatre, bouee: Quatre, g: number) {
     const doux = this.animation === 'sobre'
-    const horloge = this.fige ? INSTANT_FIGE : this.horloge
-    const houle = houleA(doux ? horloge * 0.6 : horloge, doux ? 0.62 : 1)
-    const regard = { camera, x: vue.x }
-    const oeil = 1.55 + 0.5 * hauteurDEau(houle, vue.x * 3, 1)
-    /** La hauteur de l'eau sous un pied (en mètres), vue de l'œil, et à quelle distance. */
-    const sous = ([x, y]: Quatre, decale = 0) => {
-      const w = surLEau(x + decale, Math.min(y, -Math.tan(camera[1]) / 0.83 - 0.016), regard)
-      return w ? { h: hauteurDEau(houle, w[0], w[1]) - (oeil - 1.55), d: w[2] } : { h: 0, d: 90 }
+    const horloge = (this.fige ? INSTANT_FIGE : this.horloge) * (doux ? 0.6 : 1)
+    const force = doux ? 0.62 : 1
+    const houle: Houle = houleA(horloge, force)
+    const oeil = 1.55 + 0.18 * Math.sin(horloge * 0.47)
+    const regard = { camera, position: [vue.x, vue.y] as const }
+    /** Ce qui flotte sur une lame : sa hauteur à l'écran, et comment il penche. */
+    const sur = (lame: number, x: number, demi: number): [number, number] => {
+      const [a, b, c] = [-1, 0, 1].map((e) => eauALEcran(houle, lame, x + e * demi, regard, oeil)) as [
+        number,
+        number,
+        number,
+      ]
+      return [(a + 2 * b + c) / 4, Math.atan2(c - a, demi * 2)]
     }
-    const monte = (p: Quatre) => {
-      const { h, d } = sous(p)
-      return h / d / 0.83
-    }
-    const penche = (p: Quatre, e: number) => {
-      const [a, b] = [sous(p, -e), sous(p, e)]
-      return Math.atan2(b.h - a.h, e * 2 * a.d * 0.83 || 1)
-    }
+    const [r] = LAMES[NAVIRE]!
+    const milieu = navire[0] - navire[2] * 2.5
+    const demi = navire[2] * 2.4
+    const [ny, np] = sur(NAVIRE, milieu, demi)
+    const [loin, pres] = [sur(BOUEE, bouee[0], bouee[2] * 0.5), sur(1, bouee[0], bouee[2] * 0.4)]
+    const s = (camera[0] + Math.atan(milieu * 0.83)) * r + vue.x * 3
+    const [gerbe, graine] = navire[3] < 1 ? gerbeA(horloge, force, s, demi * r * 0.83) : [0, 0]
     return {
-      navire: monte([navire[0] - navire[2] * 2.5, navire[1], 0, 0]),
-      bouee: monte(bouee),
+      navire: ny - navire[2] * 0.12,
+      bouee: mix(loin[0], pres[0], g) - bouee[1] - bouee[2] * 0.1,
       balance: [
-        -penche(bouee, bouee[2] * 0.6) * (doux ? 0.35 : 0.85) + (doux ? 0 : 0.05 * Math.sin(horloge * 1.3)),
-        penche([navire[0] - navire[2] * 2.5, navire[1], 0, 0], navire[2] * 2) * (doux ? 0.3 : 1.15) +
-          (doux ? 0.006 : 0.028) * Math.sin(horloge * 0.83),
+        borne(mix(loin[1], pres[1], g) * -0.8, -0.42, 0.42) + (doux ? 0 : 0.05 * Math.sin(horloge * 1.3)),
+        borne(np * 0.9, -0.21, 0.21),
       ],
       tempete: {
         // Dans un espace on lit : l'éclair garde son trait, sa lueur baisse d'un tiers pour ne pas laver les textes.
@@ -1386,7 +1444,13 @@ class Monde {
           oeil,
           0.5 + 0.5 * Math.sin(horloge * 0.41) * Math.sin(horloge * 0.173 + 1),
           horloge * 0.62,
-          doux ? 0.6 : 1,
+          force,
+        ] as Quatre,
+        flotte: [
+          r * 1.1 * (1 - navire[3]),
+          mix(LAMES[BOUEE]![0], LAMES[1]![0], g) * 1.13,
+          gerbe,
+          graine,
         ] as Quatre,
         houle,
       },
@@ -1473,7 +1537,6 @@ class Monde {
       phase,
       astre: this.astreALEcran(L.direction, lacet, pitch, mix(L.rayon, L.rayon * 1.9, borne(y)), astreEntre),
       miroitement: eclat,
-      anneau: 0,
       navire: [
         mix(-A / 2 + 0.302 * k - largue * 0.3, vue.kx, pres) -
           Math.max(0, x) * A * 1.05 -
@@ -1523,8 +1586,8 @@ class Monde {
     // Tout se balance avec la houle : la caméra un peu, ce qui flotte beaucoup. De près, la coque ne bouge pas : on y écrit.
     if (this.animation === 'cinema')
       etat.camera[2] += 0.007 * Math.sin(this.horloge * 0.52) * (1 - e) * borne(1 - Math.abs(y) * 1.5)
-    const g2 = this.grosTemps(vue, etat.camera, etat.navire, etat.bouee)
-    etat.navire[1] += g2.navire * (1 - pres)
+    const g2 = this.grosTemps(vue, etat.camera, etat.navire, etat.bouee, presBouee)
+    etat.navire[1] = mix(g2.navire, etat.navire[1], pres)
     etat.bouee[1] += g2.bouee
     const [bb, bn, bz] = reponse.balance
     etat.reponse = { ...reponse, balance: [bb + g2.balance[0]!, bn + g2.balance[1]!, bz] }

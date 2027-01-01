@@ -1137,3 +1137,28 @@ Ces pages restent faites pour un écran d'ordinateur : sous 1100 px de large, el
 - Une page de jour était illisible devant le soleil : le voile multipliait la lumière sans la borner. Il a maintenant un plafond.
 - La bouée était dimensionnée sur la hauteur de l'écran et recouvrait des chiffres sous 16:9 : elle suit aussi la largeur.
 - Classique : le nom de la plage choisie était illisible (défaut ancien), corrigé au passage.
+
+---
+
+## 27/12/2026 au 29/12/2026 — Le large : lisibilité, calendrier direct, tempête, icône
+
+**Branche :** `feat/large-identite`
+
+### Ce qui a été fait
+- Calendrier plus lisible, avec modifier, déplacer et supprimer sur la case. La suppression est douce : la séance est datée `supprimee_le` et peut revenir à l'identique.
+- Ciel au choix, tempête refaite avec une vraie houle : le navire, la bouée et le titre suivent la même lame.
+- Retour à l'accueil en tirant la page, depuis les quatre espaces.
+- Onglets chargés allégés avec un même dépliant (`src/commun/Depliant.tsx`) : Blocs montrait 524 mots au premier regard.
+- Icône de l'exécutable dessinée pour le projet (`outils/lanceur/oh-hisse.ico`).
+
+### Choix techniques
+- **Migration `b8e2f6c4a197`** : trois colonnes ajoutées, aucune donnée modifiée. Le lanceur sauvegarde la base avant de la passer.
+- **Une réponse par page**, trois à cinq chiffres, le reste sous un dépliant nommé. La sécurité en mer, ce qui attend et les erreurs restent toujours visibles.
+
+### Ce qui a bloqué / Solutions trouvées
+- Streetlifting s'ouvrait par à-coups : des règles CSS `:has()` trop larges rendaient chaque mesure de texte coûteuse. Elles sont remplacées par des attributs.
+- Une page pouvait rester plusieurs secondes sans texte sur un ordinateur chargé : son code se charge maintenant avec le décor (de 3 ou 4 s à 0,4 s).
+
+### Reste à faire
+- Ne garder que deux thèmes, Le large et Papier.
+- Chercher les derniers ralentissements, puis tout vérifier.

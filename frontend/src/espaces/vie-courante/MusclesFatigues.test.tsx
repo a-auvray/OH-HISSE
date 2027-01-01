@@ -24,7 +24,8 @@ describe('récupération muscle par muscle', () => {
     expect(premier).toHaveTextContent('triceps60 h')
     expect(premier).not.toHaveAttribute('data-decisif')
     expect(second).toHaveAttribute('data-decisif')
-    expect(screen.getByText(/En gras, celui qui fixe le délai\. Un autre est prêt\./)).toBeInTheDocument()
+    expect(screen.getByText(/En gras, le muscle qui fixe le délai\./)).toBeInTheDocument()
+    expect(screen.getByText('1 muscle prêt')).toBeInTheDocument()
   })
 
   it('ne désigne personne quand le délai ne vient pas d’un muscle', () => {
@@ -34,17 +35,17 @@ describe('récupération muscle par muscle', () => {
     expect(screen.queryByText(/En gras/)).not.toBeInTheDocument()
   })
 
-  it('montre six muscles au plus, celui qui décide compris, et le reste à la demande', () => {
+  it('montre trois muscles au plus, celui qui décide compris, et le reste à la demande', () => {
     const petits = [70, 69, 68, 67, 66, 65].map((h, i) => muscle(`petit ${i}`, h, false))
     render(<MusclesFatigues recuperation={recuperation(40, [...petits, muscle('dorsaux', 40)])} />)
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
     expect(screen.getByText('dorsaux')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'et 1 autre' }))
+    fireEvent.click(screen.getByRole('button', { name: '4 autres en cours' }))
     expect(screen.getAllByRole('listitem')).toHaveLength(7)
-    fireEvent.click(screen.getByRole('button', { name: 'Réduire' }))
-    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+    fireEvent.click(screen.getByRole('button', { name: 'Garder les trois premiers' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
 
   it('le dit quand tout est prêt, et se tait sans détail', () => {
