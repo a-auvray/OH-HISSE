@@ -1,0 +1,212 @@
+/* Le fanion du rappel, au large : ambre, deux pointes, comme tout ce qui attend quelque chose de toi. */
+.fanion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  height: 0;
+  color: var(--encre-nuit);
+  font: 500 15px/1.35 var(--police-texte);
+  cursor: auto;
+}
+
+.replie {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 24px 1px 14px;
+  border: 0;
+  background: var(--fanal);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
+  color: inherit;
+  font: 650 max(15px, calc(17 * var(--u))) / 1 var(--police-texte);
+  transform-origin: 0 50%;
+  transition: background 0.2s;
+  animation: hisser-fanion 0.8s var(--hisse) backwards;
+}
+
+.replie:hover,
+.replie[aria-expanded='true'] {
+  background: #ffd890;
+}
+
+.replie:focus-visible {
+  outline: 2px solid var(--encre-nuit);
+  outline-offset: -5px;
+}
+
+@keyframes hisser-fanion {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.titre {
+  overflow: hidden;
+  /* La place des jambages : la ligne est serrée. */
+  padding: 0.2em 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replie b {
+  flex: none;
+  font: 800 1.2em/1 var(--police-grande);
+  font-stretch: 80%;
+}
+
+.replie b[data-seul] {
+  display: none;
+}
+
+/* Trop peu de place pour un titre qui se lise : il ne reste que le nombre. */
+@container (max-width: 169px) {
+  .titre {
+    display: none;
+  }
+  .replie b[data-seul] {
+    display: block;
+  }
+}
+
+/* Déplié, il pend sous sa hampe, au-dessus de la page, le temps qu'on y réponde. */
+.etoffe {
+  position: absolute;
+  top: 26px;
+  left: var(--fanion-gauche, auto);
+  right: var(--fanion-droite, 0);
+  z-index: 5;
+  display: grid;
+  gap: 14px;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 2 * var(--marge)));
+  max-height: calc(100vh - 140px);
+  margin: 0;
+  padding: 18px 20px 36px;
+  overflow-y: auto;
+  background: var(--fanal);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 18px), 0 100%);
+  text-align: left;
+  text-shadow: none;
+  transform-origin: 50% 0;
+  animation: derouler 0.45s var(--hisse) backwards;
+}
+
+.reponse {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@container (min-width: 280px) {
+  .reponse[data-court] {
+    position: static;
+    padding: 9px 26px 10px 14px;
+    overflow: hidden;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
+    line-height: 1.1;
+    white-space: nowrap;
+    transform-origin: 0 50%;
+    animation-name: hisser-fanion;
+  }
+}
+
+@keyframes derouler {
+  from {
+    clip-path: polygon(0 0, 100% 0, 100% 0, 50% 0, 0 0);
+  }
+}
+
+.etoffe ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etoffe li {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.etoffe li ul {
+  gap: 0;
+  color: #33281a;
+}
+
+.etoffe a {
+  color: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.etoffe a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+/* La rangée des réponses ; « C’est vu » est au bout. */
+.etoffe a:focus-visible,
+.etoffe button:focus-visible {
+  outline: 2px solid var(--encre-nuit);
+  outline-offset: 2px;
+}
+
+.etoffe button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(4 19 31 / 0.13);
+  color: inherit;
+  font: 600 15px/1 var(--police-texte);
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    scale 0.25s var(--glisse);
+}
+
+.etoffe button:hover {
+  background: rgb(4 19 31 / 0.25);
+}
+
+.etoffe button:active {
+  scale: 0.95;
+}
+
+.etoffe div button:last-child {
+  padding: 0;
+  font-size: 22px;
+}
+
+@media (pointer: coarse) {
+  .replie {
+    height: 44px;
+  }
+  .etoffe button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+:global(html[data-animations='sobre']) :is(.replie, .etoffe) {
+  animation: paraitre-fanion 0.2s ease backwards;
+}
+
+@keyframes paraitre-fanion {
+  from {
+    opacity: 0;
+  }
+}
+
+:global(html[data-animations='immobile']) :is(.replie, .etoffe, .etoffe button) {
+  animation: none;
+  transition: none;
+}

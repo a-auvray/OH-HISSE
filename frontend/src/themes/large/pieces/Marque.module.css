@@ -1,0 +1,23 @@
+/* La taille suit le texte voisin ; qui l'emploie peut la changer par font-size. */
+.signe {
+  display: inline-block;
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  fill: currentcolor;
+  vertical-align: 0.02em;
+}
+
+.peinte {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: max(24px, calc(30 * var(--u)));
+  height: max(24px, calc(30 * var(--u)));
+  color: var(--encre-nuit);
+}
+
+.peinte .signe {
+  width: 56%;
+  height: 56%;
+}

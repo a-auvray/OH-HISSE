@@ -1,3 +1,4 @@
+import { useIsPresent } from 'motion/react'
 import {
   type CSSProperties,
   type RefObject,
@@ -14,6 +15,7 @@ import { nombre } from '../../commun/format'
 import type { IdEspace } from '../../espaces/espaces'
 import { SEANCE_DU_JOUR } from '../../espaces/streetlifting/onglets'
 import { TYPES_SEANCE } from '../../espaces/streetlifting/types'
+import { PlaceDuRappel } from '../../rappels/PlaceDuRappel'
 import { useSession } from '../../session/contexte'
 import styles from './Accueil.module.css'
 import { Amarre } from './accueil/Amarre'
@@ -21,7 +23,8 @@ import { type Geste, gestesASouffler, noterGeste, noterVisite } from './accueil/
 import { Horloge, Reglette } from './accueil/Journee'
 import { type Fenetre, useFenetre } from './accueil/useFenetre'
 import { revenir, useMaintenant, useMolette } from './accueil/useJournee'
-import { type Tirage, useTirage } from './accueil/useTirage'
+import { capDuGeste, type Tirage, useTirage } from './accueil/useTirage'
+import { preparer, preparerLeCode } from './depart'
 import {
   type Cadre,
   HAUTEUR_RANGEES,
@@ -34,9 +37,11 @@ import {
   repartir,
   retards,
 } from './lecture'
+import { lireA, nomDuJour, pourLeMonde } from './marine/temps'
 import { HORIZON, monde, PLACES } from './monde/monde'
 import { useDecalage, useMonde } from './monde/useMonde'
 import { Compteur } from './pieces/Compteur'
+import { Plaque } from './pieces/Plaque'
 
 const FEUX = { vert: 'Vert', rouge: 'Rouge', noir: 'Noir' } as const
 const CAP = {
@@ -73,14 +78,40 @@ export function AccueilLarge() {
   const fenetre = useFenetre()
   const [survolHorloge, setSurvolHorloge] = useState(false)
   const molette = useMolette(decalage, !fenetre.etroit)
-  const { tirage, gestes } = useTirage(() => noterGeste('tirer'))
-  const cadre = useRef<HTMLElement>(null)
+  const { tirage, gestes } = useTirage<IdEspace>({
+    libre: (e) => {
+      const cible = e.target as HTMLElement
+      return e.currentTarget.contains(cible) && !cible.closest('button, input, [data-panneau]')
+    },
+    vers: (axe, sens) => {
+      const cap = capDuGeste(axe, sens)
+      // Dès que la main dit où elle va, la page d'arrivée se prépare.
+      preparer(cap)
+      return cap
+    },
+    partir: (cap) => {
+      noterGeste('tirer')
+      void naviguer(`/${cap}`)
+    },
+  })
+  // Le code des espaces attend l'accueil, jamais l'inverse.
+  const pret = !!donnees
+  useEffect(() => (pret ? preparerLeCode() : undefined), [pret])
+  /** Faux pendant le voyage de départ : encore à l'écran, la page ne répond plus au clavier ni ne règle la mer. */
+  const presente = useIsPresent()
 
   const mer = donnees?.mer ?? null
   const seance = donnees?.seance
   const type = seance?.bloc ? (seance.type_seance ?? 'force') : null
   const objectif = objectifEnCours(donnees?.objectifs)
-  useEffect(() => monde.donnerMeteo(mer), [mer])
+  // La même mer que dans Marine : le feu y change à l'heure pile, pas à la demie.
+  const meteo = useMemo(() => mer && pourLeMonde(mer), [mer])
+  useEffect(() => {
+    if (!presente) return
+    monde.donnerMeteo(meteo)
+    // Le monde lit aussi la météo de lui-même, telle que le serveur la donne : celle-ci doit rester.
+    return monde.abonner(() => monde.donnerMeteo(meteo))
+  }, [meteo, presente])
   useEffect(() => {
     if (!donnees) return
     monde.donnerSeance(type)
@@ -88,7 +119,10 @@ export function AccueilLarge() {
   }, [donnees, type, objectif])
 
   useEffect(() => {
+    if (!presente) return
     const auClavier = (e: KeyboardEvent) => {
+      // Les réglages ouverts gardent leurs touches.
+      if (e.defaultPrevented || document.querySelector('[data-panneau], [role="dialog"]')) return
       if (
         e.altKey ||
         e.ctrlKey ||
@@ -102,14 +136,16 @@ export function AccueilLarge() {
       // En colonne, les flèches haut et bas font défiler la page.
       if (cap && !(fenetre.etroit && (e.key === 'ArrowUp' || e.key === 'ArrowDown'))) {
         e.preventDefault()
-        void naviguer(`/${cap}`)
+        // Une touche tenue ne traverse pas plusieurs pages dans l'élan.
+        if (!e.repeat) void naviguer(`/${cap}`)
       } else if (e.key === 'Escape') revenir()
     }
     window.addEventListener('keydown', auClavier)
     return () => window.removeEventListener('keydown', auClavier)
-  }, [naviguer, fenetre.etroit])
+  }, [naviguer, fenetre.etroit, presente])
 
   const pencher = (espace: IdEspace | null) => () => {
+    if (espace) preparer(espace)
     const [x, y] = espace ? PLACES[espace] : [0, 0]
     monde.pencher(x * 0.035, y * 0.045)
   }
@@ -124,7 +160,6 @@ export function AccueilLarge() {
 
   return (
     <main
-      ref={cadre}
       className={styles.accueil}
       data-accueil
       data-tire={tirage ? '' : undefined}
@@ -140,9 +175,12 @@ export function AccueilLarge() {
         montree={decalage > 0 || survolHorloge}
       />
       <div className={styles.haut}>
-        <p className={styles.marque} data-k=".7" data-encre="clair">
-          Oh Hisse&nbsp;!
-        </p>
+        <div className={styles.enseigne} data-k=".7">
+          <p className={styles.marque} data-encre="clair">
+            Oh Hisse&nbsp;!
+          </p>
+          <PlaceDuRappel className={styles.rappel} />
+        </div>
         <div className={styles.quand} data-k=".7" data-encre="clair">
           <Horloge decalage={decalage} survoler={setSurvolHorloge} />
           {peutSeDeconnecter && decalage === 0 && (
@@ -199,7 +237,7 @@ export function AccueilLarge() {
         <Ou fleche="↓" lache="Lâche pour plonger" largue={tirage}>
           Objectifs
         </Ou>
-        {donnees && <Objectif objectif={objectif} fenetre={fenetre} />}
+        {donnees && <Objectif objectif={objectif} lus={donnees.objectifsLus} fenetre={fenetre} />}
       </Link>
 
       <Mer
@@ -309,6 +347,7 @@ function Seance({
   }, [bloc, seance, etroit, hauteur, largeur, u])
   useCorps(titre, donnees ? lignes.map((l) => l.mots + (l.charge ?? '')).join() : '', cadre, lignes.length)
   if (!donnees) return <Attente />
+  if (!seance) return <Attente panne />
 
   const type = seance?.type_seance ?? 'force'
   return (
@@ -321,9 +360,7 @@ function Seance({
       <span className={styles.quoi} data-encre="clair">
         {bloc ? (
           <>
-            <span className={styles.pavillon} data-type={type}>
-              {TYPES_SEANCE[type]}
-            </span>
+            <Plaque type={type}>{TYPES_SEANCE[type]}</Plaque>
             <span>{jourDeSeance(seance?.prevue_le, maintenant)}</span>
           </>
         ) : (
@@ -347,8 +384,11 @@ function Seance({
   )
 }
 
-/** Avant les données : l'horizon seul. Si elles tardent vraiment, on le dit et on propose de recommencer. */
-function Attente() {
+/**
+ * Avant les données : l'horizon seul. Si elles tardent vraiment, ou si les séances n'ont pas pu être lues
+ * (`panne`), on le dit et on propose de recommencer.
+ */
+function Attente({ panne = false }: { panne?: boolean }) {
   const [tard, setTard] = useState(false)
   useEffect(() => {
     const m = setTimeout(() => setTard(true), PATIENCE)
@@ -356,9 +396,9 @@ function Attente() {
   }, [])
   return (
     <div className={styles.attente} data-k="1.15" data-encre="clair" role="status">
-      {tard ? (
+      {tard || panne ? (
         <>
-          <b>Rien reçu pour l’instant</b>
+          <b>{panne ? 'Tes séances ne répondent pas' : 'Rien reçu pour l’instant'}</b>
           <button type="button" onClick={() => window.location.reload()}>
             Recharger
           </button>
@@ -382,11 +422,11 @@ function Recuperation({
   cap: PropsCap
 }) {
   const r = donnees?.vie?.recuperation
-  const restant = r ? Math.max(0, r.restant_h - decalage) : 0
+  // La fin est un instant fixe : l'heure annoncée ne recule pas quand la page reste ouverte.
+  const fin = r?.fin ? new Date(r.fin).getTime() : null
+  const jour = fin === null ? '' : nomDuJour(fin, maintenant.getTime())
+  const restant = fin === null ? 0 : Math.max(0, (fin - maintenant.getTime()) / 36e5 - decalage)
   const part = !r ? null : restant <= 0 ? 1 : r.total_h ? 1 - restant / r.total_h : r.progression
-  useEffect(() => {
-    if (part !== null) monde.donnerRecuperation(part)
-  }, [part])
   return (
     <Link to="/vie-courante" className={`${styles.cap} ${styles.vie}`} data-k=".55" {...cap}>
       <b>
@@ -409,15 +449,30 @@ function Recuperation({
       <span className={styles.detail}>
         {part === null
           ? 'Récupération'
-          : part >= 1
+          : part >= 1 || fin === null
             ? 'Pleine forme'
-            : `Pleine forme à ${heureLongue(maintenant.getTime() + (r?.restant_h ?? 0) * 36e5)}`}
+            : `Pleine forme ${jour === 'aujourd’hui' ? '' : `${jour} `}à ${heureLongue(fin)}`}
       </span>
     </Link>
   )
 }
 
-function Objectif({ objectif, fenetre }: { objectif: ReturnType<typeof objectifEnCours>; fenetre: Fenetre }) {
+function Objectif({
+  objectif,
+  lus,
+  fenetre,
+}: {
+  objectif: ReturnType<typeof objectifEnCours>
+  lus: boolean
+  fenetre: Fenetre
+}) {
+  if (!lus)
+    return (
+      <>
+        <b>—</b>
+        <span className={styles.detail}>Tes objectifs ne répondent pas.</span>
+      </>
+    )
   if (!objectif)
     return (
       <>
@@ -459,9 +514,11 @@ function Mer({
   tirage: Tirage | null
 }) {
   const instant = maintenant.getTime() + decalage * 36e5
-  const h = mer ? monde.prevision(instant) : null
-  const m = decalage === 0 ? mer?.maintenant : h
-  const niveau = (decalage === 0 ? mer?.danger.niveau : h?.danger) ?? null
+  // Plus tard, on lit la prévision comme Marine, à la minute près : `maintenant` a jusqu'à 20 s de retard.
+  const prevue = decalage > 0 && mer?.heures.length ? lireA(mer, [], Math.round(instant / 6e4) * 6e4) : null
+  const vent = decalage === 0 ? mer?.maintenant.vent_kmh : prevue?.vent
+  const eau = decalage === 0 ? mer?.maintenant.eau_c : prevue?.eau
+  const niveau = (decalage === 0 ? mer?.danger.niveau : prevue?.danger) ?? null
   const raison = decalage === 0 ? mer?.danger.raisons[0]?.texte : null
   const etale = mer?.marees.find((x) => new Date(x.instant).getTime() > instant)
   return (
@@ -478,11 +535,11 @@ function Mer({
             </span>
           </b>
           <span className={styles.detail}>
-            {m ? (
+            {mer && niveau ? (
               <>
                 {raison && `${raison}. `}
-                Vent {m.vent_kmh == null ? 'inconnu' : `${Math.round(m.vent_kmh)}\u00a0km/h`}
-                {m.eau_c != null && `, eau ${nombre(m.eau_c)}\u00a0°C`}
+                Vent {vent == null ? 'inconnu' : `${Math.round(vent)}\u00a0km/h`}
+                {eau != null && `, eau ${nombre(Math.round(eau * 10) / 10)}\u00a0°C`}
                 {etale && (
                   <>
                     <br />

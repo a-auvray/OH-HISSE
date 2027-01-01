@@ -12,7 +12,11 @@ export function ListePeriodes({
 }) {
   if (periodes.length === 0) return null
   return (
-    <ul className={styles.liste} aria-label="Périodes coloriées">
+    <ul
+      className={styles.liste}
+      data-serree={periodes.length > 3 || undefined}
+      aria-label="Périodes coloriées"
+    >
       {periodes.map((p) => {
         const [dates, duree] = datesDe(p).split(' · ')
         const contenu = (

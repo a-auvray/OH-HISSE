@@ -25,11 +25,14 @@ Module = Literal["test", "force", "volume", "poids_de_corps"]
 
 
 class ExerciceLu(BaseModel):
+    model_config = champs_facultatifs("part_poids_du_corps")
+
     id: int
     slug: str
     nom: str
     categorie: Categorie = "principal"
     charge_externe: bool = False
+    part_poids_du_corps: float = 1.0  # les pompes n'en soulèvent qu'une partie : pour compter les kilos
 
 
 class SerieEcrite(BaseModel):
@@ -107,6 +110,13 @@ class SeanceEcrite(BaseModel):
         if self.hors_programme and self.bloc_id is not None:
             raise ValueError("Une séance est rattachée au programme, ou hors programme, pas les deux.")
         return self
+
+
+class SeanceRetouchee(BaseModel):
+    """Changer la date d'une séance faite, la supprimer ou la rétablir, sans toucher à ce qui y est noté."""
+
+    date: dt.date | None = None
+    supprimee: bool | None = Field(default=None, description="Vrai : la supprimer ; faux : la rétablir")
 
 
 class SerieLue(SerieEcrite):

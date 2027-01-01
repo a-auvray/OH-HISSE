@@ -71,7 +71,12 @@ describe('les classements', () => {
         .getAllByRole('listitem')
         .map((l) => l.textContent),
     ).toEqual([expect.stringContaining('Léa'), expect.stringContaining('Antoine (toi)')])
+    // Mon score se lit d'emblée ; le calcul entier est dessous.
+    expect(screen.getByText(/^[\d,]+ points$/)).toBeVisible()
+    expect(screen.getByText(/Score/)).not.toBeVisible()
+    await userEvent.click(screen.getByText('Mon calcul de force'))
     const calcul = screen.getByRole('region', { name: 'Mon calcul' })
+    expect(calcul).toBeVisible()
     expect(calcul).toHaveTextContent('100 × (40 kg ÷ 800,67) ÷ (0,75 × 750,33)')
     expect(calcul).toHaveTextContent('Score : 71,4 = 71,4')
     expect(calcul).toHaveTextContent('choix de jeu')
@@ -91,11 +96,23 @@ describe('les classements', () => {
     expect(recues.at(-1)?.corps).toEqual({ code: 'FAUXCODE' })
   })
 
+  it('avec un cercle, garde le code en vue et replie les portes d’entrée', async () => {
+    simuler([CERCLE])
+    rendre(<PageClassements />)
+
+    expect(await screen.findByText(/membres?, code /)).toBeVisible()
+    expect(screen.getByLabelText('Nom du cercle')).not.toBeVisible()
+    await userEvent.click(screen.getByText('Créer un autre cercle'))
+    expect(screen.getByLabelText('Nom du cercle')).toBeVisible()
+    expect(screen.getByLabelText('Code reçu')).not.toBeVisible()
+  })
+
   it('ne quitte un cercle qu’après confirmation', async () => {
     const recues = simuler([CERCLE])
     rendre(<PageClassements />)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Quitter ce cercle' }))
+    await userEvent.click(await screen.findByText('Les potes'))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitter ce cercle' }))
     expect(recues.some((r) => r.methode === 'DELETE')).toBe(false)
 
     await userEvent.click(screen.getByRole('button', { name: 'Oui, quitter Les potes' }))

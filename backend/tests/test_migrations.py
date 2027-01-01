@@ -80,3 +80,35 @@ def test_les_invitations_gardent_tout_et_nomment_l_administrateur(tmp_path: Path
     assert connexion.execute("select id, objectif_id from bloc order by id").fetchall() == [(1, 1), (2, None)]
     assert connexion.execute("select bloc_id from seance").fetchall() == [(1,)]
     connexion.close()
+
+
+def test_agir_sur_le_calendrier_n_ajoute_que_des_colonnes(tmp_path: Path) -> None:
+    """Rien de ce qui existe ne change, dans les deux sens ; en arrière, une séance supprimée réapparaît."""
+    base = tmp_path / "remplie.db"
+    alembic(base, "upgrade", "c4f1a8d36e57")
+    connexion = sqlite3.connect(base)
+    connexion.executescript(DONNEES)
+    connexion.commit()
+    connexion.close()
+    alembic(base, "upgrade", "a7d3e9c5b814")
+    connexion = sqlite3.connect(base)
+    connexion.execute(
+        "insert into changementseance (utilisateur_id, bloc_id, rang, action, du, au, fait_le)"
+        " values (1, 1, 0, 'deplacer', '2026-11-16', '2026-11-18', '2026-11-16 10:00:00')"
+    )
+    connexion.commit()
+    avant = "\n".join(connexion.iterdump())
+    connexion.close()
+
+    alembic(base, "upgrade", "b8e2f6c4a197")
+    connexion = sqlite3.connect(base)
+    assert connexion.execute("select supprimee_le from seance").fetchall() == [(None,)]
+    assert connexion.execute("select retiree, contenu from changementseance").fetchall() == [(0, None)]
+    connexion.execute("update seance set supprimee_le = '2026-12-27 10:00:00'")
+    connexion.commit()
+    connexion.close()
+
+    alembic(base, "downgrade", "a7d3e9c5b814")
+    connexion = sqlite3.connect(base)
+    assert "\n".join(connexion.iterdump()) == avant
+    connexion.close()

@@ -1,17 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { monde } from '../monde/monde'
-import { luminance, type Place, placeDeLAstre, REPOS, voileDuCiel } from './ciel'
+import { luminance, voileDuCiel } from './ciel'
 
 /** Le ciel change lentement ; il défile vite quand on regarde une autre heure. */
 const TOUTES_LES = 1000
 
 /**
- * Suit le ciel tant que la page est là : la place de l'astre, et le voile qu'il faut au monde pour qu'on
- * lise dessus. Le voile est mis ici et non dans cadrages.ts parce qu'il dépend de l'heure et du temps.
+ * Suit le ciel tant que la page est là : le voile qu'il faut au monde pour qu'on lise dessus.
+ * Le voile est mis ici et non dans cadrages.ts parce qu'il dépend de l'heure et du temps.
  */
-export function useCiel(): Place {
-  const [place, setPlace] = useState<Place>(REPOS)
+export function useCiel(): void {
   useEffect(() => {
     let voile = -1
     const lire = () => {
@@ -26,10 +25,6 @@ export function useCiel(): Place {
         voile = voulu
         monde.aller('vie-courante', { voile })
       }
-      const p = placeDeLAstre(monde.instant, monde.conditions?.soleil)
-      setPlace((avant) =>
-        avant.astre === p.astre && Math.abs(avant.x - p.x) + Math.abs(avant.y - p.y) < 0.002 ? avant : p,
-      )
     }
     // Après la coque, qui met le cap sur la page dans le même temps.
     const image = requestAnimationFrame(lire)
@@ -39,5 +34,4 @@ export function useCiel(): Place {
       clearInterval(minuterie)
     }
   }, [])
-  return place
 }

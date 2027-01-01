@@ -47,6 +47,30 @@ def test_les_exercices_au_poids_du_corps_sont_proposes(connecte: TestClient) -> 
     }
 
 
+def test_les_exercices_disent_la_part_du_poids_du_corps_soulevee(connecte: TestClient) -> None:
+    exercices = {e["slug"]: e for e in connecte.get("/api/streetlifting/exercices").json()}
+
+    assert exercices["pompes"]["part_poids_du_corps"] == 0.69
+    assert exercices["traction-pdc"]["part_poids_du_corps"] == 1
+
+    # La même règle que l'analyse : 10 pompes à 80 kg, c'est 10 fois 0,69 fois 80 kg.
+    peser(connecte, 80)
+    poster(connecte, [pompes(10)])
+    point = connecte.get(f"/api/streetlifting/evolution/{POMPES}").json()[0]
+    assert point["tonnage_kg"] == round(10 * 80 * exercices["pompes"]["part_poids_du_corps"], 1)
+
+
+def test_le_poids_se_demande_a_la_date_d_une_seance(connecte: TestClient) -> None:
+    jours = {jours: (vie_courante.aujourdhui() - dt.timedelta(days=jours)).isoformat() for jours in (0, 40)}
+    for jour, kg in ((jours[40], 70), (jours[0], 80)):
+        assert (
+            connecte.post("/api/vie-courante/pesees", json={"date": jour, "poids_kg": kg}).status_code == 201
+        )
+
+    assert connecte.get("/api/vie-courante/poids").json()["kg"] == 80
+    assert connecte.get("/api/vie-courante/poids", params={"jour": jours[40]}).json()["kg"] == 70
+
+
 def test_le_module_et_la_prise_sont_gardes(connecte: TestClient) -> None:
     series = [
         {"exercice_id": TRACTION_PDC, "reps": 12, "rpe": 8, "prise": "neutre", "module": "poids_de_corps"},
@@ -105,6 +129,7 @@ def test_un_bloc_programme_des_pompes_sans_charge_ni_pesee(connecte: TestClient)
 
     assert proposition["lest_kg"] == 0
     assert proposition["series"] == 3
+    assert proposition["part_poids_du_corps"] == 0.69  # les kilos hissés comptent comme dans l'analyse
     assert not any("pesée" in j or "historique" in j for j in proposition["justifications"])
 
 

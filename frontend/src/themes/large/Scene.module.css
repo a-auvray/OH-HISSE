@@ -14,6 +14,18 @@
   transform-origin: 50% 62%;
 }
 
+/* En voyage, la page n'est pas encore sous la main : on l'attrape quand même de partout, pour changer d'avis. */
+:global(html[data-voyage]) .scene {
+  overflow: visible;
+  user-select: none;
+}
+:global(html[data-voyage]) .scene:not([data-sort]) main::after {
+  content: '';
+  position: absolute;
+  inset: -120vh -120vw;
+  z-index: -1;
+}
+
 .scene[data-sort] {
   pointer-events: none;
 }

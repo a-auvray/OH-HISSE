@@ -1,0 +1,155 @@
+/*
+ * Le ciel au choix : une rangée de prises de vue du décor, au bas du panneau. Pendant qu'on regarde un ciel, tout le
+ * reste du panneau s'efface et la rangée reste seule sur le vrai paysage.
+ */
+.ciel {
+  position: sticky;
+  bottom: calc(-1 * max(20px, calc(30 * var(--u))));
+  z-index: 1;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: calc(12 * var(--u)) calc(24 * var(--u));
+  margin: calc(18 * var(--u)) calc(-1 * max(20px, calc(30 * var(--u))))
+    calc(-1 * max(20px, calc(30 * var(--u))));
+  padding: calc(18 * var(--u)) max(20px, calc(30 * var(--u))) max(16px, calc(22 * var(--u)));
+  border-radius: 0 0 12px 12px;
+  background: #0a2c3d;
+}
+
+.ciel h2 {
+  margin: 0 !important;
+}
+
+.dit {
+  min-height: 2.7em;
+  margin: 0;
+  color: var(--brume);
+  font-size: max(15px, calc(16.5 * var(--u)));
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.dit b {
+  color: var(--blanc-voile);
+  font-weight: 650;
+}
+
+.vues {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: calc(12 * var(--u));
+}
+
+.vues button {
+  display: grid;
+  grid-template-columns: 100%;
+  align-content: start;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blanc-voile);
+  font: 560 max(15px, calc(16.5 * var(--u))) / 1.15 var(--police-texte);
+  text-align: left;
+  cursor: pointer;
+}
+
+.vues :is(img, i) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 320 / 170;
+  border-radius: 6px;
+  transition:
+    scale 0.35s var(--glisse),
+    box-shadow 0.2s;
+}
+
+/* Ce qui est choisi est tenu : un trait de peinture autour, et le nom souligné par la même corde qu'un onglet. */
+.vues button[aria-checked='true'] :is(img, i) {
+  box-shadow:
+    0 0 0 3px #0a2c3d,
+    0 0 0 6px var(--blanc-voile);
+}
+
+.vues button[aria-checked='true'] {
+  font-weight: 750;
+}
+
+.vues button[aria-checked='true'] span::after {
+  content: '';
+  display: block;
+  width: min(100%, 5.5em);
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+  background: var(--corde);
+}
+
+.vues button:hover :is(img, i) {
+  scale: 1.035;
+}
+
+.vues button:active :is(img, i) {
+  scale: 0.98;
+}
+
+.vues button:focus-visible {
+  outline: none;
+}
+
+.vues button:focus-visible :is(img, i) {
+  outline: 3px solid var(--fanal);
+  outline-offset: 8px;
+}
+
+html[data-animations='immobile'] .vues :is(img, i) {
+  transition: none;
+}
+
+/*
+ * ---------- le paysage d'abord : le reste du panneau s'efface ----------
+ * Des attributs posés sur le panneau, jamais :has() : le navigateur la recalculait à chaque texte mesuré,
+ * et le calendrier en mesure 250 en s'ouvrant.
+ */
+[data-panneau][data-ciel] {
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s;
+}
+
+[data-panneau][data-ciel] > :not(.ciel) {
+  transition: opacity 0.3s;
+}
+
+html[data-theme] [data-panneau][data-ciel='montre'] {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+[data-panneau][data-ciel='montre'] > :not(.ciel) {
+  opacity: 0;
+}
+
+.ciel[data-montre] {
+  border-radius: 12px;
+}
+
+html[data-animations='immobile'] :is([data-panneau][data-ciel], [data-panneau][data-ciel] > :not(.ciel)) {
+  transition: none;
+}
+
+@media (max-width: 899px) {
+  .ciel {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vues {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}

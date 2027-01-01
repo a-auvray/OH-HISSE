@@ -70,6 +70,12 @@ export function seancesDuModele(bloc: BlocLu, aujourdhui: string): SeancePlacee[
   )
 }
 
+/** La prochaine à faire : la première qui n'est ni faite ni abandonnée. Aucune dans un programme clos. */
+export function prochaineSeance(bloc: BlocLu, aujourdhui: string): SeancePlacee | undefined {
+  if (bloc.fin) return undefined
+  return toutesLesSeances(bloc, aujourdhui).find((s) => s.etat === 'prevue' || s.etat === 'retard')
+}
+
 /** Toutes les séances à faire, cycle après cycle. Sans cycles, ce sont celles du modèle. */
 export function toutesLesSeances(bloc: BlocLu, aujourdhui: string): SeancePlacee[] {
   if (bloc.cycles <= 1) return seancesDuModele(bloc, aujourdhui)

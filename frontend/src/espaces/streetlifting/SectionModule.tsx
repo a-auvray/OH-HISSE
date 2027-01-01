@@ -5,21 +5,19 @@ import type { Exercice } from '../../api/types'
 import { charge, nombre } from '../../commun/format'
 import { cranSuivant } from './crans'
 import {
-  ajusterBackoffs,
   changerPriseDeRep,
   estUnTopSet,
   type Groupe,
   type LigneRenfo,
   type LigneSerie,
-  ligneVide,
   type Methode,
   type Module,
   type Prise,
   prisesParRep,
-  recopier,
   RPE_POSSIBLES,
   topSetEtBackoffs,
 } from './formulaire'
+import { ajouterSerie, changerExercice, changerSerie, retirerSerie, saisirDansSerie } from './gestes'
 import { aUnePrise, LIBELLES_MODULES, METHODES, PRISES } from './modules'
 import { PasAPas } from './PasAPas'
 import styles from './Saisie.module.css'
@@ -118,16 +116,12 @@ function GroupeExercice({
   const numero = rang(groupe.cle)
 
   const changerLigne = (cle: string, modif: Partial<LigneSerie>) =>
+    changerGroupe(groupe.cle, (g) => changerSerie(g, cle, modif))
+  const saisir = (cle: string, champ: 'reps' | 'lest', valeur: string) =>
     changerGroupe(groupe.cle, (g) => ({
       ...g,
-      series: g.series.map((s) => (s.cle === cle ? { ...s, ...modif } : s)),
+      series: saisirDansSerie(g.series, cle, champ, valeur, externe, poidsKg),
     }))
-  const saisir = (cle: string, champ: 'reps' | 'lest', valeur: string) =>
-    changerGroupe(groupe.cle, (g) => {
-      const series = recopier(g.series, cle, champ, valeur)
-      const duTop = champ === 'lest' && g.series[0]?.cle === cle
-      return { ...g, series: duTop ? ajusterBackoffs(series, externe, poidsKg) : series }
-    })
   const topSet = estUnTopSet(groupe.series)
   const dejaFait = groupe.series.some((s) => s.rpe !== '')
 
@@ -148,13 +142,8 @@ function GroupeExercice({
             const choisi = Number(e.target.value)
             if (exercicesRenfo.some((x) => x.id === choisi)) enRenfo(groupe.cle, choisi)
             else {
-              // Une prise n'a de sens que sur les tractions : elle ne suit pas vers un autre exercice.
-              const garde = aUnePrise(exercices.find((x) => x.id === choisi)?.slug)
-              changerGroupe(groupe.cle, (g) => ({
-                ...g,
-                exercice_id: choisi,
-                series: garde ? g.series : g.series.map((s) => ({ ...s, prise: null, prises: null })),
-              }))
+              const slug = exercices.find((x) => x.id === choisi)?.slug
+              changerGroupe(groupe.cle, (g) => changerExercice(g, choisi, slug))
             }
           }}
         >
@@ -352,12 +341,7 @@ function GroupeExercice({
                   className={ui.discret}
                   aria-label={`Supprimer la série ${i + 1}`}
                   disabled={groupe.series.length === 1}
-                  onClick={() =>
-                    changerGroupe(groupe.cle, (g) => ({
-                      ...g,
-                      series: g.series.filter((s) => s.cle !== ligne.cle),
-                    }))
-                  }
+                  onClick={() => changerGroupe(groupe.cle, (g) => retirerSerie(g, ligne.cle))}
                 >
                   ✕
                 </button>
@@ -368,18 +352,7 @@ function GroupeExercice({
       </table>
 
       <div className={styles.suiteModule}>
-        <button
-          type="button"
-          className={ui.bouton}
-          onClick={() =>
-            changerGroupe(groupe.cle, (g) => {
-              const derniere = g.series.at(-1)
-              // Après des back-off, la série ajoutée en est un de plus.
-              const typeSerie = derniere?.typeSerie ?? 'travail'
-              return { ...g, series: [...g.series, { ...ligneVide(derniere), typeSerie }] }
-            })
-          }
-        >
+        <button type="button" className={ui.bouton} onClick={() => changerGroupe(groupe.cle, ajouterSerie)}>
           + Série
         </button>
         {module === 'force' && !topSet && (

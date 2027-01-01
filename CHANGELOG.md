@@ -8,6 +8,12 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ## [Unreleased] (Non publié)
 
 ### Ajouté
+- Calendrier : modifie, déplace ou supprime une séance directement sur sa case, à la souris ou au clavier (Suppr). Une séance supprimée se récupère tout de suite (« Annuler ») ou plus tard, dans la liste « supprimées » du mois.
+- Le large : choisis le ciel du décor (en direct, grand beau, coucher de soleil, tempête, nuit étoilée, brume du matin). La tempête a sa propre mer, sa pluie et ses éclairs. Le soleil et la lune suivent leurs vraies heures.
+- Le large : depuis un espace, tire la page pour revenir à l'accueil.
+- Nouvelle icône : l'étrave du navire au soleil couchant, pour l'exécutable et l'onglet du navigateur.
+- Onglets allégés (Objectifs, Blocs, Max, Succès, Compte, Marine, Vie courante, Analyse) : une réponse en grand par page, le détail se déplie. Rien n'est retiré.
+- Saisie : ce que tu écris est gardé si tu quittes la page.
 - Nouveau thème « Le large », par défaut : toute l'appli est posée sur une côte vivante, à l'heure et à la météo réelles. On voyage d'un espace à l'autre sans coupure, la molette fait défiler la journée, les séries de la séance se hissent au bout d'une corde. Les quatre autres thèmes restent disponibles, le tien est dans tes favoris.
 - Sommeil : clique (ou appuie) sur une nuit, sa durée s'écrit sur la barre et y reste ; plusieurs nuits peuvent rester ouvertes, un second clic la retire. Aujourd'hui montre aussi les sept dernières nuits.
 - Vie courante : les pages occupent l'écran, sans barre de défilement quand tout tient. Les muscles les plus fatigués d'abord, les autres se déplient. Le thème Classique y a son propre soir.

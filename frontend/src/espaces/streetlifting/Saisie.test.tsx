@@ -82,6 +82,18 @@ describe('Saisie par modules', () => {
     expect(screen.queryByRole('region', { name: 'Force' })).not.toBeInTheDocument()
   })
 
+  it('se dit commencée dès qu’il y a quelque chose à perdre, un module comme une note', async () => {
+    await ouvrir()
+    const saisie = screen.getByRole('button', { name: 'Valider la séance' }).closest('form')
+    expect(saisie).not.toHaveAttribute('data-saisie')
+    await userEvent.type(screen.getByLabelText('Note'), 'x')
+    expect(saisie).toHaveAttribute('data-saisie')
+    await userEvent.clear(screen.getByLabelText('Note'))
+    expect(saisie).not.toHaveAttribute('data-saisie')
+    await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))
+    expect(saisie).toHaveAttribute('data-saisie')
+  })
+
   it('recopie la première série dans les suivantes et envoie le module', async () => {
     await ouvrir()
     await userEvent.click(screen.getByRole('button', { name: /\+ Force/ }))

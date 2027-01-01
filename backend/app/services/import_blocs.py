@@ -511,7 +511,13 @@ def _remplacer(
             session.add(seance)
     for changement in _changements(session, bloc):
         if changement.rang in fusion.places:
-            changement.rang = fusion.places[changement.rang]
+            avant, changement.rang = changement.rang, fusion.places[changement.rang]
+            if changement.contenu is not None and fusion.programme[changement.rang] != bloc.programme[avant]:
+                # Le nouveau texte écrit autre chose pour ce jour : il l'emporte. Le jour choisi reste.
+                changement.contenu = None
+                if changement.du == changement.au:
+                    session.delete(changement)
+                    continue
             session.add(changement)
         else:
             session.delete(changement)  # sa séance n'existe plus ; la version d'avant le garde

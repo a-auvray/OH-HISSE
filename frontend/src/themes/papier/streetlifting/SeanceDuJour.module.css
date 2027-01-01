@@ -18,9 +18,7 @@
 
 .etiquette {
   margin: 0;
-  font: 500 12px/1.3 var(--police-chiffres);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 500 15px/1.3 var(--police-chiffres);
   color: var(--texte-doux);
 }
 
@@ -45,7 +43,7 @@
   padding: 3px 8px;
   background: var(--sienne);
   color: var(--papier);
-  font: 700 12px/1.1 var(--police-chiffres);
+  font: 700 15px/1.1 var(--police-chiffres);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -101,7 +99,7 @@
 
 .poids em {
   color: var(--sienne);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .nom {
@@ -130,7 +128,7 @@
 
 .lien {
   color: var(--encre);
-  font: 400 13px var(--police-chiffres);
+  font: 400 15px var(--police-chiffres);
   text-decoration: none;
   border-bottom: 1px solid currentColor;
 }
@@ -254,12 +252,16 @@
 }
 
 .raisons {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.raisons ul {
   display: grid;
   gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.92rem;
   color: var(--texte-doux);
 }
 
@@ -334,10 +336,5 @@
 
 .consigne summary {
   cursor: pointer;
-  font-weight: 600;
-}
-
-.raison {
-  margin: 0;
   font-weight: 600;
 }

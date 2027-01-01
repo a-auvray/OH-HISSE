@@ -53,6 +53,7 @@ function serveur({
   objectifs = [OBJECTIF] as unknown[],
   max = null as unknown,
   statut = 200,
+  exercices = 200,
 } = {}) {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
     const url = requete instanceof Request ? requete.url : String(requete)
@@ -64,6 +65,7 @@ function serveur({
     if (url.includes('/max/')) return Response.json(max)
     if (url.includes('/periodes')) return Response.json([])
     if (url.includes('/objectifs')) return Response.json(objectifs)
+    if (exercices !== 200) return Response.json({ detail: 'Exercices illisibles' }, { status: exercices })
     return Response.json(EXERCICES)
   })
 }
@@ -88,8 +90,11 @@ describe('Analyse, thème Le large', () => {
   it('donne le max actuel en grand, le record et la progression', async () => {
     afficher()
 
-    expect(await screen.findAllByText('+41,5 kg', { selector: 'dd' })).toHaveLength(2)
-    expect(screen.getByText('+6 kg', { selector: 'dd' })).toBeInTheDocument()
+    // Le grand chiffre, puis la réponse : la progression, et que c'est le record.
+    expect(await fil()).toBeInTheDocument()
+    expect(document.querySelector('[data-reponse]')).toHaveTextContent(
+      'Oui, +6 kg depuis le 4 nov. C’est ton record.',
+    )
     expect(screen.getByRole('heading', { name: 'Traction' })).toBeInTheDocument()
     expect(await fil()).toHaveAttribute('aria-valuetext', expect.stringContaining('+41,5 kg, Max estimé'))
     expect(screen.getByText('4×3 à +22 kg, effort 8 sur 10')).toBeInTheDocument()
@@ -172,7 +177,8 @@ describe('Analyse, thème Le large', () => {
     afficher()
     fireEvent.click(await screen.findByRole('radio', { name: 'Développé couché' }))
 
-    expect(await screen.findAllByText('126,5 kg', { selector: 'dd' })).toHaveLength(2)
+    expect(await fil()).toHaveAttribute('aria-valuetext', expect.stringContaining('126,5 kg'))
+    expect(document.querySelector('[data-reponse]')).toHaveTextContent('Un seul max estimé')
     expect(screen.getByText('1RM estimé, en kg à la barre')).toBeInTheDocument()
     expect(screen.getByText('4×3 à 22 kg, effort 8 sur 10')).toBeInTheDocument()
     expect(screen.queryByText(/lest|poids du corps/)).not.toBeInTheDocument()
@@ -193,6 +199,13 @@ describe('Analyse, thème Le large', () => {
     serveur({ statut: 500 })
     afficher()
     expect(await screen.findByText('Serveur en panne')).toBeInTheDocument()
+  })
+
+  it('sans la liste des exercices, dit la panne et non « pas de données »', async () => {
+    serveur({ exercices: 500 })
+    afficher()
+    expect(await screen.findByText('Exercices illisibles')).toBeInTheDocument()
+    expect(screen.queryByText(/Pas encore/i)).not.toBeInTheDocument()
   })
 
   it('ouvre le calcul du max à côté de la courbe, déjà déplié', async () => {

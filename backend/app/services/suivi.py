@@ -7,6 +7,7 @@ suite du programme (docs/recherche/adaptation-du-programme.md).
 import datetime as dt
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from sqlmodel import Session, col, select
 
@@ -21,7 +22,7 @@ from app.schemas.objectifs import CalculMax, MesureMax, RevisionObjectif
 from app.schemas.streetlifting import SeanceReconnue
 from app.services import streetlifting as service
 from app.services import vie_courante
-from app.services.programme import enrichir, noms_par_slug
+from app.services.programme import enrichir, modifier, noms_par_slug
 
 # --- Quelle séance faite correspond à quelle séance prévue -----------------------------
 
@@ -40,6 +41,8 @@ class Suivi:
         default_factory=dict
     )  # rang → tout, annulations comprises
     dates_ecrites: list[tuple[dt.date | None, dt.date | None]] = field(default_factory=list)
+    # Les séances dont on a changé les exercices pour ce jour-là : leurs charges sont celles qu'on a voulues.
+    modifiees: set[int] = field(default_factory=set)
 
     @property
     def rang(self) -> int | None:
@@ -58,6 +61,11 @@ class Suivi:
     def abandonnees(self) -> set[int]:
         return {rang for rang, c in self.changements.items() if c.action == "abandonner"}
 
+    @property
+    def retirees(self) -> set[int]:
+        """Abandonnées, et qu'on ne veut plus voir sur le calendrier."""
+        return {rang for rang, c in self.changements.items() if c.retiree}
+
     def en_retard(self, jour: dt.date) -> list[int]:
         """Les séances passées, ni faites ni abandonnées : elles attendent une décision."""
         if self.bloc.fin is not None and self.bloc.fin < jour:
@@ -72,20 +80,26 @@ class Suivi:
         ]
 
 
-def _appliquer(lu: Suivi, journal: list[ChangementSeance]) -> None:
-    """Pose chaque séance décalée à son nouveau jour. Le programme en base n'est pas touché."""
+def _appliquer(lu: Suivi, journal: list[ChangementSeance], noms: dict[str, str]) -> None:
+    """Chaque séance à son nouveau jour, avec ce qu'on a choisi d'y faire. Le programme reste intact."""
     lu.dates_ecrites = [(m.date, m.date_fin) for m in lu.modeles]
+    contenus: dict[int, dict[str, Any]] = {}
     for c in journal:
         if c.rang >= len(lu.modeles):
             continue
         lu.journal.setdefault(c.rang, []).append(c)
         if c.annule_le is None:
             lu.changements[c.rang] = c
+            if c.contenu is not None:
+                contenus[c.rang] = c.contenu
     for rang, c in lu.changements.items():
         date = c.au or c.du  # abandonnée : elle reste montrée là où elle était
         # Remise à sa place d'origine, elle retrouve aussi sa plage (« 14 au 20 »).
         fin = lu.dates_ecrites[rang][1] if date == lu.dates_ecrites[rang][0] else None
         lu.modeles[rang] = lu.modeles[rang].model_copy(update={"date": date, "date_fin": fin})
+    for rang, contenu in contenus.items():
+        lu.modeles[rang] = modifier(lu.modeles[rang], contenu, noms)
+        lu.modifiees.add(rang)
 
 
 def _ligne_principale(modele: SeanceDuProgramme) -> ExerciceDuProgramme | None:
@@ -167,7 +181,7 @@ def suivis(session: Session, utilisateur: Utilisateur, jour: dt.date) -> dict[in
     for bloc in blocs:
         assert bloc.id is not None  # noqa: S101
         lu = Suivi(bloc, [enrichir(s, bloc.debut, noms) for s in bloc.programme])
-        _appliquer(lu, journal.get(bloc.id, []))
+        _appliquer(lu, journal.get(bloc.id, []), noms)
         attendues = _attendues(lu)
         prises = rattachement.attribuer(
             attendues,
@@ -341,6 +355,11 @@ def adapter(
         suite = adaptation.suivre(faites, cle, _attenuante(session, utilisateur, cle, par_date))
         resultat[cle] = SuiteDuMouvement(suite, (jour - dates[-1]).days if dates else None, exercice.nom)
     return resultat
+
+
+def suites_pour(lu: Suivi, rang: int, suites: dict[str, SuiteDuMouvement]) -> dict[str, SuiteDuMouvement]:
+    """Une charge que tu as choisie toi-même pour ce jour-là n'est pas retouchée."""
+    return {} if rang in lu.modifiees else suites
 
 
 @dataclass(frozen=True)

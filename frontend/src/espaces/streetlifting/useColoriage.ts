@@ -56,6 +56,11 @@ export function useColoriage(choisi: (jours: { debut: string; fin: string }) => 
     depart,
     commencer: () => setActif(true),
     arreter,
+    /** Les jours pris jusqu'ici, tant que le choix n'est pas fini. */
+    zone,
+    /** Le geste d'un thème qui suit le doigt : prendre un jour, puis en viser d'autres. */
+    prendre,
+    viser: setVise,
     choisi: (iso: string) => zone !== null && iso >= zone.debut && iso <= zone.fin,
     /** Ce que le bouton posé sur chaque jour écoute. */
     gestes: (iso: string) => ({

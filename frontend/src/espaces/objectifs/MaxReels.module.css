@@ -5,50 +5,43 @@
 }
 
 .page h1 {
+  margin: 0;
   font-size: 2.6rem;
 }
 
-.explication {
-  margin-top: var(--espace-2);
-  max-width: 62ch;
-  color: var(--texte-doux);
+.regle p,
+.detail p {
+  max-width: 70ch;
+  margin: 0 0 var(--espace-2);
 }
 
+/* Pas de carte : une colonne par mouvement, l'espace les sépare. */
 .liste {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  gap: var(--espace-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--espace-8) clamp(32px, 4vw, 72px);
   align-items: start;
 }
 
-.valeur {
-  margin: var(--espace-3) 0;
-  font-size: 3.4rem;
+.plaque {
+  min-width: 0;
+  padding-top: var(--espace-3);
+  border-top: 3px solid var(--accent);
 }
 
-.faits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--espace-3) var(--espace-6);
-}
-
-.faits dt {
-  font-size: 0.8rem;
-  color: var(--texte-doux);
-}
-
-.faits dd {
+.plaque h2 {
   margin: 0;
-  font-weight: 600;
+  font-size: 1.3rem;
 }
 
-.aucun {
-  margin-top: var(--espace-3);
+.valeur {
+  margin: var(--espace-2) 0;
+  color: var(--accent-clair);
+  font: 400 clamp(2.6rem, 4.6vw, 4.4rem) / 1 var(--police-espace);
 }
 
-.detail {
-  margin-top: var(--espace-3);
-  font-size: 0.92rem;
+.quand {
+  margin: 0 0 var(--espace-2);
   color: var(--texte-doux);
 }
 
@@ -58,9 +51,8 @@
 
 .precedents {
   width: 100%;
-  margin-top: var(--espace-4);
+  margin-top: var(--espace-3);
   border-collapse: collapse;
-  font-size: 0.9rem;
 }
 
 .precedents caption {
@@ -82,17 +74,21 @@
 }
 
 /* ==========================================================================
- * Le large : des plaques d'acier pendues à un cordage. Un max réel y est gravé
- * en grand ; sans max, la plaque est sombre : elle attend d'être gravée.
+ * Le large : un poids de fonte pendu au cordage par mouvement. Le max réel est
+ * coulé dedans ; sans max, le poids est seulement tracé.
  * ======================================================================== */
 :global(html[data-theme='large']) .page {
-  gap: calc(44 * var(--u));
+  --t-petit: max(15px, calc(16.5 * var(--u)));
+  --t-texte: max(16px, calc(19 * var(--u)));
+  gap: calc(40 * var(--u));
 }
 :global(html[data-theme='large']) .page header {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: first baseline;
+  justify-content: space-between;
   gap: calc(20 * var(--u)) calc(64 * var(--u));
+  font-size: var(--t-texte);
 }
 :global(html[data-theme='large']) .page h1 {
   margin: 0;
@@ -101,8 +97,7 @@
   letter-spacing: -0.012em;
   text-transform: none;
 }
-:global(html[data-theme='large']) .page .explication {
-  margin: 0;
+:global(html[data-theme='large']) .page .regle p {
   color: var(--brume);
   font-size: var(--t-petit);
   line-height: 1.45;
@@ -132,55 +127,56 @@
 }
 
 :global(html[data-theme='large']) .page .plaque {
-  --acier: #123140;
-  --rivet: #48636e;
-  --creux-rivet: #061720;
-  padding: calc(44 * var(--u)) calc(46 * var(--u)) calc(40 * var(--u));
+  --balancier: calc(52 * var(--u));
+  padding: 0;
   border: 0;
-  border-radius: 10px;
-  /* Un rivet à chaque coin, et l'acier. */
-  background:
-    radial-gradient(circle, var(--rivet) 0 5px, var(--creux-rivet) 5.5px 7px, transparent 7.5px) 6px 6px /
-      22px 22px no-repeat,
-    radial-gradient(circle, var(--rivet) 0 5px, var(--creux-rivet) 5.5px 7px, transparent 7.5px)
-      calc(100% - 6px) 6px / 22px 22px no-repeat,
-    radial-gradient(circle, var(--rivet) 0 5px, var(--creux-rivet) 5.5px 7px, transparent 7.5px) 6px
-      calc(100% - 6px) / 22px 22px no-repeat,
-    radial-gradient(circle, var(--rivet) 0 5px, var(--creux-rivet) 5.5px 7px, transparent 7.5px)
-      calc(100% - 6px) calc(100% - 6px) / 22px 22px no-repeat,
-    var(--acier);
-  box-shadow: none;
   font-size: var(--t-texte);
-  animation: pendre-plaque 0.95s var(--hisse) backwards;
-}
-:global(html[data-theme='large']) .page .plaque:nth-child(2) {
-  animation-delay: 80ms;
-}
-:global(html[data-theme='large']) .page .plaque:nth-child(n + 3) {
-  animation-delay: 160ms;
 }
 
-/* Les deux bouts qui la tiennent, jusqu'au cordage ou jusqu'à la plaque du dessus. */
-:global(html[data-theme='large']) .page .plaque::before,
-:global(html[data-theme='large']) .page .plaque::after {
+/* Le bout de corde, et le poids au bout. Tout pend du cordage : le balancement part de là. */
+:global(html[data-theme='large']) .page .poids {
+  position: relative;
+  width: fit-content;
+  margin: calc(-78 * var(--u) + max(6px, 9 * var(--u))) 0 calc(20 * var(--u));
+  padding-top: calc(var(--balancier) - 4px);
+  transform-origin: 50% 0;
+  animation: balancer 1.6s 0.1s ease-out backwards;
+}
+:global(html[data-theme='large']) .page .poids::before {
   content: '';
   position: absolute;
-  bottom: 100%;
-  width: max(4px, calc(6 * var(--u)));
-  height: calc(74 * var(--u));
-  background: repeating-linear-gradient(
-    25deg,
-    #f0d29a 0 4px,
-    #b98a4a 4px 6px,
-    #dcb573 6px 9px,
-    #8c622f 9px 10px
-  );
+  top: 0;
+  left: calc(50% - max(3px, calc(4.5 * var(--u))));
+  width: max(6px, calc(9 * var(--u)));
+  height: calc(var(--balancier) + 4 * var(--u));
+  background:
+    linear-gradient(90deg, rgb(255 246 219 / 0.35), transparent 45%, rgb(45 26 6 / 0.55)),
+    repeating-linear-gradient(25deg, #f0d29a 0 5px, #dcb573 5px 9px, #7d5526 9px 11px);
 }
-:global(html[data-theme='large']) .page .plaque::before {
-  left: 18%;
+:global(html[data-theme='large']) .page .poids svg {
+  display: block;
+  width: calc(246 * var(--u));
 }
-:global(html[data-theme='large']) .page .plaque::after {
-  right: 18%;
+:global(html[data-theme='large']) .page .plaque[data-grave='non'] .poids {
+  color: rgb(246 242 231 / 0.62);
+}
+:global(html[data-theme='large']) .page .plaque:nth-child(3n + 2) .poids {
+  animation-delay: 0.22s;
+}
+:global(html[data-theme='large']) .page .plaque:nth-child(3n) .poids {
+  animation-delay: 0.34s;
+}
+
+/* Battu : le poids tombe, la corde encaisse, et tout se tait. */
+:global(html[data-theme='large']) .page .plaque .poids[data-neuf] {
+  animation: tomber 1.9s 0.35s backwards;
+}
+:global(html[data-theme='large']) .page .battu {
+  margin: calc(8 * var(--u)) 0 0;
+  color: var(--texte);
+  font: 800 var(--t-chiffre) / 0.95 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
 }
 
 :global(html[data-theme='large']) .page .plaque h2 {
@@ -191,28 +187,21 @@
   letter-spacing: 0;
   text-transform: none;
 }
-:global(html[data-theme='large']) .page .aucun {
-  margin: calc(14 * var(--u)) 0 0;
+:global(html[data-theme='large']) .page .quand {
+  margin: calc(6 * var(--u)) 0;
   color: var(--brume);
 }
-:global(html[data-theme='large']) .page .detail {
-  margin: calc(26 * var(--u)) 0 0;
+:global(html[data-theme='large']) .page .valeur {
+  margin: calc(8 * var(--u)) 0 calc(4 * var(--u));
+  color: var(--texte);
+  font: 800 max(40px, calc(92 * var(--u))) / 0.95 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+}
+:global(html[data-theme='large']) .page .detail p {
   color: var(--brume);
   font-size: var(--t-petit);
   line-height: 1.45;
-}
-/* Le chiffre en creux : une arête d'ombre en haut, une arête de lumière en bas. */
-:global(html[data-theme='large']) .page .detail strong {
-  display: block;
-  margin: 0.12em 0 0.16em;
-  color: var(--texte);
-  font: 800 max(44px, calc(100 * var(--u))) / 0.95 var(--police-grande);
-  font-stretch: 80%;
-  letter-spacing: -0.012em;
-  text-shadow: 0 -2px 0 #020d14;
-}
-:global(html[data-theme='large']) .page .detail + .detail strong {
-  font-size: max(28px, calc(48 * var(--u)));
 }
 :global(html[data-theme='large']) .page .detail :global(.etiquette-methode) {
   padding: 0.15em 0.6em;
@@ -222,53 +211,67 @@
   text-transform: none;
 }
 
-/* La plaque gravée : acier clair, encre d'ombre. */
-:global(html[data-theme='large']) .page .plaque[data-grave='oui'] {
-  --acier: linear-gradient(172deg, #d5dddc, #a9b8bb 72%, #98a9ad);
-  --rivet: #eef2f0;
-  --creux-rivet: #55686e;
-  --brume: #1d3b47;
-  --texte: #04131f;
-  --filet: rgb(4 19 31 / 0.28);
-  color: var(--texte);
-}
+/* Le nombre est coulé dans la fonte : ici, il reste pour les lecteurs d'écran. */
 :global(html[data-theme='large']) .page .plaque[data-grave='oui'] .valeur {
-  margin: calc(26 * var(--u)) 0 calc(24 * var(--u));
-  color: #0c2531;
-  font: 800 calc(178 * var(--u)) / 0.8 var(--police-grande);
-  font-stretch: 78%;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  text-shadow:
-    0 -2px 1px rgb(2 12 18 / 0.55),
-    0 2px 0 rgb(255 255 255 / 0.75);
-}
-:global(html[data-theme='large']) .page .plaque[data-grave='oui'] .detail strong {
-  font-size: max(24px, calc(38 * var(--u)));
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
-}
-:global(html[data-theme='large']) .page .faits {
-  gap: calc(14 * var(--u)) calc(38 * var(--u));
-}
-:global(html[data-theme='large']) .page .faits dt {
-  color: var(--brume);
-  font-size: var(--t-petit);
-}
-:global(html[data-theme='large']) .page .faits dd {
-  color: var(--texte);
-  font-weight: 620;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 :global(html[data-theme='large']) .page .precedents {
-  margin-top: calc(28 * var(--u));
   font-size: var(--t-petit);
 }
 
-@keyframes pendre-plaque {
-  from {
-    opacity: 0;
-    transform: translateY(calc(-150 * var(--u)));
+@keyframes balancer {
+  0% {
+    transform: rotate(7deg);
+  }
+  28% {
+    transform: rotate(-4.5deg);
+  }
+  55% {
+    transform: rotate(2.4deg);
+  }
+  80% {
+    transform: rotate(-0.9deg);
   }
 }
-:global(html[data-theme='large']:is([data-animations='immobile'], [data-animations='sobre'])) .page .plaque {
+@keyframes tomber {
+  0% {
+    transform: translateY(calc(-620 * var(--u)));
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
+  }
+  24% {
+    transform: translateY(0) scaleY(1.05);
+    animation-timing-function: ease-out;
+  }
+  33% {
+    transform: translateY(calc(-16 * var(--u))) rotate(2.6deg);
+  }
+  44% {
+    transform: translateY(0) scaleY(1.015) rotate(0.4deg);
+  }
+  60% {
+    transform: rotate(-1.8deg);
+  }
+  82% {
+    transform: rotate(0.8deg);
+  }
+}
+:global(html[data-theme='large']:is([data-animations='immobile'], [data-animations='sobre']))
+  .page
+  .plaque
+  .poids {
   animation: none;
+}
+
+/* Un téléphone : l'unité du Large y serait minuscule, elle repart de la largeur. */
+@media (width <= 760px) {
+  :global(html[data-theme='large']) .page {
+    --u: clamp(0.6px, calc(100vw / 760), 1px);
+    --t-chiffre: max(28px, calc(54 * var(--u)));
+    --t-titre: calc(92 * var(--u));
+  }
 }

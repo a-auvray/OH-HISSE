@@ -6,6 +6,8 @@ import { aujourdhui, dateCourte, dateLongue } from '../../../commun/format'
 import { type SeancePlacee, toutesLesSeances } from '../../../espaces/streetlifting/etatDesSeances'
 import { TYPES_SEANCE } from '../../../espaces/streetlifting/types'
 import { Corde } from '../pieces/Corde'
+import { Plaque } from '../pieces/Plaque'
+import { Fanal } from '../streetlifting/calendrier/Fanal'
 import styles from './Drisse.module.css'
 import { drisse, type Ecran, type PavillonPose, poserSeances } from './geometrie'
 
@@ -17,8 +19,9 @@ const phrase = (s: SeancePlacee) =>
 const majuscule = (texte: string) => `${texte.charAt(0).toUpperCase()}${texte.slice(1)}`
 
 /**
- * La drisse des séances : les programmes qui mènent à l'objectif, un pavillon par séance, chacun à sa date.
- * Elle remonte à la lampe le jour venu. Survoler un pavillon dit la séance.
+ * La drisse des séances : les programmes qui mènent à l'objectif, une plaque par séance, pendue à sa date.
+ * Peinte, elle est faite ; tracée, elle est à venir ; en pavillon ambre, elle est à rattraper. La corde remonte à
+ * la lampe le jour venu. Survoler une plaque dit la séance.
  */
 export function Drisse({
   objectif,
@@ -84,9 +87,7 @@ export function Drisse({
             {survolee
               ? majuscule(phrase(survolee))
               : `${faites} ${faites > 1 ? 'séances faites' : 'séance faite'} sur ${comptees.length}${
-                  prochaine
-                    ? `, prochaine ${prochaine.date ? `${dateLongue(prochaine.date)} : ` : ': '}${prochaine.titre}`
-                    : ''
+                  prochaine ? `, prochaine : ${prochaine.titre}` : ''
                 }`}
           </span>
         )}
@@ -96,7 +97,7 @@ export function Drisse({
           className={styles.aujourdhui}
           style={{ transform: `translate(${xAujourdhui}px, ${y(xAujourdhui)}px)` }}
         >
-          <i />
+          <Fanal />
           <span>aujourd’hui</span>
         </p>
       )}
@@ -104,7 +105,6 @@ export function Drisse({
         {pavillons.map((p, i) => (
           <li
             key={p.cle}
-            data-type={p.type ?? 'force'}
             data-etat={p.etat}
             data-prochaine={p === prochaine || undefined}
             style={{
@@ -115,7 +115,11 @@ export function Drisse({
             onPointerEnter={() => setSurvolee(p)}
             onPointerLeave={() => setSurvolee(null)}
           >
-            <i />
+            {p.etat === 'retard' ? (
+              <i />
+            ) : (
+              <Plaque type={p.type ?? 'force'} faite={p.etat === 'faite'} className={styles.plaque} />
+            )}
             <span className="sr-only">
               {p.type ? `${TYPES_SEANCE[p.type]}, ` : ''}
               {phrase(p)}

@@ -100,16 +100,15 @@
 
 .entete,
 .onglets,
-.grille {
-  width: min(1040px, 100%);
+.vitrine {
+  width: min(1240px, 100%);
 }
 
 .entete {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--espace-4);
+  gap: var(--espace-2) var(--espace-6);
 }
 
 .entete h1 {
@@ -144,47 +143,229 @@
   border-color: var(--texte);
 }
 
-.grille {
-  list-style: none;
-  justify-self: center; /* centrée aussi dans la coque d'un thème */
-  padding: 0;
+/* ---------- la vitrine : à gauche la réponse, qui reste ; à droite les rangs et les médailles ---------- */
+.vitrine {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--espace-4);
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--espace-6) clamp(32px, 5vw, 80px);
+  align-items: start;
 }
 
-.carte {
-  display: flex;
-  gap: var(--espace-4);
-  align-items: center;
-  padding: var(--espace-4);
-  border-radius: var(--rayon-carte);
-  background: var(--surface);
-  border: 1px solid var(--filet);
-}
-
-.carte h2 {
-  font-size: 1.05rem;
-}
-
-.texte {
+.gauche {
+  position: sticky;
+  top: 0;
   display: grid;
-  gap: var(--espace-1);
+  gap: var(--espace-6);
+}
+
+.droite {
+  display: grid;
+  gap: var(--espace-8);
   min-width: 0;
-  flex: 1;
 }
 
-.rarete {
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--texte-doux);
+.niveau {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--espace-2) var(--espace-4);
+}
+
+.niveau h2 {
+  font-size: 1.5rem;
+}
+
+.niveau .texte {
+  display: contents;
+}
+
+.niveau .texte > :not(h2) {
+  grid-column: 1 / -1;
+}
+
+.numero {
+  font-family: var(--police-titre);
+  font-size: 4rem;
+  line-height: 1;
+  color: var(--objectifs);
 }
 
 .progression {
   width: 100%;
   height: 6px;
   accent-color: var(--texte);
+}
+
+/* La fiche : une seule place pour lire une médaille. Sa hauteur est réservée, rien ne saute quand elle change. */
+.fiche {
+  display: grid;
+  align-content: start;
+  gap: var(--espace-2);
+  min-height: 178px;
+  padding-top: var(--espace-4);
+  border-top: 1px solid var(--filet);
+}
+
+.fiche h2 {
+  font-size: 1.3rem;
+  text-wrap: balance;
+}
+
+.proche {
+  color: var(--texte-doux);
+}
+
+.avancement {
+  font-family: var(--police-titre);
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.avancement span {
+  color: var(--texte-doux);
+  font-size: 0.7em;
+}
+
+.rangee,
+.grille {
+  list-style: none;
+  padding: 0;
+}
+
+.rangee {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--espace-4) var(--espace-6);
+}
+
+.rang {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--espace-1);
+}
+
+.rang h2 {
+  font-size: 1.4rem;
+}
+
+.mouvement {
+  color: var(--texte-doux);
+}
+
+.marches {
+  display: flex;
+  gap: var(--espace-1);
+}
+
+/* Des marches pleines ou vides : le rang se lit sans la couleur. */
+.marches i {
+  width: 24px;
+  height: 8px;
+  border: 1.5px solid var(--streetlifting);
+}
+
+.marches i[data-gravie='true'] {
+  background: var(--streetlifting);
+}
+
+.calcul {
+  display: grid;
+  gap: var(--espace-3);
+  margin: 0;
+}
+
+.calcul dt {
+  font-weight: 600;
+}
+
+.calcul dd {
+  margin: 0;
+}
+
+.groupe {
+  display: grid;
+  gap: var(--espace-4);
+}
+
+.groupe > h2 {
+  font-size: 1.2rem;
+}
+
+.combien {
+  margin-left: 0.3em;
+  color: var(--texte-doux);
+  font-weight: 400;
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: var(--espace-6) var(--espace-2);
+}
+
+.carte {
+  display: grid;
+  align-content: start;
+}
+
+.piece {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--espace-2);
+  padding: 0 4px 4px;
+  border: 0;
+  border-radius: var(--rayon-petit);
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.nom {
+  font-weight: 600;
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 5px;
+  transition: text-decoration-color 0.15s;
+}
+
+.piece[aria-current] .nom {
+  text-decoration-color: currentcolor;
+}
+
+/* Le chemin fait, sur le bord de l'insigne à gagner. */
+.chemin {
+  fill: none;
+  stroke: var(--texte);
+  stroke-width: 4;
+}
+
+/* Étroit : tout s'empile, et la fiche reste en bas de l'écran, sous le pouce. Sa place est comptée à la fin. */
+@media (max-width: 899px) {
+  .vitrine {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gauche {
+    display: contents;
+  }
+
+  .fiche {
+    position: sticky;
+    bottom: -40px; /* la marge basse de la page ne compte pas */
+    z-index: 1;
+    order: 3;
+    min-height: 0;
+    margin: 0 -14px;
+    padding: 12px 14px 16px;
+    background: var(--papier, var(--fond));
+  }
 }
 
 .annonce {
@@ -247,72 +428,10 @@
   background: var(--fond-eleve);
 }
 
-/* Niveau et rangs, au-dessus de la vitrine : mêmes jetons, donc mêmes habits que le thème. */
-.niveau,
-.rangs {
-  width: min(1040px, 100%);
-  justify-self: center;
-  margin-bottom: var(--espace-4); /* la coque d'un thème n'espace pas ses enfants */
-}
-
-.niveau,
-.rang {
-  padding: var(--espace-4);
-  border-radius: var(--rayon-carte);
-  background: var(--surface);
-  border: 1px solid var(--filet);
-}
-
-.niveau {
-  display: flex;
-  align-items: center;
-  gap: var(--espace-6);
-}
-
-.numero {
-  font-family: var(--police-titre);
-  font-size: 3rem;
-  line-height: 1;
-  color: var(--objectifs);
-}
-
-.rangs {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--espace-4);
-}
-
-.rang {
-  display: grid;
-  align-content: start;
-  gap: var(--espace-2);
-}
-
-.marches {
-  display: flex;
-  gap: var(--espace-1);
-}
-
-/* Des marches pleines ou vides : le rang se lit sans la couleur. */
-.marches i {
-  width: 28px;
-  height: 8px;
-  border: 1.5px solid var(--streetlifting);
-}
-
-.marches i[data-gravie='true'] {
-  background: var(--streetlifting);
-}
-
-/* Une boîte de rangement, sans effet hors du large. */
-.vitrine {
-  display: contents;
-}
-
 /* ================= Le large : les succès pendent à une drisse, frappés dans le métal ================= */
 
 :global(html[data-theme='large']) .entete {
-  flex: 1;
+  flex: 0 1 auto;
   justify-content: flex-start;
   gap: 6px calc(40 * var(--u));
   width: auto;
@@ -331,8 +450,6 @@
   color: var(--texte);
   font-size: max(15px, calc(22 * var(--u)));
   font-weight: 560;
-  opacity: 0.82;
-  transition: opacity 0.25s;
 }
 
 :global(html[data-theme='large']) .entete .onglets button::after {
@@ -355,8 +472,10 @@
     transform 0.6s var(--glisse);
 }
 
-:global(html[data-theme='large']) .entete .onglets button:is(:hover, [aria-pressed='true']) {
-  opacity: 1;
+:global(html[data-theme='large']) .entete .onglets button:hover:not([aria-pressed='true']) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
 }
 
 :global(html[data-theme='large']) .entete .onglets button[aria-pressed='true']::after {
@@ -384,120 +503,105 @@
   letter-spacing: -0.012em;
 }
 
-/* À gauche, le niveau, qui reste ; à droite, les rangs puis les médailles. */
+/* À gauche, le niveau et la médaille choisie, qui restent ; à droite, les rangs puis les médailles. */
 :global(html[data-theme='large']) .vitrine {
-  display: grid;
+  grid-template-columns: max(232px, calc(330 * var(--u))) minmax(0, 1fr);
   gap: calc(38 * var(--u)) calc(72 * var(--u));
-}
-
-:global(html[data-theme='large']) .vitrine:has(> .gauche) {
-  grid-template-columns: max(230px, calc(330 * var(--u))) minmax(0, 1fr);
-}
-
-:global(html[data-theme='large']) .vitrine:has(> .gauche) > * {
-  grid-column: 2;
-}
-
-:global(html[data-theme='large']) .vitrine > .gauche {
-  position: sticky;
-  top: 0;
-  display: grid;
-  gap: calc(44 * var(--u));
-  grid-row: 1 / span 2;
-  grid-column: 1;
-  align-self: start;
-}
-
-:global(html[data-theme='large']) :is(.niveau, .rangs, .rang, .grille, .carte) {
   justify-self: stretch;
   width: auto;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
+  font-size: max(15px, calc(18.5 * var(--u)));
+  line-height: 1.38;
+}
+
+:global(html[data-theme='large']) .gauche {
+  gap: calc(30 * var(--u));
+}
+
+:global(html[data-theme='large']) .droite {
+  gap: calc(40 * var(--u));
 }
 
 :global(html[data-theme='large']) .niveau {
-  display: block;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
 }
 
 :global(html[data-theme='large']) .numero {
   display: block;
   margin: calc(-12 * var(--u)) 0 0 calc(-2 * var(--u));
   color: var(--texte);
-  font: 800 var(--t-geant) / 0.8 var(--police-grande);
+  font: 800 calc(280 * var(--u)) / 0.8 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.03em;
 }
 
 :global(html[data-theme='large']) .niveau h2 {
-  margin: calc(26 * var(--u)) 0 calc(16 * var(--u));
+  margin: calc(-6 * var(--u)) 0 calc(10 * var(--u));
   font: 800 max(38px, calc(72 * var(--u))) / 0.9 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.012em;
 }
 
-:global(html[data-theme='large']) .points {
-  display: block;
+/* La corde est sous le titre ; la barre du navigateur reste pour les lecteurs d'écran. */
+:global(html[data-theme='large']) .niveau .corde {
+  order: 1;
+  margin: calc(4 * var(--u)) 0 calc(14 * var(--u));
+}
+
+:global(html[data-theme='large']) .niveau .texte > .doux {
+  order: 2;
   color: var(--texte);
-  font-size: var(--t-sous-titre);
+}
+
+:global(html[data-theme='large']) .progression {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+:global(html[data-theme='large']) .fiche {
+  gap: calc(9 * var(--u));
+  min-height: max(188px, calc(236 * var(--u)));
+  padding-top: calc(24 * var(--u));
+  border-top-color: rgb(246 242 231 / 0.2);
+}
+
+:global(html[data-theme='large']) :is(.proche, .mouvement) {
+  color: var(--texte);
   font-weight: 560;
 }
 
-:global(html[data-theme='large']) .puce {
-  display: none;
+:global(html[data-theme='large']) .fiche h2 {
+  font: 800 max(26px, calc(42 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
 }
 
-:global(html[data-theme='large']) .niveau .progression {
-  display: block;
-  height: max(7px, calc(9 * var(--u)));
-  margin-bottom: calc(18 * var(--u));
-  overflow: hidden;
-  appearance: none;
-  border: 0;
-  border-radius: 9px;
-  background: rgb(246 242 231 / 0.24);
+:global(html[data-theme='large']) .avancement {
+  font: 800 max(26px, calc(42 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
 }
 
-:global(html[data-theme='large']) .niveau .progression::-webkit-progress-bar {
-  background: none;
+:global(html[data-theme='large']) .fiche .corde {
+  margin: calc(4 * var(--u)) 0 calc(8 * var(--u));
 }
 
-:global(html[data-theme='large']) .niveau .progression::-webkit-progress-value {
-  border-radius: 9px;
-  background: var(--fanal);
-}
-
-:global(html[data-theme='large']) .niveau .progression::-moz-progress-bar {
-  border-radius: 9px;
-  background: var(--fanal);
-}
-
-/* Les rangs de force : quatre mouvements, cinq marches chacun. */
-:global(html[data-theme='large']) .rangs {
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+/* Les rangs de force : quatre mouvements, cinq marches chacun, peintes quand elles sont gravies. */
+:global(html[data-theme='large']) .rangee {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: calc(28 * var(--u)) calc(44 * var(--u));
-  padding-bottom: calc(34 * var(--u));
-  border-bottom: 1px solid rgb(246 242 231 / 0.2);
 }
 
 :global(html[data-theme='large']) .rang {
+  justify-items: stretch;
   gap: calc(8 * var(--u));
-  font-size: var(--t-petit);
-  line-height: 1.35;
-}
-
-:global(html[data-theme='large']) .rarete {
-  color: var(--texte);
-  font-size: var(--t-texte);
-  font-weight: 560;
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 :global(html[data-theme='large']) .rang h2 {
-  font: 800 max(25px, calc(42 * var(--u))) / 1 var(--police-grande);
+  font: 800 max(26px, calc(42 * var(--u))) / 1 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.012em;
   text-wrap: nowrap;
@@ -506,16 +610,16 @@
 :global(html[data-theme='large']) .marches {
   align-items: flex-end;
   gap: 4px;
-  margin: calc(2 * var(--u)) 0 calc(6 * var(--u));
+  margin: calc(2 * var(--u)) 0 calc(4 * var(--u));
 }
 
 :global(html[data-theme='large']) .marches i {
   flex: 1;
   height: calc(var(--m) * max(5px, 7 * var(--u)));
   max-width: 52px;
-  border: 0;
-  border-radius: 2px;
-  background: rgb(246 242 231 / 0.2);
+  border: 1.5px solid rgb(246 242 231 / 0.6);
+  border-radius: 0;
+  background: none;
 }
 :global(html[data-theme='large']) .marches i:nth-child(1) {
   --m: 1;
@@ -533,82 +637,59 @@
   --m: 5;
 }
 :global(html[data-theme='large']) .marches i[data-gravie='true'] {
-  background: var(--fanal);
+  border-color: var(--blanc-voile);
+  background: var(--blanc-voile);
 }
 
-/* Les médailles. Obtenues, elles pendent à la drisse ; les autres attendent en dessous, dans leur moule. */
+:global(html[data-theme='large']) .rangs {
+  display: grid;
+  gap: calc(10 * var(--u));
+}
+
+/* Le calcul, dans les mêmes colonnes que les rangs. */
+:global(html[data-theme='large']) .calcul {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: calc(20 * var(--u)) calc(44 * var(--u));
+}
+
+/* ---------- les médailles ---------- */
+:global(html[data-theme='large']) .groupe {
+  gap: calc(18 * var(--u));
+}
+
+:global(html[data-theme='large']) .groupe > h2 {
+  font: 800 max(26px, calc(42 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  letter-spacing: -0.012em;
+}
+
+:global(html[data-theme='large']) .combien {
+  color: var(--texte-doux);
+  font: 560 max(19px, calc(25 * var(--u))) / 1 var(--police-texte);
+}
+
+/* Obtenues, elles pendent à la drisse ; les autres attendent dans leur moule. */
 :global(html[data-theme='large']) .grille {
   --medaille: max(104px, calc(146 * var(--u)));
-  grid-template-columns: repeat(auto-fill, minmax(max(164px, calc(206 * var(--u))), 1fr));
-  gap: calc(44 * var(--u)) 0;
+  grid-template-columns: repeat(auto-fill, minmax(max(148px, calc(206 * var(--u))), 1fr));
+  gap: calc(36 * var(--u)) 0;
 }
 
-:global(html[data-theme='large']) .carte {
-  flex-direction: column;
-  gap: 0;
-  font-size: var(--t-petit);
-  line-height: 1.35;
+:global(html[data-theme='large']) .piece {
+  gap: calc(8 * var(--u));
+  padding: 0 8px 6px;
+  border-radius: 10px;
 }
 
-:global(html[data-theme='large']) .carte[data-obtenu='true'] + .carte[data-obtenu='false'] {
-  grid-column-start: 1;
-}
-
-:global(html[data-theme='large']) .carte[data-obtenu='true'] > svg:first-child {
+:global(html[data-theme='large']) .carte[data-obtenu='true'] .piece {
   /* La boucle de la médaille est juste sur la corde, au plus bas du creux. */
-  margin-bottom: calc((var(--bas) - 48) / 200 * 100% - 0.105 * var(--medaille));
+  margin-top: calc((var(--bas) - 48) / 200 * 100% - 0.105 * var(--medaille));
 }
 
-:global(html[data-theme='large']) .carte .texte {
-  display: flex;
-  flex-flow: row wrap;
-  flex: none;
-  justify-content: center;
-  gap: 4px 0.5em;
-  width: 100%;
-  padding: calc(8 * var(--u)) 12px 0;
-  text-align: center;
-}
-
-:global(html[data-theme='large']) .carte :is(h2, .texte > p.doux) {
-  flex: 0 0 100%;
-}
-
-:global(html[data-theme='large']) .carte h2 {
-  font: 800 max(19px, calc(25 * var(--u))) / 1 var(--police-grande);
+:global(html[data-theme='large']) .nom {
+  font: 800 max(19px, calc(25 * var(--u))) / 1.05 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.005em;
-}
-
-:global(html[data-theme='large']) .carte .rarete {
-  order: 1;
-  font-size: inherit;
-}
-
-:global(html[data-theme='large']) .carte .date {
-  flex: 0 0 100%;
-  order: 2;
-  color: var(--texte-doux);
-}
-
-:global(html[data-theme='large']) .carte .date::first-letter {
-  text-transform: lowercase;
-}
-
-:global(html[data-theme='large']) .carte .avancement {
-  flex: 0 0 100%;
-  order: -1;
-  color: var(--fanal);
-  font: 800 max(20px, calc(28 * var(--u))) / 1 var(--police-grande);
-  font-stretch: 80%;
-}
-
-/* Le chemin fait se lit sur le bord du moule : la barre reste pour les lecteurs d'écran. */
-:global(html[data-theme='large']) .carte .progression {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
 }
 
 /* Une médaille plus rare pèse plus lourd (themes/large/hors-espace/Medaille.tsx, POIDS). */
@@ -626,17 +707,17 @@
 }
 
 /* Hissées en arrivant, puis immobiles. Elles se balancent quand on les touche. */
-:global(html[data-theme='large']) .carte > svg:nth-last-child(2) {
+:global(html[data-theme='large']) .piece > svg {
   animation: hisser 0.7s var(--hisse) backwards;
 }
-:global(html[data-theme='large']) .carte:nth-child(3n + 2) > svg:nth-last-child(2) {
+:global(html[data-theme='large']) .carte:nth-child(3n + 2) .piece > svg {
   animation-delay: 70ms;
 }
-:global(html[data-theme='large']) .carte:nth-child(3n) > svg:nth-last-child(2) {
+:global(html[data-theme='large']) .carte:nth-child(3n) .piece > svg {
   animation-delay: 140ms;
 }
 
-:global(html[data-theme='large']) .carte[data-obtenu='true']:hover > svg:nth-last-child(2) {
+:global(html[data-theme='large']) .carte[data-obtenu='true']:hover .piece > svg {
   animation: balancer 1.5s ease-in-out;
 }
 
@@ -669,11 +750,22 @@
   }
 }
 
-:global(html[data-animations='sobre']) .carte > svg:nth-last-child(2) {
+:global(html:not([data-animations='cinema'])) .piece > svg {
   animation: none !important;
 }
-:global(html[data-animations='immobile']) .carte > svg:nth-last-child(2) {
-  animation: none !important;
+
+@media (max-width: 899px) {
+  :global(html[data-theme='large']) .vitrine {
+    gap: 26px;
+  }
+
+  :global(html[data-theme='large']) .fiche {
+    min-height: 0;
+    margin: 0 calc(-1 * var(--marge));
+    bottom: -56px;
+    padding: 14px var(--marge) 18px;
+    background: rgb(4 24 38 / 0.97);
+  }
 }
 
 /* ---------- l'annonce : la médaille est hissée depuis l'eau, au bout de son cordage ---------- */

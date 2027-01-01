@@ -2,26 +2,19 @@ import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Link } from 'react-router'
 
 import type { EtatDuJour } from '../../../api/types'
+import { Depliant } from '../../../commun/Depliant'
 import { heuresRestantes, kg, nombre } from '../../../commun/format'
 import { noterEcart, noterNuit, peser, useEtatDuJour } from '../../../espaces/vie-courante/etat'
-import { musclesEnCours } from '../../../espaces/vie-courante/muscles'
+import { bilanMuscles, finDeRecuperation, regleMuscles } from '../../../espaces/vie-courante/muscles'
 import { MusclesFatigues } from '../../../espaces/vie-courante/MusclesFatigues'
 import { SemaineDeNuits } from '../../../espaces/vie-courante/SemaineDeNuits'
 import { useTheme } from '../../contexte'
 import { hisse } from '../monde/lumiere'
-import { monde } from '../monde/monde'
 import { Compteur } from '../pieces/Compteur'
+import { Filin } from '../pieces/Filin'
 import styles from './Aujourdhui.module.css'
-import type { Place } from './ciel'
 import { SaisieNuit } from './SaisieNuit'
 import { useCiel } from './useCiel'
-
-const QUAND = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Europe/Paris',
-})
 
 const VERDICTS = {
   oui: 'Ce soir, t’as le droit.',
@@ -29,17 +22,17 @@ const VERDICTS = {
   non: 'Pas cette fois.',
 } as const
 
-/** Le temps que met l'anneau à se fermer jusqu'à ta récupération. */
+/** Le temps que met le chiffre à monter jusqu'à ta récupération. */
 const MONTEE = 1500
 
 /**
- * Vie courante au Large : on est monté dans le ciel. L'anneau autour de la lune (ou du soleil) est la
- * récupération, son chiffre remplit l'écran ; dessous, posés sur les nuages, la nuit, le poids et l'écart.
- * Une seule encre pour toute la page, choisie par le monde d'après la lumière derrière elle.
+ * Vie courante au Large : on est monté dans le ciel. La réponse du jour remplit l'écran, avec ce qui la
+ * freine à côté ; dessous, posés sur l'eau et alignés, la nuit, le poids et l'écart.
+ * Le ciel a son encre, et chaque bloc posé sur l'eau la sienne : le monde les choisit d'après la lumière derrière eux.
  */
 export function AujourdhuiLarge() {
   const [etat, recharger] = useEtatDuJour()
-  const place = useCiel()
+  useCiel()
 
   if (etat.etat === 'chargement')
     return (
@@ -57,7 +50,7 @@ export function AujourdhuiLarge() {
 
   return (
     <div className={styles.page} data-encre="clair">
-      <Recuperation recuperation={e.recuperation} place={place} />
+      <Recuperation recuperation={e.recuperation} />
       <Sommeil etat={e} apresSaisie={recharger} />
       <Poids poids={e.poids} apresSaisie={recharger} />
       <Ecart verdict={e.cheat_meal} apresEcart={recharger} />
@@ -71,45 +64,13 @@ const insecable = (texte: string) => texte.replace(/ ([:;!?%])/g, '\u00a0$1')
 /** Jamais « 100 % » tant qu'il reste une heure à attendre. */
 const pourcent = (part: number) => (part >= 1 ? 100 : Math.min(99, Math.round(part * 100)))
 
-function Recuperation({
-  recuperation: r,
-  place,
-}: {
-  recuperation: EtatDuJour['recuperation']
-  place: Place
-}) {
-  const { chiffre, arc, boule } = useMontee(r.progression)
-  // Tout est prêt : une phrase suffit. Sinon, le détail a sa place au milieu du ciel.
-  const fatigues = musclesEnCours(r.muscles).length > 0
-
-  const baignade = r.recup_active_conseillee && (
-    <Link to="/marine/assistant" className={styles.lien}>
-      Une baignade courte t’aiderait&nbsp;: l’assistant de sortie <i aria-hidden="true">→</i>
-    </Link>
-  )
+function Recuperation({ recuperation: r }: { recuperation: EtatDuJour['recuperation'] }) {
+  const chiffre = useMontee(r.progression)
+  const bilan = bilanMuscles(r)
+  const regle = bilan ? regleMuscles(bilan) : ''
 
   return (
     <>
-      <svg
-        className={styles.anneau}
-        style={{ ['--x' as string]: place.x, ['--y' as string]: place.y }}
-        data-astre={place.astre || undefined}
-        viewBox="-50 -50 100 100"
-        aria-hidden="true"
-        data-k=".8"
-      >
-        <circle r="46" />
-        <circle
-          ref={arc}
-          r="46"
-          pathLength={1}
-          transform="rotate(-90)"
-          strokeDasharray={`${r.progression} 2`}
-        />
-        <g ref={boule} transform={`rotate(${r.progression * 360})`}>
-          <circle cy="-46" r="3" />
-        </g>
-      </svg>
       <section className={styles.recup} aria-labelledby="large-recup" data-k="1.45">
         <h2 id="large-recup" className="sr-only">
           Récupération
@@ -132,53 +93,40 @@ function Recuperation({
             </b>
           </span>
         </p>
-        <div className={styles.dit}>
-          {!r.recupere && (
-            <p className={styles.reste}>
-              <b>{heuresRestantes(r.restant_h)} h</b> <span>restantes</span>
-            </p>
-          )}
-          <p className={styles.phrase}>
-            {r.recupere
-              ? 'Tu es récupéré : la prochaine séance peut être intense.'
-              : `Prochain effort intense conseillé ${r.fin ? QUAND.format(new Date(r.fin)) : 'bientôt'}.`}
-          </p>
-          {r.raisons.length > 0 && (
+        <p className={styles.reponse}>
+          {r.recupere ? 'Ta prochaine séance peut être' : 'Prochain effort intense'}{' '}
+          <strong>{r.recupere ? 'intense' : finDeRecuperation(r.fin)}</strong>
+        </p>
+      </section>
+      <section className={styles.freins} aria-label="Ce qui freine" data-k="1.2">
+        <MusclesFatigues recuperation={r} regle={false} />
+        {r.recup_active_conseillee && (
+          <Link to="/marine/assistant" className={styles.lien}>
+            Une baignade courte t’aiderait <i aria-hidden="true">→</i>
+          </Link>
+        )}
+        {(r.raisons.length > 0 || !r.recupere) && (
+          <Depliant titre="Pourquoi" className={styles.pourquoi}>
             <ul className={styles.raisons}>
+              {!r.recupere && <li>Encore {heuresRestantes(r.restant_h)} h de récupération.</li>}
               {r.raisons.map((raison) => (
                 <li key={raison}>{insecable(raison)}</li>
               ))}
+              {regle && <li>{insecable(regle)}</li>}
             </ul>
-          )}
-          {!fatigues && <MusclesFatigues recuperation={r} />}
-          {!fatigues && baignade}
-        </div>
+          </Depliant>
+        )}
       </section>
-      {fatigues && (
-        <section className={styles.muscles} aria-label="Muscles" data-k="1.2">
-          <MusclesFatigues recuperation={r} />
-          {baignade}
-        </section>
-      )}
     </>
   )
 }
 
-/**
- * L'anneau se ferme en deux élans, de zéro à la récupération du jour, et le chiffre monte avec lui : on voit
- * que c'est la même chose. Rend de quoi accrocher le chiffre, l'arc et la boule qui le termine.
- */
+/** Le chiffre monte de zéro à la récupération du jour. Rend de quoi l'accrocher. */
 function useMontee(part: number) {
   const { animation } = useTheme()
   const chiffre = useRef<HTMLSpanElement>(null)
-  const arc = useRef<SVGCircleElement>(null)
-  const boule = useRef<SVGGElement>(null)
-  // Le monde peint un anneau à lui, toujours sur l'astre, même bas derrière le texte : ici, la page a le sien.
-  useEffect(() => monde.donnerRecuperation(0), [])
   useLayoutEffect(() => {
     const poser = (vu: number) => {
-      arc.current?.setAttribute('stroke-dasharray', `${vu} 2`)
-      boule.current?.setAttribute('transform', `rotate(${vu * 360})`)
       if (chiffre.current) chiffre.current.textContent = String(pourcent(vu))
     }
     if (animation !== 'cinema') return poser(part)
@@ -196,36 +144,33 @@ function useMontee(part: number) {
       poser(part)
     }
   }, [part, animation])
-  return { chiffre, arc, boule }
+  return chiffre
 }
 
 function Sommeil({ etat, apresSaisie }: { etat: EtatDuJour; apresSaisie: () => void }) {
   const s = etat.sommeil
   const connue = s.moyenne_h !== null && s.moyenne_h !== undefined
   return (
-    <section className={styles.sommeil} aria-labelledby="large-nuit" data-k="1.3">
-      <div className={styles.nuit}>
-        <h2 id="large-nuit" className={styles.titre}>
-          Cette nuit
-        </h2>
-        <SaisieNuit
-          derniere={s.derniere_nuit_h ?? null}
-          noter={async (heures, qualite) => {
-            const message = await noterNuit(heures, qualite)
-            if (!message) apresSaisie()
-            return message
-          }}
-        />
-        <p className={styles.texte}>
+    <section className={styles.sommeil} aria-labelledby="large-nuit" data-k="1.3" data-encre="clair">
+      <h2 id="large-nuit" className={styles.titre}>
+        Cette nuit
+      </h2>
+      <SaisieNuit
+        derniere={s.derniere_nuit_h ?? null}
+        noter={async (heures, qualite) => {
+          const message = await noterNuit(heures, qualite)
+          if (!message) apresSaisie()
+          return message
+        }}
+      />
+      <p className={styles.pied}>
+        <Link to="/vie-courante/sommeil" className={styles.lien}>
           {connue
             ? `Moyenne sur 7 jours : ${nombre(s.moyenne_h as number)} h (${s.nuits_comptees} nuit${s.nuits_comptees > 1 ? 's' : ''})`
-            : 'Pas encore de nuit notée cette semaine.'}
-          <br />
-          <Link to="/vie-courante/sommeil" className={styles.lien}>
-            La tendance <i aria-hidden="true">→</i>
-          </Link>
-        </p>
-      </div>
+            : 'Pas encore de nuit cette semaine'}{' '}
+          <i aria-hidden="true">→</i>
+        </Link>
+      </p>
       <div className={styles.semaine}>
         <SemaineDeNuits instant={etat.instant} />
       </div>
@@ -247,19 +192,12 @@ function Poids({ poids: p, apresSaisie }: { poids: EtatDuJour['poids']; apresSai
   }
 
   return (
-    <section className={styles.poids} aria-labelledby="large-poids" data-k="1.3">
+    <section className={styles.poids} aria-labelledby="large-poids" data-k="1.3" data-encre="clair">
       <h2 id="large-poids" className={styles.titre}>
         Poids du corps
       </h2>
       <p className={styles.chiffre}>
         {p ? <Compteur valeur={p.kg} ecrire={(v) => kg(v, 1)} /> : <span>—</span>}
-      </p>
-      <p className={styles.texte}>
-        {p
-          ? p.a_jour
-            ? 'Moyenne des pesées des trois dernières semaines.'
-            : 'Dernière pesée de plus de trois semaines : non mise à jour.'
-          : 'Le 1RM et les charges en ont besoin : une pesée par semaine, le lundi matin à jeun.'}
       </p>
       <form className={styles.pesee} onSubmit={enregistrer}>
         <label className={styles.champ}>
@@ -277,11 +215,25 @@ function Poids({ poids: p, apresSaisie }: { poids: EtatDuJour['poids']; apresSai
           Peser
         </button>
       </form>
-      {erreur && (
-        <p className={styles.erreur} role="alert">
-          {erreur}
-        </p>
-      )}
+      <div className={styles.pied}>
+        {erreur && (
+          <p className={styles.erreur} role="alert">
+            {erreur}
+          </p>
+        )}
+        {p?.a_jour ? (
+          <Depliant titre="Le calcul">
+            <p>
+              La moyenne de tes pesées des trois dernières semaines&nbsp;: une pesée isolée ne change pas tes
+              charges.
+            </p>
+          </Depliant>
+        ) : p ? (
+          <p>Dernière pesée il y a plus de trois semaines.</p>
+        ) : (
+          <p>Une pesée par semaine, le lundi à jeun&nbsp;: tes max et tes charges en dépendent.</p>
+        )}
+      </div>
     </section>
   )
 }
@@ -305,39 +257,36 @@ function Ecart({ verdict: v, apresEcart }: { verdict: EtatDuJour['cheat_meal']; 
   }
 
   return (
-    <section className={styles.ecart} aria-labelledby="large-ecart" data-k="1.5">
+    <section className={styles.ecart} aria-labelledby="large-ecart" data-k="1.5" data-encre="clair">
       <h2 id="large-ecart" className={styles.titre}>
         Écart mérité ?
       </h2>
       <p className={styles.verdict} key={v.verdict}>
         {VERDICTS[v.verdict]}
       </p>
-      <p className={styles.points}>
-        <span className={styles.fanions} role="img" aria-label={`${v.points} points`}>
-          {[1, 2, 3, 4].map((n) => (
-            <i
-              key={n}
-              data-gagne={n <= v.points || undefined}
-              style={{ ['--rang' as string]: n }}
-              aria-hidden="true"
-            />
-          ))}
-        </span>
-        <span>
-          <strong>{nombre(v.points)}</strong> point{Math.abs(v.points) > 1 ? 's' : ''} sur 4
-        </span>
-      </p>
-      <p className={styles.texte}>{insecable(v.phrase)}</p>
-      {v.details.length > 0 && (
-        <ul className={styles.raisons}>
-          {v.details.map((d, i) => (
-            <li key={`${i}-${d}`}>{insecable(d)}</li>
-          ))}
-        </ul>
-      )}
       <button type="button" className={styles.bouton} onClick={() => void noter()} disabled={enCours}>
         J’ai pris mon écart aujourd’hui
       </button>
+      <Depliant
+        className={styles.pied}
+        titre="Les points"
+        apercu={
+          <span className={styles.points}>
+            {/* Un nœud par point gagné ; le nombre est écrit à côté. */}
+            <Filin className={styles.noeuds} part={v.points / 4} noeuds={4} />
+            <span>{nombre(v.points)} sur 4</span>
+          </span>
+        }
+      >
+        <p>{insecable(v.phrase)}</p>
+        {v.details.length > 0 && (
+          <ul className={styles.raisons}>
+            {v.details.map((d, i) => (
+              <li key={`${i}-${d}`}>{insecable(d)}</li>
+            ))}
+          </ul>
+        )}
+      </Depliant>
     </section>
   )
 }

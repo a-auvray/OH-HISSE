@@ -67,6 +67,19 @@ export const RPE_POSSIBLES = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 let compteur = 0
 export const nouvelleCle = () => `c${++compteur}`
 
+/** Un formulaire relu d'ailleurs garde ses clés : les prochaines viennent après. */
+export function reserverCles(formulaire: Formulaire): void {
+  const cles = [
+    ...formulaire.groupes.flatMap((g) => [g.cle, ...g.series.map((s) => s.cle)]),
+    ...formulaire.renfo.map((r) => r.cle),
+  ]
+  compteur = Math.max(compteur, ...cles.map((c) => Number(c.slice(1)) || 0))
+}
+
+/** Vrai dès qu'il y a quelque chose à perdre : rien n'est enregistré tant qu'on n'a pas validé. */
+export const estCommencee = (f: Formulaire): boolean =>
+  f.groupes.length > 0 || f.renfo.length > 0 || !!(f.nom || f.note || f.ressenti)
+
 export function ligneVide(depuis?: LigneSerie): LigneSerie {
   return {
     cle: nouvelleCle(),

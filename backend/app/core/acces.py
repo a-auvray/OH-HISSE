@@ -12,8 +12,18 @@ from app.models import Utilisateur
 INTROUVABLE = HTTPException(status.HTTP_404_NOT_FOUND, detail="Introuvable.")
 
 
-def a_moi[T: SQLModel](session: Session, modele: type[T], identifiant: int, utilisateur: Utilisateur) -> T:
+def a_moi[T: SQLModel](
+    session: Session,
+    modele: type[T],
+    identifiant: int,
+    utilisateur: Utilisateur,
+    *,
+    meme_supprimee: bool = False,
+) -> T:
+    """`meme_supprimee` : seulement pour rétablir une séance supprimée ; ailleurs, elle n'existe plus."""
     ligne = session.get(modele, identifiant)
     if ligne is None or getattr(ligne, "utilisateur_id", None) != utilisateur.id:
+        raise INTROUVABLE
+    if getattr(ligne, "supprimee_le", None) is not None and not meme_supprimee:
         raise INTROUVABLE
     return ligne

@@ -104,12 +104,12 @@ export function SaisieNuit({
         <button type="submit" className={styles.noter}>
           Noter
         </button>
+        {erreur && (
+          <p className={styles.erreur} role="alert">
+            {erreur}
+          </p>
+        )}
       </div>
-      {erreur && (
-        <p className={styles.erreur} role="alert">
-          {erreur}
-        </p>
-      )}
     </form>
   )
 }

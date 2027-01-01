@@ -123,12 +123,37 @@ describe('Objectifs, thème Le large', () => {
     )
   })
 
+  it('n’annonce la cible atteinte que si le serveur le dit', async () => {
+    const progression = { ...PRINCIPAL.progression, e1rm_lest_kg: 46, depart_a_preciser: true }
+    liste = [
+      { ...PRINCIPAL, calcul: null, depart_kg: null, progression } as unknown as typeof PRINCIPAL,
+      objectif(2, 'Déjà fait', { progression: { ...PRINCIPAL.progression, cible_atteinte: true } }),
+    ]
+    ouvrir()
+
+    expect(await screen.findByText('Départ à préciser')).toBeInTheDocument()
+    expect(screen.queryByText('Cible atteinte')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Déjà fait/ }))
+    expect(screen.getByText('Cible atteinte')).toBeInTheDocument()
+  })
+
   it('garde l’explication de la cible revue, le départ à modifier et l’origine des chiffres', async () => {
     ouvrir()
 
-    expect(await screen.findByText('Cible revue à la baisse')).toBeInTheDocument()
-    expect(screen.getByText(/2 séances plus dures que prévu/)).toBeInTheDocument()
-    expect(screen.getByText('D’où viennent ces chiffres')).toBeInTheDocument()
+    // Chaque ligne donne sa valeur fermée, et s'ouvre d'un geste.
+    const revue = (await screen.findByText('Cible revue à la baisse')).closest('details')!
+    expect(revue).not.toHaveAttribute('open')
+    expect(revue.querySelector('summary')).toHaveTextContent('+40 kg')
+    fireEvent.click(screen.getByText('Cible revue à la baisse'))
+    expect(revue).toHaveAttribute('open')
+    expect(
+      screen.getByText(/2 séances plus dures que prévu.*Ta cible de \+45 kg est gardée/),
+    ).toBeInTheDocument()
+
+    const calcul = screen.getByText('Le calcul').closest('details')!
+    expect(calcul.querySelector('summary')).toHaveTextContent('12 % du chemin')
+    fireEvent.click(screen.getByText('Le calcul'))
+    expect(screen.getByText('+43,8 kg')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'modifier' }))
     fireEvent.change(screen.getByLabelText(/Mon max actuel/), { target: { value: '41' } })
     fireEvent.click(screen.getByRole('button', { name: 'OK' }))
@@ -145,6 +170,10 @@ describe('Objectifs, thème Le large', () => {
     expect(await drisse.findByText(/Traction 4×3, faite/)).toBeInTheDocument()
     expect(drisse.getByText(/Test 1RM Traction, prévue/)).toBeInTheDocument()
     expect(drisse.getByText(/1 séance faite sur 2/)).toBeInTheDocument()
+    // Peinte si elle est faite, tracée si elle est à venir.
+    const plaque = (nom: RegExp) => drisse.getByText(nom).closest('li')!.querySelector('[data-nue]')
+    expect(plaque(/Traction 4×3, faite/)).toHaveAttribute('data-faite')
+    expect(plaque(/Test 1RM Traction, prévue/)).not.toHaveAttribute('data-faite')
   })
 
   it('garde à l’écran l’objectif qu’on vient d’atteindre, puis permet de le reprendre', async () => {

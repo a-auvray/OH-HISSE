@@ -184,7 +184,7 @@
   gap: calc(28 * var(--u));
   padding-top: calc(16 * var(--u));
   border-top: 1.5px solid rgb(246 242 231 / 0.3);
-  font-size: max(13.5px, calc(17 * var(--u)));
+  font-size: max(15px, calc(17 * var(--u)));
   line-height: 1.5;
 }
 
@@ -212,7 +212,7 @@
 }
 
 .source {
-  font-size: max(13px, calc(15 * var(--u)));
+  font-size: max(15px, calc(15 * var(--u)));
 }
 .source strong {
   color: var(--fanal);

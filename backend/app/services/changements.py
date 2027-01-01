@@ -1,10 +1,11 @@
-"""Décaler, rattraper ou abandonner une séance prévue, et annuler.
+"""Décaler, modifier, abandonner ou retirer une séance prévue, et annuler.
 
 Le programme importé n'est jamais réécrit : chaque changement s'ajoute à un journal, et le dernier qui n'a
 pas été annulé dit où en est la séance (appliqué dans `suivi.suivis`, d'où tout le reste se calcule).
 """
 
 import datetime as dt
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlmodel import Session
@@ -14,7 +15,13 @@ from app.moteurs.autoregulation import charger_regles
 from app.moteurs.fatigue import RenfoDose, SeanceDosee, SerieDosee, etat, restant_pour
 from app.moteurs.rattachement import mouvement
 from app.moteurs.recuperation import EtatRecuperation, consigne, regles_vie_courante
-from app.schemas.blocs import ChangementDemande, ChangementFait, SeanceDuProgramme
+from app.schemas.blocs import (
+    ChangementDemande,
+    ChangementFait,
+    ContenuVoulu,
+    ExerciceDuProgramme,
+    SeanceDuProgramme,
+)
 from app.services import streetlifting, suivi, vie_courante
 from app.services.suivi import Suivi
 
@@ -132,6 +139,50 @@ def avertissements(
     return list(dict.fromkeys(phrases))
 
 
+def _contenu(
+    session: Session, utilisateur: Utilisateur, voulu: ContenuVoulu | None, modele: SeanceDuProgramme
+) -> dict[str, Any]:
+    """Ce qu'on fera à la place, écrit comme une séance du programme."""
+    if voulu is None:
+        raise _refus("Dis ce que tu veux faire à la place.")
+    catalogue = streetlifting.exercices_par_id(session, utilisateur)
+    streetlifting.verifier_exercices(
+        session,
+        utilisateur,
+        {e.exercice_id for e in voulu.exercices} | {r.exercice_id for r in voulu.renfo},
+    )
+    if any(catalogue[e.exercice_id].categorie == "renfo" for e in voulu.exercices):
+        raise _refus("Un exercice de renfo se note en nombre de séries.")
+    if any(catalogue[r.exercice_id].categorie != "renfo" for r in voulu.renfo):
+        raise _refus("Cet exercice n'est pas du renfo : note ses séries et ses répétitions.")
+    lignes = []
+    for e in voulu.exercices:
+        slug = catalogue[e.exercice_id].slug
+        # Une ligne au nombre de séries inchangé garde la plage du programme (« 3 à 5 »).
+        avant = next(
+            (m for m in modele.exercices if (m.exercice, m.reps, m.series_min) == (slug, e.reps, e.series)),
+            None,
+        )
+        lignes.append(
+            ExerciceDuProgramme(
+                exercice=slug,
+                series=avant.series if avant else e.series,
+                reps=e.reps,
+                rpe_cible=e.rpe_cible,
+                charge_kg=e.charge_kg,
+                methode=e.methode,
+                echauffement=e.echauffement,
+            ).model_dump(mode="json")
+        )
+    if not any(e.echauffement for e in voulu.exercices):
+        # La montée en charge écrite dans le programme reste, pour les mouvements qu'on garde.
+        gardes = {ligne["exercice"] for ligne in lignes}
+        montee = [m for m in modele.exercices if m.echauffement and m.exercice in gardes]
+        lignes = [m.model_dump(mode="json") for m in montee] + lignes
+    renfo = [{"exercice": catalogue[r.exercice_id].slug, "series": r.series} for r in voulu.renfo]
+    return {"exercices": lignes, "renfo": renfo}
+
+
 def _refus(message: str) -> HTTPException:
     return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, message)
 
@@ -156,10 +207,16 @@ def changer(
         return ChangementFait(applique=True)
 
     if rang in lu.rangs_faits:
-        raise _refus("Cette séance est déjà faite : elle ne se déplace plus.")
+        raise _refus("Cette séance est déjà faite : change la séance faite, pas celle du programme.")
     if modele.date is None:
         raise _refus("Cette séance n'a pas de date : elle vient à son tour, rien à déplacer.")
+    contenu = None
     au = demande.au if demande.action == "deplacer" else None
+    if demande.action == "modifier":
+        if lu.bloc.cycles > 1:
+            raise _refus("Ce programme se répète : la changer ici la changerait à chaque tour.")
+        contenu = _contenu(session, utilisateur, demande.contenu, modele)
+        au = modele.date  # elle garde son jour
     if demande.action == "deplacer":
         if au is None or au < jour:
             raise _refus("Choisis aujourd'hui ou un jour à venir.")
@@ -174,9 +231,12 @@ def changer(
             utilisateur_id=utilisateur.id,
             bloc_id=bloc_id,
             rang=rang,
-            action=demande.action,
+            # La base ne connaît que deux actions ; `retiree` et `contenu` disent le reste (blocs.action_du).
+            action="abandonner" if au is None else "deplacer",
             du=modele.date,
             au=au,
+            retiree=demande.action == "retirer",
+            contenu=contenu,
         )
     )
     session.commit()

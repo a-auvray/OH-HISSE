@@ -1,0 +1,29 @@
+.fonte {
+  width: calc(208 * var(--u));
+  overflow: visible;
+  transform: scale(var(--grosseur));
+  transform-origin: 50% 0;
+  transition: transform 0.7s var(--hisse);
+}
+
+.gravure {
+  fill: var(--blanc-voile);
+  font-family: var(--police-grande);
+  font-weight: 800;
+  font-stretch: 78%;
+  letter-spacing: -0.03em;
+}
+
+.creux {
+  fill: rgb(6 14 20 / 0.75);
+}
+
+.unite {
+  fill: #e4ebe8;
+  font: 650 19px var(--police-texte);
+  letter-spacing: 0;
+}
+
+:global(html:not([data-animations='cinema'])) .fonte {
+  transition: none;
+}

@@ -47,8 +47,8 @@
 }
 
 /*
- * Le Large : les plages se lisent comme les onglets, à même le ciel. L'encre suit celle du titre, que le
- * monde choisit d'après la lumière (data-jour).
+ * Le Large : les plages se lisent comme les onglets, à même le ciel, chacune avec son encre (data-encre). La
+ * plaque de la plage choisie suit l'encre du titre, que le monde choisit d'après la lumière (data-jour).
  */
 :global(html[data-theme='large']) .plages {
   --encre: var(--blanc-voile);
@@ -73,6 +73,9 @@
     color 0.4s,
     background 0.25s,
     scale 0.2s var(--glisse);
+}
+:global(html[data-theme='large']) .plages button[data-encre] {
+  --encre: var(--encre-ici);
 }
 :global(html[data-theme='large']) .plages button:hover {
   background: color-mix(in srgb, var(--encre) 14%, transparent);

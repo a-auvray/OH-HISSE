@@ -25,8 +25,9 @@ const ECARTS = { oui: 'ce soir, t’as le droit', petit: 'un petit, oui', non: '
 /** Ce que le briefing lit, à partir des espaces déjà construits. */
 async function chargerBriefing() {
   const [seance, objectifs, mer, vie] = await Promise.all([
+    // Sans rien de prévu, le serveur répond quand même : null veut dire que la lecture a échoué.
     api.GET('/api/streetlifting/seance-du-jour').then((r) => r.data ?? null),
-    api.GET('/api/objectifs').then((r) => r.data ?? []),
+    api.GET('/api/objectifs').then((r) => r.data ?? null),
     // La mer peut être indisponible (Open-Meteo) : le briefing s'affiche quand même.
     api
       .GET('/api/marine/conditions')
@@ -34,7 +35,7 @@ async function chargerBriefing() {
       .catch(() => null),
     api.GET('/api/vie-courante/etat').then((r) => r.data ?? null),
   ])
-  return { seance, objectifs, mer, vie }
+  return { seance, objectifs: objectifs ?? [], objectifsLus: objectifs !== null, mer, vie }
 }
 
 /** Les données brutes du briefing : de quoi construire un affichage plus riche que les quatre indicateurs. */
@@ -45,8 +46,11 @@ export function salutation(heure: number): string {
   return 'Bonjour'
 }
 
-/** Les indicateurs du briefing (note 07), un par espace, à partir des données lues. */
-export function indicateursDuBriefing(donnees: DonneesBriefing | null): Indicateur[] {
+/**
+ * Les indicateurs du briefing (note 07), un par espace, à partir des données lues. `panne` : rien n'a pu être
+ * lu. On ne dit jamais « importe un bloc » à quelqu'un dont les séances n'ont simplement pas répondu.
+ */
+export function indicateursDuBriefing(donnees: DonneesBriefing | null, panne = false): Indicateur[] {
   const seance = donnees?.seance
   const mer = donnees?.mer
   const vie = donnees?.vie
@@ -62,7 +66,9 @@ export function indicateursDuBriefing(donnees: DonneesBriefing | null): Indicate
       valeur: nomEtJour(seance),
       detail: seance?.bloc
         ? `Séance ${seance.bloc.numero} / ${seance.bloc.total} · ${seance.propositions.length} exercice${seance.propositions.length > 1 ? 's' : ''}`
-        : 'Importe un bloc pour la recevoir',
+        : panne || (donnees && !seance)
+          ? 'Tes séances ne répondent pas'
+          : 'Importe un bloc pour la recevoir',
     },
     {
       espace: 'vie-courante',
@@ -97,7 +103,9 @@ export function indicateursDuBriefing(donnees: DonneesBriefing | null): Indicate
         : null,
       detail: objectif
         ? `${objectif.titre}${objectif.progression ? ` · ${Math.round(objectif.progression.pourcentage)} %` : ''}`
-        : 'Fixe un cap pour suivre ta progression',
+        : panne || donnees?.objectifsLus === false
+          ? 'Tes objectifs ne répondent pas'
+          : 'Fixe un cap pour suivre ta progression',
     },
   ]
 }
@@ -121,7 +129,7 @@ export function useBriefing() {
     peutSeDeconnecter: !!utilisateur && !utilisateur.est_demo,
     seDeconnecter: () => void seDeconnecter(),
     donnees,
-    indicateurs: indicateursDuBriefing(donnees),
+    indicateurs: indicateursDuBriefing(donnees, briefing.etat === 'erreur'),
     phrase: phraseDuJour(donnees, maintenant),
   }
 }

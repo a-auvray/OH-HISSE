@@ -94,7 +94,8 @@ export function Connexion() {
   const enLarge = themes?.id === 'large'
   const Page = enLarge && themes.theme ? SurLaMer : Facade
   const formulaire = (
-    <div data-connexion>
+    // Le temps de la réponse, le large tire sur son titre ; refusé, il retombe.
+    <div data-connexion data-tire={enCours !== null || undefined}>
       <form className={styles.formulaire} onSubmit={connecter}>
         <label className={styles.champ}>
           <span data-encre="clair">Email</span>

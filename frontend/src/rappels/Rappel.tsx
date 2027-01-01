@@ -1,30 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
 
 import { api, ECRITURE } from '../api/client'
 import type { RappelEnCours } from '../api/types'
+import { ContexteTheme } from '../themes/contexte'
 import { useTon } from '../themes/ton'
+import { Fanion, Reponse } from './Fanion'
+import { usePlace } from './place'
 import styles from './Rappels.module.css'
 import { heure, LIBELLES, type ChoixReport } from './textes'
 
 const DIX_MINUTES = 600_000
 const DUREE_MESSAGE = 5000
-/** Le temps de lire la barre ; ensuite un thème peut la replier (data-replie). Seul Le large s'en sert. */
-const LECTURE = 8000
-/** Le même, une fois que la souris l'a quittée. */
-const APRES_SOURIS = 1500
 
 /**
  * Le rappel en attente, posé en bas à gauche de l'écran : une seule barre, même s'il y a plusieurs choses à rappeler.
- * Elle disparaît d'elle-même dès que c'est fait. Commune à tous les thèmes, dont elle prend les couleurs, de jour comme de soir.
+ * Elle disparaît d'elle-même dès que c'est fait. Une page qui lui garde une place (place.ts) l'a en fanion, chez elle. Commune à tous les thèmes, dont elle prend les couleurs, de jour comme de soir.
  */
 export function Rappel() {
   const [rappel, setRappel] = useState<RappelEnCours | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [deplie, setDeplie] = useState(false)
-  const [replie, setReplie] = useState(false)
-  const [tenue, setTenue] = useState(false)
-  const lecture = useRef(LECTURE)
+  const place = usePlace()
+  const large = useContext(ContexteTheme)?.id === 'large'
   const [ton] = useTon()
   const { pathname } = useLocation()
 
@@ -82,27 +81,6 @@ export function Rappel() {
     return () => window.clearTimeout(minuterie)
   }, [message])
 
-  // Lue, la barre se replie ; elle se rouvre sous la souris, au doigt ou au clavier, et pour un nouveau sujet.
-  const sujets = rappel?.sections.map((s) => s.titre).join('\n') ?? ''
-  const [vus, setVus] = useState(sujets)
-  if (vus !== sujets) {
-    setVus(sujets)
-    setReplie(false)
-  }
-  useEffect(() => {
-    if (!sujets || tenue || deplie) return
-    const minuterie = window.setTimeout(() => setReplie(true), lecture.current)
-    return () => window.clearTimeout(minuterie)
-  }, [sujets, tenue, deplie])
-  const tenir = () => {
-    setTenue(true)
-    setReplie(false)
-  }
-  const lacher = (delai: number) => {
-    lecture.current = delai
-    setTenue(false)
-  }
-
   async function reporter(choix: ChoixReport) {
     try {
       const { data } = await api.POST('/api/rappels/reporter', { body: { choix } })
@@ -121,13 +99,16 @@ export function Rappel() {
     await verifier()
   }
 
-  if (message) {
-    return (
+  // Au large, chaque page garde une place au rappel : le temps qu'elle arrive, il attend.
+  if (large && !place) return null
+  if (message)
+    return place ? (
+      createPortal(<Reponse>{message}</Reponse>, place)
+    ) : (
       <p className={styles.rappel} data-ton={ton} role="status">
         {message}
       </p>
     )
-  }
   // Sur la page où il mène, un rappel n'a plus rien à dire : il ne ferait que la cacher.
   const sections = rappel?.sections.filter((s) => s.chemin !== pathname) ?? []
   if (!rappel || sections.length === 0) return null
@@ -137,19 +118,8 @@ export function Rappel() {
   const detaillees = sections.filter((s) => s.genre !== 'saisie')
   const aDeplier = detaillees.some((s) => s.lignes.length > 1)
 
-  return (
-    <aside
-      className={styles.rappel}
-      data-ton={ton}
-      data-deplie={deplie}
-      data-replie={replie || undefined}
-      data-titre={`${sections[0]!.titre}${sections.length > 1 ? `, et ${sections.length - 1} autre` : ''}`}
-      aria-label="Rappel"
-      onPointerEnter={tenir}
-      onPointerLeave={(e) => lacher(e.pointerType === 'mouse' ? APRES_SOURIS : LECTURE)}
-      onFocus={tenir}
-      onBlur={() => lacher(APRES_SOURIS)}
-    >
+  const contenu: ReactNode = (
+    <>
       <ul className={styles.sujets}>
         {sections.map((s) => (
           <li key={s.genre} data-genre={s.genre}>
@@ -185,6 +155,19 @@ export function Rappel() {
           ×
         </button>
       </div>
+    </>
+  )
+  // La clé le replie quand on change de page.
+  if (place)
+    return createPortal(
+      <Fanion key={pathname} titres={sections.map((s) => s.titre)}>
+        {contenu}
+      </Fanion>,
+      place,
+    )
+  return (
+    <aside className={styles.rappel} data-ton={ton} data-deplie={deplie} aria-label="Rappel">
+      {contenu}
     </aside>
   )
 }

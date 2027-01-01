@@ -1,3 +1,4 @@
+import { resteAFaire } from '../../espaces/objectifs/reste'
 import type { ObjectifLu, Proposition, SeanceEnRetard } from '../../api/types'
 import { charge, chargeSansUnite, dateLongue, nombre } from '../../commun/format'
 
@@ -164,18 +165,16 @@ export function objectifEnCours(objectifs: readonly ObjectifLu[] | undefined): O
 /** Où en est l'objectif : le niveau d'aujourd'hui (celui qui sert à revoir la cible, sinon la mesure). */
 export function lireObjectif(o: ObjectifLu): Cap {
   const niveau = o.calcul?.niveau_kg ?? o.progression?.e1rm_lest_kg ?? null
-  const manque = niveau === null ? null : Math.round((o.valeur_cible_kg - niveau) * 10) / 10
+  const reste = resteAFaire(o)
   const j = o.jours_restants
   const date = premier(dateLongue(o.date_cible))
   const jour = j < 0 ? 'Échéance passée' : `${date.charAt(0).toUpperCase()}${date.slice(1)}`
   const suite =
-    manque === null
+    reste === null
       ? ''
-      : manque > 0
-        ? `. Il te manque ${nombre(manque)}\u00a0kg.`
-        : o.progression?.cible_atteinte
-          ? '. Cible atteinte.'
-          : '. Ton niveau estimé y est.'
+      : typeof reste === 'number'
+        ? `. Il te manque ${nombre(reste)}\u00a0kg.`
+        : `. ${reste}.`
   return {
     jours: j === 0 ? 'Jour J' : j > 0 ? `J−${j}` : `J+${-j}`,
     titre: o.titre,

@@ -88,8 +88,12 @@
 }
 
 .note {
-  font-size: 0.88rem;
+  font-size: 1rem;
   color: var(--texte-doux);
+}
+
+.note p {
+  margin: 0;
 }
 
 .attente {

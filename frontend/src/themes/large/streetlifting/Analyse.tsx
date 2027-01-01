@@ -1,14 +1,15 @@
 import { type CSSProperties, useId, useMemo, useState } from 'react'
 
 import { api } from '../../../api/client'
-import { chargeSansUnite, dateCourte, nombre } from '../../../commun/format'
+import { Depliant } from '../../../commun/Depliant'
+import { chargeSansUnite, nombre } from '../../../commun/format'
 import { useDonnees } from '../../../commun/useDonnees'
 import type { Point } from '../../../espaces/streetlifting/chronologie'
 import { ExplicationMax } from '../../../espaces/streetlifting/ExplicationMax'
 import { LectureGraphique } from '../../../espaces/streetlifting/LectureGraphique'
 import { useAnalyse } from '../../../espaces/streetlifting/useAnalyse'
-import { Compteur } from '../pieces/Compteur'
 import { Corde } from '../pieces/Corde'
+import { Pochoir } from '../pieces/Pochoir'
 import { adoucir } from '../pieces/torons'
 import styles from './Analyse.module.css'
 import { lireRepere } from './lireRepere'
@@ -19,12 +20,13 @@ import { objectifDe, type Repere, reperesDe } from './reperes'
 const UNITE_AXE = { 'kg de lest': 'kg', 'kg à la barre': 'kg', RPE: '' } as Readonly<Record<string, string>>
 
 /**
- * L'analyse, peinte sur la coque : la mesure est un cordage, le fil à plomb lit une séance, et le grand
- * chiffre la donne. Les autres grandeurs attendent sur la ligne de flottaison.
+ * L'analyse, peinte sur la coque : la question et sa réponse, la mesure en cordage dessous, et le grand
+ * chiffre que lit le fil à plomb ; le détail de la séance et le calcul du max se déplient. Les autres grandeurs
+ * attendent sur la ligne de flottaison.
  */
 export function AnalyseLarge() {
   const a = useAnalyse()
-  const { definition, points, externe, unite, metrique, evolution, dernier, meilleur, premier } = a
+  const { definition, points, externe, unite, metrique, evolution, dernier } = a
   // Le cap n'est qu'un repère de plus : s'il ne se lit pas, la courbe reste entière.
   const [objectifs] = useDonnees(async () => (await api.GET('/api/objectifs')).data ?? [], [])
   const estimation = metrique === 'e1rm_lest_kg'
@@ -53,7 +55,7 @@ export function AnalyseLarge() {
   const repos: Repere | undefined =
     (estimation && dernier && mesures.findLast((r) => r.date <= dernier.date)) || mesures.at(-1)
   const lu = trouver(survol) ?? trouver(epingle) ?? repos
-  const lecture = lu ? lireRepere(lu, { definition, externe, objectif }) : null
+  const lecture = lu ? lireRepere(lu, { definition, externe, objectif, seances: brut ?? [] }) : null
   const texteLu = lecture
     ? [
         lecture.quand,
@@ -67,14 +69,13 @@ export function AnalyseLarge() {
   const panneau = useId()
   const vide = evolution.etat === 'pret' && points.length === 0
   const nom = a.exercices.etat === 'pret' ? a.exercices.valeur.find((e) => e.id === a.exerciceId)?.nom : null
-  const progression = premier && dernier ? dernier.valeur - premier.valeur : null
-  const ouvert = explique && !(vide && estimation)
+  const ouvert = explique && estimation && !vide
 
   return (
     <section className={styles.page} data-explique={ouvert || undefined}>
       <header className={styles.tete}>
         <h2 className={styles.exercice} key={nom ?? ''}>
-          <span>{nom ?? ' '}</span>
+          <Pochoir texte={nom ?? ' '} approche={0.008} />
         </h2>
         <div className={styles.choix} role="radiogroup" aria-label="Exercice">
           {a.exercices.etat === 'pret' &&
@@ -111,49 +112,44 @@ export function AnalyseLarge() {
               <span>{vide ? (estimation ? 'Pas encore de max' : 'Aucune séance') : '—'}</span>
             ) : (
               <span>
-                <Compteur valeur={lecture.valeur} ecrire={lecture.ecrire} duree={520} />
+                <Pochoir texte={lecture.ecrire(lecture.valeur)} approche={0.022} />
                 {lecture.unite && <small> {lecture.unite}</small>}
               </span>
             )}
           </p>
           <p className={styles.quoi}>{lecture?.quoi ?? ''}</p>
-          <ul className={styles.details}>
-            {lecture?.details.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
         </div>
-
-        <dl className={styles.chiffres}>
-          <div>
-            <dt>Max estimé</dt>
-            <dd>{dernier ? `${chargeSansUnite(dernier.valeur, externe)} kg` : '—'}</dd>
-            <dd className={styles.date}>
-              {dernier ? `le ${dateCourte(dernier.date)}` : 'pas encore estimé'}
-            </dd>
-          </div>
-          <div>
-            <dt>Record</dt>
-            <dd>{meilleur ? `${chargeSansUnite(meilleur.valeur, externe)} kg` : '—'}</dd>
-            <dd className={styles.date}>{meilleur ? `le ${dateCourte(meilleur.date)}` : ''}</dd>
-          </div>
-          <div>
-            <dt>Progression</dt>
-            <dd>
-              {progression === null
-                ? '—'
-                : `${progression >= 0 ? '+' : ''}${nombre(Math.round(progression * 10) / 10)} kg`}
-            </dd>
-            <dd className={styles.date}>{premier ? `depuis le ${dateCourte(premier.date)}` : ''}</dd>
-          </div>
-        </dl>
+        {lecture && lecture.details.length > 0 && (
+          <Depliant
+            titre={
+              lu?.genre === 'objectif' ? 'L’objectif' : a.periode === 'seance' ? 'La séance' : 'Le détail'
+            }
+          >
+            <ul className={styles.details}>
+              {lecture.details.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+              <li>
+                {definition.libelle}, {unite === 'RPE' ? 'effort sur 10' : `en ${unite}`}
+              </li>
+            </ul>
+          </Depliant>
+        )}
+        {estimation && !vide && (
+          <button
+            type="button"
+            className={styles.pourquoi}
+            aria-expanded={ouvert}
+            aria-controls={panneau}
+            onClick={() => setExplique((o) => !o)}
+          >
+            <span>{ouvert ? 'Fermer le calcul' : 'D’où vient ce max ?'}</span>
+          </button>
+        )}
       </div>
 
       <figure className={styles.trace}>
         <figcaption className={styles.question}>
-          <span className={styles.mesure}>
-            {definition.libelle}, {unite === 'RPE' ? 'effort sur 10' : `en ${unite}`}
-          </span>
           <LectureGraphique analyse={a} />
         </figcaption>
         <div className={styles.reglages}>
@@ -170,17 +166,6 @@ export function AnalyseLarge() {
               </button>
             ))}
           </div>
-          {!(vide && estimation) && (
-            <button
-              type="button"
-              className={styles.pourquoi}
-              aria-expanded={ouvert}
-              aria-controls={panneau}
-              onClick={() => setExplique((o) => !o)}
-            >
-              {ouvert ? 'Fermer le calcul' : 'D’où vient ce max ?'}
-            </button>
-          )}
         </div>
         <div className={styles.dessin}>
           {evolution.etat !== 'chargement' && (

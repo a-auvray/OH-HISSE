@@ -66,8 +66,11 @@ def supprimer_pesee(pesee_id: int, utilisateur: UtilisateurDep, session: Session
 
 
 @routeur.get("/poids", responses={404: {}})
-def poids_actuel(utilisateur: UtilisateurDep, session: SessionDep) -> PoidsActuel:
-    resultat = poids.poids_a_la_date(service.pesees(session, utilisateur), service_vie.aujourdhui())
+def poids_actuel(
+    utilisateur: UtilisateurDep, session: SessionDep, jour: dt.date | None = None
+) -> PoidsActuel:
+    """Le poids retenu aujourd'hui, ou à la date d'une séance : celui avec lequel ses kilos sont comptés."""
+    resultat = poids.poids_a_la_date(service.pesees(session, utilisateur), jour or service_vie.aujourdhui())
     if resultat is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Aucune pesée enregistrée.")
     return PoidsActuel(kg=resultat.kg, a_jour=resultat.a_jour, derniere_pesee=resultat.derniere_pesee)

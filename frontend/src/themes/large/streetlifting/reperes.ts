@@ -126,7 +126,7 @@ export interface NomDeBande {
 const AVENIR = 0.24
 
 /** La taille des petits textes de la planche. */
-export const tailleTexte = (u: number): number => Math.max(13.5, 17 * u)
+export const tailleTexte = (u: number): number => Math.max(15, 17 * u)
 
 /**
  * Le nom de chaque période au-dessus de sa bande, sur trois rangs au plus. `null` : ils ne tiennent pas tous,

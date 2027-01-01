@@ -134,16 +134,31 @@ describe('Conditions de la mer, thème Le large', () => {
     expect(screen.getByText(/Orage\. Nuit tombée\./)).toBeInTheDocument()
   })
 
-  it('montre tous les instruments', () => {
+  it('montre tous les instruments : un chiffre et une ligne, le complément au toucher', () => {
     afficher()
 
     const instruments = within(screen.getByRole('region', { name: 'Instruments' }))
     for (const nom of ['Hauteur d’eau', 'Vent de SO', 'Eau', 'Vagues', 'Courant', 'Couvert'])
       expect(instruments.getByRole('heading', { level: 3, name: nom })).toBeInTheDocument()
-    expect(instruments.getByText(/≈ 50 m de sable/)).toBeInTheDocument()
-    expect(instruments.getByText('La mer monte')).toBeInTheDocument()
-    expect(instruments.getByText(/ressenti 3°/)).toBeInTheDocument()
-    expect(instruments.getByText(/Nuit à 17.h.11/)).toBeInTheDocument()
+    expect(instruments.getByText('La mer monte')).toBeVisible()
+    expect(instruments.getByText(/Nuit à 17.h.11/)).toBeVisible()
+    // La consigne d'eau froide ne se replie pas.
+    expect(instruments.getByText('Sous 15° : entre lentement')).toBeVisible()
+
+    const deplier = [
+      ['Hauteur d’eau', /≈ 50 m de sable/],
+      ['Eau', /ressenti 3°/],
+      ['Vent de SO', /^Force \d/],
+      ['Couvert', /% de nuages/],
+    ] as const
+    for (const [nom, complement] of deplier) {
+      const bouton = instruments.getByRole('button', { name: nom })
+      expect(bouton).toHaveAttribute('aria-expanded', 'false')
+      expect(instruments.getByText(complement)).not.toBeVisible()
+      fireEvent.click(bouton)
+      expect(bouton).toHaveAttribute('aria-expanded', 'true')
+      expect(instruments.getByText(complement)).toBeVisible()
+    }
   })
 
   it('avance dans la journée au clavier : le danger, les chiffres et le monde suivent', () => {
@@ -167,6 +182,18 @@ describe('Conditions de la mer, thème Le large', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Maintenant' }))
     expect(monde.decalageChoisi).toBe(0)
     expect(screen.queryByRole('button', { name: 'Maintenant' })).not.toBeInTheDocument()
+  })
+
+  it('ne fait pas défiler l’heure avec une flèche tenue depuis l’accueil', () => {
+    afficher()
+    const tenir = () => fireEvent.keyDown(document.body, { key: 'ArrowRight', repeat: true })
+    tenir()
+    tenir()
+    expect(monde.decalageChoisi).toBe(0)
+
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    tenir()
+    expect(monde.decalageChoisi).toBeCloseTo(1.92, 1)
   })
 
   it('laisse la flèche gauche ramener à l’accueil quand on est au présent', () => {

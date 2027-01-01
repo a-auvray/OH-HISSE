@@ -1,5 +1,5 @@
 import { type FormEvent, useContext, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { api, API_URL } from '../api/client'
 import { messageErreur } from '../api/types'
@@ -7,61 +7,59 @@ import { exiger, useDonnees } from '../commun/useDonnees'
 import { useSession, type Utilisateur } from '../session/contexte'
 import { ContexteTheme } from '../themes/contexte'
 import type { CoqueTheme } from '../themes/espacesCommuns'
-import { useEscale } from '../themes/large/hors-espace/useEscale'
+import { Pochoir } from '../themes/large/pieces/Pochoir'
 import styles from './Compte.module.css'
+import { Ligne } from './Ligne'
 
 const INJOIGNABLE = 'Le serveur ne répond pas. Réessaie dans un instant.'
 const quitter = () => window.location.assign('/')
 
-/** « Mon compte » : mot de passe, données, invitations (administrateur), suppression. Commun à tous les thèmes. */
+/**
+ * « Mon compte », à la manière des réglages d'un téléphone : des lignes groupées avec leur valeur, et le
+ * formulaire de celle qu'on touche. Commun à tous les thèmes.
+ */
 export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; Coque?: CoqueTheme }) {
   const { seDeconnecter } = useSession()
-  // Au large, on règle son compte au calme : sous la surface.
+  const { hash } = useLocation()
+  // Au large, ton nom est peint au flanc du navire, comme le sien.
   const large = useContext(ContexteTheme)?.id === 'large'
-  useEscale(large, 'objectifs', 0.86)
 
   const session = (
-    <section className={styles.carte}>
-      <h2>Session</h2>
-      <button className={styles.discret} type="button" onClick={() => void seDeconnecter().then(quitter)}>
-        Se déconnecter
-      </button>
-    </section>
+    <button className={styles.discret} type="button" onClick={() => void seDeconnecter().then(quitter)}>
+      Se déconnecter
+    </button>
   )
 
   const sections = (
-    <>
-      {utilisateur.est_admin && <Invitations />}
-      <MotDePasse />
-      <Reperes femmes={utilisateur.reperes_femmes} />
-      <Taille femmes={utilisateur.reperes_femmes} cm={utilisateur.taille_cm ?? null} />
-
-      <section className={styles.carte}>
-        <h2>Rappels</h2>
-        <p className={styles.aide}>Poids et sommeil à noter, séance prévue, bilan de la semaine.</p>
-        <Link className={styles.discret} to="/rappels">
-          Régler mes rappels
-        </Link>
-      </section>
-
-      <section className={styles.carte}>
-        <h2>Mes données</h2>
-        <p className={styles.aide}>Tout ce que l’application sait de toi, dans un fichier JSON.</p>
-        <a className={styles.discret} href={`${API_URL}/api/compte/export`} download>
-          Télécharger mes données
-        </a>
-        <Restauration />
-      </section>
-
+    <div className={styles.lignes}>
+      <div className={styles.groupe}>
+        <Taille
+          femmes={utilisateur.reperes_femmes}
+          cm={utilisateur.taille_cm ?? null}
+          demandee={hash === '#gabarit'}
+        />
+        <Reperes femmes={utilisateur.reperes_femmes} />
+        <Rappels />
+      </div>
+      <div className={styles.groupe}>
+        {utilisateur.est_admin && <Invitations />}
+        <MotDePasse />
+        <Ligne titre="Mes données" valeur="à télécharger, à restaurer">
+          <p className={styles.aide}>Tout ce que l’application sait de toi, dans un fichier JSON.</p>
+          <a className={styles.discret} href={`${API_URL}/api/compte/export`} download>
+            Télécharger mes données
+          </a>
+          <Restauration />
+        </Ligne>
+        {!utilisateur.est_admin && <Suppression />}
+      </div>
       {!large && session}
-
-      {!utilisateur.est_admin && <Suppression />}
-    </>
+    </div>
   )
 
   if (Coque) {
     return (
-      <Coque espace="objectifs" titre="Mon compte" onglets={[]}>
+      <Coque espace={large ? 'streetlifting' : 'objectifs'} titre="Mon compte" onglets={[]}>
         {large ? (
           <div className={styles.registre}>
             <div className={styles.qui}>
@@ -69,14 +67,14 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
                 className={styles.nom}
                 style={{ ['--lettres' as string]: Math.max(6, utilisateur.nom_affiche.length) }}
               >
-                {utilisateur.nom_affiche}
+                <Pochoir texte={utilisateur.nom_affiche} />
               </p>
               {session}
             </div>
-            <div className={styles.pages}>{sections}</div>
+            {sections}
           </div>
         ) : (
-          <div className={styles.colonne}>{sections}</div>
+          sections
         )}
       </Coque>
     )
@@ -91,6 +89,25 @@ export function PageCompte({ utilisateur, Coque }: { utilisateur: Utilisateur; C
       </header>
       {sections}
     </main>
+  )
+}
+
+/** Les rappels ont leur page : la ligne y mène, et dit combien sont actifs. */
+function Rappels() {
+  const [reglages] = useDonnees(
+    async () => exiger(await api.GET('/api/rappels/reglages'), (e) => messageErreur(e)),
+    [],
+  )
+  const r = reglages.etat === 'pret' ? reglages.valeur : null
+  const actifs = r ? [r.saisie, r.seance, r.bilan].filter(Boolean).length : 0
+  return (
+    <Link className={styles.versPage} to="/rappels">
+      <h2>Rappels</h2>
+      <span className={styles.valeur}>
+        {r && (actifs === 0 ? 'aucun' : actifs === 1 ? '1 actif' : `${actifs} actifs`)}
+      </span>
+      <span aria-hidden="true">→</span>
+    </Link>
   )
 }
 
@@ -157,8 +174,7 @@ function Reperes({ femmes }: { femmes: boolean }) {
   }
 
   return (
-    <section className={styles.carte}>
-      <h2>Rangs de force</h2>
+    <Ligne titre="Rangs de force" valeur={coche ? 'repères femmes' : 'repères hommes'}>
       <label>
         <input type="checkbox" checked={coche} onChange={(e) => void regler(e.target.checked)} /> Utiliser les
         repères femmes
@@ -171,13 +187,14 @@ function Reperes({ femmes }: { femmes: boolean }) {
           {erreur}
         </p>
       )}
-    </section>
+    </Ligne>
   )
 }
 
 /** La taille, facultative : avec le poids, elle donne le titre de gabarit des Succès. */
-function Taille({ femmes, cm }: { femmes: boolean; cm: number | null }) {
+function Taille({ femmes, cm, demandee }: { femmes: boolean; cm: number | null; demandee: boolean }) {
   const [valeur, setValeur] = useState(cm === null ? '' : String(cm))
+  const [gardee, setGardee] = useState(valeur)
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null)
 
   async function enregistrer(evenement: FormEvent) {
@@ -186,37 +203,45 @@ function Taille({ femmes, cm }: { femmes: boolean; cm: number | null }) {
       const { error, response } = await api.PUT('/api/compte/preferences', {
         body: { reperes_femmes: femmes, taille_cm: Number(valeur) },
       })
-      if (response.ok) setMessage({ ok: true, texte: 'Taille enregistrée.' })
-      else setMessage({ ok: false, texte: messageErreur(error) })
+      if (response.ok) {
+        setGardee(valeur)
+        setMessage({ ok: true, texte: 'Taille enregistrée.' })
+      } else setMessage({ ok: false, texte: messageErreur(error) })
     } catch {
       setMessage({ ok: false, texte: INJOIGNABLE })
     }
   }
 
   return (
-    <form className={styles.carte} onSubmit={enregistrer}>
-      <h2>Mon gabarit</h2>
-      <label className={styles.champ}>
-        <span>Taille (cm)</span>
-        <input
-          type="number"
-          min={100}
-          max={250}
-          required
-          value={valeur}
-          onChange={(e) => setValeur(e.target.value)}
-        />
-      </label>
-      <p className={styles.aide}>Avec ta dernière pesée, elle donne ton titre dans les Succès.</p>
-      {message && (
-        <p className={message.ok ? styles.succes : styles.erreur} role={message.ok ? 'status' : 'alert'}>
-          {message.texte}
-        </p>
-      )}
-      <button className={styles.bouton} type="submit">
-        Enregistrer ma taille
-      </button>
-    </form>
+    <Ligne
+      titre="Mon gabarit"
+      valeur={gardee ? `${gardee} cm` : 'taille à donner'}
+      enAttente={valeur !== '' && valeur !== gardee}
+      demandee={demandee}
+    >
+      <form className={styles.formulaire} onSubmit={enregistrer}>
+        <label className={styles.champ}>
+          <span>Taille (cm)</span>
+          <input
+            type="number"
+            min={100}
+            max={250}
+            required
+            value={valeur}
+            onChange={(e) => setValeur(e.target.value)}
+          />
+        </label>
+        <p className={styles.aide}>Avec ta dernière pesée, elle donne ton titre dans les Succès.</p>
+        {message && (
+          <p className={message.ok ? styles.succes : styles.erreur} role={message.ok ? 'status' : 'alert'}>
+            {message.texte}
+          </p>
+        )}
+        <button className={styles.bouton} type="submit">
+          Enregistrer ma taille
+        </button>
+      </form>
+    </Ligne>
   )
 }
 
@@ -242,38 +267,43 @@ function MotDePasse() {
   }
 
   return (
-    <form className={styles.carte} onSubmit={changer}>
-      <h2>Mot de passe</h2>
-      <label className={styles.champ}>
-        <span>Mot de passe actuel</span>
-        <input
-          type="password"
-          autoComplete="current-password"
-          required
-          value={actuel}
-          onChange={(e) => setActuel(e.target.value)}
-        />
-      </label>
-      <label className={styles.champ}>
-        <span>Nouveau mot de passe (12 caractères au moins)</span>
-        <input
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={12}
-          value={nouveau}
-          onChange={(e) => setNouveau(e.target.value)}
-        />
-      </label>
-      {message && (
-        <p className={message.ok ? styles.succes : styles.erreur} role={message.ok ? 'status' : 'alert'}>
-          {message.texte}
-        </p>
-      )}
-      <button className={styles.bouton} type="submit">
-        Changer
-      </button>
-    </form>
+    <Ligne
+      titre="Mot de passe"
+      valeur={<span aria-hidden="true">••••••••••••</span>}
+      enAttente={actuel.trim() !== '' || nouveau.trim() !== ''}
+    >
+      <form className={styles.formulaire} onSubmit={changer}>
+        <label className={styles.champ}>
+          <span>Mot de passe actuel</span>
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={actuel}
+            onChange={(e) => setActuel(e.target.value)}
+          />
+        </label>
+        <label className={styles.champ}>
+          <span>Nouveau mot de passe (12 caractères au moins)</span>
+          <input
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={12}
+            value={nouveau}
+            onChange={(e) => setNouveau(e.target.value)}
+          />
+        </label>
+        {message && (
+          <p className={message.ok ? styles.succes : styles.erreur} role={message.ok ? 'status' : 'alert'}>
+            {message.texte}
+          </p>
+        )}
+        <button className={styles.bouton} type="submit">
+          Changer
+        </button>
+      </form>
+    </Ligne>
   )
 }
 
@@ -311,9 +341,13 @@ function Invitations() {
     else setErreur(messageErreur(error))
   }
 
+  // La liste compte aussi l'administrateur.
+  const potes = comptes.etat === 'pret' ? comptes.valeur.length - 1 : null
   return (
-    <section className={styles.carte}>
-      <h2>Mes potes</h2>
+    <Ligne
+      titre="Mes potes"
+      valeur={potes === null ? '' : potes < 1 ? 'à inviter' : potes === 1 ? '1 pote' : `${potes} potes`}
+    >
       <p className={styles.aide}>Envoie le lien toi-même (message privé) : il n’est affiché qu’une fois.</p>
       <button className={styles.bouton} type="button" onClick={() => void inviter()}>
         Créer un lien d’invitation
@@ -356,7 +390,7 @@ function Invitations() {
           ))}
         </ul>
       )}
-    </section>
+    </Ligne>
   )
 }
 
@@ -379,31 +413,32 @@ function Suppression() {
   }
 
   return (
-    <form className={styles.carte} onSubmit={supprimer}>
-      <h2>Supprimer mon compte</h2>
-      <p className={styles.aide}>Séances, sorties, pesées, objectifs : tout est effacé, sans retour.</p>
-      <label>
-        <input type="checkbox" checked={compris} onChange={(e) => setCompris(e.target.checked)} /> J’ai
-        compris que c’est définitif
-      </label>
-      <label className={styles.champ}>
-        <span>Mot de passe, pour confirmer</span>
-        <input
-          type="password"
-          autoComplete="current-password"
-          required
-          value={motDePasse}
-          onChange={(e) => setMotDePasse(e.target.value)}
-        />
-      </label>
-      {erreur && (
-        <p className={styles.erreur} role="alert">
-          {erreur}
-        </p>
-      )}
-      <button className={styles.discret} type="submit" disabled={!compris}>
-        Supprimer définitivement
-      </button>
-    </form>
+    <Ligne titre="Supprimer mon compte" valeur="sans retour">
+      <form className={styles.formulaire} onSubmit={supprimer}>
+        <p className={styles.aide}>Séances, sorties, pesées, objectifs : tout est effacé, sans retour.</p>
+        <label>
+          <input type="checkbox" checked={compris} onChange={(e) => setCompris(e.target.checked)} /> J’ai
+          compris que c’est définitif
+        </label>
+        <label className={styles.champ}>
+          <span>Mot de passe, pour confirmer</span>
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={motDePasse}
+            onChange={(e) => setMotDePasse(e.target.value)}
+          />
+        </label>
+        {erreur && (
+          <p className={styles.erreur} role="alert">
+            {erreur}
+          </p>
+        )}
+        <button className={styles.discret} type="submit" disabled={!compris}>
+          Supprimer définitivement
+        </button>
+      </form>
+    </Ligne>
   )
 }

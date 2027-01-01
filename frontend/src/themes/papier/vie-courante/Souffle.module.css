@@ -1,6 +1,6 @@
 .souffle {
   position: relative;
-  width: clamp(180px, min(17vw, 38vh), 340px);
+  width: clamp(200px, min(21vw, 36vh), 380px);
   aspect-ratio: 1;
 }
 

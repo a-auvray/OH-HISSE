@@ -101,6 +101,19 @@
   color: var(--texte-doux);
 }
 
+/* Le mot n'apparaît que si le briefing tarde : un chargement ordinaire ne clignote pas. */
+.attente {
+  margin: 0;
+  font-size: 1.4rem;
+  animation: attendre 0.3s 0.7s backwards;
+}
+
+@keyframes attendre {
+  from {
+    opacity: 0;
+  }
+}
+
 .erreur {
   color: var(--danger-texte);
 }
@@ -142,7 +155,9 @@
 }
 
 :global(html[data-theme='large']) .choix button:disabled {
-  opacity: 0.45;
+  /* Sans fond, il ne s'appuie pas ; son encre reste lisible. */
+  background: none;
+  opacity: 0.68;
 }
 
 :global(html[data-theme='large']) .choix button[aria-pressed='true'] {
@@ -185,10 +200,91 @@
 }
 
 :global(html[data-theme='large']) .sections {
+  position: relative;
   display: block;
+  padding-left: calc(74 * var(--u));
+}
+
+/* Une corde descend d'un sujet à l'autre : elle relie la journée. */
+:global(html[data-theme='large']) .sections::before {
+  content: '';
+  position: absolute;
+  top: calc(-10 * var(--u));
+  bottom: 0;
+  left: calc(18 * var(--u) - max(3px, calc(4 * var(--u))));
+  width: max(6px, calc(8 * var(--u)));
+  border-radius: 0 0 9px 9px;
+  background:
+    linear-gradient(90deg, rgb(255 246 219 / 0.35), transparent 45%, rgb(45 26 6 / 0.55)),
+    repeating-linear-gradient(25deg, #f0d29a 0 5px, #dcb573 5px 9px, #7d5526 9px 11px);
+  animation: devider 0.9s 0.1s var(--glisse) backwards;
+}
+
+@keyframes devider {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* À chaque sujet, ce qui est amarré là : la bouée de la mer, la plaque de la séance, l'anneau du ciel, le fanal. */
+:global(html[data-theme='large']) .section::before {
+  content: '';
+  position: absolute;
+  top: calc(26 * var(--u));
+  left: calc(-74 * var(--u));
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  background: #dfe7e6;
+  transform-origin: 50% 0;
+  animation: accrocher 0.7s 0.45s var(--pose) backwards;
+}
+:global(html[data-theme='large']) .section:nth-child(2)::before {
+  animation-delay: 0.57s;
+}
+:global(html[data-theme='large']) .section:nth-child(3)::before {
+  animation-delay: 0.69s;
+}
+:global(html[data-theme='large']) .section:nth-child(n + 4)::before {
+  animation-delay: 0.81s;
+}
+:global(html[data-theme='large']) .section[data-espace='marine']::before {
+  border-radius: 50%;
+  background: linear-gradient(#c23a20 34%, var(--blanc-voile) 34% 62%, #c23a20 62%);
+}
+:global(html[data-theme='large']) .section[data-espace='streetlifting']::before {
+  background: linear-gradient(#eef3f1, #b9c7ca 24%, #7d929b);
+  clip-path: polygon(16% 0, 84% 0, 100% 26%, 100% 100%, 0 100%, 0 26%);
+}
+:global(html[data-theme='large']) .section[data-espace='vie-courante']::before {
+  border: calc(6 * var(--u)) solid var(--blanc-voile);
+  border-radius: 50%;
+  background: #14283f;
+}
+:global(html[data-theme='large']) .section[data-espace='objectifs']::before {
+  border-radius: calc(7 * var(--u));
+  background: #fff0c4;
+  box-shadow:
+    0 0 0 calc(4 * var(--u)) #7a5222,
+    0 0 calc(30 * var(--u)) calc(10 * var(--u)) rgb(255 196 107 / 0.45);
+  scale: 0.8;
+}
+
+@keyframes accrocher {
+  from {
+    opacity: 0;
+    transform: translateY(-60%) rotate(-24deg);
+  }
+}
+
+:global(html[data-theme='large']:not([data-animations='cinema'])) :is(.sections, .section)::before {
+  animation: none;
 }
 
 :global(html[data-theme='large']) .section {
+  position: relative;
   grid-template-columns: calc(300 * var(--u)) minmax(0, 1.35fr) minmax(0, 1fr);
   gap: 4px calc(44 * var(--u));
   padding: calc(16 * var(--u)) 0;
@@ -231,4 +327,20 @@
 /* Un sujet sans réponse courte : ses lignes prennent la place. */
 :global(html[data-theme='large']) .nomSection + ul {
   grid-column: 2 / 4;
+}
+
+/* Ce qui t'attend porte le pavillon ambre, comme partout dans l'appli. */
+:global(html[data-theme='large']) .section li[data-attend] {
+  position: relative;
+  padding-left: 1.5em;
+}
+:global(html[data-theme='large']) .section li[data-attend]::before {
+  content: '';
+  position: absolute;
+  top: 0.32em;
+  left: 0;
+  width: 1.05em;
+  height: 0.75em;
+  background: var(--pavillon-retard);
+  clip-path: polygon(0 0, 100% 0, 72% 50%, 100% 100%, 0 100%);
 }

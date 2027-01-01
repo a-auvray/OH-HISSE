@@ -1,7 +1,9 @@
 /* La nuit en deux gestes : les heures en grand entre deux boutons, puis cinq lunes. */
 .saisie {
+  grid-row: 2 / 4;
   display: grid;
-  gap: calc(12 * var(--u));
+  grid-template-rows: subgrid;
+  align-items: center;
 }
 
 .heures,
@@ -45,7 +47,7 @@
   align-items: baseline;
   gap: 0.12em;
   border-radius: 6px;
-  font: 800 calc(76 * var(--u)) / 0.86 var(--police-grande);
+  font: 800 var(--t-ligne) / 0.86 var(--police-grande);
   font-stretch: 80%;
   letter-spacing: -0.012em;
 }
@@ -83,7 +85,8 @@
 }
 
 .qualite {
-  gap: calc(16 * var(--u));
+  flex-wrap: wrap;
+  gap: calc(12 * var(--u)) calc(16 * var(--u));
 }
 
 .lunes {
@@ -161,6 +164,7 @@
 }
 
 .erreur {
+  flex-basis: 100%;
   margin: 0;
   padding: 0.5em 0.8em;
   border-radius: 8px;
@@ -177,4 +181,12 @@
 
 :global(html[data-animations='immobile']) .saisie * {
   transition: none;
+}
+
+@media (max-width: 899px) {
+  .saisie {
+    grid-row: auto;
+    grid-template: none;
+    gap: 12px;
+  }
 }

@@ -39,8 +39,7 @@ export function PourIA() {
     <div className={styles.pourIA}>
       <p>
         <strong>Préparer la suite avec une IA.</strong> Le message contient tous tes blocs, ce que tu as déjà
-        fait et le format à respecter. Colle la réponse ici : les blocs sont ajoutés ou remplacés, les séances
-        faites restent.
+        fait et le format. Colle sa réponse ici : tes séances faites restent.
       </p>
       <button type="button" className={ui.bouton} onClick={() => void copier()}>
         Copier le message pour l’IA

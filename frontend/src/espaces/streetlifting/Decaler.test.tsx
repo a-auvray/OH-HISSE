@@ -171,9 +171,11 @@ describe('Décaler une séance prévue', () => {
     rendre(<Calendrier />)
 
     const seance = await screen.findByRole('button', { name: /Traction 4×3.*abandonnée/ })
-    expect(seance).toHaveAttribute('draggable', 'false')
+    expect(seance).toHaveAttribute('draggable', 'true') // la glisser, c'est la reprendre
     await userEvent.click(seance)
     expect(screen.queryByLabelText('Décaler au')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('La reprendre le')).toHaveValue(JOUR)
+    expect(screen.getByRole('button', { name: 'Reprendre' })).toBeEnabled()
     await userEvent.click(screen.getByRole('button', { name: 'Annuler le dernier changement' }))
 
     await waitFor(() => expect(demandes[0]?.corps).toMatchObject({ action: 'annuler' }))

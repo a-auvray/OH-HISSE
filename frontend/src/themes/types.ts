@@ -30,6 +30,8 @@ export interface Theme {
    * Classique : ces pages gardent alors leur fond sombre, qui est le sien.
    */
   Coque?: CoqueTheme
+  /** Un réglage propre au thème, montré dans le panneau des réglages (le ciel du Large). */
+  Reglage?: ElementType
   /** Libère ce que le thème a pris (contexte WebGL, boucles d'animation…) quand on le quitte. */
   liberer?: () => void
 }

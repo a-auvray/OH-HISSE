@@ -21,15 +21,18 @@ function rafraichirMeteo(): void {
 
 /** Pose le monde derrière la page et met le cap sur son lieu. */
 export function useMonde(lieu: Lieu, cadrage?: Cadrage): void {
-  const { animation } = useTheme()
-  const { voile, coque } = cadrage ?? {}
+  const { animation, ciel } = useTheme()
+  const { voile, coque, lune } = cadrage ?? {}
   const [cx, cy] = coque ?? []
   useEffect(() => {
     monde.installer(animation)
   }, [animation])
   useEffect(() => {
-    monde.aller(lieu, { voile, coque: cx === undefined || cy === undefined ? undefined : [cx, cy] })
-  }, [lieu, voile, cx, cy])
+    monde.choisirCiel(ciel)
+  }, [ciel])
+  useEffect(() => {
+    monde.aller(lieu, { voile, lune, coque: cx === undefined || cy === undefined ? undefined : [cx, cy] })
+  }, [lieu, voile, cx, cy, lune])
   useEffect(rafraichirMeteo, [])
 }
 

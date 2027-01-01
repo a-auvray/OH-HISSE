@@ -17,12 +17,26 @@
   --fanal: #ffc46b;
   --brume: #cfdcdf; /* texte secondaire sur la coque ou l'eau de nuit */
 
-  /* Types de séance : pavillons, texte sombre dessus */
+  /* Types de séance : texte sombre dessus */
   --pavillon-force: #ff705a;
   --pavillon-volume: #62a8ff;
   --pavillon-poids-de-corps: #45cf93;
   --pavillon-test: #bca2ff;
   --pavillon-retard: #ffc46b;
+
+  /* Les matières : la peinture au rouleau (un masque), le cordage, et le signe de chaque type (pieces/Marque). */
+  --rouleau: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='260'%3E%3Cfilter id='a' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .3' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 0 0 0 .71'/%3E%3C/filter%3E%3Crect width='520' height='260' filter='url(%23a)'/%3E%3C/svg%3E");
+  --corde: repeating-linear-gradient(
+    115deg,
+    #f0d29a 0 5px,
+    #b98a4a 5px 7px,
+    #dcb573 7px 11px,
+    #8c622f 11px 12px
+  );
+  --signe-force: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.5 15 14H1z'/%3E%3C/svg%3E");
+  --signe-volume: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 2h14v3H1zM1 6.5h14v3H1zM1 11h14v3H1z'/%3E%3C/svg%3E");
+  --signe-poids-de-corps: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 1.4a6.6 6.6 0 1 1 0 13.2A6.6 6.6 0 0 1 8 1.4z'/%3E%3C/svg%3E");
+  --signe-test: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 0l2.3 5.3L16 6l-4.2 3.8L13 15.5 8 12.6 3 15.5l1.2-5.7L0 6l5.7-.7z'/%3E%3C/svg%3E");
 
   /* Feux de mer */
   --feu-vert: #3fdc8e;
@@ -43,10 +57,18 @@
 
   /* Élans */
   --glisse: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Ce qui a un poids se pose : un rebond court, puis plus rien. */
+  --pose: linear(0, 0.35 12%, 0.78 24%, 1.04 36%, 1.07 43%, 1.015 58%, 0.992 70%, 1);
 }
 
 html[data-theme='large'] {
   background: #030a14;
+}
+
+/* Pendant un voyage, rien ne se sélectionne : un appui à côté de la page surlignerait tout. */
+html[data-theme='large'][data-voyage] {
+  overflow: hidden;
+  user-select: none;
 }
 
 [data-theme='large'] body {
@@ -119,4 +141,21 @@ html[data-animations='immobile'] canvas[data-monde] {
   text-shadow:
     0 0 0.7em rgb(var(--contre) / 0.82),
     0 0 0.22em rgb(var(--contre) / 0.68);
+}
+
+/* Le code d'une page qui tarde : le mot n'apparaît qu'après une seconde, un chargement ordinaire ne clignote pas. */
+.large-attente {
+  position: absolute;
+  top: calc(130 * var(--u));
+  left: var(--marge);
+  margin: 0;
+  font: 800 var(--t-titre) / 0.9 var(--police-grande);
+  font-stretch: 80%;
+  animation: large-attendre 0.3s 1s backwards;
+}
+
+@keyframes large-attendre {
+  from {
+    opacity: 0;
+  }
 }

@@ -1,0 +1,42 @@
+/*
+ * Un mot au pochoir : le vrai texte donne la place et se copie ; deux feuilles peintes sont posées dessus. Tant
+ * qu'elles ne sont pas prêtes (police en route, pas de canvas), c'est le texte lui-même qu'on voit.
+ */
+.pochoir {
+  position: relative;
+  display: inline-block;
+  color: var(--pochoir-couleur, var(--blanc-voile));
+  font-family: var(--police-grande);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: -0.008em;
+  white-space: pre;
+}
+
+.pochoir:not([data-peint]) .texte {
+  -webkit-text-stroke: max(1.5px, 0.0155em) var(--pochoir-contour, currentcolor);
+  color: transparent;
+}
+
+.pochoir[data-pret] .texte {
+  -webkit-text-stroke: 0;
+  color: transparent;
+}
+
+.pochoir .texte::selection {
+  background: rgb(255 196 107 / 0.42);
+}
+
+.pochoir canvas {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+.pochoir[data-peint] .trace,
+.pochoir:not([data-peint]) .plein,
+.pochoir:not([data-pret]) canvas {
+  opacity: 0;
+}

@@ -16,6 +16,7 @@ from app.schemas.streetlifting import (
     SansMax,
     SeanceEcrite,
     SeanceLue,
+    SeanceRetouchee,
 )
 from app.services import streetlifting as service
 from app.services import suivi, vie_courante
@@ -26,7 +27,9 @@ routeur = APIRouter(prefix="/streetlifting", tags=["streetlifting"])
 @routeur.get("/exercices")
 def lister_exercices(utilisateur: UtilisateurDep, session: SessionDep) -> list[ExerciceLu]:
     return [
-        ExerciceLu.model_validate(e, from_attributes=True)
+        ExerciceLu.model_validate(e, from_attributes=True).model_copy(
+            update={"part_poids_du_corps": service.part_du_poids_du_corps(e.slug)}
+        )
         for e in service.exercices_accessibles(session, utilisateur)
     ]
 
@@ -108,8 +111,28 @@ def modifier_seance(
 
 @routeur.delete("/seances/{seance_id}", status_code=status.HTTP_204_NO_CONTENT, responses={404: {}})
 def supprimer_seance(seance_id: int, utilisateur: UtilisateurDep, session: SessionDep) -> None:
-    session.delete(a_moi(session, Seance, seance_id, utilisateur))
+    """Elle ne compte plus nulle part, mais reste en base : la rétablir la rend telle quelle."""
+    service.supprimer(a_moi(session, Seance, seance_id, utilisateur))
     session.commit()
+
+
+@routeur.patch("/seances/{seance_id}", responses={404: {}, 422: {}})
+def retoucher_seance(
+    seance_id: int, donnees: SeanceRetouchee, utilisateur: UtilisateurDep, session: SessionDep
+) -> SeanceLue:
+    """Les gestes du calendrier : autre jour, supprimer, rétablir. Ce qui a été noté ne change jamais."""
+    seance = a_moi(session, Seance, seance_id, utilisateur, meme_supprimee=donnees.supprimee is False)
+    if donnees.date is not None:
+        service.verifier_jour_fait(donnees.date, vie_courante.aujourdhui())
+        seance.date = donnees.date
+    if donnees.supprimee:
+        service.supprimer(seance)
+    elif donnees.supprimee is False:
+        seance.supprimee_le = None
+    session.add(seance)
+    session.commit()
+    session.refresh(seance)
+    return _lecture(session, utilisateur, seance)
 
 
 @routeur.get("/max/{exercice_id}", responses={422: {}})

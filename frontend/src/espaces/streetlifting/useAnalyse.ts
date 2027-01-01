@@ -119,7 +119,8 @@ export function useAnalyse() {
     natures: natures.map((n) => ({ ...n, libelle: NATURES[n.id] })),
     nature,
     choisirNature,
-    evolution,
+    // Sans la liste des exercices, rien n'a été demandé : attente ou panne, mais pas « aucune donnée ».
+    evolution: exercices.etat === 'pret' ? evolution : exercices,
     definition,
     externe,
     unite: definition.unite === 'kg de lest' && externe ? 'kg à la barre' : definition.unite,

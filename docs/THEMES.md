@@ -50,6 +50,8 @@ themes/
 - Les réglages sont dans le `localStorage` du navigateur (`oh-hisse.themes.v3`).
   Les mémoriser dans le profil, pour les retrouver d'un appareil à l'autre, est
   une évolution possible.
+- Un thème peut garder une place au rappel dans ses pages (`<PlaceDuRappel />`, `rappels/PlaceDuRappel.tsx`) :
+  il s'y range en fanion replié et ne recouvre rien. Sans place, il reste une barre en bas de l'écran.
 - Les feuilles de style d'un thème se rattachent à `[data-theme='<id>']` sur
   `<html>` ; les modules CSS ont déjà des noms uniques.
 
@@ -173,22 +175,40 @@ la coque du trois-mâts (Streetlifting). Les pages sont peintes sur ce monde.
 
 ```
 themes/large/
-  monde/monde.frag     le dessin, en un seul shader
-  monde/lumiere.ts     l'heure, le soleil, la phase de la lune, les ressorts (pur, testé)
+  monde/monde.frag     le dessin
+  monde/tempete.frag   ce que la tempête y ajoute, téléchargé et compilé si on la choisit
+  monde/dessins.ts     les versions du dessin : celle du lieu d'arrivée est prête la première
+  monde/astres.ts      le vrai soleil et la vraie lune d'Ouistreham (formules de Meeus, pur, testé)
+  monde/lumiere.ts     de l'heure aux couleurs du ciel, les ressorts (pur, testé)
+  monde/houle.ts, foudre.ts   les vagues et les éclairs de la tempête (purs, testés)
+  monde/ombres.ts      l'ombre d'un texte sur le paysage, là où il est écrit seulement
+  monde/CielAuChoix.tsx  le choix du ciel, dans les réglages
   monde/peintre.ts     le contexte WebGL : ouvrir, peindre, mesurer, rendre
   monde/monde.ts       l'objet unique : où est la caméra, quelle heure on regarde, quel temps il fait
   cadrages.ts          pour chaque route : la place de la coque et l'épaisseur du voile de nuit
-  pieces/              le cordage, les nombres qui défilent
+  pieces/              le cordage, les nombres qui défilent, le pochoir (`Pochoir.tsx`, dessin dans `rouleau.ts`)
   <espace>/            les vues du thème
 ```
 
 - **L'encre suit la lumière :** un texte posé sur le paysage porte `data-encre` ; `monde.ts` lit les pixels
   peints dessous et le passe en clair ou en sombre. Sur la coque, sous l'eau et sous le voile, il est clair.
+- **Le ciel au choix** (`themes/ambiances.ts`, préférence `ciel`) : En direct, Grand beau, Coucher de soleil, Tempête,
+  Nuit étoilée, Brume du matin. Seul le décor change ; `monde.prevision`, `monde.maree` et `monde.instant` restent vrais.
+- **La foudre :** deux éclats au plus en une seconde (WCAG 2.3.1), jamais en Sobre ; en Immobile, un seul instant figé.
+- **Le soleil** a sa vraie hauteur jusqu'à 17,4° (midi au solstice d'hiver) ; plus haut, l'image le tasse pour le garder
+  dans le cadre. Il est à droite le matin (est) et à gauche le soir (ouest). La phase de la lune est vraie, sa course non.
+- **Tracé ou peint :** au pochoir, un contour est à faire ou proposé, un plein est fait. `<Pochoir texte peint />`
+  garde un vrai texte dessous, pour les lecteurs d'écran et la copie.
+- **La saisie** (`streetlifting/saisie/`) écrit la séance en phrases. `ecriture.ts` dit ce qui est tracé ou peint
+  (pur, testé) ; les règles et les appels sont ceux de la page commune (`useSaisie.ts`, `gestes.ts`, `kilos.ts`).
 - **`vuesPropres` :** ce thème a dessiné ses pages, les variantes d'espace ne s'y appliquent pas. Les choix de
   variantes restent mémorisés pour les autres thèmes.
 - **Sans WebGL**, un ciel et une mer en dégradé CSS remplacent le canvas ; tout le reste marche.
 - **Animations :** seul le réglage de l'appli compte (Cinéma, Sobre, Immobile), jamais celui de Windows.
 - Une page commune se retouche pour ce thème sous `:global(html[data-theme='large'])`, à la fin de sa feuille.
+- **Les signes** (`pieces/`) : `Plaque` dit le type d'une séance, peinte si elle est faite, tracée si elle est à venir ;
+  `Filin` montre une avancée sur une corde, `Fonte` des kilos, `Pochoir` un grand mot sur la coque. Le pavillon à deux
+  pointes reste pour ce qui attend l'utilisateur et pour la couleur de baignade.
 
 **La carte de Marine** suit le ton : fond clair (style positron) dans un thème de jour, sombre
 la nuit et dans Classique ; ses surcouches (vent, bord de l'eau, tracé) changent de couleur avec.

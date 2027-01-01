@@ -1,5 +1,5 @@
 import { type ComponentType, type ReactNode, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 
 import type { Conditions as DonneesConditions } from '../api/types'
 import { Aujourdhui } from '../espaces/vie-courante/Aujourdhui'
@@ -52,8 +52,11 @@ export type CoqueTheme = ComponentType<PropsCoque>
 
 /** Les vues qu'un thème a dessinées à lui ; celles qu'il ne donne pas restent les pages communes. */
 export interface VuesStreetlifting {
+  Calendrier?: ComponentType
   SeanceDuJour?: ComponentType
   Analyse?: ComponentType
+  /** Une séance neuve ou à corriger : la vue repart de zéro à chaque adresse. */
+  Saisie?: ComponentType
 }
 
 export function EspaceStreetliftingCommun({
@@ -63,10 +66,13 @@ export function EspaceStreetliftingCommun({
   Coque: CoqueTheme
   vues?: VuesStreetlifting
 }) {
+  const Mois = vues.Calendrier ?? Calendrier
+  const { key } = useLocation()
+  const saisie = vues.Saisie ? <vues.Saisie key={key} /> : <SaisieNeuve />
   return (
     <Coque espace="streetlifting" titre="Streetlifting" onglets={ONGLETS_STREET}>
       <Routes>
-        <Route index element={<Calendrier />} />
+        <Route index element={<Mois />} />
         <Route
           path="seance-du-jour"
           element={
@@ -75,8 +81,8 @@ export function EspaceStreetliftingCommun({
             </AvecRattrapage>
           }
         />
-        <Route path="saisie" element={<SaisieNeuve />} />
-        <Route path="saisie/:id" element={<SaisieNeuve />} />
+        <Route path="saisie" element={saisie} />
+        <Route path="saisie/:id" element={saisie} />
         <Route path="calendrier" element={<Navigate to="/streetlifting" replace />} />
         <Route
           path="analyse"
@@ -152,6 +158,8 @@ export function EspaceMarineCommun({ Coque, vues = {} }: { Coque: CoqueTheme; vu
                 type="button"
                 role="radio"
                 aria-checked={s.id === spotId}
+                // Le Large : à même le ciel, chaque nom prend l'encre de ce qui est peint derrière lui.
+                data-encre={s.id === spotId ? undefined : 'clair'}
                 onClick={() => choisirSpot(s.id)}
               >
                 {s.nom}
@@ -161,40 +169,50 @@ export function EspaceMarineCommun({ Coque, vues = {} }: { Coque: CoqueTheme; vu
         )
       }
     >
-      <Routes>
-        <Route
-          index
-          element={
-            conditions.etat === 'chargement' ? (
-              <p className={styles.attente}>Lecture de la mer…</p>
-            ) : conditions.etat === 'erreur' ? (
-              <div className={styles.erreur} role="alert">
-                <p>{conditions.message}</p>
-                <button type="button" onClick={recharger}>
-                  Réessayer
-                </button>
-              </div>
-            ) : conditions.valeur ? (
-              <Vue
-                espace="marine"
-                nom="Conditions"
-                parDefaut={vues.Conditions ?? ConditionsCommune}
-                props={{ conditions: conditions.valeur, spotId }}
-              />
-            ) : null
-          }
-        />
-        <Route path="assistant" element={<Assistant spotId={spotId} />} />
-        <Route
-          path="carte"
-          element={
-            <Suspense fallback={<p className={styles.attente}>Chargement de la carte…</p>}>
-              {spots.etat === 'pret' && <Carte spots={spots.valeur} />}
-            </Suspense>
-          }
-        />
-        <Route path="carnet" element={<Carnet spots={spots.etat === 'pret' ? spots.valeur : []} />} />
-      </Routes>
+      {spots.etat === 'erreur' ? (
+        // Sans les plages, aucune page de Marine ne peut rien dire : la panne prend leur place, sur chacune.
+        <div className={styles.erreur} role="alert">
+          <p>{spots.message}</p>
+          <button type="button" onClick={recharger}>
+            Réessayer
+          </button>
+        </div>
+      ) : (
+        <Routes>
+          <Route
+            index
+            element={
+              conditions.etat === 'chargement' ? (
+                <p className={styles.attente}>Lecture de la mer…</p>
+              ) : conditions.etat === 'erreur' ? (
+                <div className={styles.erreur} role="alert">
+                  <p>{conditions.message}</p>
+                  <button type="button" onClick={recharger}>
+                    Réessayer
+                  </button>
+                </div>
+              ) : conditions.valeur ? (
+                <Vue
+                  espace="marine"
+                  nom="Conditions"
+                  parDefaut={vues.Conditions ?? ConditionsCommune}
+                  props={{ conditions: conditions.valeur, spotId }}
+                />
+              ) : null
+            }
+          />
+          <Route path="assistant" element={<Assistant spotId={spotId} />} />
+          <Route
+            path="carte"
+            element={
+              <Suspense fallback={<p className={styles.attente}>Chargement de la carte…</p>}>
+                {spots.etat === 'pret' && <Carte spots={spots.valeur} />}
+              </Suspense>
+            }
+          />
+          <Route path="carnet" element={<Carnet spots={spots.etat === 'pret' ? spots.valeur : []} />} />
+        </Routes>
+      )}
     </Coque>
   )
 }

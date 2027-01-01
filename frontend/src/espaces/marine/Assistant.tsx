@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { api } from '../../api/client'
-import { type Assistant as DonneesAssistant, messageErreur } from '../../api/types'
+import { type Assistant as DonneesAssistant, messageErreur, type Niveau } from '../../api/types'
+import { Depliant } from '../../commun/Depliant'
 import { exiger, useDonnees } from '../../commun/useDonnees'
 import styles from './Assistant.module.css'
 import { BadgeDanger } from './BadgeDanger'
@@ -12,12 +13,15 @@ import { MODES, type TypeSortie } from './formulaireSortie'
 import { heure, jourCourt } from './lecture'
 
 const DUREES = [10, 20, 30, 45, 60, 90]
+const NIVEAUX: Record<Niveau, string> = { vert: 'Vert', rouge: 'Rouge', noir: 'Noir' }
 
 /** « Planifier une sortie » puis « Préparer ma sortie » (note 04). */
 export function Assistant({ spotId }: { spotId: number | null }) {
   const [mode, setMode] = useState<TypeSortie>('nage')
   const [duree, setDuree] = useState(30)
   const [combinaison, setCombinaison] = useState(false)
+  // Gardé ici : changer la durée relit la mer, le sac déjà préparé ne se vide pas.
+  const [emporte, setEmporte] = useState<ReadonlySet<string>>(new Set())
 
   const [reponse, recharger] = useDonnees(
     async () =>
@@ -51,10 +55,18 @@ export function Assistant({ spotId }: { spotId: number | null }) {
         </div>
         <div className={styles.durees} role="radiogroup" aria-label="Durée envisagée">
           {DUREES.map((d) => (
-            <button key={d} type="button" role="radio" aria-checked={duree === d} onClick={() => setDuree(d)}>
-              {d} min
+            <button
+              key={d}
+              type="button"
+              role="radio"
+              aria-checked={duree === d}
+              aria-label={`${d} min`}
+              onClick={() => setDuree(d)}
+            >
+              {d}
             </button>
           ))}
+          <span aria-hidden="true">min</span>
         </div>
         <label className={styles.interrupteur}>
           <input type="checkbox" checked={combinaison} onChange={(e) => setCombinaison(e.target.checked)} />
@@ -72,53 +84,108 @@ export function Assistant({ spotId }: { spotId: number | null }) {
           </button>
         </div>
       )}
-      {reponse.etat === 'pret' && reponse.valeur && <Resultat donnees={reponse.valeur} />}
+      {reponse.etat === 'pret' && reponse.valeur && (
+        <Resultat donnees={reponse.valeur} emporte={emporte} emporter={setEmporte} />
+      )}
     </div>
   )
 }
 
-function Resultat({ donnees }: { donnees: DonneesAssistant }) {
+type Creneau = DonneesAssistant['creneaux'][number]
+
+/** Pourquoi ce créneau, et ce qui le gâte un peu. */
+function Raisons({ creneau: c }: { creneau: Creneau }) {
+  return (
+    <>
+      {c.atouts.length > 0 && (
+        <ul className={styles.atouts}>
+          {c.atouts.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      )}
+      {c.reserves.length > 0 && (
+        <ul className={styles.reserves}>
+          {c.reserves.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function Resultat({
+  donnees,
+  emporte,
+  emporter,
+}: {
+  donnees: DonneesAssistant
+  emporte: ReadonlySet<string>
+  emporter: (objets: ReadonlySet<string>) => void
+}) {
   const r = donnees.recommandations
+  const [meilleur, ...autres] = donnees.creneaux
+  // Rien de vert à proposer : les gestes de sécurité restent sous les yeux.
+  const deconseille = meilleur?.danger.niveau !== 'vert'
+  const cocher = (objet: string) => {
+    const suite = new Set(emporte)
+    if (!suite.delete(objet)) suite.add(objet)
+    emporter(suite)
+  }
   return (
     <>
       <section aria-labelledby="titre-creneaux">
         <h2 id="titre-creneaux" className={styles.titre}>
-          Meilleurs créneaux
+          Le meilleur moment
         </h2>
-        {donnees.creneaux.length === 0 ? (
+        {!meilleur ? (
           <p className={styles.aucun}>
             Aucun créneau de jour sans danger noir dans les 48 prochaines heures. La mer attendra.
           </p>
         ) : (
           <ol className={styles.creneaux}>
-            {donnees.creneaux.map((c, i) => (
+            <motion.li
+              key={meilleur.debut}
+              className={styles.creneau}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <p className={styles.jour}>{jourCourt(meilleur.debut)}</p>
+              <p className={styles.horaire}>
+                {heure(meilleur.debut)} <span>→</span> {heure(meilleur.fin)}
+              </p>
+              <BadgeDanger danger={meilleur.danger} />
+              <Raisons creneau={meilleur} />
+            </motion.li>
+            {autres.map((c, i) => (
               <motion.li
                 key={c.debut}
-                className={styles.creneau}
-                data-niveau={c.danger.niveau}
+                className={styles.autre}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ delay: (i + 1) * 0.1, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
               >
-                <p className={styles.jour}>{jourCourt(c.debut)}</p>
-                <p className={styles.horaire}>
-                  {heure(c.debut)} <span>→</span> {heure(c.fin)}
-                </p>
-                <BadgeDanger danger={c.danger} />
-                {c.atouts.length > 0 && (
-                  <ul className={styles.atouts}>
-                    {c.atouts.map((a) => (
-                      <li key={a}>{a}</li>
-                    ))}
-                  </ul>
-                )}
-                {c.reserves.length > 0 && (
-                  <ul className={styles.reserves}>
-                    {c.reserves.map((a) => (
-                      <li key={a}>{a}</li>
-                    ))}
-                  </ul>
-                )}
+                <Depliant
+                  // Un créneau qui n'est pas vert dit toujours pourquoi.
+                  ouvert={c.danger.niveau !== 'vert'}
+                  titre={
+                    <>
+                      {jourCourt(c.debut)} {heure(c.debut)} → {heure(c.fin)}
+                    </>
+                  }
+                  apercu={<b data-niveau={c.danger.niveau}>{NIVEAUX[c.danger.niveau]}</b>}
+                >
+                  {c.danger.raisons.length > 0 && (
+                    <ul className={styles.dangers}>
+                      {c.danger.raisons.map((d) => (
+                        <li key={d.texte}>{d.texte}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <Raisons creneau={c} />
+                </Depliant>
               </motion.li>
             ))}
           </ol>
@@ -179,35 +246,49 @@ function Resultat({ donnees }: { donnees: DonneesAssistant }) {
               </div>
             </article>
 
-            <article className={`${styles.carte} ${styles.tenue}`}>
-              <p className={styles.etiquette}>À emporter</p>
-              <ul>
-                {r.tenue.map((t) => (
-                  <li key={t}>
-                    <label>
-                      <input type="checkbox" />
-                      <span>{t}</span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </article>
+            <div className={styles.replis}>
+              <Depliant
+                className={styles.tenue}
+                titre="À emporter"
+                apercu={`${r.tenue.filter((t) => emporte.has(t)).length} sur ${r.tenue.length}`}
+              >
+                <ul>
+                  {r.tenue.map((t) => (
+                    <li key={t}>
+                      <label>
+                        <input type="checkbox" checked={emporte.has(t)} onChange={() => cocher(t)} />
+                        <span>{t}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </Depliant>
+
+              {r.gestes.length > 0 && (
+                <Depliant
+                  // Une autre pièce si la mer change d'avis : elle s'ouvre d'elle-même.
+                  key={String(deconseille)}
+                  className={styles.gestes}
+                  titre={
+                    r.gestes.length === 1
+                      ? 'Le geste de sécurité'
+                      : `Les ${r.gestes.length} gestes de sécurité`
+                  }
+                  ouvert={deconseille}
+                >
+                  <ol>
+                    {r.gestes.map((g) => (
+                      <li key={g}>{g}</li>
+                    ))}
+                  </ol>
+                </Depliant>
+              )}
+            </div>
           </div>
 
-          {r.gestes.length > 0 && (
-            <article className={styles.gestes}>
-              <p className={styles.etiquette}>Gestes de sécurité</p>
-              <ol>
-                {r.gestes.map((g) => (
-                  <li key={g}>{g}</li>
-                ))}
-              </ol>
-            </article>
-          )}
-
           <p className={styles.mention}>
-            L’appli aide à décider ; elle ne remplace pas le bon sens sur place. Au retour,{' '}
-            <Link to="/marine/carnet">note ta sortie dans le carnet</Link>.
+            L’appli aide à décider, sur place c’est toi qui juges. Au retour,{' '}
+            <Link to="/marine/carnet">note ta sortie</Link>.
           </p>
         </section>
       )}

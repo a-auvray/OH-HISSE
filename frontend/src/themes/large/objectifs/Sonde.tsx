@@ -66,7 +66,8 @@ export function Sonde({
       <i className={styles.jour} />
       <div className={styles.treuil}>
         <i className={styles.lueur} />
-        <svg className={styles.corde} width={l} height={h}>
+        {/* La main passe près de la lampe : la corde et ses plaques se balancent avec la lumière (monde.ts). */}
+        <svg className={styles.corde} width={l} height={h} data-balancier={etat === 'fond' ? 0 : undefined}>
           <Corde trace={trace} epaisseur={Math.max(9, 14 * u)} />
           <Corde trace={suite} epaisseur={Math.max(9, 14 * u)} delai={500} />
           {!nue && <Fanal x={x} y={fond} u={u} />}
@@ -91,7 +92,7 @@ export function Sonde({
                 ['--rang' as string]: i,
               }}
             >
-              <i />
+              <i data-balancier={etat === 'fond' ? p.y : undefined} />
               <svg width={34 * u} height="1" aria-hidden="true">
                 <path d={`M0 0L${34 * u} ${p.yTexte - p.y}`} />
               </svg>

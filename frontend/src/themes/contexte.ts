@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 
+import type { Ciel } from './ambiances'
 import type { MetaTheme, NiveauAnimation, Theme } from './types'
 
 export interface ContexteThemeValeur {
@@ -18,6 +19,9 @@ export interface ContexteThemeValeur {
   basculerFavori: (id: string) => void
   animation: NiveauAnimation
   reglerAnimation: (niveau: NiveauAnimation) => void
+  /** Le ciel du décor (Le large). */
+  ciel: Ciel
+  reglerCiel: (ciel: Ciel) => void
 }
 
 export const ContexteTheme = createContext<ContexteThemeValeur | null>(null)

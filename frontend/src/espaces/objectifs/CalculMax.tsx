@@ -11,14 +11,24 @@ const moyenne = (mesures: Calcul['niveau_mesures']) =>
  * revoir la cible. Ce détail dit d'où vient chacun. Commun à tous les thèmes.
  */
 export function CalculMax({ objectif }: { objectif: ObjectifLu }) {
+  if (!objectif.calcul) return null
+  return (
+    <details className="calcul-max">
+      <summary>D’où viennent ces chiffres</summary>
+      <DetailDuCalcul objectif={objectif} />
+    </details>
+  )
+}
+
+/** Le même détail, sans son dépli : celui qui l'appelle a le sien. */
+export function DetailDuCalcul({ objectif }: { objectif: ObjectifLu }) {
   const { calcul, progression } = objectif
   if (!calcul) return null
   const kg = (v: number) => charge(v, objectif.charge_externe)
   const mesure = (m: Calcul['meilleure']) => `${kg(m.max_kg)} le ${dateCourte(m.date)}`
 
   return (
-    <details className="calcul-max">
-      <summary>D’où viennent ces chiffres</summary>
+    <>
       <ul>
         <li>
           <strong>{kg(calcul.meilleure.max_kg)}</strong> : le max estimé de l’onglet Analyse. Ta séance du{' '}
@@ -50,6 +60,6 @@ export function CalculMax({ objectif }: { objectif: ObjectifLu }) {
         )}
       </ul>
       <p>Ce sont des estimations. Seul un essai réel à une répétition mesure ton max.</p>
-    </details>
+    </>
   )
 }

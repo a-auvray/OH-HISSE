@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MOI, rendre } from '../test/rendu'
+import { useNonEnregistre } from '../themes/large/accueil/useNonEnregistre'
 import { LienAcces } from './LienAcces'
 import { PageCompte } from './PageCompte'
 
@@ -112,16 +113,97 @@ describe('page « Mon compte »', () => {
     })
     rendre(<PageCompte utilisateur={{ ...MOI, est_admin: true }} />)
 
+    await userEvent.click(screen.getByText('Mes potes'))
     await userEvent.click(screen.getByRole('button', { name: 'Créer un lien d’invitation' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(`/invitation#${JETON}`)
     expect(screen.queryByRole('heading', { name: 'Supprimer mon compte' })).not.toBeInTheDocument()
   })
 
-  it('la suppression exige d’avoir coché la case', () => {
+  it('montre chaque réglage sur une ligne, avec sa valeur, et rien de plus', async () => {
+    simulerApi({
+      '/api/admin/comptes': () => json([MOI, { ...MOI, id: 2 }]),
+      '/api/rappels/reglages': () => json({ saisie: true, seance: true, bilan: false }),
+    })
+    rendre(<PageCompte utilisateur={{ ...MOI, est_admin: true, taille_cm: 178 }} />)
+
+    const ligne = (titre: string) => screen.getByRole('heading', { name: titre }).parentElement
+    expect(ligne('Mon gabarit')).toHaveTextContent('178 cm')
+    expect(ligne('Rangs de force')).toHaveTextContent('repères hommes')
+    await waitFor(() => expect(ligne('Mes potes')).toHaveTextContent('1 pote'))
+    await waitFor(() => expect(screen.getByRole('link', { name: /Rappels/ })).toHaveTextContent('2 actifs'))
+    expect(screen.getByRole('link', { name: /Rappels/ })).toHaveAttribute('href', '/rappels')
+    // Le formulaire attend qu'on touche la ligne.
+    expect(screen.getByLabelText('Mot de passe actuel')).not.toBeVisible()
+    await userEvent.click(screen.getByText('Mot de passe'))
+    expect(screen.getByLabelText('Mot de passe actuel')).toBeVisible()
+  })
+
+  it('une ligne refermée garde ce qu’on y a écrit, et le dit', async () => {
+    const recues = simulerApi({ '/api/compte/preferences': () => json(null, 204) })
+    rendre(<PageCompte utilisateur={MOI} />)
+
+    const titre = screen.getByText('Mon gabarit')
+    await userEvent.click(titre)
+    await userEvent.type(screen.getByLabelText('Taille (cm)'), '181')
+    await userEvent.click(titre)
+    expect(screen.getByLabelText('Taille (cm)')).not.toBeVisible()
+    expect(screen.getByLabelText('Taille (cm)')).toHaveValue(181)
+    expect(screen.getByText('pas encore enregistré')).toBeVisible()
+
+    await userEvent.click(titre)
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer ma taille' }))
+    expect(await screen.findByText('Taille enregistrée.')).toBeVisible()
+    expect(recues.at(-1)?.corps).toEqual({ reperes_femmes: false, taille_cm: 181 })
+    expect(screen.queryByText('pas encore enregistré')).not.toBeInTheDocument()
+    expect(screen.getByText('181 cm')).toBeVisible()
+  })
+
+  it('la retenue du Large voit encore ce qui est écrit dans une ligne refermée', async () => {
+    simulerApi({ '/api/compte/preferences': () => json(null, 204) })
+    let reste = () => false
+    function Coque() {
+      const retenue = useNonEnregistre()
+      reste = retenue.reste
+      return (
+        <div onFocus={retenue.noter}>
+          <PageCompte utilisateur={MOI} />
+        </div>
+      )
+    }
+    rendre(<Coque />)
+
+    await userEvent.click(screen.getByText('Mon gabarit'))
+    await userEvent.type(screen.getByLabelText('Taille (cm)'), '181')
+    await userEvent.click(screen.getByText('Mon gabarit'))
+    expect(reste()).toBe(true)
+
+    await userEvent.click(screen.getByText('Mon gabarit'))
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer ma taille' }))
+    await screen.findByText('Taille enregistrée.')
+    expect(reste()).toBe(false)
+  })
+
+  it('le lien « Donne ta taille » ouvre la bonne ligne', () => {
+    simulerApi({})
+    rendre(<PageCompte utilisateur={MOI} />, { adresse: '/compte#gabarit' })
+    expect(screen.getByLabelText('Taille (cm)')).toBeVisible()
+  })
+
+  it('les lignes s’ouvrent une à la fois', () => {
+    simulerApi({})
+    rendre(<PageCompte utilisateur={MOI} />)
+    // Le navigateur referme lui-même les dépliants du même nom.
+    const noms = [...document.querySelectorAll('details')].map((d) => d.getAttribute('name'))
+    expect(noms.length).toBeGreaterThan(4)
+    expect(new Set(noms)).toEqual(new Set(['compte']))
+  })
+
+  it('la suppression exige d’avoir coché la case', async () => {
     simulerApi({})
     rendre(<PageCompte utilisateur={MOI} />)
 
+    await userEvent.click(screen.getByText('Supprimer mon compte'))
     expect(screen.getByRole('button', { name: 'Supprimer définitivement' })).toBeDisabled()
   })
 })

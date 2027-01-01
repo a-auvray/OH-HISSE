@@ -2,6 +2,7 @@ import { type ChangeEvent, type ClipboardEvent, useEffect, useRef, useState } fr
 
 import { api } from '../../api/client'
 import { type ApercuImport, type ImportFait, messageErreur, type ObjectifLu } from '../../api/types'
+import { Depliant } from '../../commun/Depliant'
 import { ApercuDeLImport, type Choix } from './ApercuDeLImport'
 import styles from './Blocs.module.css'
 import { PourIA } from './PourIA'
@@ -182,7 +183,7 @@ export function ImportBloc({
       </div>
 
       <label className={styles.zone}>
-        <span className={ui.etiquette}>Ou colle le texte ici, un ou plusieurs blocs (Ctrl+V)</span>
+        <span className={ui.etiquette}>Ou colle le texte ici (Ctrl+V)</span>
         <textarea
           ref={zone}
           className={`${ui.champ} ${styles.texte}`}
@@ -197,16 +198,13 @@ export function ImportBloc({
           }}
         />
       </label>
-      <div className={styles.actionsTexte}>
-        <button
-          type="button"
-          className={ui.bouton}
-          onClick={() => void verifier(texte)}
-          disabled={enCours || !texte.trim()}
-        >
-          {enCours ? 'Lecture…' : 'Vérifier'}
-        </button>
-      </div>
+      {texte.trim() && (
+        <div className={styles.actionsTexte}>
+          <button type="button" className={ui.bouton} onClick={() => void verifier(texte)} disabled={enCours}>
+            {enCours ? 'Lecture…' : 'Vérifier'}
+          </button>
+        </div>
+      )}
 
       <div ref={reponse} className={styles.reponse}>
         {erreur && (
@@ -232,8 +230,15 @@ export function ImportBloc({
 
       <PourIA />
 
-      <details className={styles.format}>
-        <summary>Format attendu</summary>
+      <Depliant titre="Ce que l’appli fait d’un programme" className={styles.format}>
+        <p>
+          Une suite de séances, répétée une ou plusieurs fois. La séance du jour avance à chaque séance
+          réalisée ; les séances datées vont au calendrier. Une séance que tu saisis toi-même est reconnue
+          d’après l’exercice et la date.
+        </p>
+      </Depliant>
+
+      <Depliant titre="Le format attendu" className={styles.format}>
         <pre>{EXEMPLE}</pre>
         <p>
           Un seul bloc, une liste de blocs ou plusieurs JSON à la suite marchent aussi. Un bloc du même nom
@@ -256,7 +261,7 @@ export function ImportBloc({
           <code>renfo</code> ou parmi les exercices : seul son nombre de séries compte. Un programme va
           jusqu’à 200 séances ; avec une <code>date</code> sur chacune, mets <code>"cycles": 1</code>.
         </p>
-      </details>
+      </Depliant>
     </>
   )
 }

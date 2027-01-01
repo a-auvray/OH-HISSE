@@ -13,6 +13,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, or_, select
 
+from app.core.base_de_donnees import maintenant
 from app.models import Exercice, Pesee, Seance, Serie, Utilisateur
 from app.moteurs import fatigue, poids, rpe
 from app.moteurs import seances as titres
@@ -97,10 +98,13 @@ def seances(
     debut: dt.date | None = None,
     fin: dt.date | None = None,
 ) -> list[Seance]:
-    """Séances de l'utilisateur (séries chargées), de la plus ancienne à la plus récente."""
+    """Séances de l'utilisateur (séries chargées), de la plus ancienne à la plus récente.
+
+    Tout ce qui compte les séances passe par ici : une séance supprimée ne compte donc plus nulle part.
+    """
     requete = (
         select(Seance)
-        .where(Seance.utilisateur_id == utilisateur.id)
+        .where(Seance.utilisateur_id == utilisateur.id, col(Seance.supprimee_le).is_(None))
         .options(selectinload(Seance.series), selectinload(Seance.renfo))  # type: ignore[arg-type]
         .order_by(col(Seance.date), col(Seance.id))
     )
@@ -109,6 +113,29 @@ def seances(
     if fin:
         requete = requete.where(Seance.date <= fin)
     return list(session.exec(requete).all())
+
+
+def supprimer(seance: Seance) -> None:
+    """Rien n'est effacé : la séance cesse seulement de compter, et se rétablit à l'identique."""
+    seance.supprimee_le = seance.supprimee_le or maintenant()
+
+
+def supprimees(session: Session, utilisateur: Utilisateur) -> list[Seance]:
+    """Les séances supprimées, la dernière supprimée d'abord."""
+    requete = (
+        select(Seance)
+        .where(Seance.utilisateur_id == utilisateur.id, col(Seance.supprimee_le).is_not(None))
+        .options(selectinload(Seance.series), selectinload(Seance.renfo))  # type: ignore[arg-type]
+        .order_by(col(Seance.supprimee_le).desc(), col(Seance.id).desc())
+    )
+    return list(session.exec(requete).all())
+
+
+def verifier_jour_fait(date: dt.date, jour: dt.date) -> None:
+    if date > jour:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Cette séance est faite : elle ne peut pas être à venir."
+        )
 
 
 def serie_moteur(s: Serie) -> rpe.Serie:

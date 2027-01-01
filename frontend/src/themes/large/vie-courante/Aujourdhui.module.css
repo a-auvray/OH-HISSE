@@ -1,24 +1,51 @@
 /*
- * Vie courante au Large. En haut, le ciel : la récupération à gauche, les
- * muscles au milieu, et à droite l'astre dans son anneau, qu'on laisse nu.
- * En bas, posés sur l'eau : la nuit, le poids, l'écart.
+ * Vie courante au Large. En haut, le ciel : la réponse du jour à gauche, ce qui freine à côté, et à droite
+ * l'astre dans son anneau, qu'on laisse nu. En bas, posés sur l'eau, trois blocs qui partagent leurs lignes :
+ * un titre, un chiffre, un geste, un détail.
  */
 .page {
   /* Les composants communs (muscles, nuits) prennent l'encre du ciel. */
   --texte-doux: var(--encre-ici);
   --fatigue: #ffc46b;
   --repos: #ff9c88;
+  /* Trois tailles sous les chiffres : la réponse, les titres, le reste. */
+  --t-texte: max(15px, calc(22 * var(--u)));
+  --t-petit: var(--t-texte);
+  --t-sous-titre: max(18px, calc(28 * var(--u)));
+  --t-ligne: calc(72 * var(--u));
+  font-size: var(--t-texte);
 
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: calc(588 * var(--u)) minmax(0, 1fr) calc(286 * var(--u)) calc(486 * var(--u));
-  grid-template-rows: 1fr auto;
-  gap: calc(22 * var(--u)) calc(48 * var(--u));
+  grid-template-columns: max(300px, calc(386 * var(--u))) minmax(0, 1fr) calc(262 * var(--u)) calc(
+      530 * var(--u)
+    );
+  grid-template-rows: minmax(min-content, 1fr) repeat(4, auto);
+  gap: calc(14 * var(--u)) calc(50 * var(--u));
   height: 100%;
   margin: 0 calc(-1 * var(--marge));
-  padding: 0 var(--marge) calc(40 * var(--u));
+  padding: 0 var(--marge) calc(52 * var(--u));
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: rgb(246 242 231 / 0.35) transparent;
+}
+
+/* À l'aube, l'eau mêle le mauve et l'or : une brume se lève sous ce qui est écrit en sombre. */
+.page::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 37vh;
+  background: linear-gradient(to top, rgb(255 236 218 / 0.5) 72%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+.page:has(> [data-encre='sombre'][data-juste='true'])::before {
+  opacity: 1;
 }
 
 .page[data-encre='sombre'] {
@@ -51,43 +78,17 @@
   letter-spacing: -0.012em;
 }
 
-/* ---------- l'anneau, autour de l'astre ---------- */
-.anneau {
-  position: fixed;
-  left: calc(50vw + (var(--x) - 0.158) * 100vh);
-  top: calc((var(--y) - 0.158) * 100vh);
-  width: 31.6vh;
-  height: 31.6vh;
-  overflow: visible;
-  pointer-events: none;
-  animation: fondre 0.7s 0.15s backwards;
-}
-
-.anneau circle {
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2.1;
-}
-
-.anneau > circle:first-child {
-  stroke-opacity: 0.24;
-}
-
-.anneau g circle {
-  fill: currentcolor;
-  stroke: none;
-}
-
 /* ---------- le ciel : la récupération ---------- */
 .recup {
-  grid-area: 1 / 1;
+  grid-area: 1 / 1 / 2 / 3;
   align-self: start;
+  width: calc(620 * var(--u));
   padding-top: calc(10 * var(--u));
 }
 
 .geant {
   width: max-content;
-  font-size: calc(322 * var(--u));
+  font-size: calc(384 * var(--u));
   text-shadow: none;
 }
 
@@ -119,12 +120,23 @@
   }
 }
 
-.dit {
-  display: grid;
-  justify-items: start;
-  gap: calc(9 * var(--u));
-  margin-top: calc(26 * var(--u));
+/* La réponse : le jour et l'heure, en grand, sous le chiffre. */
+.reponse {
+  font-size: var(--t-sous-titre);
+  font-weight: 560;
+  line-height: 1.2;
   animation: poser 0.6s 0.2s var(--glisse) backwards;
+}
+
+.page .reponse {
+  margin-top: calc(34 * var(--u));
+}
+
+.reponse strong {
+  display: block;
+  margin-top: 0.1em;
+  font-size: var(--t-ligne);
+  line-height: 0.95;
 }
 
 @keyframes poser {
@@ -134,31 +146,9 @@
   }
 }
 
-.reste {
-  display: flex;
-  align-items: baseline;
-  gap: 0.35em;
-  font-size: var(--t-sous-titre);
-  font-weight: 560;
-}
-
-.reste b {
-  font-size: calc(74 * var(--u));
-  line-height: 0.86;
-}
-
-.phrase {
-  font-size: var(--t-sous-titre);
-  font-weight: 560;
-  line-height: 1.28;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
-}
-
 .raisons {
   display: grid;
-  gap: 2px;
-  font-size: var(--t-petit);
+  gap: 0.35em;
   padding: 0;
   list-style: none;
   font-weight: 500;
@@ -183,64 +173,73 @@
   translate: 5px 0;
 }
 
-.muscles .lien {
-  font-size: var(--t-petit);
-  text-wrap: balance;
-}
-
-.muscles {
-  grid-area: 1 / 2 / 2 / 3;
+/* ---------- ce qui freine, à côté de la réponse ---------- */
+.freins {
+  grid-area: 1 / 1 / 2 / 5;
   align-self: start;
   display: grid;
   justify-items: start;
-  gap: calc(12 * var(--u));
-  width: calc(440 * var(--u));
-  padding-top: calc(30 * var(--u));
+  gap: calc(16 * var(--u));
+  width: calc(560 * var(--u));
+  margin-left: calc(700 * var(--u));
+  padding-top: calc(18 * var(--u));
   animation: poser 0.6s 0.28s var(--glisse) backwards;
 }
 
 /* ---------- la mer : la nuit, le poids, l'écart ---------- */
-.titre {
-  font-size: max(20px, calc(31 * var(--u)));
-  line-height: 1;
-}
-
-.texte {
-  line-height: 1.38;
-  text-wrap: pretty;
-}
-
-.sommeil {
-  grid-area: 2 / 1 / 3 / 3;
-  align-self: end;
+.sommeil,
+.poids,
+.ecart {
+  grid-row: 2 / 6;
   display: grid;
-  grid-template-columns: calc(400 * var(--u)) minmax(0, 1fr);
-  gap: calc(20 * var(--u));
+  grid-template-rows: subgrid;
+  align-items: center;
+  justify-items: start;
   animation: poser 0.6s 0.3s var(--glisse) backwards;
 }
 
-.nuit {
-  display: grid;
-  align-content: end;
-  gap: calc(14 * var(--u));
+.titre {
+  align-self: end;
+  font-size: var(--t-sous-titre);
+  line-height: 1;
+}
+
+.pied {
+  align-self: start;
+  min-height: 40px;
+  line-height: 1.38;
+}
+
+.pied > .lien {
+  line-height: 40px;
+  white-space: nowrap;
+}
+
+.pied > p:not([role]) {
+  padding-top: 0.6em;
+}
+
+.sommeil {
+  grid-column: 1 / 3;
+  grid-template-columns: subgrid;
 }
 
 .semaine {
   --barre: var(--encre-ici);
+  grid-area: 1 / 2 / 5 / 3;
+  align-self: end;
   display: grid;
-  height: calc(252 * var(--u));
+  width: 100%;
+  height: calc(250 * var(--u));
 }
 
 .poids {
-  grid-area: 2 / 3;
-  align-self: end;
-  display: grid;
-  gap: calc(12 * var(--u));
-  animation: poser 0.6s 0.36s var(--glisse) backwards;
+  grid-column: 3;
+  animation-delay: 0.36s;
 }
 
 .chiffre {
-  font-size: calc(92 * var(--u));
+  font-size: var(--t-ligne);
   line-height: 0.86;
   text-shadow: none;
   white-space: nowrap;
@@ -268,7 +267,7 @@
   outline: 0;
   background: none;
   color: inherit;
-  font: 800 max(24px, calc(36 * var(--u))) / 1 var(--police-grande);
+  font: 800 max(24px, calc(40 * var(--u))) / 1 var(--police-grande);
   font-stretch: 80%;
   font-variant-numeric: tabular-nums;
 }
@@ -284,20 +283,24 @@
   border-radius: 3px;
 }
 
-/* Le bouton est de l'encre de la page : clair la nuit, sombre en plein jour. */
+/* Discrets : on note sa nuit chaque matin, on se pèse une fois par semaine. */
 .bouton {
   min-height: max(40px, calc(48 * var(--u)));
   padding: 0 1.15em;
   border: 0;
   border-radius: 9px;
-  background: var(--encre-ici);
-  color: rgb(var(--contre));
+  background: color-mix(in srgb, var(--encre-ici) 17%, transparent);
+  color: inherit;
   font: 650 var(--t-texte) / 1.1 var(--police-texte);
   text-shadow: none;
   white-space: nowrap;
   transition:
     scale 0.25s var(--glisse),
-    background 0.5s;
+    background 0.2s;
+}
+
+.bouton:hover {
+  background: color-mix(in srgb, var(--encre-ici) 30%, transparent);
 }
 
 .bouton:active {
@@ -318,17 +321,13 @@
 }
 
 .ecart {
-  grid-area: 1 / 4 / 3 / 5;
-  align-self: end;
-  display: grid;
-  justify-items: start;
-  gap: calc(12 * var(--u));
-  animation: poser 0.6s 0.42s var(--glisse) backwards;
+  grid-column: 4;
+  animation-delay: 0.42s;
 }
 
 .verdict {
-  font-size: calc(68 * var(--u));
-  line-height: 0.92;
+  font-size: var(--t-ligne);
+  line-height: 0.86;
   text-shadow: none;
   white-space: nowrap;
 }
@@ -340,44 +339,17 @@
   font-weight: 560;
 }
 
-.points strong {
-  font-size: 1.35em;
-}
-
-.fanions {
-  display: flex;
-  gap: calc(7 * var(--u));
-}
-
-/* Quatre petits pavillons : ceux que tu as gagnés sont hissés. */
-.fanions i {
-  position: relative;
-  width: calc(46 * var(--u));
-  height: calc(26 * var(--u));
-  background: color-mix(in srgb, var(--encre-ici) 26%, transparent);
-  clip-path: polygon(0 0, 100% 0, 80% 50%, 100% 100%, 0 100%);
-}
-
-.fanions i[data-gagne]::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--encre-ici);
-  animation: hisser 0.8s calc(0.5s + var(--rang) * 0.09s) var(--hisse) backwards;
-}
-
-.ecart .bouton {
-  margin-top: calc(6 * var(--u));
+/* Quatre nœuds sur une corde : ceux que tu as gagnés sont serrés. */
+.noeuds {
+  width: calc(180 * var(--u));
 }
 
 /* ---------- réglage des animations ---------- */
-:global(html[data-animations='sobre']) .page :is(.geant b, .dit, .muscles, .anneau, section) {
+:global(html[data-animations='sobre']) .page :is(.geant b, .reponse, section) {
   animation: fondre 0.25s ease backwards;
 }
 
-:global(html[data-animations='sobre']) .page .fanions i::before,
-:global(html[data-animations='immobile']) .page :is(.geant b, .dit, .muscles, .anneau, section),
-:global(html[data-animations='immobile']) .page .fanions i::before {
+:global(html[data-animations='immobile']) .page :is(.geant b, .reponse, section) {
   animation: none;
 }
 
@@ -389,4 +361,50 @@
 
 :global(html[data-animations='immobile']) .page :is(.bouton, .lien i) {
   transition: none;
+}
+
+/* ---------- écran étroit : une colonne, le même ordre ---------- */
+@media (max-width: 899px) {
+  .page {
+    --t-ligne: 46px;
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+    padding-bottom: 80px;
+  }
+
+  .recup,
+  .freins {
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  .geant {
+    font-size: 180px;
+  }
+
+  .page .reponse {
+    margin-top: 22px;
+  }
+
+  .sommeil,
+  .poids,
+  .ecart {
+    grid-template: none;
+    gap: 12px;
+  }
+
+  .semaine {
+    grid-area: auto;
+    height: 190px;
+  }
+
+  .verdict {
+    font-size: 36px;
+  }
+
+  .noeuds {
+    width: 120px;
+  }
 }

@@ -22,6 +22,7 @@ TABLES = (
     "objectif",
     "bloc",
     "blocobjectif",
+    "changementseance",
     "seance",
     "serie",
     "renfoseance",

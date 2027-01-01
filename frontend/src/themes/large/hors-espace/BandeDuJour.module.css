@@ -1,0 +1,82 @@
+.bande {
+  --etoffe: max(27px, calc(32 * var(--u)));
+  --sol: max(24px, calc(28 * var(--u)));
+  position: relative;
+  height: calc(3 * var(--etoffe) + var(--sol) + 6 * var(--u));
+  margin: calc(4 * var(--u)) 14px calc(6 * var(--u));
+}
+
+.bande::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(var(--sol) + 3px);
+  height: 2px;
+  background: rgb(246 242 231 / 0.4);
+}
+
+.plage {
+  position: absolute;
+  inset: auto 0 var(--sol);
+  height: max(8px, calc(10 * var(--u)));
+  background:
+    linear-gradient(rgb(255 246 219 / 0.4), transparent 42%, rgb(45 26 6 / 0.62)),
+    repeating-linear-gradient(118deg, #f0d29a 0 4px, #dcb573 4px 7px, #7d5526 7px 9px);
+  clip-path: inset(0 calc((1 - var(--b)) * 100%) 0 calc(var(--a) * 100%) round 99px);
+  transition: clip-path 0.5s var(--glisse);
+}
+
+/* La drisse du pavillon, plantée à son heure. */
+.mat {
+  position: absolute;
+  bottom: var(--sol);
+  left: calc(var(--x) * 100%);
+  width: 2px;
+  height: calc((var(--etage) + 1) * var(--etoffe) + 8 * var(--u));
+  background: #f0d29a;
+  transition:
+    left 0.6s var(--glisse),
+    height 0.4s var(--glisse);
+}
+
+.mat b {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: calc(var(--etoffe) - 4px);
+  padding: 0 1.3em 0 0.6em;
+  background: var(--fanal);
+  color: var(--encre-nuit);
+  font: 650 15px / calc(var(--etoffe) - 4px) var(--police-texte);
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 50%, 100% 100%, 0 100%);
+  transform-origin: 0 50%;
+  animation: hisser 0.9s calc(0.1s + var(--etage) * 0.12s) var(--hisse) backwards;
+}
+
+.mat[data-gauche] b {
+  right: 0;
+  left: auto;
+  padding: 0 0.6em 0 1.3em;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0.6em 50%);
+}
+
+.bande small {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--x) * 100%);
+  color: var(--brume);
+  font: 500 15px / 1.2 var(--police-texte);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+@keyframes hisser {
+  from {
+    transform: translateY(calc(var(--etage) * var(--etoffe) + 10 * var(--u))) scaleX(0.2);
+  }
+}
+
+:global(html:not([data-animations='cinema'])) .bande * {
+  animation: none;
+  transition: none;
+}

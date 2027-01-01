@@ -57,9 +57,40 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
+  /* La page s'attrape par n'importe quel endroit vide. */
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
   padding: calc(38 * var(--u)) var(--marge) 0;
   color: var(--texte);
   font: 450 var(--t-texte) / 1.45 var(--police-texte);
+}
+
+.coque ::selection {
+  background: var(--fanal);
+  color: var(--encre-nuit);
+}
+
+/* Hors des espaces, la page n'a pas de scène autour d'elle : elle est la scène. */
+.coque[data-seule] {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  height: auto;
+  transform-origin: 50% 62%;
+}
+
+.coque[data-tire],
+.coque[data-tire] * {
+  cursor: grabbing !important;
+}
+
+/* Au doigt : la page prend l'axe qui ramène, le navigateur garde l'autre pour défiler. */
+.coque[data-sens='x'] [data-zone] {
+  touch-action: pan-y;
+}
+.coque[data-sens='y'] .entete,
+.coque[data-sens='y'][data-plein] .contenu {
+  touch-action: none;
 }
 
 .coque[data-espace='streetlifting'] {
@@ -76,6 +107,9 @@
 }
 
 .entete {
+  position: relative;
+  /* Le fanion déplié pend par-dessus la page. */
+  z-index: 4;
   flex: none;
   display: flex;
   align-items: baseline;
@@ -103,13 +137,27 @@
 .onglet {
   padding: 0.5em 0;
   text-decoration: none;
-  opacity: 0.82;
-  transition: opacity 0.25s;
 }
 
-.onglet:hover,
-.onglet[aria-current='page'] {
-  opacity: 1;
+/* Le cordage dit lequel est ouvert ; sous la souris, un trait prend sa place. Les noms gardent toute leur encre. */
+.onglet::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  background: currentcolor;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.35s var(--glisse);
+}
+.onglet {
+  position: relative;
+}
+.onglet::after {
+  inset: auto 0 0;
+}
+.onglet:hover:not([aria-current='page'])::after {
+  transform: none;
 }
 
 /* Le bout de cordage qui glisse sous l'onglet ouvert. */
@@ -132,7 +180,27 @@
   transition: transform 0.7s var(--glisse);
 }
 
+/* La place du rappel : ce qui reste entre les onglets et le retour, un peu plus serré qu'eux. */
+.rappel {
+  flex: 1 1 52px;
+  align-self: center;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 52px;
+  height: 0;
+  margin-inline: calc(-26 * var(--u));
+  container-type: inline-size;
+}
+
+/* Rien n'attend : elle ne prend rien, pas même un écart. */
+.rappel:empty {
+  flex: none;
+  min-width: 0;
+  margin-inline: calc(-54 * var(--u)) 0;
+}
+
 .retour {
+  position: relative;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -149,11 +217,93 @@
   border: 1.5px solid currentcolor;
   border-radius: 0.45em;
   font: 600 max(13px, calc(15 * var(--u))) / 1 var(--police-texte);
-  transition: translate 0.45s var(--glisse);
+  transition:
+    translate 0.45s var(--glisse),
+    background 0.2s,
+    color 0.2s;
 }
 
 .retour:hover kbd {
   translate: 5px 0;
+}
+
+.coque[data-tire] .retour {
+  scale: calc(1 + 0.08 * var(--force));
+  transform-origin: 100% 50%;
+}
+
+.retour[data-largue] kbd {
+  background: var(--blanc-voile);
+  border-color: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+/* Ce que le geste dit de lui-même, sous le retour : il ne pousse rien. */
+.bulle {
+  position: absolute;
+  top: calc(100% + 0.5em);
+  right: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.reponse {
+  position: fixed;
+  top: calc(38 * var(--u) + 58px);
+  right: var(--marge);
+  z-index: 30;
+  margin: 0;
+  font: 600 max(17px, calc(21 * var(--u))) / 1.35 var(--police-texte);
+}
+
+.bulle em {
+  display: block;
+  padding: 0.3em 0.75em 0.36em;
+  border-radius: 7px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-style: normal;
+  text-shadow: none;
+  white-space: nowrap;
+  transition:
+    opacity 0.2s,
+    translate 0.4s var(--glisse);
+}
+
+.bulle em[data-attend] {
+  opacity: 0;
+  translate: 8px 0;
+}
+
+/* Soufflé dans la marge du haut, au-dessus du retour : là, il n'y a jamais rien à lire ni à toucher. */
+.souffle {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 3px);
+  padding: 1px 10px 3px;
+  border-radius: 6px;
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: none;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: souffler 0.6s var(--glisse) backwards;
+}
+
+@keyframes souffler {
+  from {
+    opacity: 0;
+    translate: 10px 0;
+  }
+}
+
+@media (max-width: 899px) {
+  .souffle {
+    display: none;
+  }
 }
 
 .contenu {
@@ -178,6 +328,9 @@
 }
 
 :global(html[data-animations='immobile']) .corde,
+:global(html[data-animations='immobile']) .bulle em,
+:global(html[data-animations='immobile']) .souffle,
 :global(html[data-animations='immobile']) .retour kbd {
+  animation: none;
   transition: none;
 }

@@ -1,0 +1,584 @@
+/* La semaine s'ouvre : une trappe dans la coque, en trois colonnes. */
+.fiche {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(rgb(1 12 20 / 0.76), rgb(1 12 20 / 0.56) 26px, rgb(1 12 20 / 0.5));
+  box-shadow:
+    inset 0 2px 0 rgb(0 0 0 / 0.5),
+    inset 0 -1px 0 rgb(246 242 231 / 0.16);
+  outline: none;
+}
+
+.dedans {
+  display: grid;
+  grid-template-columns: minmax(0, 26fr) minmax(0, 36fr) minmax(0, 36fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: calc(44 * var(--u));
+  height: 100%;
+  padding: calc(12 * var(--u)) var(--marge) 0;
+}
+
+.colonne {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.texte {
+  flex: 1;
+  min-height: 0;
+  /* Le cadre du focus et les traits qui débordent un peu ne sont pas coupés. */
+  margin: -4px -6px 0;
+  padding: 4px 6px 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #9dbac2 transparent;
+}
+
+.date {
+  margin: 0;
+  color: var(--brume);
+  font-weight: 520;
+}
+
+.date [data-etat='a_rattraper'] {
+  color: var(--fanal);
+  font-weight: 640;
+}
+
+.titre {
+  margin: calc(3 * var(--u)) 0 calc(7 * var(--u));
+  font: 800 max(25px, calc(41 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 78%;
+  letter-spacing: -0.01em;
+}
+
+.titre span {
+  display: block;
+}
+
+.nature {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  margin: 0;
+  font-size: var(--petit);
+}
+
+.mot,
+.montee {
+  margin: calc(8 * var(--u)) 0 0;
+  color: var(--brume);
+  font-size: var(--petit);
+  line-height: 1.35;
+  white-space: pre-line;
+}
+
+.montee {
+  margin: 0 0 calc(4 * var(--u));
+}
+
+.montee b {
+  color: var(--blanc-voile);
+  font-weight: 620;
+}
+
+.gestes,
+.rang {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(9 * var(--u));
+}
+
+/* Toujours sous la main : si le texte est plus long que la fiche, c'est lui qui défile. */
+.gestes {
+  flex: none;
+  gap: calc(7 * var(--u));
+  /* Trois gestes sur une ligne, même en petit : ils prennent sur la gouttière. */
+  margin-right: calc(-38 * var(--u));
+  padding: 6px 0 calc(11 * var(--u));
+}
+
+.rang {
+  margin: calc(9 * var(--u)) 0;
+}
+
+.fiche .bouton,
+.fiche .principal {
+  display: inline-flex;
+  align-items: center;
+  height: max(35px, calc(44 * var(--u)));
+  padding: 0 calc(17 * var(--u));
+  border-radius: 6px;
+  background: rgb(246 242 231 / 0.15);
+  color: var(--blanc-voile);
+  font-size: max(15px, calc(17.5 * var(--u)));
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+
+.fiche .gestes .bouton,
+.fiche .gestes .principal {
+  padding: 0 calc(15 * var(--u));
+}
+
+.fiche .bouton:hover {
+  background: rgb(246 242 231 / 0.27);
+}
+
+.fiche .principal,
+.fiche .bouton[data-fort] {
+  background: var(--blanc-voile);
+  color: var(--encre-nuit);
+}
+
+.fiche .principal:hover,
+.fiche .bouton[data-fort]:hover {
+  background: #fff;
+}
+
+.fiche .bouton:active,
+.fiche .principal:active {
+  transform: translateY(2px);
+}
+
+.fiche button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* La question prend la place des gestes, en toutes lettres. */
+.confirmer {
+  width: 100%;
+}
+
+.confirmer p {
+  margin: 0 0 calc(9 * var(--u));
+  font: 640 max(17px, calc(22 * var(--u))) / 1.2 var(--police-grande);
+  font-stretch: 88%;
+}
+
+.confirmer [role='alert'] {
+  color: #ffb3a4;
+}
+
+.confirmer > div {
+  display: flex;
+  gap: calc(9 * var(--u));
+}
+
+/* ---- Changer les exercices d'une séance prévue ---- */
+.editeur {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: minmax(0, 60fr) minmax(0, 36fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 0 calc(44 * var(--u));
+  min-height: 0;
+}
+
+.lignesEditeur {
+  grid-row: 1 / -1;
+  min-height: 0;
+  margin: -4px -6px 0;
+  padding: 4px 6px 0;
+  overflow: hidden auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #9dbac2 transparent;
+}
+
+.lignesEditeur li {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) max(52px, calc(72 * var(--u))) 0.8em max(56px, calc(76 * var(--u)))
+    max(104px, calc(140 * var(--u))) auto;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  padding: calc(5 * var(--u)) 0;
+}
+
+.lignesEditeur [data-large] {
+  grid-column: span 3;
+  color: var(--brume);
+}
+
+.lignesEditeur li > span[aria-hidden] {
+  text-align: center;
+}
+
+.fiche .lignesEditeur input {
+  width: 100%;
+  font: 720 max(18px, calc(24 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  text-align: center;
+  appearance: textfield;
+}
+
+.lignesEditeur input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.lignesEditeur input::placeholder {
+  color: #b8c9cd;
+}
+
+.lignesEditeur select {
+  width: 100%;
+  text-overflow: ellipsis;
+}
+
+.lignesEditeur option {
+  background: var(--petrole);
+  color: var(--blanc-voile);
+}
+
+.lignesEditeur label {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--brume);
+}
+
+.fiche [data-enlever] {
+  padding: 0 calc(12 * var(--u));
+}
+
+.lignesEditeur svg {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+}
+
+.editeur > :not(.lignesEditeur) {
+  grid-column: 2;
+  align-self: start;
+}
+
+/* ---- Les séries : l'exercice, les kilos en grand, la précision ---- */
+.lignes {
+  display: grid;
+  grid-template-columns: fit-content(42%) max-content minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lignes li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  gap: 2px calc(18 * var(--u));
+  padding: calc(6 * var(--u)) 0;
+  border-bottom: 1px solid rgb(246 242 231 / 0.16);
+}
+
+.lignes li:last-child {
+  border: 0;
+}
+
+.exercice small,
+.precision {
+  color: var(--brume);
+  font-size: var(--petit);
+}
+
+.lignes b {
+  font: 780 max(22px, calc(35 * var(--u))) / 1 var(--police-grande);
+  font-stretch: 80%;
+  white-space: nowrap;
+}
+
+.lignes em {
+  margin-left: 0.25em;
+  color: var(--brume);
+  font-style: normal;
+  font-weight: 560;
+}
+
+.precision {
+  text-align: right;
+  line-height: 1.25;
+}
+
+.echec {
+  color: #ffb3a4;
+  font-weight: 680;
+}
+
+/* ---- Les mesures du jour et les muscles ---- */
+.valeurs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--u)) calc(34 * var(--u));
+  margin: 0 calc(44 * var(--u)) calc(12 * var(--u)) 0;
+}
+
+.valeurs div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.valeurs dt {
+  color: var(--brume);
+  font-size: var(--petit);
+  line-height: 1.25;
+}
+
+.valeurs dd {
+  margin: 0;
+  font: 800 max(23px, calc(35 * var(--u))) / 1.05 var(--police-grande);
+  font-stretch: 80%;
+  white-space: nowrap;
+}
+
+.muscles {
+  display: grid;
+  grid-template-rows: repeat(var(--rangs), auto);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: calc(6 * var(--u)) calc(30 * var(--u));
+  margin: 0;
+  padding: 0;
+  font-size: var(--petit);
+  line-height: 1.2;
+  list-style: none;
+}
+
+.muscles li {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  background: linear-gradient(var(--blanc-voile), var(--blanc-voile)) 0 100% / calc(100% * var(--part)) 3px
+    no-repeat;
+}
+
+.muscles span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.muscles b {
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sur un petit écran, les noms longs passent en lettres étroites plutôt qu'à la ligne. */
+@media (max-width: 1560px) {
+  .muscles {
+    gap: 5px calc(22 * var(--u));
+  }
+
+  .muscles span {
+    font: 560 15.5px / 1.2 var(--police-grande);
+    font-stretch: 77%;
+    letter-spacing: 0;
+  }
+}
+
+/* ---- Décaler ---- */
+.soustitre {
+  margin: 0;
+  padding: 0;
+  font-weight: 640;
+}
+
+.fiche .champ {
+  height: max(35px, calc(44 * var(--u)));
+  min-width: 0;
+  padding: 0 0.7em;
+  border: 0;
+  border-bottom: 2px solid var(--blanc-voile);
+  border-radius: 0;
+  background: rgb(246 242 231 / 0.1);
+  color: var(--blanc-voile);
+  font-size: var(--courant);
+}
+
+.alerte ul,
+.journal {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerte ul {
+  margin-top: calc(7 * var(--u));
+  padding-left: 0.8em;
+  border-left: 4px solid var(--fanal);
+  line-height: 1.35;
+}
+
+.alerte li + li {
+  margin-top: 0.3em;
+}
+
+.erreur {
+  margin: calc(8 * var(--u)) 0 0;
+  padding-left: 0.8em;
+  border-left: 4px solid var(--pavillon-force);
+  font-weight: 560;
+}
+
+.journal {
+  margin-top: calc(8 * var(--u));
+  color: var(--brume);
+  font-size: var(--petit);
+  line-height: 1.35;
+}
+
+.journal li {
+  display: inline;
+}
+
+.journal li + li::before {
+  content: ' ; ';
+}
+
+.journal [data-annule] {
+  text-decoration: line-through;
+}
+
+.fiche .croix {
+  position: absolute;
+  z-index: 2;
+  top: calc(12 * var(--u));
+  right: calc(20 * var(--u));
+  display: grid;
+  place-items: center;
+  width: max(36px, calc(42 * var(--u)));
+  height: max(36px, calc(42 * var(--u)));
+}
+
+.croix svg {
+  width: 1.4em;
+  height: 1.4em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.2;
+}
+
+/* ---- Une période ---- */
+.nom,
+.dates label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--brume);
+  font-size: var(--petit);
+}
+
+.fiche .nom .champ {
+  height: max(42px, calc(56 * var(--u)));
+  font: 700 max(17px, calc(25 * var(--u))) / 1 var(--police-grande);
+}
+
+.nom .champ::placeholder {
+  color: #b8c9cd;
+  font-weight: 480;
+}
+
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: calc(9 * var(--u)) calc(20 * var(--u));
+}
+
+.dates p {
+  margin: 0;
+  color: var(--blanc-voile);
+  font-weight: 640;
+  line-height: max(35px, calc(44 * var(--u)));
+}
+
+.pots {
+  margin: 0 calc(40 * var(--u)) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.pots > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(12 * var(--u)) calc(22 * var(--u));
+  margin-top: 8px;
+}
+
+.pots label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: var(--petit);
+  cursor: pointer;
+}
+
+.pots input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pots i {
+  width: max(26px, calc(34 * var(--u)));
+  height: max(26px, calc(34 * var(--u)));
+  background: var(--p);
+  mask: var(--rouleau);
+  transition: transform 0.3s var(--pose);
+}
+
+.pots label:has(:checked) {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+.pots label:has(:checked) i {
+  transform: scale(1.15);
+}
+
+.pots label:has(:focus-visible) {
+  outline: 3px solid var(--blanc-voile);
+  outline-offset: 4px;
+}
+
+/* Une fenêtre basse : les lignes se rapprochent pour que tout se lise d'un trait. */
+@media (max-height: 780px) {
+  .date,
+  .nature {
+    line-height: 1.25;
+  }
+
+  .mot,
+  .journal {
+    margin-top: 3px;
+    line-height: 1.27;
+  }
+
+  .titre {
+    margin: 1px 0 4px;
+  }
+
+  .gestes {
+    padding: 4px 0 6px;
+  }
+
+  .rang {
+    margin: 5px 0;
+  }
+}

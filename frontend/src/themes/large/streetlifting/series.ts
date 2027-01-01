@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import type { SeanceDuJour } from '../../../api/types'
+import { aujourdhui } from '../../../commun/format'
+import { kilosHisses } from '../../../espaces/streetlifting/kilos'
 
 /** Une série de la séance, dans l'ordre où on la fait. */
 export interface Serie {
@@ -9,15 +11,14 @@ export interface Serie {
   exercice: number
   rang: number
   reps: number
-  /** Ce qu'elle fait hisser en tout, poids du corps compris ; null si la charge n'est pas connue. */
+  /** Ce qu'elle fait hisser en tout, avec la part du poids du corps soulevée ; null si une charge est inconnue. */
   kg: number | null
 }
 
 /** La séance, série par série. Une charge ou un poids inconnu reste inconnu : rien n'est inventé. */
 export function seriesDe({ propositions, poids }: Pick<SeanceDuJour, 'propositions' | 'poids'>): Serie[] {
   return propositions.flatMap((p, exercice) => {
-    const porte = p.charge_externe ? 0 : (poids?.kg ?? null)
-    const kg = p.lest_kg === null || porte === null ? null : (porte + p.lest_kg) * p.reps
+    const kg = kilosHisses(p.reps, p.lest_kg, p, poids?.kg)
     return Array.from({ length: p.series }, (_, rang) => ({
       cle: `${exercice}-${p.exercice_id}-${rang}`,
       exercice,
@@ -43,6 +44,14 @@ function relire(seance: string): string[] {
     return []
   }
 }
+
+/** Sous quel nom une séance garde ses coches. */
+export const cleDeSeance = ({ prevue_le, nom }: Pick<SeanceDuJour, 'prevue_le' | 'nom'>) =>
+  `${prevue_le ?? aujourdhui()}|${nom}`
+
+/** Les séries déjà cochées de cette séance, pour qui arrive après : la saisie les montre faites. */
+export const seriesDejaHissees = (seance: SeanceDuJour): ReadonlySet<string> =>
+  new Set(relire(cleDeSeance(seance)))
 
 /**
  * Les séries cochées pendant la séance. C'est un pense-bête : il survit à un rechargement et s'efface de

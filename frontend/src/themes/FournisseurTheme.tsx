@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import type { Ciel } from './ambiances'
 import { ContexteTheme } from './contexte'
 import styles from './FournisseurTheme.module.css'
 import { ecrirePreferences, lirePreferences, type Preferences } from './preferences'
@@ -119,6 +120,11 @@ export function FournisseurTheme({ children, themes = THEMES, dureeVoile = 280 }
     setPreferences((p) => ({ ...p, animation }))
   }, [])
 
+  const reglerCiel = useCallback((ciel: Ciel) => {
+    modifies.current = true
+    setPreferences((p) => ({ ...p, ciel }))
+  }, [])
+
   useEffect(() => {
     if (modifies.current) ecrirePreferences(preferences)
   }, [preferences])
@@ -144,6 +150,8 @@ export function FournisseurTheme({ children, themes = THEMES, dureeVoile = 280 }
       basculerFavori,
       animation: preferences.animation,
       reglerAnimation,
+      ciel: preferences.ciel,
+      reglerCiel,
     }),
     [
       courant,
@@ -155,6 +163,7 @@ export function FournisseurTheme({ children, themes = THEMES, dureeVoile = 280 }
       prechauffer,
       basculerFavori,
       reglerAnimation,
+      reglerCiel,
     ],
   )
 
