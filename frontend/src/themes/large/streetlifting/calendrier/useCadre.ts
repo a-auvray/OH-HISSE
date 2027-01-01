@@ -1,6 +1,7 @@
 import { type RefObject, useLayoutEffect, useState } from 'react'
 
-import { oublierLesMesures, rangerLaJauge } from './mesurer'
+import { surPolice } from '../../polices'
+import { mesuresPour, oublierLesMesures, rangerLaJauge } from './mesurer'
 
 export interface Cadre {
   l: number
@@ -22,17 +23,17 @@ export function useCadre(ref: RefObject<HTMLElement | null>): Cadre {
       setCadre((c) => {
         const [l, h] = [el.clientWidth, el.clientHeight]
         if (!polices && c.l === l && c.h === h && c.u === u) return c
-        oublierLesMesures()
+        if (polices) oublierLesMesures()
+        mesuresPour(u)
         return { l, h, u, version: c.version + 1 }
       })
     }
-    let monte = true
     const observateur = new ResizeObserver(() => mesurer())
     observateur.observe(el)
     mesurer()
-    void document.fonts?.ready.then(() => monte && mesurer(true))
+    const oublier = surPolice(() => mesurer(true))
     return () => {
-      monte = false
+      oublier()
       observateur.disconnect()
       rangerLaJauge()
     }

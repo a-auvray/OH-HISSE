@@ -42,6 +42,7 @@ import { HORIZON, monde, PLACES } from './monde/monde'
 import { useDecalage, useMonde } from './monde/useMonde'
 import { Compteur } from './pieces/Compteur'
 import { Plaque } from './pieces/Plaque'
+import { surPolice } from './polices'
 
 const FEUX = { vert: 'Vert', rouge: 'Rouge', noir: 'Noir' } as const
 const CAP = {
@@ -302,7 +303,7 @@ function useCorps(titre: RefObject<HTMLHeadingElement | null>, cle: string, cadr
       monde.poserTitre(lignes)
     }
     ajuster()
-    void document.fonts?.ready.then(ajuster)
+    return surPolice(ajuster)
   }, [titre, cle, hauteur, largeur, maximum, entre, rangees])
   useEffect(() => () => monde.poserTitre([]), [])
 }

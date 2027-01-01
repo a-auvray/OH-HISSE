@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react'
 
 import { useTheme } from '../../contexte'
 import { monde } from '../monde/monde'
+import { surPolice } from '../polices'
 import styles from './SurLaMer.module.css'
 
 /** Largeur du titre, en pixels d'un écran de 1920 × 940. */
@@ -52,9 +53,10 @@ export default function SurLaMer({
       monde.poserTitre(rangs)
     }
     poser()
-    void document.fonts?.ready.then(poser)
+    const oublier = surPolice(poser)
     window.addEventListener('resize', poser)
     return () => {
+      oublier()
       window.removeEventListener('resize', poser)
       monde.poserTitre([])
     }
