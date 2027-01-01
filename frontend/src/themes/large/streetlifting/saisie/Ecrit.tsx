@@ -34,20 +34,33 @@ export function Ecrit({
   const exos = exosDe(etat.formulaire, catalogue)
   const compte = compter(etat, exos, poidsKg)
   const impact = [...(seance.impact ?? [])].sort((a, b) => b.series_equivalentes - a.series_equivalentes)
-  const corps = Math.max(22, Math.min(76, 250 / Math.max(1, exos.length)) * u)
+  // Ce que prennent, en bas, les phrases et les liens ; le reste va au titre et aux exercices.
+  const dits = 2 + Math.max(1, seance.records.length) + (impact.length > 8 ? 2 : impact.length > 0 ? 1 : 0)
+  const libre = Math.max(150, taille.haut / u - 140 - dits * 35)
+  const deux = exos.length > 3
+  const rangs = Math.max(1, deux ? Math.ceil(exos.length / 2) : exos.length)
+  const ligne = Math.min(76, (libre * 0.62) / rangs - 18)
+  const titrage = Math.max(64, Math.min(230, libre - rangs * (ligne + 18)))
+  const corps = Math.max(20, ligne * u)
   return (
     <section className={styles.ecrit}>
       <h2
         // Le clavier vient sur le titre : une Entrée de trop ne quitte pas ce qu'on vient d'apprendre.
         ref={titre}
         tabIndex={-1}
-        style={{ fontSize: `${(Math.max(72, Math.min(230, 300 - exos.length * 39)) * u).toFixed(1)}px` }}
+        style={{ fontSize: `${(titrage * u).toFixed(1)}px` }}
       >
         <Pochoir texte="C’est écrit." />
       </h2>
-      <div className={styles.lignes}>
+      <div className={styles.lignes} data-deux={deux || undefined}>
         {exos.map((exo) => (
-          <PhraseAuRepos key={exo.cle} etat={etat} exo={exo} corps={corps} large={taille.large} />
+          <PhraseAuRepos
+            key={exo.cle}
+            etat={etat}
+            exo={exo}
+            corps={corps}
+            large={deux ? taille.large / 2 - 30 * u : taille.large}
+          />
         ))}
       </div>
       <div className={styles.appris}>
