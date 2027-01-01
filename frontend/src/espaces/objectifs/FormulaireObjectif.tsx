@@ -1,18 +1,33 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
+import { motion } from 'motion/react'
+import { type FormEvent, useEffect, useState } from 'react'
 
-import type { Exercice, ObjectifEcrit } from '../../../api/types'
-import { creerObjectif } from '../../../espaces/objectifs/useObjectifs'
-import commun from './commun.module.css'
-import styles from './Formulaire.module.css'
+import type { Exercice, ObjectifEcrit } from '../../api/types'
+import styles from './FormulaireObjectif.module.css'
+import { creerObjectif } from './useObjectifs'
 
-interface Props {
+/** Ce que le formulaire décrit pendant qu'on le remplit. */
+export interface ObjectifEnCours {
+  titre: string
+  cible: number | null
+  depart: number | null
+  date: string
+  externe: boolean
+}
+
+interface PropsFormulaire {
   exercices: Exercice[]
   premier: boolean
   apresCreation: () => void
+  /** Un thème peut dessiner l'objectif à mesure qu'on l'écrit. */
+  suivre?: (objectif: ObjectifEnCours) => void
 }
 
-/** Tendre une corde : les mêmes champs que dans tous les thèmes, posés entre deux montants. */
-export function Formulaire({ exercices, premier, apresCreation }: Props) {
+const kgOuRien = (texte: string) => {
+  const kg = Number(texte.replace(',', '.'))
+  return texte.trim() && Number.isFinite(kg) && kg > 0 ? kg : null
+}
+
+export function FormulaireObjectif({ exercices, premier, apresCreation, suivre }: PropsFormulaire) {
   const [valeurs, setValeurs] = useState<ObjectifEcrit>({
     titre: '',
     type: 'max',
@@ -24,10 +39,6 @@ export function Formulaire({ exercices, premier, apresCreation }: Props) {
   const [cible, setCible] = useState('')
   const [depart, setDepart] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
-  const premierChamp = useRef<HTMLInputElement>(null)
-
-  // On ouvre le formulaire pour écrire : le curseur est déjà dans le premier champ.
-  useEffect(() => premierChamp.current?.focus(), [])
 
   async function creer(evenement: FormEvent) {
     evenement.preventDefault()
@@ -36,20 +47,30 @@ export function Formulaire({ exercices, premier, apresCreation }: Props) {
     else apresCreation()
   }
 
-  // Un exercice à charge externe (développé couché, soulevé de terre) se vise en kg à la barre, jamais en lest.
+  // Barre seule (développé, soulevé de terre) : la cible est la charge totale, pas un lest.
   const externe = exercices.find((e) => e.id === valeurs.exercice_id)?.charge_externe ?? false
+
+  const { titre, date_cible: date } = valeurs
+  useEffect(() => {
+    suivre?.({ titre, cible: kgOuRien(cible), depart: kgOuRien(depart), date, externe })
+  }, [suivre, titre, cible, depart, date, externe])
 
   const champ = <K extends keyof ObjectifEcrit>(cle: K, valeur: ObjectifEcrit[K]) =>
     setValeurs((v) => ({ ...v, [cle]: valeur }))
 
   return (
-    <form className={styles.formulaire} onSubmit={creer} aria-label="Tendre une corde">
+    <motion.form
+      className={styles.formulaire}
+      onSubmit={creer}
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+    >
       <label className={styles.large}>
         <span>Intitulé</span>
         <input
-          ref={premierChamp}
           required
-          placeholder={externe ? '140 kg au développé couché' : '55 kg de lest aux tractions'}
+          placeholder={externe ? 'Développé couché à 140 kg' : '55 kg de lest aux tractions'}
           value={valeurs.titre}
           onChange={(e) => champ('titre', e.target.value)}
         />
@@ -85,7 +106,12 @@ export function Formulaire({ exercices, premier, apresCreation }: Props) {
       </label>
       <label>
         <span>Mon max actuel (facultatif)</span>
-        <input inputMode="decimal" value={depart} onChange={(e) => setDepart(e.target.value)} />
+        <input
+          inputMode="decimal"
+          placeholder={externe ? '120' : '40'}
+          value={depart}
+          onChange={(e) => setDepart(e.target.value)}
+        />
       </label>
       <label>
         <span>Date cible</span>
@@ -109,9 +135,9 @@ export function Formulaire({ exercices, premier, apresCreation }: Props) {
           {erreur}
         </p>
       )}
-      <button type="submit" className={commun.plein}>
+      <button type="submit" className={styles.principal}>
         Fixer cet objectif
       </button>
-    </form>
+    </motion.form>
   )
 }

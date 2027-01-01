@@ -25,11 +25,8 @@ export interface Theme {
   Espaces: Record<IdEspace, ElementType>
   /** Transition d'une page à l'autre, propre au thème. */
   Scene: ElementType<PropsScene>
-  /**
-   * L'habillage du thème pour les pages qui ne sont pas dans un espace (succès, compte). Absent pour
-   * Classique : ces pages gardent alors leur fond sombre, qui est le sien.
-   */
-  Coque?: CoqueTheme
+  /** L'habillage du thème pour les pages qui ne sont pas dans un espace (succès, compte). */
+  Coque: CoqueTheme
   /** Un réglage propre au thème, montré dans le panneau des réglages (le ciel du Large). */
   Reglage?: ElementType
   /** Libère ce que le thème a pris (contexte WebGL, boucles d'animation…) quand on le quitte. */
@@ -47,6 +44,4 @@ export interface MetaTheme {
   /** Quelques couleurs pour l'aperçu : fond d'abord, puis les teintes marquantes. */
   apercu: readonly string[]
   charger: () => Promise<{ default: Theme }>
-  /** Le thème a dessiné ses vues pour son monde : les variantes choisies ailleurs ne le recouvrent pas. */
-  vuesPropres?: boolean
 }

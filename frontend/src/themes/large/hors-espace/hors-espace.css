@@ -273,14 +273,14 @@ html[data-theme='large'] [data-panneau] > ul > li {
 
 html[data-theme='large'] [data-panneau] > ul > li > button:first-child {
   display: grid;
-  grid-template-columns: max(120px, calc(150 * var(--u))) 1fr;
+  grid-template-columns: max(170px, calc(250 * var(--u))) 1fr;
   grid-template-areas:
     'apercu nom'
     'apercu description';
   align-content: center;
   gap: 3px calc(22 * var(--u));
   width: 100%;
-  padding: 7px 62px 7px 10px;
+  padding: 10px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -320,17 +320,8 @@ html[data-theme='large'] [data-panneau] [data-scene] i {
 html[data-theme='large'] [data-scene='large'] {
   background-image: url('./scenes/large.svg') !important;
 }
-html[data-theme='large'] [data-scene='classique'] {
-  background-image: url('./scenes/classique.svg') !important;
-}
 html[data-theme='large'] [data-scene='papier'] {
   background-image: url('./scenes/papier.svg') !important;
-}
-html[data-theme='large'] [data-scene='estampe'] {
-  background-image: url('./scenes/estampe.svg') !important;
-}
-html[data-theme='large'] [data-scene='matiere'] {
-  background-image: url('./scenes/matiere.svg') !important;
 }
 
 html[data-theme='large'] [data-panneau] [data-scene] + span {
@@ -352,32 +343,6 @@ html[data-theme='large'] [data-panneau] [aria-pressed='true'] [data-scene] + spa
 }
 
 /* L'étoile du favori, sur la ligne : une vraie cible, à part du choix. */
-html[data-theme='large'] [data-panneau] > ul > li > button:last-child {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  translate: 0 -50%;
-  border: 0;
-  border-radius: 9px;
-  color: var(--brume);
-  font-size: 23px;
-  line-height: 1;
-}
-
-html[data-theme='large'] [data-panneau] > ul > li > button:last-child:hover {
-  background: rgb(120 160 176 / 0.28);
-}
-
-html[data-theme='large'] [data-panneau] > ul > li > button:last-child[aria-pressed='true'] {
-  color: var(--fanal);
-}
-
-html[data-theme='large'] [data-panneau] > ul > li > [aria-pressed='true']:first-child + button {
-  color: #45606c;
-}
-
 html[data-theme='large']
   [data-panneau]
   > ul

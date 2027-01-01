@@ -76,7 +76,7 @@ export function ARattraper({
 }
 
 /**
- * Autour de la séance du jour, quel que soit le thème ou la variante : ce qui reste à rattraper, et le jour de
+ * Autour de la séance du jour, quel que soit le thème : ce qui reste à rattraper, et le jour de
  * la séance montrée quand ce n'est pas aujourd'hui. Après un changement, la vue est recalculée.
  */
 export function AvecRattrapage({ children }: { children: ReactNode }) {

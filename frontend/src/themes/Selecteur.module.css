@@ -42,7 +42,7 @@
 }
 
 .panneau {
-  width: 300px;
+  width: 340px;
   padding: var(--espace-3, 12px);
   border: 1px solid var(--trait, #333);
   border-radius: var(--rayon, 14px);
@@ -50,15 +50,13 @@
   backdrop-filter: blur(10px);
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
   color: var(--texte, #fff);
-  font: 13px/1.4 var(--police-texte, system-ui);
+  font: 15px/1.4 var(--police-texte, system-ui);
   display: grid;
   gap: var(--espace-3, 12px);
 }
 
 .titre {
-  font: 600 11px/1 var(--police-texte, system-ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 600 15px/1 var(--police-texte, system-ui);
   color: var(--texte-doux, #aaa);
 }
 
@@ -72,9 +70,6 @@
 
 .ligne {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px;
-  align-items: stretch;
 }
 
 .theme {
@@ -130,21 +125,7 @@
 .description {
   grid-area: description;
   color: var(--texte-doux, #aaa);
-  font-size: 12px;
-}
-
-.favori {
-  width: 32px;
-  border: 1px solid transparent;
-  border-radius: var(--rayon-petit, 8px);
-  background: transparent;
-  color: var(--texte-doux, #aaa);
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.favori[aria-pressed='true'] {
-  color: var(--accent, #fff);
+  font-size: 14px;
 }
 
 .erreur {
@@ -167,7 +148,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--texte-doux, #aaa);
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -195,4 +176,20 @@
 
 .enLarge {
   display: none;
+}
+
+/* Le panneau vit hors de la feuille de Papier : il en reprend ici la police et les couleurs de jour. */
+:global(html[data-theme='papier']) .racine {
+  --police-texte: 'Geist Variable', system-ui, 'Segoe UI', sans-serif;
+  --rayon: 6px;
+  --rayon-petit: 4px;
+}
+
+:global(html[data-theme='papier']) .racine[data-ton='jour'] {
+  --texte: #161616;
+  --texte-doux: rgb(22 22 22 / 0.7);
+  --trait: rgb(22 22 22 / 0.24);
+  --fond: #efe9dd;
+  --fond-eleve: #f6f1e8;
+  --accent: #161616;
 }

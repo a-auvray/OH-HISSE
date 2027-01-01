@@ -1,0 +1,89 @@
+.principal {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 18px;
+  border-radius: var(--rayon-grand);
+  font-family: var(--police-espace);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition:
+    background var(--duree-rapide),
+    border-color var(--duree-rapide),
+    transform var(--duree-rapide) var(--courbe-sortie);
+  border: 0;
+  color: var(--sur-accent);
+  background: linear-gradient(135deg, var(--objectifs-clair), var(--objectifs));
+  box-shadow: 0 12px 30px -12px var(--objectifs);
+}
+
+.principal:hover {
+  transform: translateY(-2px);
+}
+
+/* --- Formulaire --- */
+
+.formulaire {
+  overflow: hidden;
+  max-width: 1180px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--espace-4);
+  align-items: end;
+  padding: var(--espace-6);
+  border-radius: var(--rayon-grand);
+  background: var(--surface-haute);
+  border: 1px solid var(--filet);
+}
+
+.formulaire label {
+  display: grid;
+  gap: var(--espace-1);
+  font-size: 0.8rem;
+  color: var(--texte-doux);
+}
+
+.formulaire input:not([type='checkbox']),
+.formulaire select {
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--texte);
+  padding: 10px 12px;
+  border-radius: var(--rayon-carte);
+  border: 1px solid var(--filet);
+  background: var(--creux);
+}
+
+.formulaire input:focus,
+.formulaire select:focus {
+  outline: none;
+  border-color: var(--objectifs);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--objectifs) 25%, transparent);
+}
+
+.large {
+  grid-column: 1 / -1;
+}
+
+.formulaire .case {
+  grid-column: 1 / 4;
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+}
+
+.case input {
+  accent-color: var(--objectifs);
+  width: 18px;
+  height: 18px;
+}
+
+.formulaire .principal {
+  justify-content: center;
+}
+
+.erreur {
+  grid-column: 1 / -1;
+  white-space: pre-line;
+  color: var(--danger-texte);
+}

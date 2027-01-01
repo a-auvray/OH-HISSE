@@ -10,11 +10,12 @@ const theme: Theme = {
   Accueil: vide,
   Espaces: { streetlifting: vide, marine: vide, 'vie-courante': vide, objectifs: vide },
   Scene: vide,
+  Coque: vide,
 }
 const themes: MetaTheme[] = [
   {
-    id: 'classique',
-    nom: 'Classique',
+    id: 'papier',
+    nom: 'Papier',
     description: '',
     apercu: ['#000', '#fff'],
     charger: async () => ({ default: theme }),

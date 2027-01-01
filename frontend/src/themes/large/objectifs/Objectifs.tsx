@@ -5,7 +5,7 @@ import { type Exercice, messageErreur, type ObjectifLu } from '../../../api/type
 import { charge, dateLongue, nombre } from '../../../commun/format'
 import { exiger, useDonnees } from '../../../commun/useDonnees'
 import { CibleRevueCourte } from '../../../espaces/objectifs/CibleRevue'
-import { FormulaireObjectif, type ObjectifEnCours } from '../../../espaces/objectifs/EspaceObjectifs'
+import { FormulaireObjectif, type ObjectifEnCours } from '../../../espaces/objectifs/FormulaireObjectif'
 import { Explications } from '../../../espaces/objectifs/Explications'
 import { compteARebours, resteAFaire } from '../../../espaces/objectifs/reste'
 import { STATUTS, useObjectifs } from '../../../espaces/objectifs/useObjectifs'

@@ -27,12 +27,11 @@
 }
 
 /* La barre vit hors de la coque des thèmes : elle reprend ici leur police, leurs coins et leurs couleurs de jour. */
-:global(html:is([data-theme='papier'], [data-theme='estampe'], [data-theme='matiere'])) .rappel {
+:global(html[data-theme='papier']) .rappel {
   font-family: 'Geist Variable', system-ui, 'Segoe UI', sans-serif;
 }
 
-:global(html:is([data-theme='papier'], [data-theme='estampe'], [data-theme='matiere']))
-  .rappel[data-ton='jour'] {
+:global(html[data-theme='papier']) .rappel[data-ton='jour'] {
   --texte: #161616;
   --texte-doux: rgb(22 22 22 / 0.7);
   --trait: rgb(22 22 22 / 0.24);
@@ -46,27 +45,6 @@
   :global(html[data-theme='papier']) .rappel {
     left: calc(clamp(96px, 6.8vw, 130px) + var(--espace-4));
   }
-}
-
-:global(html[data-theme='estampe']) .rappel {
-  --rayon-pastille: 0;
-  border-radius: 0;
-}
-
-:global(html[data-theme='estampe']) .rappel[data-ton='jour'] {
-  --vie-courante: #4c6b4a;
-  --streetlifting: #9c3d2a;
-}
-
-:global(html[data-theme='matiere']) .rappel {
-  --rayon-pastille: 4px;
-  border-radius: 5px;
-}
-
-:global(html[data-theme='matiere']) .rappel[data-ton='jour'] {
-  --fond-eleve: #e6e3dc;
-  --vie-courante: #4b6a4c;
-  --streetlifting: #b5532f;
 }
 
 :global([data-animations='immobile']) .rappel {

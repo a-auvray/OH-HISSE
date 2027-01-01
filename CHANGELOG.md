@@ -20,7 +20,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Nouvelle icône : l'étrave du navire au soleil couchant, pour l'exécutable et l'onglet du navigateur.
 - Onglets allégés (Objectifs, Blocs, Max, Succès, Compte, Marine, Vie courante, Analyse) : une réponse en grand par page, le détail se déplie. Rien n'est retiré.
 - Saisie : ce que tu écris est gardé si tu quittes la page.
-- Nouveau thème « Le large », par défaut : toute l'appli est posée sur une côte vivante, à l'heure et à la météo réelles. On voyage d'un espace à l'autre sans coupure, la molette fait défiler la journée, les séries de la séance se hissent au bout d'une corde. Les quatre autres thèmes restent disponibles, le tien est dans tes favoris.
+- Nouveau thème « Le large », par défaut : toute l'appli est posée sur une côte vivante, à l'heure et à la météo réelles. On voyage d'un espace à l'autre sans coupure, la molette fait défiler la journée, les séries de la séance se hissent au bout d'une corde.
 - Sommeil : clique (ou appuie) sur une nuit, sa durée s'écrit sur la barre et y reste ; plusieurs nuits peuvent rester ouvertes, un second clic la retire. Aujourd'hui montre aussi les sept dernières nuits.
 - Vie courante : les pages occupent l'écran, sans barre de défilement quand tout tient. Les muscles les plus fatigués d'abord, les autres se déplient. Le thème Classique y a son propre soir.
 - Calendrier : colorie plusieurs jours de suite avec un mot (« Pologne : pas de salle »), six couleurs au choix. La période se modifie et s'efface, ne touche à aucune séance, et se voit aussi derrière les courbes de l'Analyse et dans le message pour l'IA.
@@ -67,7 +67,11 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `Oh Hisse.exe` (à reconstruire) affiche une fenêtre « démarre… » et sonde le serveur toutes les 150 ms au lieu de 500.
 - Le hachage factice de `core/securite.py` n'est plus calculé à l'import (≈ 0,2 s de moins à chaque démarrage et à chaque lancement des tests).
 
+### Retiré
+- Thèmes Classique, Estampe et Matière, et les « vues des espaces » : il reste Le large (sombre, par défaut) et Papier (clair). Aucune donnée n'est touchée ; qui avait un autre thème ouvre Le large.
+
 ### Corrigé
+- Saisie : une séance de volume placée dans un bloc de force reste une séance de volume une fois enregistrée.
 - Onglet Max et Analyse : un cluster porte son étiquette et se montre à part de la série classique la plus lourde ; la règle est écrite à l'écran. Une négative (descente seule) ne compte plus comme une charge soulevée, ni ici ni dans les succès, rangs et classements.
 - Accueil : les blocs du haut et du bas ne chevauchent plus la carte du centre sur une fenêtre large et peu haute. La carte se règle sur la place qu'elle a, et non plus sur la hauteur de l'écran.
 - Marine : les erreurs passagères du premier affichage sont absorbées. Les trois relevés Open-Meteo partent en parallèle avec un délai court (3 s de connexion, 6 s de lecture), un échec passager est retenté une fois, des demandes simultanées ne font qu'un appel, le cache est réchauffé au démarrage et la page Marine réessaie avant d'afficher une erreur.

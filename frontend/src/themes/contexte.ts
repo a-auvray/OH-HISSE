@@ -15,8 +15,6 @@ export interface ContexteThemeValeur {
   choisir: (id: string) => Promise<void>
   /** Commence à télécharger un thème sans l'activer (au survol, par exemple). */
   prechauffer: (id: string) => void
-  favoris: readonly string[]
-  basculerFavori: (id: string) => void
   animation: NiveauAnimation
   reglerAnimation: (niveau: NiveauAnimation) => void
   /** Le ciel du décor (Le large). */

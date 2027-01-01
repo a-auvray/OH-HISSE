@@ -19,6 +19,7 @@ function fabrique(id: string, liberer?: () => void): { meta: MetaTheme; theme: T
     Accueil: vide,
     Espaces: { streetlifting: vide, marine: vide, 'vie-courante': vide, objectifs: vide },
     Scene: vide,
+    Coque: vide,
     liberer,
   }
   const meta: MetaTheme = {
@@ -32,17 +33,12 @@ function fabrique(id: string, liberer?: () => void): { meta: MetaTheme; theme: T
 }
 
 function Sonde() {
-  const { id, theme, enChangement, erreur, animation, favoris } = useTheme()
+  const { id, theme, enChangement, erreur, animation } = useTheme()
   return (
     <p data-testid="etat">
-      {[
-        id,
-        theme ? 'charge' : 'attente',
-        enChangement ? 'change' : 'repos',
-        erreur ?? '-',
-        animation,
-        favoris.join('+'),
-      ].join('|')}
+      {[id, theme ? 'charge' : 'attente', enChangement ? 'change' : 'repos', erreur ?? '-', animation].join(
+        '|',
+      )}
     </p>
   )
 }
@@ -51,7 +47,7 @@ const etat = () => screen.getByTestId('etat').textContent
 
 describe('FournisseurTheme', () => {
   const CLE = 'oh-hisse.themes.v3'
-  const partirDeClassique = () => localStorage.setItem(CLE, JSON.stringify({ theme: 'classique' }))
+  const partirDePapier = () => localStorage.setItem(CLE, JSON.stringify({ theme: 'papier' }))
 
   beforeEach(() => {
     localStorage.clear()
@@ -59,18 +55,18 @@ describe('FournisseurTheme', () => {
   })
 
   it('charge le thème par défaut au démarrage et le pose sur la page', async () => {
-    const a = fabrique('classique')
+    const a = fabrique('papier')
     render(
       <FournisseurTheme themes={[a.meta]} dureeVoile={0}>
         <Sonde />
       </FournisseurTheme>,
     )
-    await waitFor(() => expect(etat()).toBe('classique|charge|repos|-|cinema|'))
-    expect(document.documentElement.dataset.theme).toBe('classique')
+    await waitFor(() => expect(etat()).toBe('papier|charge|repos|-|cinema'))
+    expect(document.documentElement.dataset.theme).toBe('papier')
   })
 
   it('démarre sur Le large sans rien mémoriser tant qu’on n’a rien choisi', async () => {
-    const a = fabrique('classique')
+    const a = fabrique('papier')
     const b = fabrique('large')
     render(
       <FournisseurTheme themes={[a.meta, b.meta]} dureeVoile={0}>
@@ -78,13 +74,13 @@ describe('FournisseurTheme', () => {
       </FournisseurTheme>,
     )
 
-    await waitFor(() => expect(etat()).toBe('large|charge|repos|-|cinema|'))
+    await waitFor(() => expect(etat()).toBe('large|charge|repos|-|cinema'))
     expect(a.meta.charger).not.toHaveBeenCalled()
     expect(localStorage.getItem(CLE)).toBeNull()
   })
 
-  it('retombe sur Classique si Le large ne se charge pas', async () => {
-    const a = fabrique('classique')
+  it('retombe sur Papier si Le large ne se charge pas', async () => {
+    const a = fabrique('papier')
     const b = fabrique('large')
     b.meta.charger = vi.fn(async () => {
       throw new Error('réseau')
@@ -95,90 +91,87 @@ describe('FournisseurTheme', () => {
       </FournisseurTheme>,
     )
 
-    await waitFor(() => expect(etat()).toBe('classique|charge|repos|-|cinema|'))
+    await waitFor(() => expect(etat()).toBe('papier|charge|repos|-|cinema'))
   })
 
-  it('montre Le large une fois à qui avait un autre thème, et garde l’ancien dans ses favoris', async () => {
-    const ancienne = JSON.stringify({ theme: 'papier', favoris: ['classique'], animation: 'sobre' })
+  it('montre Le large une fois à qui avait un autre thème, sans effacer l’ancien réglage', async () => {
+    const ancienne = JSON.stringify({ theme: 'autre', animation: 'sobre' })
     localStorage.setItem('oh-hisse.themes.v2', ancienne)
-    const themes = [fabrique('classique').meta, fabrique('papier').meta, fabrique('large').meta]
+    const themes = [fabrique('papier').meta, fabrique('autre').meta, fabrique('large').meta]
     render(
       <FournisseurTheme themes={themes} dureeVoile={0}>
         <Sonde />
         <Selecteur />
       </FournisseurTheme>,
     )
-    await waitFor(() => expect(etat()).toBe('large|charge|repos|-|sobre|classique+papier'))
+    await waitFor(() => expect(etat()).toBe('large|charge|repos|-|sobre'))
     // Un nouveau choix est respecté, et l'ancien réglage n'est jamais effacé.
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Réglages du thème' }))
-    await user.click(screen.getByRole('button', { name: /^PAPIER/ }))
-    await waitFor(() => expect(etat()).toContain('papier|charge|repos'))
-    expect(JSON.parse(localStorage.getItem(CLE) ?? '{}')).toMatchObject({ theme: 'papier' })
+    await user.click(screen.getByRole('button', { name: /^AUTRE/ }))
+    await waitFor(() => expect(etat()).toContain('autre|charge|repos'))
+    expect(JSON.parse(localStorage.getItem(CLE) ?? '{}')).toMatchObject({ theme: 'autre' })
     expect(localStorage.getItem('oh-hisse.themes.v2')).toBe(ancienne)
   })
 
   it('reprend le thème mémorisé, et ignore un thème devenu inconnu', async () => {
-    const a = fabrique('classique')
-    const b = fabrique('papier')
-    localStorage.setItem(
-      'oh-hisse.themes.v3',
-      JSON.stringify({ theme: 'papier', favoris: ['papier', 'disparu'], animation: 'sobre' }),
-    )
+    const a = fabrique('papier')
+    const b = fabrique('autre')
+    localStorage.setItem('oh-hisse.themes.v3', JSON.stringify({ theme: 'autre', animation: 'sobre' }))
     render(
       <FournisseurTheme themes={[a.meta, b.meta]} dureeVoile={0}>
         <Sonde />
       </FournisseurTheme>,
     )
-    await waitFor(() => expect(etat()).toBe('papier|charge|repos|-|sobre|papier'))
+    await waitFor(() => expect(etat()).toBe('autre|charge|repos|-|sobre'))
     expect(a.meta.charger).not.toHaveBeenCalled()
 
     localStorage.setItem('oh-hisse.themes.v3', JSON.stringify({ theme: 'disparu' }))
   })
 
   it('retombe sur le thème par défaut si le thème mémorisé ne se charge pas', async () => {
-    const a = fabrique('classique')
-    const b = fabrique('papier')
+    const a = fabrique('papier')
+    const b = fabrique('autre')
     b.meta.charger = vi.fn(async () => {
       throw new Error('réseau')
     })
-    localStorage.setItem('oh-hisse.themes.v3', JSON.stringify({ theme: 'papier' }))
+    localStorage.setItem('oh-hisse.themes.v3', JSON.stringify({ theme: 'autre' }))
     render(
       <FournisseurTheme themes={[a.meta, b.meta]} dureeVoile={0}>
         <Sonde />
       </FournisseurTheme>,
     )
-    await waitFor(() => expect(etat()).toBe('classique|charge|repos|-|cinema|'))
+    await waitFor(() => expect(etat()).toBe('papier|charge|repos|-|cinema'))
   })
 
   it('change de thème, mémorise le choix et libère l’ancien', async () => {
-    partirDeClassique()
+    partirDePapier()
     const liberer = vi.fn()
-    const a = fabrique('classique', liberer)
-    const b = fabrique('papier')
+    const a = fabrique('papier', liberer)
+    const b = fabrique('autre')
     render(
       <FournisseurTheme themes={[a.meta, b.meta]} dureeVoile={0}>
         <Sonde />
         <Selecteur />
       </FournisseurTheme>,
     )
-    await waitFor(() => expect(etat()).toContain('classique|charge'))
+    await waitFor(() => expect(etat()).toContain('papier|charge'))
     expect(b.meta.charger).not.toHaveBeenCalled()
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Réglages du thème' }))
-    await user.click(screen.getByRole('button', { name: /^PAPIER/ }))
+    await user.click(screen.getByRole('button', { name: /^AUTRE/ }))
 
-    await waitFor(() => expect(etat()).toBe('papier|charge|repos|-|cinema|'))
-    expect(document.documentElement.dataset.theme).toBe('papier')
+    await waitFor(() => expect(etat()).toBe('autre|charge|repos|-|cinema'))
+    expect(document.documentElement.dataset.theme).toBe('autre')
     expect(liberer).toHaveBeenCalledTimes(1)
-    expect(JSON.parse(localStorage.getItem('oh-hisse.themes.v3') ?? '{}')).toMatchObject({ theme: 'papier' })
+    expect(JSON.parse(localStorage.getItem('oh-hisse.themes.v3') ?? '{}')).toMatchObject({ theme: 'autre' })
   })
 
   it('garde le thème en place quand le nouveau ne se charge pas, puis réessaie', async () => {
-    partirDeClassique()
-    const a = fabrique('classique')
-    const b = fabrique('papier')
+    partirDePapier()
+    const a = fabrique('papier')
+    const b = fabrique('autre')
     let echec = true
     b.meta.charger = vi.fn(async () => {
       if (echec) throw new Error('réseau')
@@ -190,59 +183,55 @@ describe('FournisseurTheme', () => {
         <Selecteur />
       </FournisseurTheme>,
     )
-    await waitFor(() => expect(etat()).toContain('classique|charge'))
+    await waitFor(() => expect(etat()).toContain('papier|charge'))
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Réglages du thème' }))
-    await user.click(screen.getByRole('button', { name: /^PAPIER/ }))
+    await user.click(screen.getByRole('button', { name: /^AUTRE/ }))
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Le précédent reste en place'))
-    expect(etat()).toContain('classique|charge')
+    expect(etat()).toContain('papier|charge')
 
     echec = false
-    await user.click(screen.getByRole('button', { name: /^PAPIER/ }))
-    await waitFor(() => expect(etat()).toContain('papier|charge|repos'))
+    await user.click(screen.getByRole('button', { name: /^AUTRE/ }))
+    await waitFor(() => expect(etat()).toContain('autre|charge|repos'))
   })
 
   it('télécharge un thème au survol sans l’activer', async () => {
-    partirDeClassique()
-    const a = fabrique('classique')
-    const b = fabrique('papier')
+    partirDePapier()
+    const a = fabrique('papier')
+    const b = fabrique('autre')
     render(
       <FournisseurTheme themes={[a.meta, b.meta]} dureeVoile={0}>
         <Sonde />
         <Selecteur />
       </FournisseurTheme>,
     )
-    await waitFor(() => expect(etat()).toContain('classique|charge'))
+    await waitFor(() => expect(etat()).toContain('papier|charge'))
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Réglages du thème' }))
-    await user.hover(screen.getByRole('button', { name: /^PAPIER/ }))
+    await user.hover(screen.getByRole('button', { name: /^AUTRE/ }))
 
     expect(b.meta.charger).toHaveBeenCalledTimes(1)
-    expect(etat()).toContain('classique|charge')
+    expect(etat()).toContain('papier|charge')
   })
 
-  it('met les favoris en tête et règle le niveau d’animation', async () => {
-    partirDeClassique()
-    const a = fabrique('classique')
-    const b = fabrique('papier')
+  it('règle le niveau d’animation', async () => {
+    partirDePapier()
+    const a = fabrique('papier')
+    const b = fabrique('autre')
     render(
       <FournisseurTheme themes={[a.meta, b.meta]} dureeVoile={0}>
         <Sonde />
         <Selecteur />
       </FournisseurTheme>,
     )
-    await waitFor(() => expect(etat()).toContain('classique|charge'))
+    await waitFor(() => expect(etat()).toContain('papier|charge'))
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Réglages du thème' }))
-
-    await user.click(screen.getByRole('button', { name: 'Ajouter aux favoris : PAPIER' }))
-    const noms = screen.getAllByRole('button', { name: /^(CLASSIQUE|PAPIER)/ })
-    expect(noms[0]).toHaveTextContent('PAPIER')
 
     await user.click(screen.getByRole('radio', { name: 'Immobile' }))
     await act(async () => undefined)
     expect(document.documentElement.dataset.animations).toBe('immobile')
-    expect(etat()).toContain('immobile|papier')
+    expect(etat()).toContain('immobile')
   })
 })

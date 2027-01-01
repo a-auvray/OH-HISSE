@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { ESPACES } from '../espaces/espaces'
-import { THEME_PAR_DEFAUT, THEMES } from './registre'
+import { THEME_DE_SECOURS, THEME_PAR_DEFAUT, THEMES } from './registre'
 
 /**
  * Garde-fou commun à tous les thèmes : chacun doit fournir l'accueil, les
@@ -12,7 +12,7 @@ describe('contrat des thèmes', () => {
   it('a des identifiants uniques et un thème par défaut', () => {
     const ids = THEMES.map((t) => t.id)
     expect(new Set(ids).size).toBe(ids.length)
-    expect(ids).toContain(THEME_PAR_DEFAUT)
+    expect(ids).toEqual(expect.arrayContaining([THEME_PAR_DEFAUT, THEME_DE_SECOURS]))
   })
 
   it.each(THEMES.map((t) => [t.id, t] as const))(
@@ -24,8 +24,8 @@ describe('contrat des thèmes', () => {
       const { default: theme } = await meta.charger()
       expect(theme.Accueil).toBeTruthy()
       expect(theme.Scene).toBeTruthy()
-      // Les thèmes clairs habillent aussi les pages hors espace ; sans coque, elles seraient noires chez eux.
-      expect(Boolean(theme.Coque), 'coque').toBe(meta.id !== 'classique')
+      // Il habille aussi les pages hors espace (succès, compte).
+      expect(theme.Coque).toBeTruthy()
       for (const espace of ESPACES) {
         expect(theme.Espaces[espace.id], `espace « ${espace.id} » manquant`).toBeTruthy()
       }

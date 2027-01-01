@@ -36,7 +36,7 @@
   /*
    * Surfaces et textes des pages intérieures. Chaque thème les redéfinit pour
    * que ces pages prennent ses couleurs : les valeurs ci-dessous sont celles du
-   * thème Classique (sombre).
+   * fond sombre, avant qu'un thème ne soit chargé.
    */
   --surface: #1b1613; /* une carte */
   --surface-haute: #14110f; /* une fenêtre posée par-dessus */
@@ -76,7 +76,7 @@
   --type-volume: #1f6fd0;
   --type-poids-de-corps: #1f8a4c;
 
-  /* Formes des pages communes : chaque thème les redéfinit (Estampe : angles droits, Matière : plaques). */
+  /* Formes des pages communes : chaque thème peut les redéfinir. */
   --rayon-grand: 24px;
   --rayon-carte: 14px;
   --rayon-pastille: 999px;

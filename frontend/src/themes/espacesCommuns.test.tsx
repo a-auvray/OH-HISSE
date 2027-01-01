@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 
 import { rendre } from '../test/rendu'
-import { EspaceMarine } from '../espaces/marine/EspaceMarine'
+import { EspaceMarinePapier } from './papier/espaces/EspaceMarine'
 import { EspaceMarineCommun, type PropsCoque } from './espacesCommuns'
 
 function CoqueNue({ entete, children }: PropsCoque) {
@@ -14,6 +14,8 @@ function CoqueNue({ entete, children }: PropsCoque) {
   )
 }
 
+const vues = { Conditions: () => null }
+
 it('laisse le monde choisir l’encre de chaque plage, sauf celle qui a sa plaque', async () => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) =>
     (requete as Request).url.includes('/spots')
@@ -23,7 +25,7 @@ it('laisse le monde choisir l’encre de chaque plage, sauf celle qui a sa plaqu
         ])
       : new Promise<Response>(() => {}),
   )
-  rendre(<EspaceMarineCommun Coque={CoqueNue} />)
+  rendre(<EspaceMarineCommun Coque={CoqueNue} vues={vues} />)
 
   const choisie = await screen.findByRole('radio', { name: 'Ouistreham' })
   const autre = screen.getByRole('radio', { name: 'Colleville' })
@@ -35,12 +37,12 @@ it('laisse le monde choisir l’encre de chaque plage, sauf celle qui a sa plaqu
   expect(choisie).toHaveAttribute('data-encre', 'clair')
 })
 
-const enPanne = () => <EspaceMarineCommun Coque={CoqueNue} />
+const enPanne = () => <EspaceMarineCommun Coque={CoqueNue} vues={vues} />
 it.each([
   ['commune', enPanne, '/assistant'],
   ['commune', enPanne, '/carte'],
   ['commune', enPanne, '/carnet'],
-  ['classique', EspaceMarine, '/carnet'],
+  ['Papier', EspaceMarinePapier, '/carnet'],
 ])(
   'sans la liste des plages, la coque %s le dit au lieu d’une page vide (%#)',
   async (_, Espace, adresse) => {

@@ -43,7 +43,7 @@ describe('La séance du jour, avec ses maintiens', () => {
   it('pré-remplit la prise, les secondes, la pause et le repos', () => {
     const [dips, pronation, supination, pauses] = f.groupes
     expect(dips).toMatchObject({ exercice_id: 2, series: [{ typeSerie: 'montee', reps: '8', lest: '0' }] })
-    expect(pronation).toMatchObject({ methode: 'maintien', repos: 240, module: 'force' })
+    expect(pronation).toMatchObject({ methode: 'maintien', repos: 240, module: 'volume' })
     // L'échauffement se place une fois, devant les premières séries de l'exercice.
     expect(pronation!.series.map((s) => [s.typeSerie, s.reps, s.duree, s.prise])).toEqual([
       ['montee', '3', undefined, null],
@@ -56,6 +56,23 @@ describe('La séance du jour, avec ses maintiens', () => {
 
   it('n’écrit pas d’isolation d’échauffement à remplir', () => {
     expect(f.groupes.some((g) => g.exercice_id === 20)).toBe(false)
+  })
+
+  it('le type de la séance l’emporte sur celui du bloc, qui sert à défaut', () => {
+    const modules = (type_seance: 'volume' | 'force' | undefined, type: 'volume' | 'force') =>
+      depuisSeanceDuJour({
+        ...SEANCE,
+        type_seance,
+        bloc: { ...SEANCE.bloc!, type },
+        propositions: SEANCE.propositions
+          .slice(0, 1)
+          .map((p) => ({ ...p, type_seance: undefined, type_bloc: type })),
+      })
+        .groupes.map((g) => g.module)
+        .filter(Boolean)
+    expect(modules('volume', 'force')).toEqual(['volume'])
+    expect(modules('force', 'volume')).toEqual(['force'])
+    expect(modules(undefined, 'volume')).toEqual(['volume'])
   })
 
   it('un maintien ou une demi-traction d’une séance de test n’est pas une tentative', () => {
@@ -120,8 +137,8 @@ describe('Changer de méthode et noter le menton', () => {
 it('la dernière fois d’un maintien est un maintien, celle du travail du travail', () => {
   const faite = relue(ecrite(versEcriture(depuisSeanceDuJour(SEANCE))))
   const avant = dAvant([faite], '2099-01-01')
-  const fois = (methode?: 'maintien') => derniereFois(avant, 'force', () => 'principal', 1, methode)
+  const fois = (methode?: 'maintien') => derniereFois(avant, 'volume', () => 'principal', 1, methode)
   expect(fois()?.groupe.methode).toBe('pause')
   expect(fois('maintien')?.groupe.methode).toBe('maintien')
-  expect(derniereFois(avant, 'force', () => 'principal', 2)).toBeNull() // un échauffement seul
+  expect(derniereFois(avant, 'volume', () => 'principal', 2)).toBeNull() // un échauffement seul
 })
