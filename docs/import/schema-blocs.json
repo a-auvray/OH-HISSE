@@ -105,6 +105,65 @@
     },
     "ExerciceDuProgramme": {
       "properties": {
+        "prise": {
+          "anyOf": [
+            {
+              "enum": [
+                "supination",
+                "pronation",
+                "neutre"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Tractions : pronation, supination ou neutre",
+          "title": "Prise"
+        },
+        "duree_s": {
+          "anyOf": [
+            {
+              "maximum": 600,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Maintien : les secondes à tenir, avec la méthode « maintien »",
+          "title": "Duree S"
+        },
+        "pause_s": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Secondes de pause tenues à chaque répétition (en haut, ou en bas au dips)",
+          "title": "Pause S"
+        },
+        "repos_s": {
+          "anyOf": [
+            {
+              "maximum": 1800,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Secondes de repos entre deux séries",
+          "title": "Repos S"
+        },
         "exercice": {
           "description": "Identifiant de l'exercice : traction, dips, muscle-up…",
           "title": "Exercice",
@@ -171,7 +230,9 @@
                 "myo_reps",
                 "pause",
                 "tempo",
-                "negative"
+                "negative",
+                "maintien",
+                "partielle_haute"
               ],
               "type": "string"
             },
@@ -183,7 +244,7 @@
           "title": "Methode"
         },
         "echauffement": {
-          "description": "Test 1RM : palier de la montée en charge, pas la tentative",
+          "description": "Échauffement : montré avant la séance, hors du max et du volume",
           "title": "Echauffement",
           "type": "boolean"
         }
@@ -278,7 +339,7 @@
       "type": "object"
     },
     "RenfoDuProgramme": {
-      "description": "Un exercice d'isolation : comme dans la saisie, seul le nombre de séries compte.",
+      "description": "Un exercice d'isolation : seul le nombre de séries compte, le reste est un rappel pour la séance.",
       "properties": {
         "exercice": {
           "description": "Identifiant de l'exercice : curl, extension-triceps…",
@@ -290,6 +351,50 @@
           "minimum": 1,
           "title": "Series",
           "type": "integer"
+        },
+        "reps": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reps"
+        },
+        "pause_s": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Pause S"
+        },
+        "repos_s": {
+          "anyOf": [
+            {
+              "maximum": 1800,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Repos S"
+        },
+        "echauffement": {
+          "description": "Montré avant la séance, pas compté comme du renfo",
+          "title": "Echauffement",
+          "type": "boolean"
         }
       },
       "required": [

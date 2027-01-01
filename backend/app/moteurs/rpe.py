@@ -92,6 +92,30 @@ class Serie:
     echec: bool = False
     # Cluster, échelle, tempo… : la série ne se compare plus à des répétitions enchaînées.
     methode: str | None = None
+    # Tractions : « oui », « limite », « non », ou None si ce n'est pas précisé.
+    menton: str | None = None
+
+
+# Une pause tenue à chaque répétition ne facilite rien : la table reste prudente, elle ne gonfle pas le max.
+# Toutes les autres méthodes changent ce que la répétition veut dire.
+METHODES_MESURABLES = frozenset({None, "pause"})
+
+
+def _hors_table(serie: Serie) -> bool:
+    """Une méthode que la table ne sait pas lire, ou un menton qui n'est pas passé : pas une répétition."""
+    return serie.methode not in METHODES_MESURABLES or serie.menton == "non"
+
+
+def complete(serie: Serie) -> bool:
+    """Au moins une répétition entière, du bas jusqu'au menton au-dessus de la barre.
+
+    Une négative ne fait que descendre, un maintien ne bouge pas, une demi-traction ne fait que le haut.
+    """
+    return (
+        serie.reps >= 1
+        and serie.methode not in ("negative", "maintien", "partielle_haute")
+        and serie.menton != "non"
+    )
 
 
 def e1rm_total(serie: Serie, poids_du_corps_kg: float, exercice: str | None = None) -> float | None:
@@ -101,9 +125,11 @@ def e1rm_total(serie: Serie, poids_du_corps_kg: float, exercice: str | None = No
     - En échec : les répétitions réussies comptent à RPE 10.
     - Avec une méthode (cluster, échelle…) : pas d'estimation. La table suppose des répétitions
       enchaînées ; un cluster (repos entre les répétitions) la gonflerait. Choix de modélisation.
+      Exception : la pause tenue à chaque répétition, qui rend la série plus dure et non plus facile.
+    - Menton pas passé : pas d'estimation.
     """
     rpe = 10.0 if serie.echec else serie.rpe
-    if serie.methode or rpe is None or serie.reps < 1:
+    if _hors_table(serie) or rpe is None or serie.reps < 1:
         return None
     pourcentage = pourcentage_1rm(serie.reps, rpe, exercice)
     if pourcentage is None:
@@ -119,7 +145,7 @@ def mesure_un_max(serie: Serie) -> bool:
     """
     rpe = 10.0 if serie.echec else serie.rpe
     # Une tentative ratée (0 répétition) ne mesure rien, et n'efface pas le single réussi juste avant.
-    if serie.methode or rpe is None or serie.reps < 1:
+    if _hors_table(serie) or rpe is None or serie.reps < 1:
         return False
     return rpe >= RPE_MIN_ESTIMATION and serie.reps + (10 - rpe) <= EFFORT_MAX_ESTIMATION
 
@@ -224,7 +250,8 @@ def expliquer_seance(
     ordre: tuple[Literal["faible", "moyenne", "bonne"], ...] = ("faible", "moyenne", "bonne")
     return ExplicationSeance(
         series=tuple(details),
-        mesure=len(retenues) == 1 and _vrai_single(retenues[0]),
+        # Un menton « limite » compte dans l'estimation, mais ne fait pas un max réel.
+        mesure=len(retenues) == 1 and _vrai_single(retenues[0]) and retenues[0].menton != "limite",
         e1rm_total_kg=total,
         bas_total_kg=max(souleve, mean(e.bas_total_kg for e in details)),
         haut_total_kg=max(total, mean(e.haut_total_kg for e in details)),

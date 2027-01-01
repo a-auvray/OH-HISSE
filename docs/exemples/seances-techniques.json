@@ -1,0 +1,44 @@
+{
+  "blocs": [
+    {
+      "nom": "Calage : maintien, menton et pauses",
+      "type": "force",
+      "cycles": 1,
+      "debut": "2027-01-01",
+      "seances": [
+        {
+          "nom": "Maison : maintien + supination",
+          "date": "2027-01-01",
+          "type_seance": "volume",
+          "consigne": "Maintien en haut, menton au-dessus de la barre : arrête le chrono dès qu'il redescend.",
+          "exercices": [
+            { "exercice": "traction", "series": 2, "reps": 3, "charge_kg": 0, "echauffement": true },
+            { "exercice": "traction", "series": 1, "reps": 1, "methode": "maintien", "duree_s": 20, "prise": "pronation", "charge_kg": 15, "repos_s": 240 },
+            { "exercice": "traction", "series": 1, "reps": 1, "methode": "maintien", "duree_s": 20, "prise": "supination", "charge_kg": 15, "repos_s": 240 },
+            { "exercice": "traction", "series": 3, "reps": 5, "methode": "pause", "pause_s": 2, "prise": "supination", "charge_kg": 10, "rpe_cible": 7, "repos_s": 120 }
+          ],
+          "renfo": [
+            { "exercice": "scap-pulls", "series": 2, "reps": 8, "echauffement": true },
+            { "exercice": "rowing-elastique", "series": 3, "reps": 12, "pause_s": 1 },
+            { "exercice": "curl-marteau", "series": 2, "reps": 12 },
+            { "exercice": "elevations-laterales", "series": 3, "reps": 15 }
+          ]
+        },
+        {
+          "nom": "Salle : singles filmés, demi-tractions hautes",
+          "date": "2027-01-02",
+          "type_seance": "force",
+          "exercices": [
+            { "exercice": "traction", "series": 1, "reps": 4, "charge_kg": 0, "echauffement": true },
+            { "exercice": "traction", "series": 1, "reps": 3, "charge_kg": 10, "echauffement": true },
+            { "exercice": "traction", "series": 1, "reps": 1, "charge_kg": 20, "echauffement": true },
+            { "exercice": "traction", "series": 3, "reps": 1, "methode": "pause", "pause_s": 1, "prise": "pronation", "charge_kg": 25, "rpe_cible": 8, "repos_s": 180 },
+            { "exercice": "traction", "series": 3, "reps": 4, "methode": "partielle_haute", "prise": "pronation", "charge_kg": 20, "rpe_cible": 8, "repos_s": 180 },
+            { "exercice": "dips", "series": 1, "reps": 8, "charge_kg": 0, "echauffement": true },
+            { "exercice": "dips", "series": 3, "reps": 5, "charge_kg": 17.5, "rpe_cible": 7, "repos_s": 180 }
+          ]
+        }
+      ]
+    }
+  ]
+}

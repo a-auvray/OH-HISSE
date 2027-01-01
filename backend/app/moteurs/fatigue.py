@@ -59,7 +59,8 @@ class SerieDosee:
     prise: str | None = None
     lest_kg: float | None = None  # lest ou charge à la barre ; None : inconnu (aucune correction)
     prises: tuple[str | None, ...] = ()  # cluster à prises mêlées : une par répétition
-    montee: bool = False  # échauffement d'un test : facile, sauf RPE noté
+    montee: bool = False  # échauffement : facile, sauf RPE noté
+    duree_s: int | None = None  # maintien chronométré : les secondes tenues, à la place des répétitions
 
 
 @dataclass(frozen=True)
@@ -179,6 +180,8 @@ def poids_serie(serie: SerieDosee, regles: dict[str, Any] | None = None) -> floa
     même réserve : la 6e répétition ne fait pas disparaître ce que les 5 premières avaient de lourd.
     """
     r = regles or regles_muscles()
+    if serie.duree_s:
+        serie = replace(serie, reps=max(1, round(serie.duree_s / float(r["modele"]["secondes_par_rep"]))))
     rir, limite = reserve(serie, r), int(r["charge"]["reps_lourd"])
     poids = facteur(serie.reps, rir, r) * facteur_charge(serie, rir, r)
     if serie.reps <= limite:
@@ -194,11 +197,16 @@ def completer_rpe(series: tuple[SerieDosee, ...]) -> list[SerieDosee]:
     """
     notes: dict[tuple[str, float | None], list[float]] = {}
     for s in series:
-        if s.rpe is not None:
+        # Ni un maintien ni un échauffement ne disent l'effort d'une série de travail à la même charge.
+        if s.rpe is not None and not s.duree_s and not s.montee:
             notes.setdefault((s.exercice, s.lest_kg), []).append(s.rpe)
     return [
         replace(s, rpe=median(connus))
-        if s.rpe is None and not s.echec and (connus := notes.get((s.exercice, s.lest_kg)))
+        if s.rpe is None
+        and not s.echec
+        and not s.duree_s
+        and not s.montee
+        and (connus := notes.get((s.exercice, s.lest_kg)))
         else s
         for s in series
     ]

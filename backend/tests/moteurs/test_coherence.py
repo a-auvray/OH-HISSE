@@ -110,8 +110,11 @@ def test_echec_single_et_methodes(exercice: str, pdc: float, charges: list[float
         for reps in range(1, 13):
             a_l_echec = e1rm_total(Serie(reps, charge, None, echec=True), pdc, exercice)
             assert a_l_echec == e1rm_total(Serie(reps, charge, 10), pdc, exercice)
-        for methode in ("cluster", "echelle", "pause", "tempo", "negative"):
+        for methode in ("cluster", "echelle", "tempo", "negative", "partielle_haute"):
             assert e1rm_seance([Serie(3, charge, 9, methode=methode)], pdc, exercice) is None
+        # Une pause tenue rend la série plus dure : elle compte comme une série normale.
+        pausee = e1rm_seance([Serie(3, charge, 9, methode="pause")], pdc, exercice)
+        assert pausee == e1rm_seance([Serie(3, charge, 9)], pdc, exercice)
         assert e1rm_seance([Serie(0, charge, None, echec=True)], pdc, exercice) is None
         assert e1rm_seance([Serie(5, charge, None)], pdc, exercice) is None
 

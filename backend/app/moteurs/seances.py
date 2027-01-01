@@ -19,9 +19,25 @@ from typing import Literal
 
 TypeSeance = Literal["test", "force", "volume", "poids_de_corps"]
 # Ce à quoi une série se compare : le type de séance, le cluster mis à part.
-NatureSerie = Literal["test", "force", "volume", "poids_de_corps", "cluster"]
+NatureSerie = Literal["test", "force", "volume", "poids_de_corps", "cluster", "maintien", "partielle_haute"]
 # Ce qui change la nature d'une série : elle ne se lit plus comme des répétitions enchaînées.
-Methode = Literal["cluster", "echelle", "degressive", "rest_pause", "myo_reps", "pause", "tempo", "negative"]
+Methode = Literal[
+    "cluster",
+    "echelle",
+    "degressive",
+    "rest_pause",
+    "myo_reps",
+    "pause",
+    "tempo",
+    "negative",
+    "maintien",
+    "partielle_haute",
+]
+Prise = Literal["supination", "pronation", "neutre"]
+# Le menton passe-t-il la barre ?
+Menton = Literal["oui", "limite", "non"]
+# Les mouvements où la prise et le passage du menton ont un sens.
+TRACTIONS = frozenset({"traction", "traction-pdc"})
 NOMS_METHODES: dict[Methode, str] = {
     "cluster": "cluster",
     "echelle": "échelle",
@@ -31,6 +47,8 @@ NOMS_METHODES: dict[Methode, str] = {
     "pause": "pause",
     "tempo": "tempo",
     "negative": "négatives",
+    "maintien": "maintien",
+    "partielle_haute": "partielles hautes",
 }
 # Reconnues dans la consigne écrite. « pause » et « tempo » décrivent souvent un simple détail
 # d'exécution (« descente 2 s ») : elles ne sont prises que si le programme les déclare.
@@ -73,8 +91,9 @@ class Ligne:
     charge: float | None = None  # lest, ou charge à la barre ; None : pas encore choisie
     module: str | None = None
     backoff: bool = False
-    montee: bool = False  # montée en charge d'un test : un échauffement
+    montee: bool = False  # un échauffement
     methode: str | None = None
+    duree_s: int | None = None  # maintien : les secondes tenues, ou prévues
 
 
 @dataclass(frozen=True)
@@ -100,14 +119,31 @@ def type_de_ligne(ligne: Ligne) -> TypeSeance:
 
 def nature(ligne: Ligne) -> NatureSerie:
     """Trois répétitions coupées par des pauses ne se comparent pas à trois répétitions enchaînées."""
+    if ligne.methode == "maintien":
+        return "maintien"
+    if ligne.methode == "partielle_haute":
+        return "partielle_haute"
     type_ligne = type_de_ligne(ligne)
     return "cluster" if ligne.methode == "cluster" and type_ligne != "test" else type_ligne
+
+
+def _format_maintiens(lignes: Sequence[Ligne]) -> str:
+    """« 2×20 s maintien », « 2×12–17 s maintien » : les durées varient d'un essai à l'autre."""
+    nombre = sum(ligne.series for ligne in lignes)
+    durees = [ligne.duree_s for ligne in lignes if ligne.duree_s]
+    if not durees:
+        return f"{nombre}× maintien"
+    bas, haut = min(durees), max(durees)
+    return f"{nombre}×{bas if bas == haut else f'{bas}–{haut}'} s maintien"
 
 
 def format_series(lignes: Sequence[Ligne]) -> str:
     """« 3×5 », « 3×3 cluster + 1×1 », « 4–5×1 » : les séries groupées par répétitions et méthode."""
     groupes: dict[tuple[int, str | None], list[int]] = {}
+    maintiens = [ligne for ligne in lignes if ligne.methode == "maintien"]
     for ligne in lignes:
+        if ligne.methode == "maintien":
+            continue
         cle = (ligne.reps, ligne.methode)
         mini, maxi = groupes.get(cle, [0, 0])
         groupes[cle] = [mini + ligne.series, maxi + (ligne.series_max or ligne.series)]
@@ -116,15 +152,23 @@ def format_series(lignes: Sequence[Ligne]) -> str:
         nombre = f"{mini}×{reps}" if mini == maxi else f"{mini}–{maxi}×{reps}"
         nom = NOMS_METHODES.get(methode) if methode else None  # type: ignore[call-overload]
         morceaux.append(f"{nombre} {nom}" if nom else nombre)
+    if maintiens:
+        morceaux.append(_format_maintiens(maintiens))
     return " + ".join(morceaux)
 
 
 def _exercices_testes(lignes: Sequence[Ligne], type_impose: TypeSeance | None) -> dict[str, str]:
     """Les mouvements dont on cherche le max : ceux du module Test, ou les singles d'une séance de test."""
+    travailles = {ligne.slug for ligne in lignes if not ligne.montee}
+
+    def teste(ligne: Ligne) -> bool:
+        # L'échauffement d'un autre exercice, le même jour, ne fait pas de lui un exercice testé.
+        if ligne.montee:
+            return ligne.slug not in travailles
+        return ligne.reps == 1 and ligne.methode != "maintien"
+
     retenues = [
-        ligne
-        for ligne in lignes
-        if ligne.module == "test" or (type_impose == "test" and (ligne.reps == 1 or ligne.montee))
+        ligne for ligne in lignes if ligne.module == "test" or (type_impose == "test" and teste(ligne))
     ]
     if type_impose == "test" and not retenues:
         retenues = list(lignes)[:1]
@@ -146,7 +190,10 @@ def resumer(
     if not travail:
         return Resume(f"Renfo : {', '.join(renfo[:3])}" if renfo else "Séance", "volume")
 
-    types = [type_de_ligne(ligne) for ligne in travail]
+    # Un maintien ne fait pas d'une séance de volume une séance de force, sauf s'il n'y a que lui.
+    types = [type_de_ligne(x) for x in travail if x.methode != "maintien"] or [
+        type_de_ligne(x) for x in travail
+    ]
     type_seance: TypeSeance
     if type_impose:
         type_seance = type_impose

@@ -103,7 +103,9 @@ def _appliquer(lu: Suivi, journal: list[ChangementSeance], noms: dict[str, str])
 
 
 def _ligne_principale(modele: SeanceDuProgramme) -> ExerciceDuProgramme | None:
-    return next((e for e in modele.exercices if not e.echauffement), None)
+    """Ce à quoi la séance se reconnaît : un maintien seulement s'il n'y a rien d'autre."""
+    travail = [e for e in modele.exercices if not e.echauffement]
+    return next((e for e in travail if e.methode != service.MAINTIEN), travail[0] if travail else None)
 
 
 def _genre(ligne: ExerciceDuProgramme, modele: SeanceDuProgramme) -> str:
@@ -128,7 +130,7 @@ def _attendues(lu: Suivi) -> list[Attendue]:
                 fin=modele.date_fin if date else None,
                 mouvement=mouvement(ligne.exercice) if ligne else None,
                 genre=_genre(ligne, modele) if ligne else None,
-                reps=ligne.reps if ligne else 0,
+                reps=ligne.reps if ligne and ligne.methode != service.MAINTIEN else 0,
                 abandonnee=position in abandonnees,
             )
         )
@@ -338,7 +340,10 @@ def adapter(
             lignes = [
                 (_genre(e, modele), e)
                 for e in modele.exercices
-                if mouvement(e.exercice) == cle and not e.echauffement and e.charge_kg != 0
+                if mouvement(e.exercice) == cle
+                and not e.echauffement
+                and e.charge_kg != 0
+                and e.methode != service.MAINTIEN  # des secondes ne se jugent pas comme des répétitions
             ]
             pdc = service.poids_pris_en_compte(exercice.charge_externe, poids.poids_a_la_date(pesees, date))
             if not lignes or pdc is None:
@@ -347,6 +352,7 @@ def adapter(
                 (service.serie_moteur(x), demande)
                 for x in _de_travail(seance)
                 if mouvement(catalogue[x.exercice_id].slug) == cle
+                and x.menton != "non"
                 and (demande := _demande(x, lignes, catalogue[x.exercice_id].slug, suivi.bloc)) is not None
             )
             avant = [d for d in dates if d < date]

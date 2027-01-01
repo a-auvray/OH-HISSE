@@ -9,7 +9,8 @@ reps_reference = 10
 reps_plafond = 20
 tau_h = 35.0          # hypothèse : constante de temps de récupération, chaque dose doublée ajoute ~24 h
 rir_sans_rpe = 2.0    # hypothèse : série saisie sans RPE
-rir_montee = 4.0      # hypothèse : montée en charge d'un test sans RPE, comptée facile (RPE 6)
+rir_montee = 4.0      # hypothèse : échauffement sans RPE, compté facile (RPE 6)
+secondes_par_rep = 4.0 # hypothèse : quatre secondes de maintien pèsent comme une répétition
 rir_renfo = 2.0       # hypothèse : renfo proche de l'échec, compté à RPE 8
 reps_renfo = 10       # hypothèse : le renfo ne saisit pas les répétitions
 
@@ -161,6 +162,26 @@ ischios = 14
 flechisseurs_coude = 90
 avant_bras = 7
 deltoide_anterieur = 3
+
+# Hypothèse : prise neutre, donc plus de long supinateur (compté avec l'avant-bras) que le curl classique.
+[parts."curl-marteau"]
+flechisseurs_coude = 80
+avant_bras = 17
+deltoide_anterieur = 3
+
+# Hypothèse : un tirage horizontal, partagé entre le dos et le haut du dos.
+[parts."rowing-elastique"]
+dorsaux = 30
+scapulaires = 30
+flechisseurs_coude = 18
+deltoide_posterieur = 14
+avant_bras = 8
+
+# Hypothèse : bras tendus, seules les omoplates bougent ; la prise travaille pour tenir la barre.
+[parts."scap-pulls"]
+scapulaires = 60
+dorsaux = 25
+avant_bras = 15
 
 [parts."extension-triceps"]
 triceps = 95

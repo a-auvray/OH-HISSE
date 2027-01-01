@@ -17,6 +17,7 @@ from app.schemas.streetlifting import (
     SeanceEcrite,
     SeanceLue,
     SeanceRetouchee,
+    SuiviTechnique,
 )
 from app.services import streetlifting as service
 from app.services import suivi, vie_courante
@@ -149,6 +150,12 @@ def max_reels(utilisateur: UtilisateurDep, session: SessionDep) -> list[MaxReel]
     """Les max vraiment faits, sur une répétition : jamais une estimation."""
     reconnues = suivi.seances_reconnues(session, utilisateur, vie_courante.aujourdhui())
     return service.max_reels(session, utilisateur, {cle: s.bloc for cle, s in reconnues.items()})
+
+
+@routeur.get("/technique/{exercice_id}", responses={422: {}})
+def technique(exercice_id: int, utilisateur: UtilisateurDep, session: SessionDep) -> SuiviTechnique:
+    service.verifier_exercices(session, utilisateur, {exercice_id})
+    return service.technique(session, utilisateur, exercice_id)
 
 
 @routeur.get("/evolution/{exercice_id}", responses={422: {}})

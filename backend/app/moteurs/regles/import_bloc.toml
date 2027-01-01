@@ -19,6 +19,9 @@ objectifs = 10
 meme_avertissement = 3 # au-delà, un avertissement répété n'est écrit qu'une fois, avec son nombre
 series = 20
 reps = 100 # au-delà de 12, la charge ne se déduit plus d'un max : elle repart de ce qui a été fait
+duree_s = 600 # un maintien
+pause_s = 60
+repos_s = 1800
 rpe_min = 6
 rpe_max = 10
 
@@ -47,6 +50,10 @@ consigne = ["consigne", "note", "notes", "description", "details"]
 charge_kg = ["charge_kg", "charge", "lest_kg", "lest", "poids"]
 echauffement = ["echauffement", "montee", "warmup"]
 methode = ["methode", "technique", "intensification"]
+prise = ["prise", "grip"]
+duree_s = ["duree_s", "duree", "duree_sec", "secondes", "tenue_s", "tenue", "hold", "hold_s"]
+pause_s = ["pause_s", "pause", "pause_sec", "pause_haut_s"]
+repos_s = ["repos_s", "repos", "repos_sec", "rest", "rest_s", "recup", "recup_s"]
 
 # Ce qui se lit sans remarque : écrit par l'appli elle-même, ou simple emballage.
 [reconnus]
@@ -60,9 +67,17 @@ echelle = ["echelle", "echelles", "ladder", "ladders", "pyramide"]
 degressive = ["degressive", "degressif", "dropset", "dropsets"]
 rest_pause = ["restpause"]
 myo_reps = ["myoreps", "myorep", "myo"]
-pause = ["pause", "pauses", "pausee", "pausees", "isometrie"]
+pause = ["pause", "pauses", "pausee", "pausees"]
+maintien = ["maintien", "maintiens", "isometrie", "isometrique", "isometriques", "iso", "hold", "tenue", "maintienenhaut"]
+partielle_haute = ["partiellehaute", "partielleshautes", "partielle", "partielles", "demitractionhaute", "demitractionshautes", "demihaute", "partiel", "partial", "partials", "partialrep", "partialreps", "toppartial", "toppartials"]
 tempo = ["tempo", "lente", "lent"]
 negative = ["negative", "negatives", "excentrique", "excentriques"]
+
+# Les prises d'une traction. Écrites dans le nom (« traction supination »), elles sont comprises aussi.
+[prises]
+pronation = ["pronation", "pronated", "overhand"]
+supination = ["supination", "supinated", "chinup", "underhand"]
+neutre = ["neutre", "neutral", "marteau", "parallele"]
 
 [types_de_seance]
 test = ["test", "test_1rm", "test_max", "test_de_max", "max", "1rm"]
@@ -87,6 +102,9 @@ squat = ["squat", "backsquat"]
 pompes = ["pompe", "pushup", "pushups", "pompesol"]
 curl = ["curl", "bicep", "curlbiceps", "curlbarre", "curlhaltere"]
 extension-triceps = ["tricep", "extensiontricep", "extensiondetricep", "barreaufront"]
+curl-marteau = ["curlmarteau", "marteau", "hammer", "hammercurl", "curlhammer", "curlprisemarteau", "curlpriseneutre", "curlneutre", "curlhalteremarteau"]
+rowing-elastique = ["rowingelastique", "rowelastique", "elastiquerow", "bandrow", "bandedrow", "tirageelastique", "rowingbande", "rowingelastic"]
+scap-pulls = ["scappull", "scapularpull", "scapularpullup", "scappullup", "tractionscapulaire", "retractionscapulaire", "depressionscapulaire", "tiragescapulaire"]
 elevations-laterales = ["elevationlaterale", "lateralraise"]
 elevations-frontales = ["elevationfrontale", "frontraise"]
 

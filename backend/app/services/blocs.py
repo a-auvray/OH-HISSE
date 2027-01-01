@@ -3,7 +3,7 @@
 import datetime as dt
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import HTTPException, status
 from sqlmodel import Session, col, select
@@ -34,6 +34,7 @@ from app.schemas.blocs import (
     SeancePrevue,
     SeanceReunie,
     SeanceSupprimee,
+    execution,
 )
 from app.services import objectifs as service_objectifs
 from app.services import streetlifting as service
@@ -74,7 +75,16 @@ def verifier_programme(session: Session, utilisateur: Utilisateur, bloc: BlocImp
                 inconnus.add(ex.exercice)
             elif slug in renfo:
                 # Écrit parmi les exercices : rangé avec l'isolation, en nombre de séries.
-                isolation.append(RenfoDuProgramme(exercice=slug, series=ex.series_min))
+                isolation.append(
+                    RenfoDuProgramme(
+                        exercice=slug,
+                        series=ex.series_min,
+                        reps=ex.reps,
+                        pause_s=ex.pause_s,
+                        repos_s=ex.repos_s,
+                        echauffement=ex.echauffement,
+                    )
+                )
             else:
                 exercices.append(ex.model_copy(update={"exercice": slug}))
         for r in seance.renfo:
@@ -204,8 +214,25 @@ def _paliers(
     externes: frozenset[int],
     adaptee: Callable[[ExerciceDuProgramme], suivi.ChargeAdaptee | None],
 ) -> list[PalierPrevu]:
+    # Le renfo d'abord : scap pulls, puis la montée en charge.
     return [
         PalierPrevu(
+            exercice_id=connus[r.exercice][0],
+            exercice=connus[r.exercice][1],
+            series=r.series,
+            reps=r.reps,
+            charge_kg=None,
+            charge_externe=False,
+            pause_s=r.pause_s,
+            repos_s=r.repos_s,
+            renfo=True,
+        )
+        for r in modele.renfo
+        if r.echauffement and r.exercice in connus
+    ] + [
+        PalierPrevu(
+            **execution(e),
+            methode=e.methode,
             exercice_id=connus[e.exercice][0],
             exercice=connus[e.exercice][1],
             series=e.series_min,
@@ -220,9 +247,16 @@ def _paliers(
 
 def _renfo_prevu(modele: SeanceDuProgramme, connus: dict[str, tuple[int, str]]) -> list[RenfoPrevu]:
     return [
-        RenfoPrevu(exercice_id=connus[r.exercice][0], exercice=connus[r.exercice][1], series=r.series)
+        RenfoPrevu(
+            exercice_id=connus[r.exercice][0],
+            exercice=connus[r.exercice][1],
+            series=r.series,
+            reps=r.reps,
+            pause_s=r.pause_s,
+            repos_s=r.repos_s,
+        )
         for r in modele.renfo
-        if r.exercice in connus
+        if r.exercice in connus and not r.echauffement
     ]
 
 
@@ -330,6 +364,7 @@ def planning(
                     consigne=modele.consigne,
                     exercices=[
                         ExercicePrevuLu(
+                            **execution(e),
                             exercice_id=connus[e.exercice][0],
                             series=e.series_min,
                             reps=e.reps,
@@ -551,6 +586,12 @@ def _propositions(
         prevu = ExercicePrevu(
             ligne.exercice, ligne.series_min, ligne.series_max, ligne.reps, ligne.rpe_cible, ligne.methode
         )
+        commun: dict[str, Any] = {
+            **execution(ligne),
+            "methode": ligne.methode,
+            "exercice_id": exercice_id,
+            "exercice": nom,
+        }
         forme = forme_pour(jour_j.etat, ligne.exercice, jour_j.sommeil_h)
         if forme.raison_recuperation:
             raison = f"{nom} — {forme.raison_recuperation}"
@@ -561,9 +602,7 @@ def _propositions(
             souple = proposer(prevu, bloc.type, [], 0.0, forme, regles)  # type: ignore[arg-type]
             propositions.append(
                 Proposition(
-                    methode=ligne.methode,
-                    exercice_id=exercice_id,
-                    exercice=nom,
+                    **commun,
                     series=souple.series,
                     reps=souple.reps,
                     rpe_cible=souple.rpe_cible,
@@ -586,9 +625,7 @@ def _propositions(
             justifications = [*charge.raisons, origine] if charge.ecrite_kg else [origine, *charge.raisons]
             propositions.append(
                 Proposition(
-                    methode=ligne.methode,
-                    exercice_id=exercice_id,
-                    exercice=nom,
+                    **commun,
                     series=ligne.series_min,
                     reps=ligne.reps,
                     rpe_cible=ligne.rpe_cible or regles.rpe_par_defaut(bloc.type, ligne.reps),  # type: ignore[arg-type]
@@ -600,12 +637,31 @@ def _propositions(
                 )
             )
             continue
+        if ligne.methode == service.MAINTIEN:
+            # Des secondes ne se déduisent pas d'un max : on repart du dernier maintien, ou sans lest.
+            dernier = service.dernier_maintien(session, utilisateur, exercice_id, jour_j.jour)
+            if dernier is not None:
+                raison = f"Ton dernier maintien : {dernier.duree_s} s à {kg(dernier.lest_kg)}"
+            elif externe:
+                raison = "Premier maintien : choisis la charge"
+            else:
+                raison = "Premier maintien : au poids du corps"
+            propositions.append(
+                Proposition(
+                    **commun,
+                    series=ligne.series_min,
+                    reps=ligne.reps,
+                    rpe_cible=ligne.rpe_cible or regles.rpe_par_defaut(bloc.type, ligne.reps),  # type: ignore[arg-type]
+                    lest_kg=dernier.lest_kg if dernier else None if externe else 0,
+                    charge_externe=externe,
+                    justifications=[raison],
+                )
+            )
+            continue
         if base is None:
             propositions.append(
                 Proposition(
-                    methode=ligne.methode,
-                    exercice_id=exercice_id,
-                    exercice=nom,
+                    **commun,
                     series=ligne.series_min,
                     reps=ligne.reps,
                     rpe_cible=ligne.rpe_cible or regles.rpe_par_defaut(bloc.type, ligne.reps),  # type: ignore[arg-type]
@@ -621,9 +677,7 @@ def _propositions(
         resultat = proposer(prevu, bloc.type, historique, base, forme, regles, jour_j.jour)  # type: ignore[arg-type]
         propositions.append(
             Proposition(
-                methode=ligne.methode,
-                exercice_id=exercice_id,
-                exercice=nom,
+                **commun,
                 series=resultat.series,
                 reps=resultat.reps,
                 rpe_cible=resultat.rpe_cible,

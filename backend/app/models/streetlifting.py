@@ -149,6 +149,7 @@ class Serie(SQLModel, table=True):
             "module IS NULL OR module IN ('test', 'force', 'volume', 'poids_de_corps')",
             name="ck_serie_module",
         ),
+        CheckConstraint("menton IS NULL OR menton IN ('oui', 'limite', 'non')", name="ck_serie_menton"),
     )
 
     id: int | None = Field(default=None, primary_key=True)
@@ -166,10 +167,18 @@ class Serie(SQLModel, table=True):
     prises: list[str | None] | None = Field(default=None, sa_column=Column(JSON(none_as_null=True)))
     # « backoff » : série plus légère, placée où l'on veut dans la séance. Elle compte dans la fatigue,
     # jamais dans le 1RM estimé, les records ni l'auto-régulation.
-    # « montee » : montée en charge d'un test 1RM, un échauffement. Mêmes règles que « backoff ».
+    # « montee » : un échauffement, dans n'importe quelle séance. Mêmes règles que « backoff », et il ne
+    # compte pas non plus dans le volume.
     type_serie: str = Field(default="travail", max_length=10)
     # Cluster, échelle… (NULL : série normale). Validée par le schéma, sans contrainte en base.
-    methode: str | None = Field(default=None, max_length=12)
+    methode: str | None = Field(default=None, max_length=16)
+    # Maintien chronométré (`methode` « maintien ») : les secondes tenues. `reps` vaut alors 0.
+    duree_s: int | None = None
+    duree_prevue_s: int | None = None
+    # Pause tenue à chaque répétition, telle que le programme la demandait.
+    pause_s: int | None = None
+    # Tractions : le menton passe-t-il la barre ? « oui », « limite » ou « non » (NULL : pas regardé).
+    menton: str | None = Field(default=None, max_length=6)
     # Module de saisie d'où vient la série (NULL : séance libre ou antérieure).
     module: str | None = Field(default=None, max_length=16)
     # Prévu par l'auto-régulation (pour afficher prévu / réalisé)

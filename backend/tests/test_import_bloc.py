@@ -273,7 +273,7 @@ def test_l_apercu_lit_un_texte_imparfait_sans_rien_enregistrer(connecte: TestCli
     assert lu["bloc"]["nom"] == "Pull cap 60"
     assert lu["bloc"]["seances"][0]["exercices"] == [
         {"exercice": "traction", "series": 5, "reps": 3, "rpe_cible": 8.0, "charge_kg": None, "methode": None}
-        | {"echauffement": False}
+        | {"echauffement": False, "prise": None, "duree_s": None, "pause_s": None, "repos_s": None}
     ]
     assert lu["noms"]["traction"] == "Traction lestée"
     assert any("espaces invisibles" in a for a in lu["avertissements"])
