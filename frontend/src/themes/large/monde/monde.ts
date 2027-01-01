@@ -4,6 +4,7 @@ import type { Ciel } from '../../ambiances'
 import { lirePreferences } from '../../preferences'
 import type { NiveauAnimation } from '../../types'
 import { phaseDeLaLune } from './astres'
+import { chercherFiltre, type Filtre, lecteur, type Paire } from './contraste'
 import { attendrePlanche, passage } from './coque'
 import type { Genre } from './dessins'
 import { AU_PLUS_FORT, FIGEE, type Foudre, Orage, SANS_FOUDRE } from './foudre'
@@ -70,9 +71,6 @@ interface SceneMontee {
   arrivee: (() => void) | null
 }
 
-/** Luminances de l'encre claire (voile) et de l'encre sombre. */
-const CLAIR = 0.888
-const SOMBRE = 0.0062
 const COULEUR_DANGER: Record<'vert' | 'rouge' | 'noir' | 'inconnu', Couleur> = {
   vert: [0.05, 0.95, 0.38],
   rouge: [1, 0.07, 0.03],
@@ -100,7 +98,6 @@ const ENCRE_REPOS = 4000
 
 /** De quoi peindre une vue : là où est la caméra, ou là où elle va. */
 /** Ce que le filtre retire de lumière en haut, en bas et au milieu, de 0 à 1. */
-type Filtre = [number, number, number]
 const FILTRES_BAS: Filtre[] = Array.from({ length: 17 }, (_, i) => [0, i * 0.05, 0])
 /** Du plus léger au plus fort. Le haut n'est jamais plus clair que le milieu : un dégradé, pas une bande. */
 const FILTRES_CIEL: Filtre[] = Array.from({ length: 9 * 8 }, (_, i): Filtre => {
@@ -141,7 +138,6 @@ const ecrit = (el: Element): boolean =>
   [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && !!n.nodeValue?.trim())
 
 /** Contraste de l'encre claire, puis de l'encre sombre. */
-type Paire = [number, number]
 
 interface Vue {
   x: number
@@ -831,30 +827,7 @@ class Monde {
       ),
     }))
     const vu = (r: DOMRect) => r.width > 0 && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H
-    const { l, largeur, hauteur } = carte
-    /** Contraste de l'encre claire et de l'encre sombre sur un rectangle, filtre compris (monde.frag). */
-    const contrastes = (r: DOMRect, [haut, bas, milieu]: Filtre, bords = 0.06): Paire => {
-      const x0 = borne(Math.floor((r.left / W) * largeur), 0, largeur - 1)
-      const x1 = borne(Math.ceil((r.right / W) * largeur), x0 + 1, largeur)
-      const y0 = borne(Math.floor((r.top / H) * hauteur), 0, hauteur - 1)
-      const y1 = borne(Math.ceil((r.bottom / H) * hauteur), y0 + 1, hauteur)
-      // Quelques centaines de points suffisent à juger un fond.
-      const pas = Math.max(1, Math.round(Math.sqrt(((x1 - x0) * (y1 - y0)) / 400)))
-      const valeurs = new Float32Array(Math.ceil((x1 - x0) / pas) * Math.ceil((y1 - y0) / pas))
-      let n = 0
-      for (let y = y0; y < y1; y += pas) {
-        const p = 0.5 - (y + 0.5) / hauteur
-        const f =
-          1 -
-          mix(milieu * lisse(-0.135, -0.09, p), haut, lisse(0.06, 0.36, p)) -
-          bas * (1 - lisse(-0.38, -0.2, p))
-        for (let x = x0; x < x1; x += pas) valeurs[n++] = l[y * largeur + x]! * f
-      }
-      valeurs.sort()
-      const sombre = valeurs[Math.floor(valeurs.length * bords)]!
-      const clair = valeurs[Math.floor(valeurs.length * (1 - bords))]!
-      return [(CLAIR + 0.05) / (clair + 0.05), (sombre + 0.05) / (SOMBRE + 0.05)]
-    }
+    const contrastes = lecteur(carte, W, H)
     /** Contraste d'un élément, titre compris : une lettre se juge sur sa ligne la moins lisible. */
     const lire = (i: number, f: Filtre): Paire =>
       lignes[i]!.length > 0
@@ -879,28 +852,31 @@ class Monde {
       const c = Math.max(...n)
       return c > 0.6 && !enColonne() ? Math.max(c, 0.9) : c
     }
-    const juger = (choix: number[], f: Filtre, ombre = false): number => {
-      const notes = choix.map((i) => deLElement(i, f).map((c) => c / vise(i)) as Paire)
-      const seuls = notes.filter((_, n) => !phrase[choix[n]!])
-      const liees = notes.filter((_, n) => phrase[choix[n]!])
-      return Math.min(
-        ...seuls.map(ombre ? sauver : (n) => Math.max(...n)),
-        Math.max(Math.min(9, ...liees.map((n) => n[0])), Math.min(9, ...liees.map((n) => n[1]))),
-      )
-    }
-    /** Le filtre le plus léger qui rend tout lisible ; à défaut, celui qui s'en approche le plus. */
-    const chercher = (choix: number[], filtres: Filtre[]): Filtre => {
-      let mieux = -1
-      let choisi = filtres[0]!
-      for (const f of filtres) {
-        const pire = juger(choix, f)
-        if (pire > mieux + 0.012) {
-          mieux = pire
-          choisi = f
+    /** La note du texte le moins lisible. Dès qu'un texte ne dépasse pas `seuil`, les autres n'y changeront rien. */
+    const juger = (choix: number[], f: Filtre, ombre = false, seuil = -Infinity): number => {
+      let pire = Infinity
+      let [clair, sombre] = [9, 9]
+      for (let k = 0; k < choix.length; k++) {
+        const i = choix[k]!
+        const [a, b] = deLElement(i, f)
+        const v = vise(i)
+        if (phrase[i]) {
+          clair = Math.min(clair, a / v)
+          sombre = Math.min(sombre, b / v)
+        } else pire = Math.min(pire, ombre ? sauver([a / v, b / v]) : Math.max(a, b) / v)
+        const note = Math.min(pire, Math.max(clair, sombre))
+        if (note <= seuil) {
+          // Celui qui recale ce filtre recalera sans doute le suivant : on commencera par lui.
+          choix.splice(k, 1)
+          choix.unshift(i)
+          return note
         }
-        if (pire > 1) break
       }
-      return choisi
+      return Math.min(pire, Math.max(clair, sombre))
+    }
+    const chercher = (choix: readonly number[], filtres: Filtre[]): Filtre => {
+      const ordre = [...choix]
+      return chercherFiltre(filtres, (f, seuil) => juger(ordre, f, false, seuil))
     }
     const visibles = elements.map((_, i) => i).filter((i) => vu(cadres[i]!))
     const enBas = visibles.filter((i) => cadres[i]!.top > H * 0.66)

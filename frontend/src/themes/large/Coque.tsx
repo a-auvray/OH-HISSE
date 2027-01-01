@@ -16,6 +16,7 @@ import styles from './Coque.module.css'
 import { useMouillage } from './hors-espace/useMouillage'
 import type { Lieu } from './monde/monde'
 import { useMonde } from './monde/useMonde'
+import { surPolice } from './polices'
 
 const FLECHE = { haut: '↑', bas: '↓', gauche: '←', droite: '→' } as const
 const TOUCHE = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' } as const
@@ -106,9 +107,12 @@ export function Coque({ espace, titre, onglets, entete, children }: PropsCoque) 
         corde.current.style.transform = `translateX(${actif.offsetLeft}px) scaleX(${actif.offsetWidth / 100})`
     }
     placer()
-    void document.fonts?.ready.then(placer)
+    const oublier = surPolice(placer)
     window.addEventListener('resize', placer)
-    return () => window.removeEventListener('resize', placer)
+    return () => {
+      oublier()
+      window.removeEventListener('resize', placer)
+    }
   }, [pathname])
 
   return (

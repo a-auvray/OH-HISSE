@@ -71,6 +71,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Thèmes Classique, Estampe et Matière, et les « vues des espaces » : il reste Le large (sombre, par défaut) et Papier (clair). Aucune donnée n'est touchée ; qui avait un autre thème ouvre Le large.
 
 ### Corrigé
+- Le large : pages plus fluides à l'ouverture, surtout Vie courante et le calendrier. Un quart d'images lentes en moins sur un ordinateur peu puissant.
 - Saisie : une séance de volume placée dans un bloc de force reste une séance de volume une fois enregistrée.
 - Onglet Max et Analyse : un cluster porte son étiquette et se montre à part de la série classique la plus lourde ; la règle est écrite à l'écran. Une négative (descente seule) ne compte plus comme une charge soulevée, ni ici ni dans les succès, rangs et classements.
 - Accueil : les blocs du haut et du bas ne chevauchent plus la carte du centre sur une fenêtre large et peu haute. La carte se règle sur la place qu'elle a, et non plus sur la hauteur de l'écran.

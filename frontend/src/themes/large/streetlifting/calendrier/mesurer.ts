@@ -23,6 +23,13 @@ export const mesurer: Largeur = (texte, corps) => {
   return largeur
 }
 
+/** La fenêtre a changé d'unité : les textes n'ont plus la même largeur. Revenir au calendrier ne remesure rien. */
+let unite = 0
+export function mesuresPour(u: number): void {
+  if (u !== unite) oublierLesMesures()
+  unite = u
+}
+
 export function oublierLesMesures(): void {
   memoire = new Map()
 }

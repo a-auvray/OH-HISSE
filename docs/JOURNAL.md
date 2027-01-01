@@ -1199,3 +1199,20 @@ Ces pages restent faites pour un écran d'ordinateur : sous 1100 px de large, el
 - **Les deux thèmes passent par `espacesCommuns`** : mêmes routes, mêmes onglets, chacun donne sa coque et ses vues.
 - **Papier est le thème de secours** si Le large ne se charge pas.
 - Les pages qu'aucun des deux thèmes n'atteint depuis `main.tsx` ont été cherchées puis supprimées, avec leurs polices.
+
+---
+
+## 01/01/2027 — À-coups à l'ouverture des pages
+
+**Branche :** `perf/ouverture-des-pages`
+
+### Ce qui a été mesuré
+- Version construite, Brave sans fenêtre, 1920×940, mesure « long-animation-frame » sur un parcours de toutes les pages et sur les gestes (molette, réglages, ciel, séance, saisie, souris sur les courbes).
+- Ordinateur à sa vitesse normale, seul au travail : 7 à 35 ms pour la pire image de presque toutes les pages, aucun blocage après l'ouverture.
+- Navigateur neuf : 100 à 400 ms d'à-coups la toute première fois, le temps que la carte graphique prépare les dessins de Brave lui-même. Il les garde ensuite ; l'appli n'y peut rien.
+- Processeur ralenti quatre fois, médiane de trois passages : 42 → 32 images lentes sur le parcours, « Vie courante » de 13 à 6, retour au calendrier de 118 à 69 ms.
+
+### Choix techniques
+- **Choix de l'encre** (`monde/contraste.ts`) : les points derrière un texte sont relevés une fois, deux valeurs sont cherchées au lieu de tout trier, et un filtre est écarté dès qu'un texte ne passe pas. Mêmes encres qu'avant, calcul quatre à cinq fois plus court.
+- **Polices** (`large/polices.ts`) : `document.fonts.ready` répond toujours, et faisait mesurer chaque page deux fois. On ne remesure plus que si une police vient vraiment d'arriver.
+- **Calendrier** : les largeurs de texte restent en mémoire tant que la fenêtre ne change pas.
