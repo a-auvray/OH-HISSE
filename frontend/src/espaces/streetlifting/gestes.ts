@@ -25,7 +25,7 @@ export function saisirDansSerie(
   poidsKg: number | null,
 ): LigneSerie[] {
   const apres = recopier(series, cle, champ, valeur)
-  const duTop = champ === 'lest' && series[0]?.cle === cle
+  const duTop = champ === 'lest' && series.find((s) => s.typeSerie !== 'montee')?.cle === cle
   return duTop ? ajusterBackoffs(apres, externe, poidsKg) : apres
 }
 
@@ -46,16 +46,20 @@ export const changerSerie = (groupe: Groupe, cle: string, modif: Partial<LigneSe
   series: groupe.series.map((s) => (s.cle === cle ? { ...s, ...modif } : s)),
 })
 
-/** Passer à un maintien fait compter en secondes : elles restent à dire, sauf si le programme les donne. */
+/**
+ * Passer à un maintien fait compter en secondes : elles restent à dire, sauf si le programme les donne. En sortir
+ * ramène aux répétitions ; quitter la méthode « pause » enlève la pause.
+ */
 export const changerMethode = (groupe: Groupe, methode: Methode | null): Groupe => ({
   ...groupe,
   methode,
+  ...(groupe.methode === 'pause' && methode !== 'pause' && { pause: null }),
   series:
     methode === 'maintien'
       ? groupe.series.map((s) =>
           s.typeSerie === 'montee' ? s : { ...s, duree: s.duree ?? String(s.prevu?.duree ?? '') },
         )
-      : groupe.series,
+      : groupe.series.map((s) => (s.typeSerie === 'montee' ? s : { ...s, duree: undefined })),
 })
 
 /** Travail, plus légère ou échauffement. Une série tenue le reste. */

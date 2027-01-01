@@ -71,7 +71,7 @@ def donnees(session: Session, utilisateur: Utilisateur, instant: dt.datetime) ->
         ).all()
     ]
     nuits = [
-        NuitResumee(n.date, n.heures)
+        NuitResumee(n.date, n.heures, n.qualite)
         for n in session.exec(
             select(Nuit).where(Nuit.utilisateur_id == utilisateur.id, Nuit.date >= depuis)
         ).all()

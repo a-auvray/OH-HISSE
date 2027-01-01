@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react'
 import { api } from '../../../api/client'
 import { type Exercice, messageErreur, type ObjectifLu } from '../../../api/types'
 import { charge, dateLongue, nombre } from '../../../commun/format'
+import { SupprimerSur } from '../../../commun/SupprimerSur'
 import { exiger, useDonnees } from '../../../commun/useDonnees'
 import { CibleRevueCourte } from '../../../espaces/objectifs/CibleRevue'
 import { FormulaireObjectif, type ObjectifEnCours } from '../../../espaces/objectifs/FormulaireObjectif'
@@ -174,16 +175,16 @@ export function ObjectifsLarge() {
               </button>
             )}
             {objectif !== principal && (
-              <button
-                type="button"
+              <SupprimerSur
+                key={objectif.id}
+                quoi="Cet objectif"
                 className={styles.discret}
-                onClick={() => {
-                  setChoisi(null)
-                  void supprimer(objectif)
+                supprimer={async () => {
+                  const erreur = await supprimer(objectif)
+                  if (!erreur) setChoisi(null)
+                  return erreur
                 }}
-              >
-                Supprimer
-              </button>
+              />
             )}
           </div>
         </UnObjectif>

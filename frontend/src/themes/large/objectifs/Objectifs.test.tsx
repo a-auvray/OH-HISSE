@@ -209,7 +209,12 @@ describe('Objectifs, thème Le large', () => {
 
     fireEvent.click(caps.getByRole('button', { name: /Mes 35 kg/ }))
     expect(screen.getByRole('button', { name: 'Reprendre' })).toBeInTheDocument()
+    // Un premier appui demande, et « Garder » ne touche à rien.
     fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Garder' }))
+    expect(appels.some((a) => a.methode === 'DELETE')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, supprimer' }))
     await waitFor(() => expect(appels.some((a) => a.methode === 'DELETE')).toBe(true))
   })
 

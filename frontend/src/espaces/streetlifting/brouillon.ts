@@ -1,13 +1,26 @@
 /** La séance commencée, gardée sur cette machine : on peut aller voir ailleurs et revenir la finir. */
-import { type Formulaire, reserverCles } from '../../../../espaces/streetlifting/formulaire'
-import type { Etat } from './ecriture'
+import { type Formulaire, reserverCles } from './formulaire'
+import type { ArriveeSaisie } from './useSaisie'
+
+/** La séance, et ce que Le large sait en plus : ce qui n'est que proposé. Papier n'en a pas besoin. */
+export interface Brouillon {
+  formulaire: Formulaire
+  traces: ReadonlySet<string>
+  vises: Readonly<Record<string, string>>
+}
 
 const MEMOIRE = 'oh-hisse.saisie-commencee.v1'
 
 /** Ce que l'arrivée propose : une autre séance prévue ne reprend pas le brouillon de celle-ci. */
 type Attendue = Pick<Formulaire, 'bloc_id' | 'rang_modele'> | null
 
-export function garder({ formulaire, traces, vises }: Etat): void {
+export const attendueDe = (arrivee: ArriveeSaisie): Attendue => {
+  const { prevue, seanceDuJour: jour } = arrivee ?? {}
+  if (prevue) return { bloc_id: prevue.bloc_id, rang_modele: prevue.rang_modele }
+  return jour ? { bloc_id: jour.bloc?.id ?? null, rang_modele: jour.bloc?.rang_modele ?? null } : null
+}
+
+export function garder({ formulaire, traces, vises }: Brouillon): void {
   try {
     localStorage.setItem(MEMOIRE, JSON.stringify({ formulaire, traces: [...traces], vises }))
   } catch {
@@ -23,7 +36,7 @@ export function oublier(): void {
   }
 }
 
-export function relire(attendue: Attendue): Etat | null {
+export function relire(attendue: Attendue): Brouillon | null {
   try {
     const garde = JSON.parse(localStorage.getItem(MEMOIRE) ?? 'null') as {
       formulaire: Formulaire
@@ -51,7 +64,11 @@ export const estCorrigee = (f: Formulaire, origine: Formulaire): boolean =>
   empreinte(f) !== empreinte(origine)
 
 /** Les changements d'une séance déjà enregistrée, avec ce qu'elle disait quand on les a commencés. */
-export function garderCorrection(id: string, origine: Formulaire, { formulaire, traces, vises }: Etat): void {
+export function garderCorrection(
+  id: string,
+  origine: Formulaire,
+  { formulaire, traces, vises }: Brouillon,
+): void {
   try {
     const garde = { id, origine: empreinte(origine), formulaire, traces: [...traces], vises }
     localStorage.setItem(CORRECTION, JSON.stringify(garde))
@@ -70,7 +87,7 @@ export function oublierCorrection(id: string): void {
 }
 
 /** La correction commencée, si la séance n'a pas changé depuis. */
-export function relireCorrection(id: string, origine: Formulaire): Etat | null {
+export function relireCorrection(id: string, origine: Formulaire): Brouillon | null {
   try {
     const garde = lireCorrection()
     if (garde?.id !== id || garde.origine !== empreinte(origine)) return null

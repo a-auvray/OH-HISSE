@@ -1,5 +1,7 @@
 """Un export doit pouvoir revenir : sinon ce n'est pas une sauvegarde."""
 
+import json
+
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import Engine
 
@@ -86,3 +88,40 @@ def test_un_lien_vers_une_ligne_absente_du_fichier_annule_tout(connecte: TestCli
 
     assert connecte.post("/api/compte/restauration", json=export).status_code == 409
     assert connecte.get("/api/streetlifting/seances").json() == []
+
+
+def test_les_spots_ne_doublent_pas_et_les_periodes_reviennent(connecte: TestClient, moteur: Engine) -> None:
+    _remplir(connecte)
+    connecte.get("/api/marine/spots")
+    periode = {"debut": "2026-11-10", "fin": "2026-11-14", "libelle": "Pologne", "couleur": "ocre"}
+    cree = connecte.post("/api/streetlifting/periodes", json=periode)
+    assert cree.status_code == 201, cree.text
+    export = connecte.get("/api/compte/export").json()
+    _autre_compte(connecte, moteur)
+    connecte.get("/api/marine/spots")  # la page Marine crée les trois spots par défaut
+
+    assert connecte.post("/api/compte/restauration", json=export).status_code == 200
+
+    assert len(connecte.get("/api/marine/spots").json()) == 3
+    vue = connecte.get("/api/streetlifting/periodes?debut=2026-11-01&fin=2026-11-30").json()
+    assert [p["libelle"] for p in vue] == ["Pologne"]
+
+
+def test_la_version_d_avant_d_un_bloc_revient_aussi(connecte: TestClient, moteur: Engine) -> None:
+    _remplir(connecte)
+    [bloc] = connecte.get("/api/streetlifting/blocs").json()
+    seances = [{"nom": "A", "exercices": [{"exercice": "traction", "series": 5, "reps": 2}]}]
+    texte = {"id": bloc["id"], "nom": "Pic 2", "type": "force", "cycles": 1, "seances": seances}
+    remplace = connecte.post(
+        "/api/streetlifting/blocs/import",
+        json={"texte": json.dumps(texte), "choix": {"0": bloc["id"]}},
+    )
+    assert remplace.status_code < 300, remplace.text
+    export = connecte.get("/api/compte/export").json()
+    assert len(export["versionbloc"]) == 1
+    _autre_compte(connecte, moteur)
+    assert connecte.post("/api/compte/restauration", json=export).status_code == 200
+    [revenu] = connecte.get("/api/streetlifting/blocs").json()
+    assert connecte.post(f"/api/streetlifting/blocs/{revenu['id']}/revenir").status_code < 300
+    [avant] = connecte.get("/api/streetlifting/blocs").json()
+    assert (avant["nom"], avant["seances_realisees"]) == ("Pic", 1)

@@ -351,7 +351,7 @@ export function unPalier(etat: Etat, exo: Exo): { etat: Etat; serie: string } {
 export function unePuisLegeres(etat: Etat, exo: Exo, poidsKg: number | null): Etat {
   const apres = modifier(etat, exo, (g) => ({
     ...g,
-    series: topSetEtBackoffs(ciblesDe(g, null), exo.exercice.charge_externe ?? false, poidsKg),
+    series: topSetEtBackoffs(g.series, exo.exercice.charge_externe ?? false, poidsKg),
   }))
   const legeres = apres.formulaire.groupes
     .find((g) => g.cle === exo.cle)!
@@ -499,7 +499,8 @@ export function compter(etat: Etat, exos: readonly Exo[], poidsKg: number | null
       continue
     }
     for (const s of exo.groupe!.series) {
-      if (!seriePeinte(etat, exo, s)) continue
+      // L'échauffement ne compte nulle part : ni dans les séries, ni dans les kilos.
+      if (s.typeSerie === 'montee' || !seriePeinte(etat, exo, s)) continue
       // Un maintien compte pour une série, sans répétition ni kilo hissé, comme sur le serveur.
       const reps = estTenue(exo.groupe!, s) ? 0 : Number(s.reps)
       const charge = s.lest === '' ? 0 : chiffre(s.lest)

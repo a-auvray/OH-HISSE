@@ -506,24 +506,6 @@
   color: var(--accent-une);
 }
 
-.unePar {
-  margin: clamp(14px, 2.4vh, 24px) 0 0;
-  font: 400 14px/1.4 var(--police-chiffres);
-  color: var(--doux);
-}
-
-.unePar b {
-  font-weight: 500;
-  color: var(--encre);
-}
-
-.resume {
-  margin: clamp(10px, 1.6vh, 18px) 0 0;
-  max-width: 34em;
-  font-size: clamp(14px, calc(17 * var(--u)), 19px);
-  line-height: 1.4;
-}
-
 /* Marine */
 .enteteMarine {
   display: flex;
@@ -584,6 +566,13 @@
 }
 
 /* ---------- Écran étroit : une colonne, la carte du jour d'abord ---------- */
+/* Fenêtre basse : la page défile, et la barre de rappel ne cache pas sa fin. */
+@media (max-height: 719px) {
+  .feuille {
+    margin-bottom: var(--place-rappel, 0px);
+  }
+}
+
 @media (max-width: 1099px) {
   .feuille {
     --u: 0.72px;

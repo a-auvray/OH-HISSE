@@ -17,6 +17,7 @@ from typing import Any
 
 from app.moteurs.seances import TRACTIONS
 
+ANNEES = (2000, 2100)
 FICHIER_REGLES = Path(__file__).parent / "regles" / "import_bloc.toml"
 
 
@@ -107,16 +108,21 @@ def _champs(objet: dict[str, Any], voulus: tuple[str, ...], lieu: str, resultat:
     return trouves
 
 
+DEMESURE = 1e9
+
+
 def _nombres(valeur: object) -> list[float]:
     """Les nombres contenus dans une valeur : 5, "5", "8,5", "3-5", "+55 kg", [3, 5]."""
     if isinstance(valeur, bool) or valeur is None:
         return []
     if isinstance(valeur, int | float):
-        return [float(valeur)]
+        # Un nombre démesuré est une faute de frappe : mieux vaut « illisible » qu'un calcul impossible.
+        return [float(valeur)] if abs(valeur) < DEMESURE else []
     if isinstance(valeur, list):
         return [n for element in valeur for n in _nombres(element)]
     if isinstance(valeur, str):
-        return [float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", valeur)]
+        lus = (float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", valeur))
+        return [n for n in lus if n < DEMESURE]
     return []
 
 
@@ -132,6 +138,12 @@ def _texte(valeur: object) -> str:
 
 
 def _date(valeur: object) -> dt.date | None:
+    """La date écrite, si elle est plausible : l'an 1 ou 20226 sont des fautes de frappe."""
+    lue = _date_ecrite(valeur)
+    return lue if lue is not None and ANNEES[0] <= lue.year <= ANNEES[1] else None
+
+
+def _date_ecrite(valeur: object) -> dt.date | None:
     if not isinstance(valeur, str):
         return None
     texte = valeur.strip()
@@ -151,7 +163,7 @@ def _series_et_reps(champs: dict[str, Any], lieu: str, resultat: Resultat) -> tu
     series_brut, reps_brut = champs.get("series"), champs.get("reps")
     # « 4x8 » écrit dans l'un des deux champs donne les deux.
     for brut in (series_brut, reps_brut):
-        if isinstance(brut, str) and (m := re.search(r"(\d+)\s*[x×*]\s*(\d+)", brut)):
+        if isinstance(brut, str) and (m := re.search(r"(\d{1,6})\s*[x×*]\s*(\d{1,6})", brut)):
             series_brut, reps_brut = int(m[1]), int(m[2])
             break
 
@@ -193,11 +205,17 @@ def _rpe(valeur: object, lieu: str, resultat: Resultat) -> float | None:
 
 
 def _secondes(valeur: object) -> int | None:
-    """Une durée en secondes : 20, « 20 s », « 2 min », « 2 min 30 », « 2-3 min » (la plus courte)."""
+    """Une durée en secondes : 20, « 20 s », « 2 min 30 », « 2:30 », « 2-3 min » (la plus courte)."""
     if isinstance(valeur, str):
-        texte = sans_accents(valeur.replace("’", "'").replace("′", "'"))
+        # Les tirets longs (« 2–3 min ») avant d'ôter les accents, qui les effacerait : 23 minutes.
+        texte = sans_accents(re.sub("[’′]", "'", re.sub("[‐-―−]", "-", valeur)))
+        if m := re.search(r"(\d{1,4})\s*:\s*([0-5]\d)\b", texte):
+            return int(m[1]) * 60 + int(m[2])
+        if m := re.search(r"(\d{1,4})\s*h(?:eures?)?\s*(\d{1,2})?\b", texte):
+            return int(m[1]) * 3600 + int(m[2] or 0) * 60
         if m := re.search(
-            r"(\d+(?:[.,]\d+)?)\s*(?:(?:-|a)\s*\d+(?:[.,]\d+)?\s*)?(?:min\w*|mn|m\b|')\s*(\d+)?", texte
+            r"(\d{1,6}(?:[.,]\d+)?)\s*(?:(?:-|a)\s*\d+(?:[.,]\d+)?\s*)?(?:min\w*|mn|m\b|')\s*(\d{1,6})?",
+            texte,
         ):
             return round(float(m[1].replace(",", ".")) * 60) + int(m[2] or 0)
     nombres = _nombres(valeur)
@@ -231,19 +249,61 @@ def _sans_prise(texte: str) -> str:
     return " ".join(m for m in re.split(r"[^a-z0-9]+", sans_accents(texte)) if m not in connues)
 
 
-def _tenue_dans_les_reps(champs: dict[str, Any]) -> None:
-    """« 3×20 s » ou « 20 s » à la place des répétitions : un maintien de vingt secondes."""
+UNITE = r"(?:s|secs?|secondes?|mn|min|minutes?)\b\.?"
+DUREE = rf"\d{{1,6}}(?:\s*(?:-|a)\s*\d{{1,6}})?\s*{UNITE}"
+
+
+def _duree_dans_les_reps(champs: dict[str, Any], maintien: bool, lieu: str, resultat: Resultat) -> None:
+    """Une durée écrite à la place, ou à côté, des répétitions.
+
+    « 3×20 s » ou « 20 s » : un maintien de vingt secondes. « 5 (pause 2 s) » : cinq répétitions avec deux
+    secondes de pause. « 5, descente 3 s » : cinq répétitions, et le reste est dit ignoré.
+    """
     for champ in ("series", "reps"):
         brut = champs.get(champ)
         if not isinstance(brut, str):
             continue
-        if m := re.search(
-            r"(?:(\d+)\s*[x×*]\s*)?(\d+)\s*(?:s|sec|secondes?)\b", sans_accents(brut.replace("×", "x"))
-        ):
-            champs.setdefault("duree_s", int(m[2]))
+        texte = sans_accents(re.sub("[‐-―−]", "-", brut.replace("×", "x"))).strip()
+        if not re.search(DUREE, texte):
+            continue
+        tenue = rf"(?:(\d{{1,6}})\s*[x*]\s*)?({DUREE})"
+        m = re.search(tenue, texte) if maintien else re.fullmatch(tenue, texte)
+        if m:
+            champs.setdefault("duree_s", m[2])
             champs[champ] = None
             if m[1]:
                 champs["series"] = int(m[1])
+            continue
+        if pause := re.search(rf"pause\w*\s*(?:de\s*)?({DUREE})", texte):
+            champs.setdefault("pause_s", pause[1])
+            texte = texte.replace(pause[0], " ")
+        if re.search(DUREE, texte):
+            texte = re.sub(DUREE, " ", texte)
+            resultat.avertissements.append(f"{lieu} : « {brut} », seules les répétitions sont retenues.")
+        champs[champ] = texte
+
+
+def _en_une_ligne(texte: str, lieu: str, resultat: Resultat) -> dict[str, Any]:
+    """« Traction 5x3 @8 », « Dips 4x5 @ 30 kg, pause 2 s », « Traction 3x20 s »."""
+    m = re.fullmatch(rf"\s*(.*?)\s*[:,-]?\s*(\d+\s*[x×*]\s*\d+(?:\s*{UNITE})?)\s*(.*)", texte, re.IGNORECASE)
+    if not m:
+        return {"exercice": texte}
+    lus: dict[str, Any] = {"exercice": m[1], "series": m[2]}
+    reste = sans_accents(m[3])
+    for champ, motif in (
+        ("pause_s", rf"pause\w*\s*(?:de\s*)?({DUREE})"),
+        ("repos_s", rf"repos\s*(?:de\s*)?({DUREE})"),
+        ("charge_kg", r"(?:@|\ba\b)?\s*\+?\s*(\d+(?:[.,]\d+)?)\s*kg\b"),
+        ("rpe_cible", r"((?:@|rpe)\s*\d+(?:[.,]\d+)?|rir\s*\d+|\d+\s*rir)"),
+    ):
+        if trouve := re.search(motif, reste):
+            lus[champ] = trouve[1]
+            reste = reste.replace(trouve[0], " ", 1)
+    if re.fullmatch(r"\s*\d+(?:[.,]\d+)?\s*", reste) and "rpe_cible" not in lus:
+        lus["rpe_cible"] = reste  # « Traction 5x3 8 »
+    elif re.search(r"[a-z0-9]", reste):
+        resultat.avertissements.append(f"{lieu} : « {reste.strip(' ,;:-')} » non compris, ignoré.")
+    return lus
 
 
 def _vrai(valeur: object) -> bool:
@@ -256,9 +316,7 @@ def _exercice(
     brut: object, lieu: str, connus: list[ExerciceConnu], resultat: Resultat, echauffement: bool = False
 ) -> dict[str, Any] | None:
     if isinstance(brut, str):
-        # « Traction 5x3 » écrit en une ligne.
-        m = re.fullmatch(r"\s*(.*?)\s*[:,-]?\s*(\d+\s*[x×*]\s*\d+)\s*(.*)", brut)
-        brut = {"exercice": m[1], "series": m[2], "rpe": m[3] or None} if m else {"exercice": brut}
+        brut = _en_une_ligne(brut, lieu, resultat)
     if not isinstance(brut, dict):
         resultat.avertissements.append(f"{lieu} : ligne illisible, ignorée.")
         return None
@@ -339,8 +397,7 @@ def _methode_et_duree(champs: dict[str, Any], lieu: str, resultat: Resultat) -> 
     methode = _methode(ecrite) if ecrite else None
     if ecrite and methode is None:
         resultat.avertissements.append(f"{lieu} : méthode « {ecrite} » inconnue, série normale.")
-    if methode in (None, "maintien"):
-        _tenue_dans_les_reps(champs)
+    _duree_dans_les_reps(champs, methode == "maintien", lieu, resultat)
     a_pause = champs.get("pause_s") is True
     duree = _duree(champs, "duree_s", "maintien", limites["duree_s"], lieu, resultat, bas=1)
     pause = _duree(champs, "pause_s", "pause", limites["pause_s"], lieu, resultat)
@@ -363,6 +420,9 @@ def _methode_et_duree(champs: dict[str, Any], lieu: str, resultat: Resultat) -> 
 def _renfo(champs: dict[str, Any], exercice: ExerciceConnu, lieu: str, resultat: Resultat) -> dict[str, Any]:
     """L'isolation se compte en séries, comme dans la saisie. Répétitions, pause et repos : un rappel."""
     limites = regles_import()["limites"]
+    _duree_dans_les_reps(champs, False, lieu, resultat)
+    if champs.get("reps") is None:
+        champs.pop("reps", None)
     # Les répétitions absentes ne manquent pas ici : elles ne servent pas au calcul.
     ecrites = bool(_nombres(champs.get("reps"))) or bool(
         re.search(r"\d\s*[x×*]\s*\d", str(champs.get("series")))

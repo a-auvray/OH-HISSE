@@ -10,7 +10,7 @@ from sqlmodel import Session, col, select
 
 from app.models import Bloc, BlocObjectif, ChangementSeance, Exercice, Objectif, Utilisateur, VersionBloc
 from app.moteurs import adaptation, fatigue, import_bloc, poids, recuperation
-from app.moteurs.autoregulation import ExercicePrevu, Forme, charger_regles, kg, proposer
+from app.moteurs.autoregulation import CHARGE_A_CHOISIR, ExercicePrevu, Forme, charger_regles, kg, proposer
 from app.moteurs.rattachement import mouvement
 from app.schemas.blocs import (
     AvancementBloc,
@@ -607,7 +607,7 @@ def _propositions(
                     reps=souple.reps,
                     rpe_cible=souple.rpe_cible,
                     lest_kg=0,
-                    justifications=[j for j in souple.justifications if "historique" not in j],
+                    justifications=[j for j in souple.justifications if j != CHARGE_A_CHOISIR],
                 )
             )
             continue

@@ -72,7 +72,10 @@ class VerdictCheatMeal(BaseModel):
 
 
 class Sommeil(BaseModel):
+    model_config = champs_facultatifs("derniere_nuit_qualite")
+
     derniere_nuit_h: float | None
+    derniere_nuit_qualite: int | None = None
     moyenne_h: float | None
     nuits_comptees: int
 

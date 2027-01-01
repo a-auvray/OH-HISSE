@@ -143,6 +143,11 @@
   translate: -50% 0;
 }
 
+.aujourdhui[data-pres] span {
+  right: max(14px, calc(18 * var(--u)));
+  translate: none;
+}
+
 @keyframes pendre {
   0% {
     opacity: 0;

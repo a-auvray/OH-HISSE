@@ -10,6 +10,8 @@ from fastapi.testclient import TestClient
 
 from app.moteurs.fatigue import RenfoDose, SerieDosee, doses_renfo, poids_serie, regles_muscles
 from app.moteurs.import_bloc import ExerciceConnu, Resultat, normaliser, trouver_exercice
+from app.moteurs.rappels import Exercice as RappelExercice
+from app.moteurs.rappels import FaitsSeance, texte_seance
 from app.moteurs.rpe import Serie, complete, e1rm_seance, expliquer_seance
 from app.moteurs.seances import Ligne, format_series, resumer
 from app.services import vie_courante
@@ -134,6 +136,8 @@ def test_un_maintien_sans_duree_et_une_duree_sans_maintien_se_disent() -> None:
         ("2'30", 150),
         ("2-3 min", 120),
         ("1,5 min", 90),
+        ("2–3 min", 120),
+        ("2:30", 150),
     ],
 )
 def test_pause_et_repos_en_secondes(ecrit: object, secondes: int) -> None:
@@ -464,3 +468,157 @@ def test_l_export_raconte_le_menton_et_les_secondes(pese: TestClient) -> None:
     fait = exporte["blocs"][0]["seances"][0]["fait"]
     assert "1×17 s à 15 kg (supination, maintien)" in fait
     assert "2×3 à 20 kg (pronation, pause 2 s), RPE 8, menton 1 oui 1 limite" in fait
+
+
+# --- Relecture finale du 01/01/2027 ---
+
+
+@pytest.mark.parametrize(
+    ("champs", "pause", "remarque"),
+    [
+        ({"reps": "5 (pause 2 s)"}, 2, None),
+        ({"series": "3x5 pause 2 s", "reps": None}, 2, None),
+        ({"reps": "5 reps, descente 3 s"}, None, "seules les répétitions"),
+        ({"reps": "5 + 10 s en haut"}, None, "seules les répétitions"),
+    ],
+)
+def test_des_secondes_a_cote_des_repetitions_ne_font_pas_un_maintien(
+    champs: dict[str, Any], pause: int | None, remarque: str | None
+) -> None:
+    lue, avertissements = ligne(**champs)
+    assert (lue["series"], lue["reps"], lue.get("pause_s")) == (3, 5, pause)
+    assert lue.get("methode") == ("pause" if pause else None)
+    assert [remarque in a for a in avertissements] == [True] if remarque else avertissements == []
+
+
+@pytest.mark.parametrize(
+    ("ecrit", "attendu"),
+    [
+        ("Traction 3x20 s", {"methode": "maintien", "duree_s": 20}),
+        ("Traction 3x5 pause 2 s", {"methode": "pause", "pause_s": 2}),
+        ("Traction 3x5 @8", {"rpe_cible": 8}),
+        ("Traction 3x5 8", {"rpe_cible": 8}),
+        ("Traction 3x5 @ 30 kg, repos 3 min", {"charge_kg": 30, "repos_s": 180}),
+        ("Traction 3x5 RPE 8 à +12,5 kg", {"charge_kg": 12.5, "rpe_cible": 8}),
+    ],
+)
+def test_une_ligne_ecrite_en_texte(ecrit: str, attendu: dict[str, Any]) -> None:
+    resultat = lire(ecrit)  # type: ignore[arg-type]
+    assert resultat.bloc is not None and resultat.avertissements == []
+    lue = resultat.bloc["seances"][0]["exercices"][0]
+    assert lue == {"exercice": "traction", "series": 3, "reps": 1 if "duree_s" in attendu else 5, **attendu}
+
+
+def test_ce_qui_ne_se_comprend_pas_dans_une_ligne_se_dit() -> None:
+    resultat = lire("Traction 3x5 descente 3 s")  # type: ignore[arg-type]
+    assert resultat.bloc is not None
+    assert "rpe_cible" not in resultat.bloc["seances"][0]["exercices"][0]
+    assert "« descente 3 s » non compris" in resultat.avertissements[0]
+
+
+def test_des_secondes_dans_le_renfo_ne_sont_pas_des_repetitions() -> None:
+    resultat = lire(
+        {"exercice": "scap-pulls", "series": 3, "reps": "20 s"},
+        {"exercice": "traction", "series": 1, "reps": 1},
+    )
+    assert resultat.bloc is not None
+    assert resultat.bloc["seances"][0]["renfo"] == [{"exercice": "scap-pulls", "series": 3}]
+    assert any("isolation" in a for a in resultat.avertissements)
+
+
+def test_des_nombres_demesures_ne_font_pas_tomber_l_apercu() -> None:
+    for champs in (
+        {"rpe_cible": 1e308},
+        {"series": "9" * 400},
+        {"duree_s": "9" * 400 + " min"},
+        {"reps": 10**400},
+    ):
+        assert lire({"exercice": "traction", "series": 3, "reps": 5, **champs}).bloc is not None
+
+
+def test_la_charge_du_texte_va_au_travail_pas_a_l_echauffement(pese: TestClient) -> None:
+    bloc(
+        pese,
+        {"exercice": "traction", "series": 1, "reps": 5, "echauffement": True},
+        {"exercice": "traction", "series": 4, "reps": 3},
+        nom="Clusters : 4×3 @ 30 kg",
+    )
+    [lu] = pese.get("/api/streetlifting/blocs").json()
+    chauffe, travail = lu["seances"][0]["exercices"]
+    assert (chauffe["charge_kg"], chauffe["methode"]) == (None, None)
+    assert (travail["charge_kg"], travail["methode"]) == (30, "cluster")
+
+
+def test_une_methode_precisee_ne_deborde_pas_sur_les_autres_lignes(pese: TestClient) -> None:
+    bloc(
+        pese,
+        {"exercice": "traction", "series": 4, "reps": 3, "methode": "cluster"},
+        {"exercice": "dips", "series": 3, "reps": 8},
+        nom="Clusters",
+    )
+    [lu] = pese.get("/api/streetlifting/blocs").json()
+    assert [e["methode"] for e in lu["seances"][0]["exercices"]] == ["cluster", None]
+
+
+def test_une_charge_ou_le_menton_ne_passe_pas_ne_tire_pas_la_suite_vers_le_haut(pese: TestClient) -> None:
+    seance(pese, *[{"reps": 3, "lest_kg": 20, "rpe": 8}] * 3, jour=-8)
+    seance(pese, *[{"reps": 3, "lest_kg": 40, "rpe": 9, "menton": "non"}] * 3, jour=-3)
+    bloc(pese, {"exercice": "traction", "series": 3, "reps": 3, "rpe_cible": 8})
+    [proposee] = pese.get("/api/streetlifting/seance-du-jour").json()["propositions"]
+    assert 17.5 <= proposee["lest_kg"] <= 22.5
+
+
+def test_au_poids_du_corps_aucune_charge_n_est_reclamee(pese: TestClient) -> None:
+    bloc(pese, {"exercice": "traction-pdc", "series": 3, "reps": 8})
+    [proposee] = pese.get("/api/streetlifting/seance-du-jour").json()["propositions"]
+    assert not any("charge" in j for j in proposee["justifications"])
+
+
+def test_l_echauffement_d_un_autre_mouvement_survit_a_une_modification(pese: TestClient) -> None:
+    bloc(
+        pese,
+        {"exercice": "pompes", "series": 1, "reps": 10, "echauffement": True},
+        {"exercice": "traction", "series": 1, "reps": 4, "echauffement": True},
+        {"exercice": "traction", "series": 3, "reps": 5},
+    )
+    [lu] = pese.get("/api/streetlifting/blocs").json()
+    contenu = {"exercices": [{"exercice_id": TRACTION, "series": 4, "reps": 5}], "renfo": []}
+    reponse = pese.post(
+        f"/api/streetlifting/blocs/{lu['id']}/seances/0/changement",
+        json={"action": "modifier", "contenu": contenu},
+    )
+    assert reponse.status_code < 300, reponse.text
+    [lu] = pese.get("/api/streetlifting/blocs").json()
+    lignes = [(e["exercice"], e["series"], e["echauffement"]) for e in lu["seances"][0]["exercices"]]
+    assert lignes == [("pompes", 1, True), ("traction", 1, True), ("traction", 4, False)]
+
+
+def test_des_demandes_demesurees_sont_refusees_proprement(pese: TestClient) -> None:
+    grand = 2**70
+    assert pese.get(f"/api/streetlifting/seances/{grand}").status_code in (404, 405, 422)
+    assert pese.delete(f"/api/vie-courante/nuits/{grand}").status_code == 404
+    assert pese.delete(f"/api/streetlifting/blocs/{grand}").status_code == 404
+    assert pese.get("/api/vie-courante/nuits?jours=1000000000000").status_code == 422
+    corps = {"exercice_id": grand, "titre": "x", "valeur_cible_kg": 50, "date_cible": dans(30)}
+    assert pese.post("/api/objectifs", json=corps).status_code in (404, 422)
+    programme = {"nom": "B", "type": "force", "cycles": 1, "debut": "0001-01-01"}
+    programme["seances"] = [{"nom": "A", "exercices": [{"exercice": "traction", "series": 1, "reps": 1}]}]
+    assert pese.post("/api/streetlifting/blocs", json=programme).status_code == 422
+
+
+def test_le_rappel_annonce_des_secondes_pour_un_maintien() -> None:
+    faits = FaitsSeance("Traction", (RappelExercice("Traction lestée", 2, 1, 15, duree_s=20),))
+    assert texte_seance(faits, JOUR).lignes[0] == "Traction lestée : 2 × 20 s à +15 kg"
+
+
+def test_le_bilan_de_la_semaine_ne_compte_pas_l_echauffement(pese: TestClient) -> None:
+    chauffe = [{"reps": 3, "lest_kg": 0, "type_serie": "montee"}] * 4
+    seance(pese, *chauffe, *[{"reps": 3, "lest_kg": 20, "rpe": 8}] * 3)
+    bilan = json.dumps(pese.get("/api/vie-courante/briefings/semaine").json(), ensure_ascii=False)
+    assert "3 séries" in bilan and "7 séries" not in bilan
+
+
+def test_la_qualite_de_la_nuit_se_relit(pese: TestClient) -> None:
+    pese.put(f"/api/vie-courante/nuits/{dans(0)}", json={"heures": 6.5, "qualite": 4})
+    sommeil = pese.get("/api/vie-courante/etat").json()["sommeil"]
+    assert (sommeil["derniere_nuit_h"], sommeil["derniere_nuit_qualite"]) == (6.5, 4)

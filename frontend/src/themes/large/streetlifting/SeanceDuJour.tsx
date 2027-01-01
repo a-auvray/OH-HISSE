@@ -288,8 +288,17 @@ function Exercice({
   basculer: (cle: string) => void
 }) {
   const toutes = series.every((s) => hissees.has(s.cle))
+  const ici = series.some((s) => s.cle === prochaine)
+  const place = useRef<HTMLLIElement>(null)
+  const avant = useRef(ici)
+  // La liste suit l'exercice en cours, quand on y arrive en hissant ; à l'ouverture, elle reste en haut.
+  useEffect(() => {
+    if (ici && !avant.current) place.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+    avant.current = ici
+  }, [ici])
   return (
     <li
+      ref={place}
       className={styles.exercice}
       data-finie={toutes || undefined}
       style={{ ['--i' as string]: rang } as CSSProperties}

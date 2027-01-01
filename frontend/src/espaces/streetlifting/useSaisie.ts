@@ -169,6 +169,9 @@ export function useSaisie({ reprendre, poidsALaDate = false }: OptionsSaisie = {
         : await api.POST('/api/streetlifting/seances', { body: corps })
       if (reponse.data) {
         setBilan(reponse.data)
+        // La séance confiée par l'autre page est écrite : recharger la page ne doit pas la reproposer.
+        // Sans passer par le routeur : il rouvrirait la page, et le bilan disparaîtrait.
+        if (arrivee) window.history.replaceState({ ...window.history.state, usr: null }, '')
         return true
       }
       setProblemes([messageErreur(reponse.error, 'Enregistrement impossible.')])

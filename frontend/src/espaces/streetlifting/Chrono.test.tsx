@@ -22,11 +22,13 @@ describe('Chrono d’un maintien', () => {
     expect(screen.getByRole('button')).toHaveTextContent('Chrono')
   })
 
-  it('un appui pour rien ne note rien', () => {
+  it('un appui pour rien ne note rien, et rend le chrono libre', () => {
     const noter = vi.fn()
-    render(<Chrono nom="série 1" noter={noter} />)
+    const arreter = vi.fn()
+    render(<Chrono nom="série 1" arreter={arreter} noter={noter} />)
     appuyer()
     appuyer()
     expect(noter).not.toHaveBeenCalled()
+    expect(arreter).toHaveBeenCalledOnce()
   })
 })

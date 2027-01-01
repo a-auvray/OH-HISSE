@@ -48,6 +48,7 @@ describe('Saisie par modules', () => {
   let exercices = EXERCICES
 
   beforeEach(() => {
+    localStorage.clear()
     envois = []
     exercices = EXERCICES
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {

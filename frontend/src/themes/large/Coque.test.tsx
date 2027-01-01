@@ -15,7 +15,6 @@ const theme = {
   animation: 'immobile',
   ciel: 'direct',
   themes: [],
-  favoris: [],
 } as unknown as ContexteThemeValeur
 
 function Ou() {

@@ -69,6 +69,7 @@ export function Calendrier() {
 
   const ouvrir = (s: DuCalendrier) => {
     setAEcrire(false)
+    c.setAnnonce(null) // elle couvrirait les boutons de la fiche
     if (estFaite(s)) c.setOuverte(s)
     else c.setPrevueOuverte({ prevue: s })
   }

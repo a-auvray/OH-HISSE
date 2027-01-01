@@ -129,6 +129,21 @@
   white-space: nowrap;
 }
 
+/* Une colonne étroite : « S 26 » au lieu de « sam. 26 », qui toucherait son voisin. */
+.jour [data-serre] {
+  display: none;
+}
+
+@container (max-width: 58px) {
+  :global(html:not([data-theme='large'])) .jour [data-serre] {
+    display: inline;
+  }
+
+  :global(html:not([data-theme='large'])) .jour [data-long] {
+    display: none;
+  }
+}
+
 /* Les repères des 7 h et des 6 h passent derrière les barres ; leur chiffre a sa place à gauche. */
 .repere {
   position: absolute;

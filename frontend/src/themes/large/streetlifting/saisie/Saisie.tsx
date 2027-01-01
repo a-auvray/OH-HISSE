@@ -4,6 +4,7 @@ import { Link, useLocation, useParams } from 'react-router'
 import { api } from '../../../../api/client'
 import type { BlocLu, SeanceDuJour, SeanceLue } from '../../../../api/types'
 import { useDonnees } from '../../../../commun/useDonnees'
+import { attendueDe, relire, relireCorrection } from '../../../../espaces/streetlifting/brouillon'
 import type { Catalogue } from '../../../../espaces/streetlifting/catalogue'
 import { estCommencee, type Formulaire, type Module } from '../../../../espaces/streetlifting/formulaire'
 import { useBlocs } from '../../../../espaces/streetlifting/useProgrammes'
@@ -12,7 +13,6 @@ import { Pochoir } from '../../pieces/Pochoir'
 import { attendrePolice, policePrete, preparerLesGrains } from '../../pieces/rouleau'
 import { seriesDejaHissees } from '../series'
 import { Carene, Recap } from './Bas'
-import { relire, relireCorrection } from './brouillon'
 import { Choix } from './Choix'
 import { Cote } from './Cote'
 import { dejaEcrite, type Etat, type Exo, lire, peindreHissees, toutTracer } from './ecriture'
@@ -49,17 +49,7 @@ function departDe(
 export function SaisieLarge() {
   const { id } = useParams()
   const arrivee = useLocation().state as ArriveeSaisie
-  const [repris] = useState(() => {
-    if (id) return null
-    const { prevue, seanceDuJour: jour } = arrivee ?? {}
-    return relire(
-      prevue
-        ? { bloc_id: prevue.bloc_id, rang_modele: prevue.rang_modele }
-        : jour
-          ? { bloc_id: jour.bloc?.id ?? null, rang_modele: jour.bloc?.rang_modele ?? null }
-          : null,
-    )
-  })
+  const [repris] = useState(() => (id ? null : relire(attendueDe(arrivee))))
   const saisie = useSaisie({ reprendre: () => repris?.formulaire ?? null, poidsALaDate: true })
   // La dernière fois sert à proposer : si elle ne vient pas, on écrit quand même.
   const [seances] = useDonnees(async () => (await api.GET('/api/streetlifting/seances')).data ?? [], [])

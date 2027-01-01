@@ -80,7 +80,9 @@ def poids_actuel(
 
 
 @routeur.get("/nuits")
-def lister_nuits(utilisateur: UtilisateurDep, session: SessionDep, jours: int = 30) -> list[NuitLue]:
+def lister_nuits(
+    utilisateur: UtilisateurDep, session: SessionDep, jours: Annotated[int, Query(ge=0, le=3660)] = 30
+) -> list[NuitLue]:
     depuis = service_vie.aujourdhui() - dt.timedelta(days=jours)
     lignes = session.exec(
         select(Nuit)
@@ -178,6 +180,7 @@ def etat_du_jour(utilisateur: UtilisateurDep, session: SessionDep) -> EtatDuJour
         ),
         sommeil=Sommeil(
             derniere_nuit_h=tendance.derniere_nuit.heures if tendance.derniere_nuit else None,
+            derniere_nuit_qualite=tendance.derniere_nuit.qualite if tendance.derniere_nuit else None,
             moyenne_h=tendance.moyenne_h,
             nuits_comptees=tendance.nuits_comptees,
         ),

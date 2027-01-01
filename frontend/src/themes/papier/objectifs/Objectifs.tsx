@@ -1,3 +1,4 @@
+import { SupprimerSur } from '../../../commun/SupprimerSur'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -180,9 +181,11 @@ export function ObjectifsPapier() {
                       Reprendre
                     </button>
                   )}
-                  <button type="button" className={styles.discret} onClick={() => void supprimer(o)}>
-                    Supprimer
-                  </button>
+                  <SupprimerSur
+                    quoi="Cet objectif"
+                    className={styles.discret}
+                    supprimer={() => supprimer(o)}
+                  />
                 </div>
               </motion.article>
             ))}

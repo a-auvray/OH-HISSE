@@ -88,17 +88,24 @@ def enrichir(brut: object, debut: dt.date, noms: dict[str, str]) -> SeanceDuProg
     if type_seance == "test" and modele.type_seance is None and all(e.reps > 1 for e in modele.exercices):
         type_seance = "force"
     lignes = _separer_montee(modele.exercices, texte) if type_seance == "test" else modele.exercices
+    # L'échauffement déclaré n'a ni la charge ni la méthode que le texte donne au travail.
+    declares = [ligne for ligne in lignes if ligne.echauffement and lignes is modele.exercices]
+    travail = [ligne for ligne in lignes if not any(ligne is d for d in declares)]
+    rangs = {id(ligne): rang for rang, ligne in enumerate(travail)}
+    # Une ligne qui porte déjà la méthode : le programme la précise, le nom de la séance ne l'étend pas.
+    methode_lue = None if any(e.methode == lue.methode for e in lignes) else lue.methode
     exercices = []
-    for rang, ligne in enumerate(lignes):
+    for ligne in lignes:
+        rang = rangs.get(id(ligne))
         charge = ligne.charge_kg
         # Les charges de la consigne vont aux lignes dans l'ordre ; « sans lest » vaut pour toutes.
         if charge is None:
-            if rang < len(lue.charges):
+            if rang is not None and rang < len(lue.charges):
                 charge = lue.charges[rang]
             elif lue.charge == 0:
                 charge = 0.0
         # « 3 clusters de 3×1, puis 1 single » : la méthode écrite ne touche pas les lignes à 1 répétition.
-        methode = ligne.methode or (lue.methode if ligne.reps > 1 else None)
+        methode = ligne.methode or (methode_lue if ligne.reps > 1 and rang is not None else None)
         exercices.append(ligne.model_copy(update={"charge_kg": charge, "methode": methode}))
     resume = titres.resumer(
         _lignes_de_titre(exercices, noms),

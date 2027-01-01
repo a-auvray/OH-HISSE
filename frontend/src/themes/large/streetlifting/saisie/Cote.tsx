@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { dateCourte } from '../../../../commun/format'
 import type { Catalogue } from '../../../../espaces/streetlifting/catalogue'
@@ -22,17 +22,20 @@ import type { Ecriture } from './useEcriture'
 export function Cote(props: { exo: Exo; ecriture: Ecriture; catalogue: Catalogue; poidsKg: number | null }) {
   const { exo, ecriture } = props
   const tenue = serieAuChrono(ecriture.etat, exo, ecriture.ou?.serie ?? null)
-  // Une fois lancé, le chrono garde sa série : la regarder ou en ouvrir une autre ne l'arrête pas.
-  const auChrono = useRef<string | null>(null)
+  const visee = tenue && { cle: tenue.cle, nom: rangDe(exo.groupe!, tenue.cle), vise: tenue.prevu?.duree }
+  // Une fois lancé, le chrono garde sa série : en ouvrir une autre, ou un autre exercice, ne l'arrête pas.
+  const [lancee, setLancee] = useState<typeof visee>(null)
+  const mesuree = lancee ?? visee
   return (
     <div className={styles.cote}>
-      {tenue && (
+      {mesuree && (
         <Chrono
-          nom={rangDe(exo.groupe!, tenue.cle)}
-          vise={tenue.prevu?.duree}
+          nom={mesuree.nom}
+          vise={mesuree.vise}
           className={styles.chrono}
-          partir={() => (auChrono.current = tenue.cle)}
-          noter={(s) => ecriture.chronometrer(auChrono.current ?? tenue.cle, s)}
+          partir={() => setLancee(mesuree)}
+          arreter={() => setLancee(null)}
+          noter={(s) => ecriture.chronometrer(mesuree.cle, s)}
         />
       )}
       <Gestes {...props} />
@@ -113,7 +116,8 @@ function Gestes({
     return (
       <>
         <p>
-          <b>{majuscule(rangDe(groupe, serie.cle))}</b> sur {groupe.series.length}
+          <b>{majuscule(rangDe(groupe, serie.cle))}</b> sur{' '}
+          {groupe.series.filter((s) => s.typeSerie === serie.typeSerie).length}
         </p>
         {menton}
         <div className={styles.gestes}>

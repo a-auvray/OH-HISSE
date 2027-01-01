@@ -6,10 +6,10 @@ from contextlib import asynccontextmanager
 from importlib.metadata import version
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 from starlette.responses import Response
@@ -48,6 +48,11 @@ async def cycle_de_vie(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
+def _nombre_demesure(_: Request, __: Exception) -> JSONResponse:
+    """Un nombre ou une date que ni Python ni la base ne savent porter."""
+    return JSONResponse({"detail": "Ce nombre ou cette date dépasse les limites."}, status_code=422)
+
+
 def creer_application() -> FastAPI:
     config = parametres()
     application = FastAPI(
@@ -72,6 +77,7 @@ def creer_application() -> FastAPI:
         # l'atteindre en faisant résoudre son nom vers localhost (« DNS rebinding »).
         application.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "[::1]"])
     ajouter_entetes(application, en_production=config.en_production)
+    application.add_exception_handler(OverflowError, _nombre_demesure)
     application.include_router(sante.routeur, prefix="/api")
     application.include_router(auth.routeur, prefix="/api")
     application.include_router(compte.routeur, prefix="/api")

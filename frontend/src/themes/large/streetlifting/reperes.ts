@@ -400,7 +400,7 @@ interface Ligne {
 
 /**
  * Où écrire les deux caps, à gauche de leur point : au-dessus ou en dessous, là où le texte ne touche ni une
- * ligne de cap ni l'autre nom.
+ * ligne de cap, ni l'autre nom, ni la corde et ses anneaux.
  */
 export function placerCaps(
   depart: XY,
@@ -409,6 +409,7 @@ export function placerCaps(
   largeurs: { but: number; conseil: number },
   corps: number,
   u: number,
+  corde: readonly XY[] = [],
 ): { but: number; conseil: number | null; boites: Boite[] } {
   const lignes: Ligne[] = [but, ...(conseil ? [conseil] : [])].map(([x1, y1]) => ({
     x0: depart[0],
@@ -417,19 +418,24 @@ export function placerCaps(
     y1,
   }))
   const boites: Boite[] = []
+  const marge = Math.max(8, 10 * u)
   const poser = ([x, y]: XY, l: number): number => {
     const ecart = Math.max(10, 14 * u)
     const boite = (haut: number): Boite => ({ x: x - 20 * u - l, y: haut, l, h: corps })
     const libre = (b: Boite) =>
       !boites.some((a) => seTouchent(a, b, 2)) &&
-      lignes.every((g) =>
-        [0, 0.25, 0.5, 0.75, 1].every((t) => {
-          const px = b.x + b.l * t
-          if (px < g.x0 || g.x1 === g.x0) return true
-          const py = g.y0 + ((g.y1 - g.y0) * (px - g.x0)) / (g.x1 - g.x0)
-          return py < b.y - 3 || py > b.y + b.h + 3
-        }),
-      )
+      !corde.some(
+        ([cx, cy]) =>
+          cx > b.x - marge && cx < b.x + b.l + marge && cy > b.y - marge && cy < b.y + b.h + marge,
+      ) &&
+      lignes.every((g) => {
+        // Ce que la ligne occupe en hauteur, là où elle passe au-dessus ou au-dessous du texte.
+        const a = Math.max(b.x, g.x0)
+        const z = Math.min(b.x + b.l, g.x1)
+        if (z <= a) return true
+        const py = (px: number) => g.y0 + ((g.y1 - g.y0) * (px - g.x0)) / (g.x1 - g.x0)
+        return Math.max(py(a), py(z)) < b.y - 3 || Math.min(py(a), py(z)) > b.y + b.h + 3
+      })
     const essais = [0, 10, 20, 32, 46].flatMap((e) => [
       boite(y - ecart - corps * 0.8 - e * u),
       boite(y + ecart - corps * 0.2 + e * u),

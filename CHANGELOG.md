@@ -22,7 +22,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Saisie : ce que tu écris est gardé si tu quittes la page.
 - Nouveau thème « Le large », par défaut : toute l'appli est posée sur une côte vivante, à l'heure et à la météo réelles. On voyage d'un espace à l'autre sans coupure, la molette fait défiler la journée, les séries de la séance se hissent au bout d'une corde.
 - Sommeil : clique (ou appuie) sur une nuit, sa durée s'écrit sur la barre et y reste ; plusieurs nuits peuvent rester ouvertes, un second clic la retire. Aujourd'hui montre aussi les sept dernières nuits.
-- Vie courante : les pages occupent l'écran, sans barre de défilement quand tout tient. Les muscles les plus fatigués d'abord, les autres se déplient. Le thème Classique y a son propre soir.
+- Vie courante : les pages occupent l'écran, sans barre de défilement quand tout tient. Les muscles les plus fatigués d'abord, les autres se déplient.
 - Calendrier : colorie plusieurs jours de suite avec un mot (« Pologne : pas de salle »), six couleurs au choix. La période se modifie et s'efface, ne touche à aucune séance, et se voit aussi derrière les courbes de l'Analyse et dans le message pour l'IA.
 - Rappels : poids et sommeil à noter, séance prévue (avec tes charges du jour), bilan de la semaine. Un seul rappel à la fois, jamais hors de la plage horaire que tu choisis, à reporter de 30 min, d'1 h ou à ce soir. Il s'affiche en bas à gauche de l'appli, dans tous les thèmes. Réglages : le point en bas à droite, puis « Rappels ».
 - Rappels quand l'appli est fermée : un petit programme Windows, à activer toi-même dans cette page (rien n'est installé sans ça). Il prévient par une notification de Windows ou par sa propre petite fenêtre.
@@ -31,7 +31,7 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Deux blocs prévus le même jour donnent une seule séance du jour, qui compte pour les deux.
 - Calendrier : une séance prévue se décale en la glissant vers un autre jour, ou depuis son panneau. Une séance manquée reste « à rattraper » jusqu'à ce que tu la fasses, la décales ou l'abandonnes. L'appli prévient d'un conflit sans jamais bloquer, et chaque changement s'annule.
 - Objectifs : « D'où viennent ces chiffres » explique, sur chaque fiche, pourquoi l'Analyse, la progression et le niveau actuel ne donnent pas le même max.
-- Accueil : dans les quatre thèmes, il s'empile en une colonne sur téléphone, tablette ou avec un fort zoom, au lieu de déborder en largeur. Les autres écrans restent prévus pour l'ordinateur.
+- Accueil : il s'empile en une colonne sur téléphone, tablette ou avec un fort zoom, au lieu de déborder en largeur. Les autres écrans restent prévus pour l'ordinateur.
 - Le programme s'adapte : une séance saisie à la main est reconnue comme celle qui était prévue ; deux séances plus dures (ou plus faciles) que prévu changent les charges à venir, avec la raison en une phrase ; l'objectif peut être revu, sans jamais remplacer le tien. Une seule mauvaise séance ou une mauvaise nuit ne changent rien.
 - Reprise plus légère après deux semaines ou plus sans un mouvement.
 - Objectifs : un onglet « Max » pour les max vraiment faits, sur une répétition (mouvement, charge, date, programme), sans aucune estimation.
@@ -71,6 +71,14 @@ et ce projet adhère au [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Thèmes Classique, Estampe et Matière, et les « vues des espaces » : il reste Le large (sombre, par défaut) et Papier (clair). Aucune donnée n'est touchée ; qui avait un autre thème ouvre Le large.
 
 ### Corrigé
+- Import : « 5 (pause 2 s) » reste cinq répétitions avec un arrêt, au lieu de devenir un maintien. Les durées « 2:30 » et « 20–25 s » sont comprises ; ce qui ne l'est pas est annoncé. Une charge ou une méthode écrite dans le nom de la séance ne touche plus l'échauffement.
+- Saisie : le chrono reste sur la série qui l'a lancé, même si tu ouvres un autre exercice. L'échauffement ne compte plus dans les séries et les kilos affichés, et « une lourde, des légères » le laisse en place. Quitter « maintien » ou « pause » efface leurs secondes. Recharger la page après l'enregistrement ne repropose plus la même séance.
+- Papier : une séance commencée est gardée si tu quittes la page. Une seule barre de défilement dans une petite fenêtre, textes pâles plus lisibles, listes « Échauffement » et « Pronation » en entier.
+- Objectifs : supprimer demande confirmation.
+- Sommeil : changer la durée d'une nuit ne perd plus sa qualité.
+- Restauration d'un fichier : périodes coloriées et versions de blocs comprises, plages en un seul exemplaire.
+- Les refus d'une saisie (durée trop longue, champ vide) s'écrivent en français.
+- Le large : plus de textes superposés dans Objectifs et Analyse ; la séance du jour suit l'exercice en cours.
 - Le large : pages plus fluides à l'ouverture, surtout Vie courante et le calendrier. Un quart d'images lentes en moins sur un ordinateur peu puissant.
 - Saisie : une séance de volume placée dans un bloc de force reste une séance de volume une fois enregistrée.
 - Onglet Max et Analyse : un cluster porte son étiquette et se montre à part de la série classique la plus lourde ; la règle est écrite à l'écran. Une négative (descente seule) ne compte plus comme une charge soulevée, ni ici ni dans les succès, rangs et classements.

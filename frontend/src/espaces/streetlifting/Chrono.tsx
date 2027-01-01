@@ -9,6 +9,7 @@ export function Chrono({
   vise,
   className,
   partir,
+  arreter,
   noter,
 }: {
   nom: string
@@ -17,6 +18,8 @@ export function Chrono({
   className?: string | undefined
   /** Le chrono vient de partir. */
   partir?: () => void
+  /** Il s'arrête, avant que ses secondes soient notées. */
+  arreter?: () => void
   noter: (secondes: number) => void
 }) {
   const depart = useRef(0)
@@ -36,6 +39,7 @@ export function Chrono({
     }
     const tenues = Math.floor((Date.now() - depart.current) / 1000)
     setEcoule(null)
+    arreter?.()
     if (tenues > 0) noter(Math.min(600, tenues))
   }
   return (

@@ -81,6 +81,12 @@ export function plaques(
     p.yTexte = Math.min(p.yTexte, limite)
     limite = p.yTexte - ecart
   }
+  // Serrés près de la surface, ils ne montent pas dans la rangée du haut : ils redescendent.
+  let plafond = haut
+  for (const p of posees) {
+    p.yTexte = Math.max(p.yTexte, plafond)
+    plafond = p.yTexte + ecart
+  }
   return posees
 }
 

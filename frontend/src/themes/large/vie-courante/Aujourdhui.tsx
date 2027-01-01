@@ -157,6 +157,7 @@ function Sommeil({ etat, apresSaisie }: { etat: EtatDuJour; apresSaisie: () => v
       </h2>
       <SaisieNuit
         derniere={s.derniere_nuit_h ?? null}
+        qualiteNotee={s.derniere_nuit_qualite ?? null}
         noter={async (heures, qualite) => {
           const message = await noterNuit(heures, qualite)
           if (!message) apresSaisie()

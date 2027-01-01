@@ -29,6 +29,9 @@ const prisesDe = (s: LigneSerie) =>
     ? s.prises.map((p) => PRISES.find((x) => x.valeur === p)?.court ?? '?').join(' ')
     : (PRISES.find((x) => x.valeur === s.prise)?.nom.toLowerCase() ?? '')
 
+/** Au-delà de quatre séries, le mot entier déborderait sur la voisine : « pron. », « supi. ». */
+const abreger = (mot: string) => (mot.length > 10 ? mot : mot.length > 7 ? `${mot.slice(0, 4)}.` : mot)
+
 /** Les séries une à une : on touche celle qui a été différente, et la phrase ne parle plus que d'elle. */
 export function Series({ exo, ecriture }: { exo: Exo; ecriture: Ecriture }) {
   const groupe = exo.groupe
@@ -75,7 +78,7 @@ export function Series({ exo, ecriture }: { exo: Exo; ecriture: Ecriture }) {
               muet
             />
             <small data-dit={dit || undefined}>{texte}</small>
-            {prise && n <= 6 && <small data-dit>{prise}</small>}
+            {prise && n <= 6 && <small data-dit>{n > 4 ? abreger(prise) : prise}</small>}
             {menton && n <= 6 && <small data-dit>{n > 4 ? s.menton : menton}</small>}
           </button>
         )

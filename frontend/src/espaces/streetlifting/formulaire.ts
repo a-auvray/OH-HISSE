@@ -552,13 +552,13 @@ export function chargeBackoff(top: string, externe: boolean, poidsKg: number | n
   return String(Math.max(0, Math.round(lest / 1.25) * 1.25))
 }
 
+/** Les séries qui comptent : l'échauffement reste devant, et n'est jamais la série lourde. */
+const sansMontee = (series: LigneSerie[]) => series.filter((s) => s.typeSerie !== 'montee')
+
 /** Un groupe « top set » : une série de travail suivie uniquement de back-off. */
 export function estUnTopSet(series: LigneSerie[]): boolean {
-  return (
-    series.length > 1 &&
-    series[0]?.typeSerie === 'travail' &&
-    series.slice(1).every((s) => s.typeSerie === 'backoff')
-  )
+  const [top, ...suite] = sansMontee(series)
+  return top?.typeSerie === 'travail' && suite.length > 0 && suite.every((s) => s.typeSerie === 'backoff')
 }
 
 /** Transforme les séries en top set + back-off, à partir des répétitions et de la charge de la première. */
@@ -567,7 +567,7 @@ export function topSetEtBackoffs(
   externe: boolean,
   poidsKg: number | null,
 ): LigneSerie[] {
-  const premiere = series[0] ?? ligneVide()
+  const premiere = sansMontee(series)[0] ?? ligneVide()
   const reps = premiere.reps || '3'
   const top: LigneSerie = { ...premiere, reps, typeSerie: 'travail' }
   const backoffs = Array.from({ length: SERIES_BACKOFF }, (): LigneSerie => ({
@@ -577,7 +577,7 @@ export function topSetEtBackoffs(
     prise: top.prise,
     typeSerie: 'backoff',
   }))
-  return [top, ...backoffs]
+  return [...series.filter((s) => s.typeSerie === 'montee'), top, ...backoffs]
 }
 
 /** La charge du top set change : les back-off pas encore faits suivent. */
@@ -586,8 +586,10 @@ export function ajusterBackoffs(
   externe: boolean,
   poidsKg: number | null,
 ): LigneSerie[] {
-  const top = series[0]
+  const top = sansMontee(series)[0]
   if (!top || !estUnTopSet(series)) return series
   const charge = chargeBackoff(top.lest, externe, poidsKg)
-  return series.map((s, i) => (i > 0 && s.rpe === '' && charge !== '' ? { ...s, lest: charge } : s))
+  return series.map((s) =>
+    s.typeSerie === 'backoff' && s.rpe === '' && charge !== '' ? { ...s, lest: charge } : s,
+  )
 }

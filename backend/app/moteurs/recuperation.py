@@ -56,6 +56,7 @@ class SortieResumee:
 class NuitResumee:
     jour: dt.date  # jour du réveil
     heures: float
+    qualite: int | None = None  # de 1 à 5, si elle est notée
 
 
 @dataclass(frozen=True)

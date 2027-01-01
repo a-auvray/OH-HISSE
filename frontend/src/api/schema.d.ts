@@ -3782,6 +3782,8 @@ export interface components {
     Sommeil: {
       /** Derniere Nuit H */
       derniere_nuit_h: number | null
+      /** Derniere Nuit Qualite */
+      derniere_nuit_qualite?: number | null
       /** Moyenne H */
       moyenne_h: number | null
       /** Nuits Comptees */
