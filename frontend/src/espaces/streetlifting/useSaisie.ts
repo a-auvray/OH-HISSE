@@ -55,8 +55,7 @@ export const ligneRenfo = (exerciceId: number, series = 3): LigneRenfo => ({
  */
 export function useSaisie({ reprendre, poidsALaDate = false }: OptionsSaisie = {}) {
   const { id } = useParams()
-  const { state, pathname } = useLocation()
-  const arrivee = state as ArriveeSaisie
+  const arrivee = useLocation().state as ArriveeSaisie
   const naviguer = useNavigate()
   const [exercices] = useDonnees(chargerExercices, [])
   const [formulaire, setFormulaire] = useState<Formulaire | null>(() => {
@@ -171,7 +170,8 @@ export function useSaisie({ reprendre, poidsALaDate = false }: OptionsSaisie = {
       if (reponse.data) {
         setBilan(reponse.data)
         // La séance confiée par l'autre page est écrite : recharger la page ne doit pas la reproposer.
-        if (arrivee) void naviguer(pathname, { replace: true, state: null })
+        // Sans passer par le routeur : il rouvrirait la page, et le bilan disparaîtrait.
+        if (arrivee) window.history.replaceState({ ...window.history.state, usr: null }, '')
         return true
       }
       setProblemes([messageErreur(reponse.error, 'Enregistrement impossible.')])

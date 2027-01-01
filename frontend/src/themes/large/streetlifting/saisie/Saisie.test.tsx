@@ -274,6 +274,17 @@ describe('La saisie du Large', () => {
     expect(screen.getByRole('textbox', { name: 'Nom de la séance' })).toHaveValue('Dips 2×8')
   })
 
+  it('une fois écrite, la séance reçue ne revient pas au rechargement, et le bilan reste', async () => {
+    const u = userEvent.setup()
+    window.history.replaceState({ usr: { seanceDuJour: DU_JOUR }, key: 'a', idx: 3 }, '')
+    await ouvrir({ pathname: '/streetlifting/saisie', state: { seanceDuJour: DU_JOUR } })
+    await u.click(screen.getByRole('button', { name: 'Valider la séance' }))
+    await u.click(await screen.findByRole('button', { name: 'Oui, c’est fait' }))
+    await screen.findByRole('heading', { name: 'C’est écrit.' })
+    expect(window.history.state).toEqual({ usr: null, key: 'a', idx: 3 })
+    window.history.replaceState(null, '')
+  })
+
   it('corrige et supprime une séance enregistrée', async () => {
     const u = userEvent.setup()
     await ouvrir('/streetlifting/saisie/3')
