@@ -4,6 +4,7 @@ from logging.config import fileConfig
 
 import sqlalchemy as sa
 from sqlmodel import SQLModel
+from sqlmodel.sql.sqltypes import AutoString
 
 import app.models  # noqa: F401  (enregistre toutes les tables dans SQLModel.metadata)
 from alembic import context
@@ -20,9 +21,9 @@ METADATA = SQLModel.metadata
 EN_LOT = URL.startswith("sqlite")
 
 
-def type_change(contexte, colonne, colonne_modele, type_en_base, type_du_modele) -> bool | None:  # noqa: ANN001
-    """La longueur d'un texte ne compte pas sur SQLite, qui ne la limite jamais : pas de table à recréer pour ça."""
-    if EN_LOT and isinstance(type_en_base, sa.String) and isinstance(type_du_modele, sa.String):
+def type_change(contexte, colonne, colonne_modele, type_en_base, type_du_modele) -> bool | None:
+    """SQLite ne limite pas la longueur d'un texte : aucune table à recréer quand elle change."""
+    if EN_LOT and isinstance(type_en_base, sa.String) and isinstance(type_du_modele, AutoString | sa.String):
         return False
     return None
 
