@@ -1183,3 +1183,19 @@ Ces pages restent faites pour un écran d'ordinateur : sous 1100 px de large, el
 
 ### Ce qui a bloqué / Solutions trouvées
 - Le chrono et les repères recouvraient les séries dans la Saisie du style Le large dès six exercices : ils forment maintenant une colonne quand la place manque.
+
+---
+
+## 01/01/2027 — Deux thèmes seulement
+
+**Branche :** `feat/deux-styles`
+
+### Ce qui a été fait
+- Classique, Estampe, Matière et les variantes d'espace retirés. Le large (sombre) et Papier (clair) restent.
+- Les favoris du sélecteur n'avaient plus de sens à deux : retirés aussi.
+- Une séance de volume dans un bloc de force garde son type à l'enregistrement.
+
+### Choix techniques
+- **Les deux thèmes passent par `espacesCommuns`** : mêmes routes, mêmes onglets, chacun donne sa coque et ses vues.
+- **Papier est le thème de secours** si Le large ne se charge pas.
+- Les pages qu'aucun des deux thèmes n'atteint depuis `main.tsx` ont été cherchées puis supprimées, avec leurs polices.

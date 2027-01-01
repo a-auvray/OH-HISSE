@@ -4,24 +4,21 @@ import type { ComponentType } from 'react'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { FournisseurTheme } from '../../themes/FournisseurTheme'
 import { rendre } from '../../test/rendu'
-import { EspaceStreetliftingCommun } from '../../themes/espacesCommuns'
-import { Coque as CoqueEstampe } from '../../themes/estampe/Coque'
-import { Coque as CoqueMatiere } from '../../themes/matiere/Coque'
+import { EspaceStreetliftingLarge } from '../../themes/large/espaces'
 import { EspaceStreetliftingPapier } from '../../themes/papier/espaces/EspaceStreetlifting'
-import { EspaceStreetlifting } from './EspaceStreetlifting'
 
 const ESPACES: Record<string, ComponentType> = {
-  classique: EspaceStreetlifting,
+  large: EspaceStreetliftingLarge,
   papier: EspaceStreetliftingPapier,
-  estampe: () => <EspaceStreetliftingCommun Coque={CoqueEstampe} />,
-  matiere: () => <EspaceStreetliftingCommun Coque={CoqueMatiere} />,
 }
 
 describe.each(Object.entries(ESPACES))('Streetlifting s’ouvre sur le calendrier (%s)', (_, Espace) => {
   beforeEach(() => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (requete) => {
       const url = requete instanceof Request ? requete.url : String(requete)
+      if (url.includes('/marine/')) return Response.json({}, { status: 404 })
       return url.includes('/seance-du-jour')
         ? Response.json({ bloc: null, nom: null, poids: null, propositions: [], message: 'Aucun bloc.' })
         : Response.json([])
@@ -31,7 +28,14 @@ describe.each(Object.entries(ESPACES))('Streetlifting s’ouvre sur le calendrie
   const ouvrir = (adresse: string) =>
     rendre(
       <Routes>
-        <Route path="/streetlifting/*" element={<Espace />} />
+        <Route
+          path="/streetlifting/*"
+          element={
+            <FournisseurTheme>
+              <Espace />
+            </FournisseurTheme>
+          }
+        />
       </Routes>,
       { adresse },
     )
@@ -39,7 +43,7 @@ describe.each(Object.entries(ESPACES))('Streetlifting s’ouvre sur le calendrie
   it.each(['/streetlifting', '/streetlifting/calendrier'])('à l’adresse %s', async (adresse) => {
     ouvrir(adresse)
 
-    expect(await screen.findByRole('list', { name: 'Légende' })).toBeInTheDocument()
+    expect(await screen.findByLabelText('Séances du mois')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Calendrier' })).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByText('Aucun bloc.')).not.toBeInTheDocument()
   })

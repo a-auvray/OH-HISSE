@@ -141,8 +141,8 @@ Si le service ne répond pas, les dernières données en cache sont affichées e
 la journée (le ciel, la marée et le danger suivent), et on voyage d'un espace à l'autre en tirant le paysage, avec les
 flèches du clavier ou d'un clic. Échap, ou tirer la page, ramène à l'accueil.
 
-Le bouton en bas à droite de l'écran ouvre les réglages : le thème (Papier, Estampe, Matière et Classique sont toujours
-là), le niveau d'animation et, pour Le large, le ciel du décor : en direct, grand beau, coucher de soleil, tempête, nuit
+Le bouton en bas à droite de l'écran ouvre les réglages : le thème (Le large, sombre,
+ou Papier, clair, avec son mode soir), le niveau d'animation et, pour Le large, le ciel du décor : en direct, grand beau, coucher de soleil, tempête, nuit
 étoilée ou brume du matin. Ton choix est mémorisé. Le ciel choisi ne change que le décor : les conditions en mer restent
 les vraies.
 

@@ -20,7 +20,7 @@ import type { Theme } from '../types'
 import { AccueilPapier } from './Accueil'
 import { ScenePapier } from './Scene'
 
-// Chaque espace se charge à son ouverture, comme dans le thème Classique.
+// Chaque espace se charge à son ouverture.
 const theme: Theme = {
   Accueil: AccueilPapier,
   Espaces: {

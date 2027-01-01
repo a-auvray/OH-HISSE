@@ -30,8 +30,8 @@ function abonner(rappel: () => void) {
 }
 
 /**
- * Le ton (jour ou soir), partagé par tous les thèmes clairs, leur accueil et leurs espaces :
- * le changer à un endroit le change partout, et il est mémorisé. Classique, sombre, l'ignore.
+ * Le ton (jour ou soir) de Papier, son accueil et ses espaces :
+ * le changer à un endroit le change partout, et il est mémorisé. Le large l'ignore.
  */
 export function useTon(): [Ton, () => void] {
   const ton = useSyncExternalStore<Ton>(abonner, lire, () => 'jour')

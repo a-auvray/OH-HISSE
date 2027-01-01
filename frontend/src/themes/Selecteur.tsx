@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
-import { SelecteurVariantes } from '../variantes/SelecteurVariantes'
 import { useTheme } from './contexte'
 import styles from './Selecteur.module.css'
+import { useTon } from './ton'
 import type { NiveauAnimation } from './types'
 
 const NIVEAUX: readonly { id: NiveauAnimation; libelle: string; aide: string }[] = [
@@ -14,23 +14,13 @@ const NIVEAUX: readonly { id: NiveauAnimation; libelle: string; aide: string }[]
 
 /**
  * Réglages des thèmes, volontairement discrets : un point en bas à droite qui
- * ne se montre qu'au survol, et un petit panneau pour choisir le thème, ses
- * favoris et le niveau d'animation.
+ * ne se montre qu'au survol, et un petit panneau pour choisir le thème
+ * et le niveau d'animation.
  */
 export function Selecteur({ compte = false }: { compte?: boolean }) {
-  const {
-    theme,
-    themes,
-    id,
-    choisir,
-    prechauffer,
-    favoris,
-    basculerFavori,
-    animation,
-    reglerAnimation,
-    enChangement,
-    erreur,
-  } = useTheme()
+  const { theme, themes, id, choisir, prechauffer, animation, reglerAnimation, enChangement, erreur } =
+    useTheme()
+  const [ton] = useTon()
   const [ouvert, setOuvert] = useState(false)
   const racine = useRef<HTMLDivElement>(null)
   const titre = useId()
@@ -54,50 +44,35 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
     }
   }, [ouvert])
 
-  // Les favoris d'abord, sans changer l'ordre du registre par ailleurs.
-  const ordre = [...themes].sort((a, b) => Number(favoris.includes(b.id)) - Number(favoris.includes(a.id)))
-
   return (
-    <div className={styles.racine} data-reglages ref={racine}>
+    <div className={styles.racine} data-ton={ton} data-reglages ref={racine}>
       {ouvert && (
         <section className={styles.panneau} data-panneau aria-labelledby={titre}>
           <h2 id={titre} className={styles.titre}>
             Thèmes
           </h2>
           <ul className={styles.liste}>
-            {ordre.map((t) => {
-              const favori = favoris.includes(t.id)
-              return (
-                <li key={t.id} className={styles.ligne}>
-                  <button
-                    type="button"
-                    className={styles.theme}
-                    aria-pressed={t.id === id}
-                    disabled={enChangement}
-                    onClick={() => void choisir(t.id)}
-                    onPointerEnter={() => prechauffer(t.id)}
-                    onFocus={() => prechauffer(t.id)}
-                  >
-                    <span className={styles.apercu} data-scene={t.id} aria-hidden="true">
-                      {t.apercu.map((couleur, i) => (
-                        <i key={i} style={{ background: couleur }} />
-                      ))}
-                    </span>
-                    <span className={styles.nom}>{t.nom}</span>
-                    <span className={styles.description}>{t.description}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.favori}
-                    aria-pressed={favori}
-                    aria-label={`${favori ? 'Retirer des' : 'Ajouter aux'} favoris : ${t.nom}`}
-                    onClick={() => basculerFavori(t.id)}
-                  >
-                    {favori ? '★' : '☆'}
-                  </button>
-                </li>
-              )
-            })}
+            {themes.map((t) => (
+              <li key={t.id} className={styles.ligne}>
+                <button
+                  type="button"
+                  className={styles.theme}
+                  aria-pressed={t.id === id}
+                  disabled={enChangement}
+                  onClick={() => void choisir(t.id)}
+                  onPointerEnter={() => prechauffer(t.id)}
+                  onFocus={() => prechauffer(t.id)}
+                >
+                  <span className={styles.apercu} data-scene={t.id} aria-hidden="true">
+                    {t.apercu.map((couleur, i) => (
+                      <i key={i} style={{ background: couleur }} />
+                    ))}
+                  </span>
+                  <span className={styles.nom}>{t.nom}</span>
+                  <span className={styles.description}>{t.description}</span>
+                </button>
+              </li>
+            ))}
           </ul>
           {erreur && (
             <p className={styles.erreur} role="alert">
@@ -106,7 +81,6 @@ export function Selecteur({ compte = false }: { compte?: boolean }) {
           )}
           {/* Le large range cette suite dans une colonne ; ailleurs, la boîte et ses titres sont invisibles. */}
           <div className={styles.suite} data-suite>
-            <SelecteurVariantes />
             <h2 className={styles.enLarge} aria-hidden="true">
               Animations
             </h2>

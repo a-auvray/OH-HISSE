@@ -15,6 +15,12 @@ describe('Accueil du thème Papier', () => {
     )
   })
 
+  it('est marqué comme accueil, pour s’empiler sur un écran étroit', () => {
+    // `global.css` ne lève la largeur minimale de 1100 px que pour une page marquée `data-accueil`.
+    rendre(<AccueilPapier />)
+    expect(screen.getByRole('main')).toHaveAttribute('data-accueil')
+  })
+
   it('ouvre les quatre espaces par leurs rabats', () => {
     rendre(<AccueilPapier />)
 

@@ -1,6 +1,6 @@
 /*
  * Posé en bas, au centre : en haut il recouvrait les titres des espaces. Il ne lit que les jetons
- * de surface, comme les pages : il suit le thème (papier clair, estampe, nuit…).
+ * de surface, comme les pages : il suit le thème (papier clair, nuit…).
  */
 .bandeau {
   position: fixed;

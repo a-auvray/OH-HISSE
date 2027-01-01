@@ -2,28 +2,20 @@ import { type ComponentType, type ReactNode, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 
 import type { Conditions as DonneesConditions } from '../api/types'
-import { Aujourdhui } from '../espaces/vie-courante/Aujourdhui'
-import { Analyse } from '../espaces/streetlifting/Analyse'
 import { AvecRattrapage } from '../espaces/streetlifting/ARattraper'
 import { Assistant } from '../espaces/marine/Assistant'
 import { Blocs } from '../espaces/streetlifting/Blocs'
 import { Briefings } from '../espaces/vie-courante/Briefings'
-import { Calendrier } from '../espaces/streetlifting/Calendrier'
 import { Carnet } from '../espaces/marine/Carnet'
-import { Carte } from '../espaces/marine/EspaceMarine'
-import { Conditions } from '../espaces/marine/Conditions'
+import { Carte } from '../espaces/marine/CarteALaDemande'
 import type { IdEspace } from '../espaces/espaces'
 import { ONGLETS as ONGLETS_MARINE } from '../espaces/marine/onglets'
 import { ONGLETS as ONGLETS_STREET } from '../espaces/streetlifting/onglets'
 import { ONGLETS as ONGLETS_VIE } from '../espaces/vie-courante/onglets'
-import { Objectifs } from '../espaces/objectifs/EspaceObjectifs'
 import { MaxReels } from '../espaces/objectifs/MaxReels'
 import { ONGLETS as ONGLETS_OBJECTIFS } from '../espaces/objectifs/onglets'
-import { SaisieNeuve } from '../espaces/streetlifting/EspaceStreetlifting'
-import { SeanceDuJour } from '../espaces/streetlifting/SeanceDuJour'
 import { Sommeil } from '../espaces/vie-courante/Sommeil'
 import { useMarine } from '../espaces/marine/useMarine'
-import { Vue } from '../variantes/Vue'
 import styles from './espacesCommuns.module.css'
 
 export interface OngletCoque {
@@ -45,49 +37,38 @@ export interface PropsCoque {
 export type CoqueTheme = ComponentType<PropsCoque>
 
 /*
- * Les quatre espaces tels que les thèmes qui n'ont pas dessiné les leurs les
- * montrent : les pages communes, dans la coque du thème. Les pages ne lisent
- * que des jetons de couleur, la coque les définit.
+ * Les quatre espaces d'un thème : les pages communes et celles qu'il a dessinées, dans sa coque. Les pages
+ * communes ne lisent que des jetons de couleur, la coque les définit.
  */
 
-/** Les vues qu'un thème a dessinées à lui ; celles qu'il ne donne pas restent les pages communes. */
+/** Les vues que le thème a dessinées à lui. */
 export interface VuesStreetlifting {
-  Calendrier?: ComponentType
-  SeanceDuJour?: ComponentType
-  Analyse?: ComponentType
+  Calendrier: ComponentType
+  SeanceDuJour: ComponentType
+  Analyse: ComponentType
   /** Une séance neuve ou à corriger : la vue repart de zéro à chaque adresse. */
-  Saisie?: ComponentType
+  Saisie: ComponentType
 }
 
-export function EspaceStreetliftingCommun({
-  Coque,
-  vues = {},
-}: {
-  Coque: CoqueTheme
-  vues?: VuesStreetlifting
-}) {
-  const Mois = vues.Calendrier ?? Calendrier
+export function EspaceStreetliftingCommun({ Coque, vues }: { Coque: CoqueTheme; vues: VuesStreetlifting }) {
   const { key } = useLocation()
-  const saisie = vues.Saisie ? <vues.Saisie key={key} /> : <SaisieNeuve />
+  const saisie = <vues.Saisie key={key} />
   return (
     <Coque espace="streetlifting" titre="Streetlifting" onglets={ONGLETS_STREET}>
       <Routes>
-        <Route index element={<Mois />} />
+        <Route index element={<vues.Calendrier />} />
         <Route
           path="seance-du-jour"
           element={
             <AvecRattrapage>
-              <Vue espace="streetlifting" nom="SeanceDuJour" parDefaut={vues.SeanceDuJour ?? SeanceDuJour} />
+              <vues.SeanceDuJour />
             </AvecRattrapage>
           }
         />
         <Route path="saisie" element={saisie} />
         <Route path="saisie/:id" element={saisie} />
         <Route path="calendrier" element={<Navigate to="/streetlifting" replace />} />
-        <Route
-          path="analyse"
-          element={<Vue espace="streetlifting" nom="Analyse" parDefaut={vues.Analyse ?? Analyse} />}
-        />
+        <Route path="analyse" element={<vues.Analyse />} />
         <Route path="blocs" element={<Navigate to="/objectifs/blocs" replace />} />
       </Routes>
     </Coque>
@@ -95,17 +76,14 @@ export function EspaceStreetliftingCommun({
 }
 
 export interface VuesVieCourante {
-  Aujourdhui?: ComponentType
+  Aujourdhui: ComponentType
 }
 
-export function EspaceVieCouranteCommun({ Coque, vues = {} }: { Coque: CoqueTheme; vues?: VuesVieCourante }) {
+export function EspaceVieCouranteCommun({ Coque, vues }: { Coque: CoqueTheme; vues: VuesVieCourante }) {
   return (
     <Coque espace="vie-courante" titre="Vie courante" onglets={ONGLETS_VIE}>
       <Routes>
-        <Route
-          index
-          element={<Vue espace="vie-courante" nom="Aujourdhui" parDefaut={vues.Aujourdhui ?? Aujourdhui} />}
-        />
+        <Route index element={<vues.Aujourdhui />} />
         <Route path="sommeil" element={<Sommeil />} />
         <Route path="briefings" element={<Briefings />} />
       </Routes>
@@ -114,17 +92,14 @@ export function EspaceVieCouranteCommun({ Coque, vues = {} }: { Coque: CoqueThem
 }
 
 export interface VuesObjectifs {
-  Objectifs?: ComponentType
+  Objectifs: ComponentType
 }
 
-export function EspaceObjectifsCommun({ Coque, vues = {} }: { Coque: CoqueTheme; vues?: VuesObjectifs }) {
+export function EspaceObjectifsCommun({ Coque, vues }: { Coque: CoqueTheme; vues: VuesObjectifs }) {
   return (
     <Coque espace="objectifs" titre="Objectifs" onglets={ONGLETS_OBJECTIFS}>
       <Routes>
-        <Route
-          index
-          element={<Vue espace="objectifs" nom="Objectifs" parDefaut={vues.Objectifs ?? Objectifs} />}
-        />
+        <Route index element={<vues.Objectifs />} />
         <Route path="blocs" element={<Blocs />} />
         <Route path="max" element={<MaxReels />} />
       </Routes>
@@ -133,15 +108,10 @@ export function EspaceObjectifsCommun({ Coque, vues = {} }: { Coque: CoqueTheme;
 }
 
 export interface VuesMarine {
-  Conditions?: ComponentType<{ conditions: DonneesConditions; spotId: number | null }>
+  Conditions: ComponentType<{ conditions: DonneesConditions; spotId: number | null }>
 }
 
-/** Les conditions telles que les montre une page commune : sans le choix de plage, qu'elle n'utilise pas. */
-function ConditionsCommune({ conditions }: { conditions: DonneesConditions }) {
-  return <Conditions conditions={conditions} />
-}
-
-export function EspaceMarineCommun({ Coque, vues = {} }: { Coque: CoqueTheme; vues?: VuesMarine }) {
+export function EspaceMarineCommun({ Coque, vues }: { Coque: CoqueTheme; vues: VuesMarine }) {
   const { spots, spotId, choisirSpot, conditions, recharger } = useMarine()
 
   return (
@@ -192,12 +162,7 @@ export function EspaceMarineCommun({ Coque, vues = {} }: { Coque: CoqueTheme; vu
                   </button>
                 </div>
               ) : conditions.valeur ? (
-                <Vue
-                  espace="marine"
-                  nom="Conditions"
-                  parDefaut={vues.Conditions ?? ConditionsCommune}
-                  props={{ conditions: conditions.valeur, spotId }}
-                />
+                <vues.Conditions conditions={conditions.valeur} spotId={spotId} />
               ) : null
             }
           />

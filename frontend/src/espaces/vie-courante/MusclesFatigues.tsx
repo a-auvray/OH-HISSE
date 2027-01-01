@@ -6,7 +6,7 @@ import styles from './MusclesFatigues.module.css'
 
 /**
  * La raison du chiffre de récupération, muscle par muscle : les trois plus longs, celui qui fixe le délai
- * en gras, et les prêts en un compte ; les autres à la demande. Le même dans tous les thèmes et variantes,
+ * en gras, et les prêts en un compte ; les autres à la demande. Le même dans les deux thèmes,
  * qui n'en changent que les couleurs (par leurs jetons).
  */
 export function MusclesFatigues({

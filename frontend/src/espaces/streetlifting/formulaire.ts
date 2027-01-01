@@ -186,6 +186,14 @@ function avecMontee(groupes: Groupe[], echauffement: SeanceDuJour['echauffement'
   return [...avant, ...gardes]
 }
 
+/** Le type de la séance prévue l'emporte sur celui du bloc : une séance de volume peut être dans un bloc de force. */
+function moduleDeLaSeance(seance: SeanceDuJour, p: SeanceDuJour['propositions'][number]) {
+  const type = p.type_seance ?? seance.type_seance
+  if (type === 'test') return moduleDuTest(p.reps, p.methode)
+  if (type === 'volume' || type === 'force') return type
+  return (p.type_bloc ?? seance.bloc?.type) === 'volume' ? 'volume' : 'force'
+}
+
 /** Pré-remplit avec la séance proposée : le prévu reste affiché à côté du réalisé. */
 export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
   return {
@@ -211,12 +219,7 @@ export function depuisSeanceDuJour(seance: SeanceDuJour): Formulaire {
           methode: p.methode ?? null,
           pause: p.pause_s ?? null,
           repos: p.repos_s ?? null,
-          module:
-            (p.type_seance ?? seance.type_seance) === 'test'
-              ? moduleDuTest(p.reps, p.methode)
-              : (p.type_bloc ?? seance.bloc?.type) === 'volume'
-                ? ('volume' as const)
-                : ('force' as const),
+          module: moduleDeLaSeance(seance, p),
           series: Array.from({ length: p.series }, () => ({
             cle: nouvelleCle(),
             reps: String(p.reps),

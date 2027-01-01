@@ -43,7 +43,7 @@ const POINTS_COURANT: Point[] = [
   [-0.33, 49.345],
   [-0.25, 49.345],
 ]
-/** Les teintes de Marine sur le fond de carte : sombre (nuit, Classique) ou clair (thèmes de jour). */
+/** Les teintes de Marine sur le fond de carte : sombre (Le large, soir de Papier) ou clair (Papier de jour). */
 const PALETTES = {
   sombre: {
     terre: '#0d1216',
@@ -80,7 +80,7 @@ export function Carte({ spots }: { spots: Spot[] }) {
   const carte = useRef<CarteMapLibre | null>(null)
   const [conditions, setConditions] = useState<ConditionsParSpot>({})
   const [chargee, setChargee] = useState(false)
-  // Le thème de jour montre une carte claire. Dans un thème sans ton (Classique), elle reste sombre.
+  // Le thème de jour montre une carte claire. Dans un thème sans ton (Le large), elle reste sombre.
   const [ton] = useTon()
   const [clair, setClair] = useState<boolean | null>(null)
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import type { Ciel } from './ambiances'
 import { ContexteTheme } from './contexte'
@@ -107,14 +107,6 @@ export function FournisseurTheme({ children, themes = THEMES, dureeVoile = 280 }
     [charger],
   )
 
-  const basculerFavori = useCallback((id: string) => {
-    modifies.current = true
-    setPreferences((p) => ({
-      ...p,
-      favoris: p.favoris.includes(id) ? p.favoris.filter((f) => f !== id) : [...p.favoris, id],
-    }))
-  }, [])
-
   const reglerAnimation = useCallback((animation: NiveauAnimation) => {
     modifies.current = true
     setPreferences((p) => ({ ...p, animation }))
@@ -129,8 +121,8 @@ export function FournisseurTheme({ children, themes = THEMES, dureeVoile = 280 }
     if (modifies.current) ecrirePreferences(preferences)
   }, [preferences])
 
-  // Les feuilles de style des thèmes se rattachent à ces deux attributs.
-  useEffect(() => {
+  // Les feuilles de style des thèmes se rattachent à ces deux attributs : posés avant la première image.
+  useLayoutEffect(() => {
     if (courant) document.documentElement.dataset.theme = courant.id
   }, [courant])
   useEffect(() => {
@@ -146,25 +138,12 @@ export function FournisseurTheme({ children, themes = THEMES, dureeVoile = 280 }
       erreur,
       choisir,
       prechauffer,
-      favoris: preferences.favoris,
-      basculerFavori,
       animation: preferences.animation,
       reglerAnimation,
       ciel: preferences.ciel,
       reglerCiel,
     }),
-    [
-      courant,
-      preferences,
-      themes,
-      enChangement,
-      erreur,
-      choisir,
-      prechauffer,
-      basculerFavori,
-      reglerAnimation,
-      reglerCiel,
-    ],
+    [courant, preferences, themes, enChangement, erreur, choisir, prechauffer, reglerAnimation, reglerCiel],
   )
 
   return (

@@ -1,7 +1,9 @@
 # Thèmes
 
-Décidé le 23/11/2026, à partir du lookbook de design (13 directions, toutes
-gardées). L'application a plusieurs **thèmes complets** entre lesquels on
+Depuis le 01/01/2027, l'application a **deux thèmes** : **Le large** (sombre, par défaut) et **Papier** (clair).
+Classique, Estampe, Matière et les variantes d'espace ont été retirés ; leur code reste dans l'historique Git.
+
+Décidé le 23/11/2026 : des **thèmes complets** entre lesquels on
 change dans l'interface. Cette décision complète la note 11 du cahier des
 charges (« Design et navigation »), qui prévoyait un seul design.
 
@@ -9,8 +11,7 @@ charges (« Design et navigation »), qui prévoyait un seul design.
 
 - **Un thème est global.** Il fournit l'accueil, les quatre espaces et leur
   transition, qui vont ensemble. On ne mélange pas les pièces de deux thèmes :
-  une mer très animée à côté d'un accueil minimaliste sonne faux. Des variantes
-  pourront naître d'un thème qui marche particulièrement bien.
+  une mer très animée à côté d'un accueil minimaliste sonne faux.
 - **Le thème ne fait que présenter.** Les données, la logique, les routes et les
   actions sont communes à tous les thèmes. Aucune donnée ni action n'existe dans
   un seul thème (pas de version « gratuite » et de version « payante »).
@@ -22,7 +23,7 @@ charges (« Design et navigation »), qui prévoyait un seul design.
 - **Les transitions appartiennent au thème.** Elles pourront devenir
   échangeables plus tard, ce n'est pas prioritaire.
 - **Les réglages sont discrets** : un point en bas à droite, qui ne se montre
-  qu'au survol (`themes/Selecteur.tsx`). Thème, favoris, niveau d'animation.
+  qu'au survol (`themes/Selecteur.tsx`). Thème, niveau d'animation, ciel du décor.
 - **Niveau d'animation : Cinéma / Sobre / Immobile.** Réglage global, mémorisé
   avec le thème. L'attribut `data-animations` de `<html>` permet aux feuilles de
   style de s'y adapter, et « Immobile » coupe les animations de `motion`. Les
@@ -38,7 +39,6 @@ themes/
   FournisseurTheme    charge le thème choisi, le remplace, mémorise les réglages
   Selecteur           le panneau discret
   large/              une côte vivante derrière toute l'appli : le thème par défaut
-  classique/          le design d'origine, devenu un thème
   papier/             feuille crème aux bords repliés, ton jour et ton soir (accueil et coque des espaces ; les vues sont refaites une à une)
 ```
 
@@ -46,7 +46,7 @@ themes/
   télécharger quand on survole sa ligne dans le sélecteur ; au clic, un voile de
   200 ms couvre l'écran le temps du changement.
 - Si un thème ne se charge pas, celui qui marche reste en place et un message
-  s'affiche. Au démarrage, un thème mémorisé introuvable retombe sur « Classique ».
+  s'affiche. Au démarrage, un thème mémorisé introuvable retombe sur « Le large ».
 - Les réglages sont dans le `localStorage` du navigateur (`oh-hisse.themes.v3`).
   Les mémoriser dans le profil, pour les retrouver d'un appareil à l'autre, est
   une évolution possible.
@@ -87,12 +87,9 @@ polices des espaces ne se chargent plus qu'avec leur thème).
 | Thème | Accueil | Espaces | Transition |
 |---|---|---|---|
 | Le large | fait | toutes les pages, à lui ou accordées | fait : la caméra voyage, sans coupure |
-| Classique | fait | fait | fait |
 | Papier | fait (jour et soir) | coque et vues principales faites pour les quatre ; pages intérieures accordées par les jetons de surface | faite : un rabat qui se déplie |
-| Estampe | fait (jour et sombre) : quatre faisceaux de fils d'encre | pages de l'espace dans une coque d'imprimeur (en-tête de relevé, faisceau sur le bord d'entrée) | faite : une passe d'encre qui révèle la page depuis son bord |
-| Matière | fait (jour et sombre) : quatre plaques de matière sur une dalle | pages de l'espace dans une coque à échantillon de matière | faite : la plaque se pose |
 
-L'accueil de Papier montre les mêmes données que celui de Classique, lues par
+Les deux accueils montrent les mêmes données, lues par
 `accueil/useBriefing` ; la phrase du jour (`accueil/phrase.ts`) est calculée à
 partir de ces données, jamais écrite à la main.
 
@@ -117,55 +114,10 @@ intérieures n'écrivent plus aucune couleur de surface en dur : elles utilisent
 donner ces valeurs pour que toutes les pages lui soient accordées ; il redessine ensuite
 celles qui méritent une mise en page à lui.
 
-**Estampe.** L'accueil est un canvas 2D (pas de WebGL, 4,6 ko JS de thème) : chaque bord a
-un faisceau qui dit une donnée par son comportement. En haut des fibres s'encrent avec la
-récupération et se penchent avec l'heure ; à gauche des strates, une bande par séance du
-bloc, serrées par le RPE cible ; à droite un écoulement orienté par le vent, secoué par
-les rafales, trouble au rouge, figé au noir ; en bas une drisse dont le mou disparaît avec
-la progression. Ce que chaque faisceau représente est calculé dans `estampe/modele.ts`
-(testé), le dessin est dans `dessin.ts`. Les espaces réutilisent les pages communes dans
-la coque Estampe : leur identité vient de la coque, des jetons et du faisceau d'entrée.
-Le mode sombre est un réglage commun (`themes/ton.ts`, clé `oh-hisse.ton`) : Papier et
-Estampe le partagent, Classique, déjà sombre, l'ignore.
+Le ton jour ou soir (`themes/ton.ts`, clé `oh-hisse.ton`) est à Papier ; Le large l'ignore.
 
-**Matière.** Un banc d'essai en canvas 2D (5 ko JS de thème) : sur une dalle de carbone (sombre)
-ou de béton (jour), quatre plaques dont les matières ne changent pas d'un ton à l'autre. L'acier
-(Streetlifting) a une bande polie par séance du bloc, qui prend les couleurs de revenu de
-l'acier chauffé selon l'effort ; le sable (Marine) est couvert par la vraie marée (la hauteur
-est interpolée entre les marées extrêmes), le clapot suit le vent, un front sombre entre au
-rouge, tout est noir et figé au noir ; l'albâtre (Vie courante) est éclairé par la récupération ;
-le polymère (Objectifs) a une éprouvette par objectif en cours, aux franges de contrainte de plus
-en plus nombreuses, cadre verrouillé à 100 %. Le modèle est dans `matiere/modele.ts` (testé), le
-dessin dans `dessin.ts`. Les espaces sont fabriqués par `themes/espacesCommuns.tsx` (les
-pages communes dans la coque du thème) : un thème n'écrit que sa coque.
-
-**Vues propres à Estampe et à Matière.** Elles ne réécrivent pas les pages : une structure commune
-(`AnalyseThemee`, `ConditionsThemee`, `AujourdhuiThemee`, `ObjectifsThemee`) porte les données et
-les gestes, et le thème donne sa feuille de style et les dessins qui comptent (la courbe de marée,
-les jauges, la progression d'un objectif). La séance du jour est écrite à part dans chaque thème.
-`EspaceStreetliftingCommun`, `EspaceMarineCommun`, `EspaceVieCouranteCommun` et
-`EspaceObjectifsCommun` reçoivent ces vues ; celles qu'on ne leur donne pas restent les pages communes.
-
-**Variantes d'espace.** Le lookbook donnait deux directions par espace ; les trois accueils sont les
-trois thèmes, et les autres directions deviennent des **variantes** : une autre façon de montrer les
-pages principales d'un espace (séance du jour et analyse, conditions de Marine, « Aujourd'hui »,
-objectifs). Une variante ne lit que les jetons : elle prend ses couleurs, ses polices et son ton dans
-n'importe quel thème, dans sa coque. On la choisit espace par espace, dans le panneau des réglages
-(« Vues des espaces » : « Du thème » ou une variante) ; le choix est mémorisé (`oh-hisse.variantes`).
-Les routes, les données et les gestes restent communs.
-
-```
-variantes/
-  <espace>/<id>/meta.ts     nom, description, import() du code ; seul fichier dans le paquet de départ
-  <espace>/<id>/index.tsx   exporte les vues de la variante (celles de VuesParEspace)
-  registre.ts               trouve les meta.ts tout seul (import.meta.glob), aucune liste à tenir
-  FournisseurVariantes      charge la variante choisie (et elle seule), garde le thème si elle échoue
-  Vue                       <Vue espace nom parDefaut> : la vue de la variante, sinon celle du thème
-```
-
-Créer une variante : un dossier `variantes/<espace>/<id>/` avec son `meta.ts` ; aucune autre ligne à
-modifier. `registre.test.ts` vérifie qu'elle est rangée dans le bon espace et se charge ; `npm run budget`
-tient son poids (≤ 80 ko JS).
+**Les coques d'espace** sont fabriquées par `themes/espacesCommuns.tsx` : routes, onglets, choix de la plage. Un thème
+lui donne sa coque et ses vues principales ; les autres pages sont communes.
 
 **Le large.** Un seul canvas WebGL2, derrière toute l'appli, peint la côte d'Ouistreham à l'heure et à la
 météo réelles : le soleil et la lune à leur place (avec sa phase), la houle selon les vagues, la marée, le
@@ -201,8 +153,6 @@ themes/large/
   garde un vrai texte dessous, pour les lecteurs d'écran et la copie.
 - **La saisie** (`streetlifting/saisie/`) écrit la séance en phrases. `ecriture.ts` dit ce qui est tracé ou peint
   (pur, testé) ; les règles et les appels sont ceux de la page commune (`useSaisie.ts`, `gestes.ts`, `kilos.ts`).
-- **`vuesPropres` :** ce thème a dessiné ses pages, les variantes d'espace ne s'y appliquent pas. Les choix de
-  variantes restent mémorisés pour les autres thèmes.
 - **Sans WebGL**, un ciel et une mer en dégradé CSS remplacent le canvas ; tout le reste marche.
 - **Animations :** seul le réglage de l'appli compte (Cinéma, Sobre, Immobile), jamais celui de Windows.
 - Une page commune se retouche pour ce thème sous `:global(html[data-theme='large'])`, à la fin de sa feuille.
@@ -211,12 +161,12 @@ themes/large/
   pointes reste pour ce qui attend l'utilisateur et pour la couleur de baignade.
 
 **La carte de Marine** suit le ton : fond clair (style positron) dans un thème de jour, sombre
-la nuit et dans Classique ; ses surcouches (vent, bord de l'eau, tracé) changent de couleur avec.
+le soir et dans Le large ; ses surcouches (vent, bord de l'eau, tracé) changent de couleur avec.
 
 Le lookbook et ses prototypes sont dans `design-lookbook/` (hors dépôt).
 
 ## Thème par défaut
 
-Le large est le thème par défaut depuis le 24/12/2026 ; Classique est le thème de secours, si celui qui est choisi ne
-se charge pas. La clé `oh-hisse.themes.v3` n'est écrite qu'après un vrai choix. Tant qu'elle n'existe pas, le thème de
-l'ancienne clé `v2` est gardé dans les favoris (il se retrouve en tête de liste) et l'ancienne clé n'est pas touchée.
+Le large est le thème par défaut. Papier est le thème de secours, si Le large ne se charge pas. La clé
+`oh-hisse.themes.v3` n'est écrite qu'après un vrai choix. Un thème retiré, encore mémorisé, ouvre Le large ; le niveau
+d'animation et le ciel choisis sont gardés.
