@@ -1216,3 +1216,21 @@ Ces pages restent faites pour un écran d'ordinateur : sous 1100 px de large, el
 - **Choix de l'encre** (`monde/contraste.ts`) : les points derrière un texte sont relevés une fois, deux valeurs sont cherchées au lieu de tout trier, et un filtre est écarté dès qu'un texte ne passe pas. Mêmes encres qu'avant, calcul quatre à cinq fois plus court.
 - **Polices** (`large/polices.ts`) : `document.fonts.ready` répond toujours, et faisait mesurer chaque page deux fois. On ne remesure plus que si une police vient vraiment d'arriver.
 - **Calendrier** : les largeurs de texte restent en mémoire tant que la fenêtre ne change pas.
+
+---
+
+## 01/01/2027 — Vérification complète
+
+**Branche :** `fix/verification-finale`
+
+### Ce qui a été fait
+- Quatre relectures séparées : données et calculs, Le large, Papier, code et documentation. Aucun défaut bloquant ; les défauts trouvés sont corrigés (liste dans le CHANGELOG).
+- Sept paquets `@visx` inutilisés retirés, avec des styles et des commentaires sans objet.
+
+### Choix techniques
+- **Le brouillon de saisie est commun aux deux thèmes** (`espaces/streetlifting/brouillon.ts`) : une séance commencée dans l'un se finit dans l'autre.
+- **Supprimer un objectif se confirme sur place** (`commun/SupprimerSur.tsx`) : rien ne permet de le retrouver ensuite.
+- **Placement des caps** (`reperes.ts`) : une ligne raide passait entre les cinq points contrôlés. Toute la portion qui croise le texte est maintenant regardée, corde comprise.
+
+### Pas vérifié
+- Le chrono pendant un vrai effort, les largeurs de téléphone, et les rappels Windows en conditions réelles.
